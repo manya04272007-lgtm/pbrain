@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Pbrain",
+  "description": "Tech and programming learning platform covering languages, AI, Linux, quizzes, and campus interview preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

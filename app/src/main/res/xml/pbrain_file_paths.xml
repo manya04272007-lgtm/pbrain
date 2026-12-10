@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="graph_exports"
+        path="graph_exports/" />
+    <files-path
+        name="exported_images"
+        path="graph_exports/" />
+</paths>
