@@ -3,713 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PBrain — Coding, DSA, Compiler &amp; Java Algorithms Visual Lab</title>
-  <style>
-    :root {
-      --bg-page: #f8fafc;
-      --bg-surface: #ffffff;
-      --bg-muted: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --blue: #2563eb;
-      --indigo: #4f46e5;
-      --purple: #7c3aed;
-      --emerald: #059669;
-      --amber: #d97706;
-      --rose: #e11d48;
-      --teal: #0d9488;
-      --nav-height: 68px;
-      --header-height: 60px;
-      --code-bg: #1e293b;
-      --code-fg: #f8fafc;
-    }
-
-    body.dark {
-      --bg-page: #0b1120;
-      --bg-surface: #111827;
-      --bg-muted: #1e293b;
-      --border: #1f2937;
-      --border-strong: #334155;
-      --text-primary: #f8fafc;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-primary);
-    }
-
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      background: var(--bg-page);
-    }
-
-    /* Top App Bar */
-    .top-bar {
-      height: var(--header-height);
-      flex-shrink: 0;
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
-      gap: 10px;
-      z-index: 30;
-    }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .back-chip {
-      display: none;
-      align-items: center;
-      gap: 4px;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-muted);
-      color: var(--text-primary);
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .back-chip.visible {
-      display: inline-flex;
-    }
-
-    .logo-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--blue), var(--indigo), var(--purple));
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 0.95rem;
-      flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-    }
-
-    .brand-titles {
-      min-width: 0;
-    }
-
-    .brand-titles h1 {
-      font-size: 1rem;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .brand-titles p {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .top-pill-btn {
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-muted);
-      color: var(--text-primary);
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .top-pill-btn.accent {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      color: #1d4ed8;
-    }
-
-    body.dark .top-pill-btn.accent {
-      background: #1e3a8a;
-      border-color: #3b82f6;
-      color: #dbeafe;
-    }
-
-    /* Full-Screen Scrollable Page Viewport */
-    .main-viewport {
-      flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      padding: 16px;
-      padding-bottom: 24px;
-    }
-
-    .page-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .page {
-      display: none;
-    }
-
-    .page.active {
-      display: block;
-    }
-
-    /* Sticky Bottom Navigation Bar */
-    .bottom-nav {
-      height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      flex-shrink: 0;
-      background: var(--bg-surface);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      align-items: center;
-      z-index: 30;
-    }
-
-    .nav-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      font-size: 0.72rem;
-      font-weight: 600;
-      transition: color 0.15s ease;
-    }
-
-    .nav-btn svg {
-      width: 22px;
-      height: 22px;
-    }
-
-    .nav-pill {
-      padding: 4px 14px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s ease;
-    }
-
-    .nav-btn.active {
-      color: var(--blue);
-      font-weight: 800;
-    }
-
-    .nav-btn.active .nav-pill {
-      background: rgba(37, 99, 235, 0.12);
-    }
-
-    /* Common Card & Layout Components */
-    .card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .hero-card {
-      background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 55%, #7c3aed 100%);
-      color: #ffffff;
-      border: none;
-      border-radius: 18px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.22);
-    }
-
-    .hero-card h2 {
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
-
-    .hero-card p {
-      font-size: 0.88rem;
-      color: rgba(255, 255, 255, 0.92);
-      max-width: 720px;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .hero-btn {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .hero-btn.solid {
-      background: #ffffff;
-      color: #1e3a8a;
-      border-color: #ffffff;
-    }
-
-    .search-input {
-      width: 100%;
-      min-height: 46px;
-      padding: 0 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .search-input:focus {
-      border-color: var(--blue);
-    }
-
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .section-title {
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-
-    .section-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    @media (min-width: 760px) {
-      .grid-2 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .grid-3 {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-    }
-
-    .quick-tile {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: border-color 0.15s ease, transform 0.1s ease;
-    }
-
-    .quick-tile:hover {
-      border-color: var(--blue);
-      transform: translateY(-1px);
-    }
-
-    .tile-badge {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      font-weight: 800;
-    }
-
-    .tile-title {
-      font-size: 0.88rem;
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-
-    .tile-sub {
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-    }
-
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      min-height: 34px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .chip.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #ffffff;
-    }
-
-    .btn {
-      min-height: 42px;
-      padding: 0 14px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 1px solid transparent;
-    }
-
-    .btn-primary {
-      background: var(--blue);
-      color: #ffffff;
-    }
-
-    .btn-emerald {
-      background: var(--emerald);
-      color: #ffffff;
-    }
-
-    .btn-outline {
-      background: var(--bg-surface);
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 7px;
-      background: var(--bg-muted);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--blue);
-      transition: width 0.25s ease;
-    }
-
-    /* Code & Output Panels */
-    .code-editor {
-      width: 100%;
-      min-height: 210px;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: var(--code-bg);
-      color: var(--code-fg);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.78rem;
-      line-height: 1.5;
-      resize: vertical;
-    }
-
-    .output-box {
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 10px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.78rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .output-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #34d399;
-      margin-bottom: 4px;
-      font-weight: 800;
-    }
-
-    /* Graph Visual Lab SVG Styles (Clean White Canvas) */
-    .graph-frame {
-      background: #ffffff;
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .graph-svg {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 640 / 340;
-      display: block;
-      background: #ffffff;
-    }
-
-    .graph-legend {
-      border-top: 1px solid #f1f5f9;
-      background: #fafafa;
-      padding: 7px 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: #475569;
-    }
-
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 999px; background: #2563eb; }
-    .legend-bar { width: 16px; height: 4px; border-radius: 2px; }
-    .legend-dash { width: 16px; height: 0; border-top: 3px dashed #e11d48; }
-
-    .edge-group line { stroke-linecap: round; transition: stroke 0.25s ease, stroke-width 0.25s ease; }
-    .edge-default line { stroke: #94a3b8; stroke-width: 2.6; }
-    .edge-selected line { stroke: #059669; stroke-width: 5; }
-    .edge-candidate line { stroke: #d97706; stroke-width: 5.4; }
-    .edge-rejected line { stroke: #e11d48; stroke-width: 2.6; stroke-dasharray: 6 5; opacity: 0.82; }
-    .weight-pill { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.4; }
-    .edge-selected .weight-pill { fill: #ecfdf5; stroke: #059669; }
-    .edge-candidate .weight-pill { fill: #fffbeb; stroke: #d97706; }
-    .edge-rejected .weight-pill { fill: #fff1f2; stroke: #fb7185; }
-    .weight-text { font-size: 12px; font-weight: 700; text-anchor: middle; fill: #0f172a; }
-    .edge-selected .weight-text { fill: #065f46; }
-    .edge-candidate .weight-text { fill: #b45309; }
-    .edge-rejected .weight-text { fill: #be123c; }
-    @keyframes haloPulse {
-      0% { opacity: 0.9; transform: scale(0.95); }
-      50% { opacity: 0.4; transform: scale(1.07); }
-      100% { opacity: 0.9; transform: scale(0.95); }
-    }
-    .node-halo { fill: transparent; transform-box: fill-box; transform-origin: center; }
-    .node-circle { fill: #ffffff; stroke: #475569; stroke-width: 2.6; transition: fill 0.25s ease, stroke 0.25s ease; }
-    .node-visited .node-circle { fill: #ecfdf5; stroke: #059669; stroke-width: 3; }
-    .node-active .node-halo { fill: rgba(37, 99, 235, 0.22); animation: haloPulse 1.5s ease-in-out infinite; }
-    .node-active .node-circle { fill: #dbeafe; stroke: #2563eb; stroke-width: 3.4; }
-    .node-label { font-size: 16px; font-weight: 800; text-anchor: middle; fill: #0f172a; }
-    .badge-pill { fill: #0f172a; stroke: #ffffff; stroke-width: 1.2; }
-    .badge-text { font-family: ui-monospace, monospace; font-size: 10.5px; font-weight: 700; text-anchor: middle; fill: #ffffff; }
-
-    .explain-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: #78350f;
-    }
-
-    .sample-box {
-      background: var(--bg-muted);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .sample-box pre {
-      font-family: ui-monospace, monospace;
-      font-size: 0.75rem;
-      color: #1d4ed8;
-      white-space: pre-wrap;
-    }
-
-    body.dark .sample-box pre { color: #93c5fd; }
-
-    .result-box {
-      background: #ecfdf5;
-      border: 1px solid #86efac;
-      border-radius: 12px;
-      padding: 12px;
-      color: #065f46;
-      font-size: 0.8rem;
-    }
-
-    .code-pre {
-      background: var(--code-bg);
-      color: var(--code-fg);
-      padding: 12px;
-      border-radius: 10px;
-      font-family: ui-monospace, monospace;
-      font-size: 0.74rem;
-      line-height: 1.5;
-      overflow-x: auto;
-      max-height: 280px;
-    }
-
-    .dsa-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--bg-surface);
-      cursor: pointer;
-    }
-
-    .dsa-list-item.selected {
-      border-color: var(--blue);
-      background: rgba(37, 99, 235, 0.06);
-    }
-
-    .diff-badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--bg-muted);
-      color: var(--text-secondary);
-    }
-
-    .diff-badge.done {
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .sample-notice {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-
-    .setting-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .setting-row:last-child { border-bottom: none; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.6);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      max-width: 680px;
-      width: 100%;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .modal-img {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-    }
-  </style>
+  <title>Pbrain — Complete Coding, AI Studio, 3D Lab, DSA &amp; Cyber Security</title>
+  <link rel="stylesheet" href="./pbrain.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -719,17 +14,17 @@
         <button class="back-chip" id="topBackBtn" type="button">← Back</button>
         <div class="logo-mark" aria-hidden="true">PB</div>
         <div class="brand-titles">
-          <h1 id="topBarTitle">PBrain</h1>
-          <p id="topBarSubtitle">Learn • Practice • DSA • Compiler • Visual Lab</p>
+          <h1 id="topBarTitle">Pbrain</h1>
+          <p id="topBarSubtitle">Learn • Practice • AI Studio • 3D Lab • Visual DSA</p>
         </div>
       </div>
       <div class="top-actions">
-        <button class="top-pill-btn accent" id="topAlgoQuickBtn" type="button">Graph Lab</button>
-        <button class="top-pill-btn" id="topCompilerQuickBtn" type="button">Compiler</button>
+        <button class="top-pill-btn accent" id="topAiQuickBtn" type="button">AI Studio</button>
+        <button class="top-pill-btn" id="topAlgoQuickBtn" type="button">Graph Lab</button>
       </div>
     </header>
 
-    <!-- Full-Screen Page Container -->
+    <!-- Full-Screen Multi-Page Viewport -->
     <main class="main-viewport" id="mainViewport">
       <div class="page-inner">
 
@@ -737,75 +32,57 @@
         <section class="page active" id="page-home" aria-label="Home Page">
           <div class="page-inner">
             <div class="hero-card">
-              <h2>Welcome to PBrain</h2>
-              <p>Complete tech &amp; computer science learning platform with structured lessons, 37 DSA coding challenges, multi-language compiler, interactive Java Graph Visual Lab, and live progress tracking.</p>
-              <div class="hero-actions">
-                <button class="hero-btn solid" data-nav="learn" type="button">Start Learning</button>
-                <button class="hero-btn" data-nav="dsa" type="button">DSA Zone (37)</button>
-                <button class="hero-btn" data-nav="java-algorithms" type="button">Java Graph Lab (5)</button>
-                <button class="hero-btn" data-nav="compiler" type="button">Open Compiler</button>
+              <div class="hero-copy">
+                <div class="hero-kicker">Welcome to</div>
+                <div class="hero-brand">PBrain!</div>
+                <div class="hero-sub">Learn. Practice. Excel. Master C, C++, Python, Java, HTML/CSS, R, Data Science, AI Studio, 3D Learning Lab, Cyber Security, Linux CLI &amp; Visual Graph Algorithms.</div>
+                <div class="hero-actions">
+                  <button class="hero-btn solid" data-nav="learn" type="button">Start Coding →</button>
+                  <button class="hero-btn" data-nav="quiz-zone" type="button">Quiz Zone (16)</button>
+                  <button class="hero-btn" data-nav="three-d-lab" type="button">3D Learning Lab</button>
+                  <button class="hero-btn" data-nav="java-algorithms" type="button">Java Graph Lab (5)</button>
+                </div>
+              </div>
+              <div class="hero-cluster">
+                <span class="hero-badge-pill">Python</span>
+                <span class="hero-badge-pill">Java</span>
+                <span class="hero-badge-pill">C / C++</span>
+                <span class="hero-badge-pill">DSA 37</span>
+                <span class="hero-badge-pill">3D Lab</span>
+                <span class="hero-badge-pill">AI Studio</span>
               </div>
             </div>
 
-            <input class="search-input" id="homeSearchInput" type="search" placeholder="Search courses, DSA problems, Java algorithms, or compiler..." />
-            <div id="homeSearchResults" class="grid-2" style="display: none;"></div>
+            <input class="search-input" id="homeSearchInput" type="search" placeholder="Search courses, 3D scenes, DSA problems, or Java graph algorithms..." />
+            <div id="homeSearchResults" class="grid-2" style="display:none;"></div>
 
             <div class="section-head">
-              <div>
-                <div class="section-title">Quick Access — All PBrain Modules</div>
-                <div class="section-sub">Open any full-screen section directly</div>
-              </div>
-            </div>
-
-            <div class="grid-3">
-              <button class="quick-tile" data-nav="learn" type="button">
-                <span class="tile-badge" style="background: #eff6ff; color: #2563eb;">📚</span>
-                <span class="tile-title">Learn Courses</span>
-                <span class="tile-sub">13 structured tech tracks</span>
-              </button>
-              <button class="quick-tile" data-nav="practice" type="button">
-                <span class="tile-badge" style="background: #f3e8ff; color: #7c3aed;">⚡</span>
-                <span class="tile-title">Practice Hub</span>
-                <span class="tile-sub">Challenges, debug &amp; quizzes</span>
-              </button>
-              <button class="quick-tile" data-nav="dsa" type="button">
-                <span class="tile-badge" style="background: #ecfdf5; color: #059669;">🌳</span>
-                <span class="tile-title">DSA Zone</span>
-                <span class="tile-sub">Problems #1–#37 &amp; traces</span>
-              </button>
-              <button class="quick-tile" data-nav="compiler" type="button">
-                <span class="tile-badge" style="background: #fffbeb; color: #d97706;">⌨️</span>
-                <span class="tile-title">Compiler</span>
-                <span class="tile-sub">Java, Python, C, C++, Web</span>
-              </button>
-              <button class="quick-tile" data-nav="java-algorithms" type="button">
-                <span class="tile-badge" style="background: #eff6ff; color: #1d4ed8;">🕸️</span>
-                <span class="tile-title">Java Graph Lab</span>
-                <span class="tile-sub">5 visual graph algorithms</span>
-              </button>
-              <button class="quick-tile" data-nav="progress" type="button">
-                <span class="tile-badge" style="background: #ecfeff; color: #0891b2;">📊</span>
-                <span class="tile-title">Progress</span>
-                <span class="tile-sub" id="homeProgressChip">Live mastery overview</span>
-              </button>
-              <button class="quick-tile" data-nav="profile" type="button">
-                <span class="tile-badge" style="background: #fdf2f8; color: #db2777;">👤</span>
-                <span class="tile-title">Student Profile</span>
-                <span class="tile-sub">Badges, stats &amp; settings</span>
-              </button>
-              <button class="quick-tile" onclick="openQuizQuick()" type="button">
-                <span class="tile-badge" style="background: #fef3c7; color: #b45309;">🏆</span>
-                <span class="tile-title">Quick Quiz</span>
-                <span class="tile-sub">Test Java, Python &amp; DSA</span>
-              </button>
-            </div>
-
-            <div class="section-head">
-              <div>
-                <div class="section-title">Featured Learning Tracks</div>
-                <div class="section-sub">Tap any track to read lessons &amp; mark progress</div>
-              </div>
+              <div><div class="section-title">Popular Languages &amp; Core Tracks</div><div class="section-sub">Tap any language or tool to launch directly</div></div>
               <button class="top-pill-btn" data-nav="learn" type="button">See All 13 →</button>
+            </div>
+            <div class="lang-strip" id="homeLangStrip"></div>
+
+            <div class="section-head">
+              <div><div class="section-title">Quick Access — All PBrain Modules</div><div class="section-sub">Every original Android module interactive on Web</div></div>
+            </div>
+            <div class="grid-3">
+              <button class="quick-tile" data-nav="learn" type="button"><span class="tile-badge" style="background:#eff6ff;color:#2563eb;">📚</span><span class="tile-title">Learn Courses</span><span class="tile-sub">13 structured tracks</span></button>
+              <button class="quick-tile" data-nav="ai-studio" type="button"><span class="tile-badge" style="background:#eef2ff;color:#4f46e5;">✨</span><span class="tile-title">AI Studio</span><span class="tile-sub">Study mentor &amp; tutor</span></button>
+              <button class="quick-tile" data-nav="three-d-lab" type="button"><span class="tile-badge" style="background:#f5f3ff;color:#7c3aed;">🧊</span><span class="tile-title">3D Learning Lab</span><span class="tile-sub">6 scenes (EN &amp; ಕನ್ನಡ)</span></button>
+              <button class="quick-tile" data-nav="quiz-zone" type="button"><span class="tile-badge" style="background:#fef3c7;color:#b45309;">🏆</span><span class="tile-title">Quiz Zone</span><span class="tile-sub">16 CS &amp; code subjects</span></button>
+              <button class="quick-tile" data-nav="dsa" type="button"><span class="tile-badge" style="background:#ecfdf5;color:#059669;">🌳</span><span class="tile-title">DSA Zone</span><span class="tile-sub">Problems #1–#37</span></button>
+              <button class="quick-tile" data-nav="java-algorithms" type="button"><span class="tile-badge" style="background:#eff6ff;color:#1d4ed8;">🕸️</span><span class="tile-title">Java Graph Lab</span><span class="tile-sub">5 visual algorithms + PNG</span></button>
+              <button class="quick-tile" data-nav="compiler" type="button"><span class="tile-badge" style="background:#fffbeb;color:#d97706;">⌨️</span><span class="tile-title">Compiler</span><span class="tile-sub">Java, Python, C, C++, Web</span></button>
+              <button class="quick-tile" data-nav="cyber-security" type="button"><span class="tile-badge" style="background:#f0fdfa;color:#0f766e;">🛡️</span><span class="tile-title">Cyber Security</span><span class="tile-sub">CIA, SHA-256 &amp; Entropy</span></button>
+              <button class="quick-tile" data-nav="linux-terminal" type="button"><span class="tile-badge" style="background:#f1f5f9;color:#334155;">💻</span><span class="tile-title">Linux Terminal</span><span class="tile-sub">Live bash &amp; 6 missions</span></button>
+              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#fff7ed;color:#ea580c;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">Tech FAQs, HR &amp; Aptitude</span></button>
+              <button class="quick-tile" data-nav="mind-fresh" type="button"><span class="tile-badge" style="background:#fdf2f8;color:#db2777;">🧠</span><span class="tile-title">Mind Fresh</span><span class="tile-sub">Memory &amp; binary blitz</span></button>
+              <button class="quick-tile" data-nav="progress" type="button"><span class="tile-badge" style="background:#ecfeff;color:#0891b2;">📊</span><span class="tile-title">Progress</span><span class="tile-sub" id="homeProgressChip">Live mastery overview</span></button>
+            </div>
+
+            <div class="section-head">
+              <div><div class="section-title">Featured Learning Tracks</div><div class="section-sub">Open lessons, run sample code &amp; track completion</div></div>
+              <button class="top-pill-btn" data-nav="learn" type="button">Explore All →</button>
             </div>
             <div class="grid-2" id="homeTracksGrid"></div>
           </div>
@@ -816,29 +93,22 @@
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div>
-                  <div class="section-title">PBrain Structured Curriculum</div>
-                  <div class="section-sub" id="learnProgressSummary">0 of 13 tracks completed</div>
-                </div>
+                <div><div class="section-title">PBrain Structured Curriculum (13 Tracks)</div><div class="section-sub" id="learnProgressSummary">0 of 13 tracks completed</div></div>
                 <span class="diff-badge" id="learnPctBadge">0%</span>
               </div>
-              <div class="progress-track">
-                <div class="progress-fill" id="learnProgressBar" style="width: 0%;"></div>
-              </div>
+              <div class="progress-track"><div class="progress-fill" id="learnProgressBar" style="width:0%;"></div></div>
               <div class="chip-row" id="learnFilterChips"></div>
+              <div class="chip-row" id="learnTierChips"></div>
             </div>
 
-            <div class="card" id="lessonReaderCard" style="display: none;">
+            <div class="card" id="lessonReaderCard" style="display:none;">
               <div class="section-head">
-                <div>
-                  <div class="section-title" id="readerTitle">Lesson Title</div>
-                  <div class="section-sub" id="readerCategory">Category • Level</div>
-                </div>
+                <div><div class="section-title" id="readerTitle">Course Title</div><div class="section-sub" id="readerCategory">Category • Level</div></div>
                 <button class="top-pill-btn" id="closeReaderBtn" type="button">Close</button>
               </div>
-              <p id="readerBody" style="font-size: 0.86rem; color: var(--text-secondary);"></p>
-              <pre class="code-pre" id="readerCode"></pre>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <p id="readerBody" style="font-size:0.86rem;color:var(--text-secondary);"></p>
+              <div id="readerModules" style="display:flex;flex-direction:column;gap:10px;"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-emerald" id="markTrackCompleteBtn" type="button">✓ Mark Completed</button>
                 <button class="btn btn-outline" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
               </div>
@@ -852,82 +122,53 @@
         <section class="page" id="page-practice" aria-label="Practice Page">
           <div class="page-inner">
             <div class="card">
-              <div class="section-head">
-                <div>
-                  <div class="section-title">PBrain Practice Zone</div>
-                  <div class="section-sub">Hands-on coding drills, DSA, compiler &amp; visual graph labs</div>
-                </div>
-              </div>
+              <div class="section-title">PBrain Practice Zone</div>
+              <div class="section-sub">Sharpen skills across DSA, Compiler, Graph Lab, 16-Subject Quiz Zone, Linux CLI &amp; Mind Fresh</div>
               <div class="hero-actions">
-                <button class="btn btn-primary" data-nav="dsa" type="button">Open DSA Zone (37 Problems)</button>
-                <button class="btn btn-emerald" data-nav="java-algorithms" type="button">Open Java Graph Lab (5)</button>
-                <button class="btn btn-outline" data-nav="compiler" type="button">Open Compiler</button>
+                <button class="btn btn-primary" data-nav="dsa" type="button">DSA Zone (37)</button>
+                <button class="btn btn-emerald" data-nav="java-algorithms" type="button">Java Graph Lab (5)</button>
+                <button class="btn btn-indigo" data-nav="quiz-zone" type="button">16-Subject Quiz Zone</button>
+                <button class="btn btn-amber" data-nav="compiler" type="button">Multi-Lang Compiler</button>
+                <button class="btn btn-outline" data-nav="linux-terminal" type="button">Linux CLI Simulator</button>
+                <button class="btn btn-outline" data-nav="mind-fresh" type="button">Mind Fresh</button>
               </div>
             </div>
-
-            <div class="grid-2">
-              <div class="card">
-                <div class="section-title">Coding &amp; Output Prediction Drills</div>
-                <div id="practiceDrillsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
-              </div>
-
-              <div class="card" id="practiceQuizCard">
-                <div class="section-head">
-                  <div class="section-title">Interactive CS &amp; DSA Quiz</div>
-                  <span class="diff-badge" id="quizScoreBadge">Score: 0</span>
-                </div>
-                <div id="quizContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
-              </div>
+            <div class="card">
+              <div class="section-title">Coding &amp; Output Prediction Drills</div>
+              <div id="practiceDrillsList" class="grid-2"></div>
             </div>
           </div>
         </section>
 
-        <!-- 4. DSA PAGE (All 37 Problems + Graph Lab Shortcut) -->
+        <!-- 4. DSA PAGE -->
         <section class="page" id="page-dsa" aria-label="DSA Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div>
-                  <div class="section-title">DSA Practice Zone (37 Complete Problems)</div>
-                  <div class="section-sub">Arrays, Strings, Linked Lists, Stacks, Queues, Trees, Sorting &amp; Graphs (#33–#37)</div>
-                </div>
+                <div><div class="section-title">DSA Practice Zone (37 Problems)</div><div class="section-sub">Arrays, Strings, Linked Lists, Stack, Queue, Trees, Searching, Sorting &amp; Graphs</div></div>
                 <button class="btn btn-primary" data-nav="java-algorithms" type="button">Visual Graph Lab (5) →</button>
               </div>
               <div class="chip-row" id="dsaCategoryChips"></div>
             </div>
-
             <div class="grid-2">
-              <div class="card" style="max-height: 580px; overflow-y: auto;">
-                <div class="section-head">
-                  <div class="section-title">Problems (#1 – #37)</div>
-                  <span class="diff-badge" id="dsaSolvedCountBadge">0 / 37 Solved</span>
-                </div>
-                <div id="dsaProblemsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+              <div class="card" style="max-height:580px;overflow-y:auto;">
+                <div class="section-head"><div class="section-title">Problems (#1 – #37)</div><span class="diff-badge" id="dsaSolvedCountBadge">0 / 37 Solved</span></div>
+                <div id="dsaProblemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
               </div>
-
-              <div class="card" id="dsaDetailCard">
+              <div class="card">
                 <div class="section-head">
-                  <div>
-                    <div class="section-title" id="dsaDetailTitle">Select a DSA Problem</div>
-                    <div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div>
-                  </div>
-                  <span class="diff-badge" id="dsaDetailStatus">Unsolved</span>
+                  <div><div class="section-title" id="dsaDetailTitle">Select Problem</div><div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div></div>
+                  <span class="diff-badge" id="dsaDetailStatus">Ready</span>
                 </div>
-                <p id="dsaDetailPrompt" style="font-size: 0.84rem; color: var(--text-secondary);"></p>
-                <div class="chip-row">
-                  <button class="chip active" id="dsaLangJavaBtn" type="button">Java</button>
-                  <button class="chip" id="dsaLangPyBtn" type="button">Python</button>
-                </div>
+                <p id="dsaDetailPrompt" style="font-size:0.84rem;color:var(--text-secondary);"></p>
+                <div class="chip-row"><button class="chip active" id="dsaLangJavaBtn" type="button">Java</button><button class="chip" id="dsaLangPyBtn" type="button">Python</button></div>
                 <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run &amp; Test</button>
                   <button class="btn btn-emerald" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
-                  <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display: none;">View Interactive Graph →</button>
+                  <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
                 </div>
-                <div class="output-box" id="dsaOutputBox" style="display: none;">
-                  <div class="output-label">Execution Output</div>
-                  <div id="dsaOutputText"></div>
-                </div>
+                <div class="output-box" id="dsaOutputBox" style="display:none;"><div class="output-label">Output</div><div id="dsaOutputText"></div></div>
               </div>
             </div>
           </div>
@@ -938,146 +179,253 @@
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div>
-                  <div class="section-title">PBrain Multi-Language Compiler</div>
-                  <div class="section-sub">Write, test, and run Java, Python, C, C++, and JavaScript directly</div>
-                </div>
+                <div><div class="section-title">PBrain Multi-Language Compiler</div><div class="section-sub">Java, Python, C, C++, R, HTML/CSS Live Preview &amp; JavaScript</div></div>
                 <div class="chip-row" id="compilerLangChips">
                   <button class="chip active" data-lang="java" type="button">Java</button>
                   <button class="chip" data-lang="python" type="button">Python</button>
                   <button class="chip" data-lang="c" type="button">C</button>
                   <button class="chip" data-lang="cpp" type="button">C++</button>
-                  <button class="chip" data-lang="javascript" type="button">JavaScript</button>
+                  <button class="chip" data-lang="r" type="button">R</button>
+                  <button class="chip" data-lang="html" type="button">HTML &amp; CSS</button>
+                  <button class="chip" data-lang="javascript" type="button">JS</button>
                 </div>
               </div>
-
               <div class="chip-row" id="compilerTemplateChips"></div>
-              <textarea class="code-editor" id="compilerCodeEditor" style="min-height: 260px;" spellcheck="false"></textarea>
-
-              <div class="sample-box">
-                <div style="font-size: 0.74rem; font-weight: 700; margin-bottom: 4px;">Custom Standard Input (stdin):</div>
-                <input class="search-input" id="compilerStdinInput" style="min-height: 38px;" placeholder="Optional input lines (e.g. 5 10)" />
-              </div>
-
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <textarea class="code-editor" id="compilerCodeEditor" style="min-height:240px;" spellcheck="false"></textarea>
+              <input class="search-input" id="compilerStdinInput" style="min-height:38px;" placeholder="Optional stdin lines..." />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-primary" id="compilerRunBtn" type="button">▶ Compile &amp; Run</button>
                 <button class="btn btn-outline" id="compilerCopyBtn" type="button">Copy Code</button>
                 <button class="btn btn-outline" id="compilerResetBtn" type="button">Reset Template</button>
               </div>
-
-              <div class="output-box" id="compilerOutputBox">
-                <div class="output-label">Compiler Console</div>
-                <div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute your program.</div>
+              <div id="compilerHtmlWrap" style="display:none;">
+                <div class="section-sub" style="margin-bottom:4px;font-weight:700;">Live HTML &amp; CSS Rendered Preview:</div>
+                <iframe class="html-preview-frame" id="compilerHtmlFrame" sandbox="allow-scripts"></iframe>
               </div>
+              <div class="output-box"><div class="output-label">Compiler Console</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute.</div></div>
             </div>
           </div>
         </section>
 
-        <!-- 6. JAVA ALGORITHMS VISUAL LAB PAGE (All 5 Graphs) -->
+        <!-- 6. JAVA ALGORITHMS VISUAL LAB PAGE -->
         <section class="page" id="page-java-algorithms" aria-label="Java Algorithms Visual Lab">
           <div class="page-inner">
             <div class="card">
-              <div class="section-head">
-                <div>
-                  <div class="section-title">PBrain — Java Algorithms Visual Lab (5 Algorithms)</div>
-                  <div class="section-sub">Interactive graph visualization with Java implementations, sample graph inputs, step-by-step highlights, PNG export, and final results</div>
-                </div>
-              </div>
+              <div class="section-title">PBrain — Java Algorithms Visual Lab (5 Algorithms)</div>
+              <div class="section-sub">Interactive graph visualization with Java &amp; Python implementations, step-by-step highlights, final results, and PNG snapshot export</div>
               <div class="chip-row" id="algoQuickJump"></div>
             </div>
             <div class="grid-2" id="algoCardsGrid"></div>
           </div>
         </section>
 
-        <!-- 7. PROGRESS PAGE -->
-        <section class="page" id="page-progress" aria-label="Progress Page">
+        <!-- 7. AI STUDIO PAGE -->
+        <section class="page" id="page-ai-studio" aria-label="AI Studio Page">
           <div class="page-inner">
-            <div class="hero-card" style="background: linear-gradient(135deg, #0f766e, #059669);">
-              <h2>Your Learning Progress</h2>
-              <p id="progressHeroSubtitle">Track completed lessons, solved DSA problems, and Visual Lab runs.</p>
-            </div>
-
-            <div class="grid-3">
-              <div class="card">
-                <div class="section-sub">Courses Completed</div>
-                <div style="font-size: 1.5rem; font-weight: 900; color: var(--blue);" id="progCoursesVal">0 / 13</div>
-              </div>
-              <div class="card">
-                <div class="section-sub">DSA Solved</div>
-                <div style="font-size: 1.5rem; font-weight: 900; color: var(--emerald);" id="progDsaVal">0 / 37</div>
-              </div>
-              <div class="card">
-                <div class="section-sub">Graph Labs Run</div>
-                <div style="font-size: 1.5rem; font-weight: 900; color: var(--amber);" id="progGraphVal">0 / 5</div>
-              </div>
-              <div class="card">
-                <div class="section-sub">Total XP Earned</div>
-                <div style="font-size: 1.5rem; font-weight: 900; color: var(--purple);" id="progXpVal">0 XP</div>
-              </div>
-            </div>
-
             <div class="card">
-              <div class="section-title">Category Breakdown</div>
-              <div id="progressBarsList" style="display: flex; flex-direction: column; gap: 12px;"></div>
-            </div>
-
-            <div class="card">
-              <div class="section-title">Recent Activity</div>
-              <div id="progressActivityList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+              <div class="section-head">
+                <div><div class="section-title">Pbrain AI Studio</div><div class="section-sub">Interactive CS tutor, algorithm explainer &amp; code assistant</div></div>
+                <div class="chip-row">
+                  <button class="chip" id="aiGroundBtn" onclick="AiStudioModule.toggleGrounding()" type="button">Web Grounding: OFF</button>
+                  <button class="top-pill-btn" data-nav="three-d-lab" type="button">3D Learning Lab →</button>
+                  <button class="top-pill-btn" onclick="AiStudioModule.clear()" type="button">Clear Chat</button>
+                </div>
+              </div>
+              <div class="chip-row" id="aiModelChips"></div>
+              <div class="chip-row" id="aiRoleChips"></div>
+              <div class="chip-row">
+                <button class="chip" onclick="AiStudioModule.send('Compare Bellman-Ford vs Dijkstra')" type="button">Bellman-Ford vs Dijkstra</button>
+                <button class="chip" onclick="AiStudioModule.send('Explain Kruskal and Prim MST')" type="button">Kruskal vs Prim</button>
+                <button class="chip" onclick="AiStudioModule.send('Explain AES-256 and SHA-256')" type="button">Cyber Security Brief</button>
+              </div>
+              <div class="ai-chat-stream" id="aiChatStream"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input class="search-input" id="aiPromptInput" style="flex:1;min-width:200px;" placeholder="Ask about DSA, Java, Python, Cyber Security, or paste code..." onkeydown="if(event.key==='Enter')AiStudioModule.send()" />
+                <button class="btn btn-indigo" onclick="AiStudioModule.send()" type="button">Send Prompt</button>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- 8. PROFILE PAGE -->
+        <!-- 8. QUIZ ZONE PAGE (16 SUBJECTS) -->
+        <section class="page" id="page-quiz-zone" aria-label="Quiz Zone Page">
+          <div class="page-inner">
+            <div id="qzHubView" style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card">
+                <div class="section-head">
+                  <div><div class="section-title">PBrain Quiz Zone (16 Subjects)</div><div class="section-sub" id="qzSelectedLabel">All 16 Subjects • Difficulty: All</div></div>
+                  <button class="btn btn-indigo" onclick="QuizZoneModule.start()" type="button">▶ Start Timed Quiz</button>
+                </div>
+                <div class="chip-row" id="qzDiffChips"></div>
+              </div>
+              <div class="grid-3" id="qzSubjectGrid"></div>
+              <div class="card"><div class="section-title">Recent Quiz Score History</div><div id="qzHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+            </div>
+
+            <div class="card" id="qzActiveView" style="display:none;">
+              <div class="section-head"><span class="section-title" id="qzCounter">Question 1</span><span class="diff-badge" id="qzTimerBadge">⏱ 180s</span></div>
+              <div class="progress-track"><div class="progress-fill" id="qzProgress" style="width:0%;"></div></div>
+              <div id="qzQuestionText" style="font-weight:700;font-size:0.94rem;"></div>
+              <pre class="code-pre" id="qzCodeSnippet" style="display:none;"></pre>
+              <div id="qzOptionsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-outline" onclick="QuizZoneModule.backToHub()" type="button">Exit</button>
+                <button class="btn btn-indigo" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
+              </div>
+            </div>
+
+            <div class="card" id="qzResultView" style="display:none;">
+              <div class="section-head"><div><div class="section-title">Quiz Results &amp; Review</div><div class="section-sub" id="qzResultScore">0 / 0</div></div>
+              <button class="btn btn-primary" onclick="QuizZoneModule.backToHub()" type="button">Back to 16 Subjects</button></div>
+              <div id="qzReviewList" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. 3D LEARNING LAB PAGE -->
+        <section class="page" id="page-three-d-lab" aria-label="3D Learning Lab">
+          <div class="page-inner">
+            <div class="card">
+              <div class="section-head">
+                <div><div class="section-title" id="threeDTitle">3D Learning Lab</div><div class="section-sub" id="threeDDesc">6 Interactive 3D Scenes (English &amp; ಕನ್ನಡ)</div></div>
+                <button class="top-pill-btn accent" id="threeDLangBtn" onclick="PBrain3D.toggleLang()" type="button">Switch to ಕನ್ನಡ</button>
+              </div>
+              <div class="chip-row" id="threeDSceneChips"></div>
+              <div class="three-d-stage">
+                <div class="three-d-hud" id="threeDHudBadge">Hardware &amp; System • Drag to Orbit</div>
+                <canvas class="three-d-canvas" id="threeDCanvas"></canvas>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div class="chip-row" id="threeDPresetChips"></div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <label class="section-sub" for="threeDZoomRange">Zoom</label>
+                  <input id="threeDZoomRange" type="range" min="0.7" max="1.6" step="0.05" value="1.0" oninput="PBrain3D.setZoom(this.value)" />
+                  <button class="btn btn-indigo" id="threeDActionBtn" onclick="PBrain3D.toggleAction()" type="button">Exploded Cutaway</button>
+                  <button class="btn btn-outline" onclick="PBrain3D.askAiAboutScene()" type="button">Ask AI Studio</button>
+                </div>
+              </div>
+              <div class="explain-box"><span>💡</span><span id="threeDExplain"></span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. CYBER SECURITY HUB PAGE -->
+        <section class="page" id="page-cyber-security" aria-label="Cyber Security Hub">
+          <div class="page-inner">
+            <div class="card">
+              <div class="section-title">Pbrain • Complete Cyber Security Lab</div>
+              <div class="section-sub">Defensive engineering, CIA Triad, cryptography &amp; password entropy testing</div>
+              <div class="grid-2" id="cyberPillarsGrid"></div>
+            </div>
+            <div class="grid-2">
+              <div class="card">
+                <div class="section-title">Interactive SHA-256 Integrity Hasher</div>
+                <input class="search-input" id="cyberHashInput" value="pbrain-release-v1.0" placeholder="Enter payload or file checksum text..." />
+                <button class="btn btn-emerald" onclick="CyberModule.computeSha256()" type="button">Compute SHA-256 Hash</button>
+                <div class="output-box" id="cyberHashOut">Click Compute SHA-256 Hash to verify integrity digest.</div>
+              </div>
+              <div class="card">
+                <div class="section-title">Password Entropy &amp; Strength Analyzer</div>
+                <input class="search-input" id="cyberPwInput" type="text" placeholder="Type sample password (e.g. PBr@in!2026#Sec)" oninput="CyberModule.checkPasswordEntropy()" />
+                <div class="sample-box" id="cyberPwResult">Entropy: 0 bits • Type a password to test</div>
+              </div>
+            </div>
+            <div class="card"><div class="section-title">3-Stage Defensive Roadmap</div><div id="cyberStagesList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+            <div class="grid-3" id="cyberConceptsList"></div>
+          </div>
+        </section>
+
+        <!-- 11. LINUX TERMINAL SIMULATOR PAGE -->
+        <section class="page" id="page-linux-terminal" aria-label="Linux Terminal Simulator">
+          <div class="page-inner">
+            <div class="card">
+              <div class="section-title">Linux CLI Simulator &amp; Guided Missions</div>
+              <div class="section-sub">Interactive sandboxed shell supporting pwd, ls, cd, cat, grep, mkdir, touch, echo &gt;, chmod &amp; more</div>
+              <div class="linux-term-wrap">
+                <div class="linux-term-head"><span>student@pbrain:~</span><span>Bash Sandbox</span></div>
+                <div class="linux-term-log" id="linuxTermLog"></div>
+                <div class="linux-term-input-row">
+                  <span class="linux-term-prompt" id="linuxPromptPath">student@pbrain:~$</span>
+                  <input class="linux-term-input" id="linuxTermInput" placeholder="Type command (e.g. ls -la) and press Enter" onkeydown="if(event.key==='Enter')LinuxSimModule.runInput()" />
+                  <button class="top-pill-btn accent" onclick="LinuxSimModule.runInput()" type="button">Run</button>
+                </div>
+              </div>
+              <div class="section-title" style="margin-top:4px;">Guided Linux Practice Missions (Tap to Execute)</div>
+              <div id="linuxMissionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12. INTERVIEW PREP PAGE -->
+        <section class="page" id="page-interview-prep" aria-label="Campus Interview Prep">
+          <div class="page-inner">
+            <div class="card">
+              <div class="section-title">Campus Interview Preparation</div>
+              <div class="section-sub">Technical CS FAQs, HR STAR frameworks &amp; Aptitude speed problems</div>
+              <div class="chip-row" id="interviewTabs"></div>
+            </div>
+            <div id="interviewBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+          </div>
+        </section>
+
+        <!-- 13. MIND FRESH ZONE PAGE -->
+        <section class="page" id="page-mind-fresh" aria-label="Mind Fresh Zone">
+          <div class="page-inner">
+            <div class="grid-2">
+              <div class="card">
+                <div class="section-head"><div class="section-title">Developer Memory Match</div><span class="diff-badge" id="mfMovesBadge">Moves: 0</span></div>
+                <div class="memory-grid" id="mfMemoryGrid"></div>
+                <button class="btn btn-outline" onclick="MindFreshModule.resetMemory()" type="button">↻ New Board</button>
+              </div>
+              <div class="card">
+                <div class="section-title">Binary-Decimal Speed Blitz</div>
+                <div style="font-weight:700;" id="mfBinaryPrompt">Convert Decimal 13 to Binary:</div>
+                <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="MindFreshModule.checkBinary()" type="button">Verify</button></div>
+                <div id="mfBinaryMsg" class="section-sub"></div>
+                <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
+                <div class="section-head"><div class="section-title">60s Focus Breathing Timer</div><span class="diff-badge" id="mfFocusBadge">60s</span></div>
+                <button class="btn btn-emerald" id="mfFocusBtn" onclick="MindFreshModule.toggleFocusTimer()" type="button">Start 60s Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. PROGRESS PAGE -->
+        <section class="page" id="page-progress" aria-label="Progress Page">
+          <div class="page-inner">
+            <div class="hero-card" style="background:linear-gradient(135deg,#0f766e,#059669);">
+              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, DSA #1–#37, Java Graph Labs, Linux missions &amp; Quiz Zone XP.</div></div>
+            </div>
+            <div class="grid-3">
+              <div class="card"><div class="section-sub">Courses</div><div style="font-size:1.45rem;font-weight:900;color:var(--blue);" id="progCoursesVal">0 / 13</div></div>
+              <div class="card"><div class="section-sub">DSA Solved</div><div style="font-size:1.45rem;font-weight:900;color:var(--emerald);" id="progDsaVal">0 / 37</div></div>
+              <div class="card"><div class="section-sub">Graph Labs</div><div style="font-size:1.45rem;font-weight:900;color:var(--amber);" id="progGraphVal">0 / 5</div></div>
+              <div class="card"><div class="section-sub">Total XP</div><div style="font-size:1.45rem;font-weight:900;color:var(--purple);" id="progXpVal">0 XP</div></div>
+            </div>
+            <div class="card"><div class="section-title">Mastery Breakdown</div><div id="progressBarsList" style="display:flex;flex-direction:column;gap:12px;"></div></div>
+            <div class="card"><div class="section-title">Recent Activity</div><div id="progressActivityList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+          </div>
+        </section>
+
+        <!-- 15. PROFILE & BACKUP PAGE -->
         <section class="page" id="page-profile" aria-label="Profile Page">
           <div class="page-inner">
             <div class="card">
-              <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-                <div class="logo-mark" style="width: 58px; height: 58px; border-radius: 999px; font-size: 1.35rem;" id="profileAvatarInitials">ST</div>
-                <div style="flex: 1; min-width: 180px;">
-                  <div class="section-title" id="profileStudentName">PBrain Student</div>
-                  <div class="section-sub" id="profileStudentTrack">Computer Science &amp; DSA Learner</div>
-                </div>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                <div class="logo-mark" style="width:56px;height:56px;border-radius:999px;font-size:1.25rem;" id="profileAvatarInitials">PB</div>
+                <div style="flex:1;min-width:180px;"><div class="section-title" id="profileStudentName">PBrain Student</div><div class="section-sub" id="profileStudentTrack">Computer Science &amp; Full-Stack Learner</div></div>
                 <button class="btn btn-outline" id="editProfileBtn" type="button">Edit Name</button>
               </div>
-              <div class="sample-notice" id="profileSampleNotice">
-                Sample Preview Stats shown below until live activity updates them (never saved as real activity).
-              </div>
+              <div class="sample-notice" id="profileSampleNotice">Sample Preview Stats shown below until live activity updates them (never saved as real activity).</div>
             </div>
-
             <div class="grid-3" id="profileStatsGrid"></div>
-
+            <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
             <div class="card">
-              <div class="section-head">
-                <div class="section-title">Completed Courses &amp; Badges</div>
-                <span class="diff-badge" id="profileBadgesCount">0 Earned</span>
-              </div>
-              <div class="grid-2" id="profileCompletedCourses"></div>
-            </div>
-
-            <div class="card">
-              <div class="section-title">Settings Options</div>
-              <div class="setting-row">
-                <div>
-                  <div style="font-weight: 700; font-size: 0.86rem;">Dark Mode Appearance</div>
-                  <div class="section-sub">Switch between pure white and dark theme</div>
-                </div>
-                <button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <div style="font-weight: 700; font-size: 0.86rem;">Show Java First in DSA &amp; Visual Lab</div>
-                  <div class="section-sub">Default language code editor preference</div>
-                </div>
-                <button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button>
-              </div>
-              <div class="setting-row">
-                <div>
-                  <div style="font-weight: 700; font-size: 0.86rem;">Reset Session Activity</div>
-                  <div class="section-sub">Restore fresh state &amp; Sample Preview metrics</div>
-                </div>
-                <button class="btn btn-outline" id="resetProgressBtn" type="button" style="color: var(--rose);">Reset Stats</button>
-              </div>
+              <div class="section-title">Settings, Appearance &amp; Backup</div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between pure white and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first in DSA &amp; Graph Lab</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export Progress Backup</div><div class="section-sub">Download your PBrain activity &amp; quiz history JSON</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export JSON</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
             </div>
           </div>
         </section>
@@ -1087,1412 +435,26 @@
 
     <!-- Bottom Navigation: Home | Learn | Practice | Progress | Profile -->
     <nav class="bottom-nav" aria-label="Bottom Navigation">
-      <button class="nav-btn active" data-tab="home" type="button">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg>
-        </span>
-        <span>Home</span>
-      </button>
-      <button class="nav-btn" data-tab="learn" type="button">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        </span>
-        <span>Learn</span>
-      </button>
-      <button class="nav-btn" data-tab="practice" type="button">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-        </span>
-        <span>Practice</span>
-      </button>
-      <button class="nav-btn" data-tab="progress" type="button">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-        </span>
-        <span>Progress</span>
-      </button>
-      <button class="nav-btn" data-tab="profile" type="button">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        </span>
-        <span>Profile</span>
-      </button>
+      <button class="nav-btn active" data-tab="home" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span><span>Home</span></button>
+      <button class="nav-btn" data-tab="learn" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Learn</span></button>
+      <button class="nav-btn" data-tab="practice" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Practice</span></button>
+      <button class="nav-btn" data-tab="progress" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Progress</span></button>
+      <button class="nav-btn" data-tab="profile" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Profile</span></button>
     </nav>
   </div>
 
   <!-- PNG Snapshot Modal -->
   <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="modal-card">
-      <div class="section-head">
-        <div class="section-title" id="exportModalTitle">Graph Visualization Snapshot</div>
-        <button class="top-pill-btn" id="closeModalBtn" type="button">Close</button>
-      </div>
+      <div class="section-head"><div class="section-title" id="exportModalTitle">Graph Visualization Snapshot</div><button class="top-pill-btn" id="closeModalBtn" type="button">Close</button></div>
       <img class="modal-img" id="exportPreviewImg" alt="Exported Graph Visualization PNG Preview" />
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn btn-outline" id="closeModalFooterBtn" type="button">Close</button>
-        <button class="btn btn-emerald" id="downloadPngBtn" type="button">Save PNG</button>
-      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn btn-outline" id="closeModalFooterBtn" type="button">Close</button><button class="btn btn-emerald" id="downloadPngBtn" type="button">Save PNG</button></div>
     </div>
   </div>
 
-  <script>
-    // =========================================================================
-    // 1. PBrain Curriculum & 37 DSA Problems + 5 Graph Visual Algorithms Data
-    // =========================================================================
-    const TRACKS = [
-      { id: "lang_c", title: "C Programming", category: "Languages", level: "Basic", lessons: 12, color: "#2563EB", summary: "Pointers, arrays, memory allocation, structures, and foundational procedural programming.", sampleCode: '#include <stdio.h>\nint main() {\n    printf("Hello from C in PBrain!\\n");\n    return 0;\n}' },
-      { id: "lang_cpp", title: "C++ Programming", category: "Languages", level: "Intermediate", lessons: 14, color: "#4F46E5", summary: "Object-oriented programming, STL containers, references, templates, and competitive coding.", sampleCode: '#include <iostream>\nusing namespace std;\nint main() {\n    cout << "Hello from C++ STL!" << endl;\n    return 0;\n}' },
-      { id: "lang_python", title: "Python Programming", category: "Languages", level: "Basic", lessons: 15, color: "#059669", summary: "Clean Pythonic syntax, lists, dictionaries, comprehensions, OOP, and automation scripts.", sampleCode: 'nums = [1, 2, 3, 4, 5]\nprint("Squares:", [x * x for x in nums])' },
-      { id: "lang_java", title: "Java Programming", category: "Languages", level: "Intermediate", lessons: 16, color: "#D97706", summary: "JVM architecture, OOP, Collections Framework, exception handling, and algorithms.", sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Java Visual Lab Ready!");\n    }\n}' },
-      { id: "lang_html_css", title: "HTML & CSS", category: "Languages", level: "Basic", lessons: 10, color: "#E11D48", summary: "Semantic web layout, Flexbox, responsive CSS Grid, and accessible UI styling.", sampleCode: '<div class="card">\n  <h2>PBrain Web UI</h2>\n</div>' },
-      { id: "dsa", title: "Data Structures & Algorithms", category: "DSA", level: "Intermediate", lessons: 37, color: "#0D9488", summary: "37 hands-on coding problems covering Arrays, Linked Lists, Stacks, Queues, Trees, Sorting & Graphs.", sampleCode: '// Binary Search O(log n)\nint mid = low + (high - low) / 2;' },
-      { id: "linux", title: "Linux & Shell Commands", category: "Systems & Career", level: "Basic", lessons: 11, color: "#334155", summary: "File permissions, grep, pipelines, process control, and terminal productivity.", sampleCode: 'ls -la && grep -rn "Main" ./src' },
-      { id: "r_programming", title: "R Programming", category: "Data & AI", level: "Intermediate", lessons: 10, color: "#0284C7", summary: "Vectors, data frames, statistical summaries, and tidy data manipulation.", sampleCode: 'x <- c(10, 20, 30, 40)\nmean(x)' },
-      { id: "data_science", title: "Data Science", category: "Data & AI", level: "Intermediate", lessons: 12, color: "#7C3AED", summary: "Exploratory analysis, probability distributions, pandas workflows, and visual storytelling.", sampleCode: 'data = [12, 18, 25, 31]\nprint("Mean:", sum(data)/len(data))' },
-      { id: "machine_learning", title: "Machine Learning", category: "Data & AI", level: "Advanced", lessons: 14, color: "#9333EA", summary: "Linear regression, gradient descent, decision trees, clustering, and evaluation metrics.", sampleCode: 'loss = sum((y - y_hat) ** 2) / len(y)' },
-      { id: "ai", title: "Artificial Intelligence", category: "Data & AI", level: "Advanced", lessons: 12, color: "#6366F1", summary: "Search heuristics, A*, neural networks, transformers, and prompt engineering.", sampleCode: 'f_score = g_score + heuristic(node, goal)' },
-      { id: "cyber_security", title: "Cyber Security", category: "Systems & Career", level: "Advanced", lessons: 10, color: "#DC2626", summary: "Cryptography basics, hashing, network hygiene, OWASP top 10, and secure coding.", sampleCode: 'import hashlib\nprint(hashlib.sha256(b"pbrain").hexdigest()[:12])' },
-      { id: "campus_prep", title: "Campus Interview Prep", category: "Systems & Career", level: "Intermediate", lessons: 16, color: "#EA580C", summary: "Aptitude, coding rounds, core OS/DBMS/CN fundamentals, and behavioral mock questions.", sampleCode: '// Two Sum in O(n) using HashMap' }
-    ];
-
-    const DSA_PROBLEMS = [
-      { number: 1, title: "Find largest element", category: "Arrays", difficulty: "Easy", prompt: "Given an integer array, find and print the maximum element in a single linear pass." },
-      { number: 2, title: "Find second largest element", category: "Arrays", difficulty: "Easy", prompt: "Find the second largest distinct element in an array without sorting." },
-      { number: 3, title: "Reverse an array", category: "Arrays", difficulty: "Easy", prompt: "Reverse an array in-place using two pointers." },
-      { number: 4, title: "Remove duplicates", category: "Arrays", difficulty: "Easy", prompt: "Remove duplicate values from a sorted array and return unique count." },
-      { number: 5, title: "Find missing number", category: "Arrays", difficulty: "Easy", prompt: "Find the missing integer in range 1..N using sum formula or XOR." },
-      { number: 6, title: "Reverse a string", category: "Strings", difficulty: "Easy", prompt: "Reverse a character string efficiently without extra library shortcuts." },
-      { number: 7, title: "Check palindrome", category: "Strings", difficulty: "Easy", prompt: "Check whether a string reads the same forward and backward." },
-      { number: 8, title: "Count vowels", category: "Strings", difficulty: "Easy", prompt: "Count total vowels (a, e, i, o, u) in an input string." },
-      { number: 9, title: "Find duplicate characters", category: "Strings", difficulty: "Medium", prompt: "Print characters that occur more than once using a frequency map." },
-      { number: 10, title: "Insert a node", category: "Linked List", difficulty: "Easy", prompt: "Insert a new node at the head and tail of a singly linked list." },
-      { number: 11, title: "Delete a node", category: "Linked List", difficulty: "Easy", prompt: "Delete the first node matching a target value from a linked list." },
-      { number: 12, title: "Reverse a linked list", category: "Linked List", difficulty: "Medium", prompt: "Iteratively reverse pointers of a singly linked list in O(n) time." },
-      { number: 13, title: "Search an element", category: "Linked List", difficulty: "Easy", prompt: "Traverse nodes to return whether a key exists in a linked list." },
-      { number: 14, title: "Implement stack", category: "Stack", difficulty: "Easy", prompt: "Implement a LIFO stack supporting push, pop, and peek." },
-      { number: 15, title: "Push and Pop", category: "Stack", difficulty: "Easy", prompt: "Trace push and pop operations with overflow/underflow checks." },
-      { number: 16, title: "Balanced parentheses checking", category: "Stack", difficulty: "Medium", prompt: "Verify matching (), {}, [] brackets using a stack." },
-      { number: 17, title: "Implement queue", category: "Queue", difficulty: "Easy", prompt: "Implement a FIFO queue with enqueue and dequeue methods." },
-      { number: 18, title: "Circular queue", category: "Queue", difficulty: "Medium", prompt: "Build a fixed-capacity circular ring buffer queue using modulo indexing." },
-      { number: 19, title: "Enqueue and Dequeue", category: "Queue", difficulty: "Easy", prompt: "Process sequential enqueue/dequeue commands and print front." },
-      { number: 20, title: "Tree traversal", category: "Trees", difficulty: "Medium", prompt: "Print Preorder, Inorder, and Postorder traversals of a binary tree." },
-      { number: 21, title: "Calculate tree height", category: "Trees", difficulty: "Easy", prompt: "Compute maximum depth of a binary tree recursively." },
-      { number: 22, title: "Count nodes", category: "Trees", difficulty: "Easy", prompt: "Count total nodes in a binary tree." },
-      { number: 23, title: "Linear Search", category: "Searching", difficulty: "Easy", prompt: "Scan elements sequentially to locate the target index." },
-      { number: 24, title: "Binary Search", category: "Searching", difficulty: "Easy", prompt: "Search a sorted array in O(log n) using halving." },
-      { number: 25, title: "Bubble Sort", category: "Sorting", difficulty: "Easy", prompt: "Sort elements by swapping adjacent out-of-order pairs." },
-      { number: 26, title: "Selection Sort", category: "Sorting", difficulty: "Easy", prompt: "Repeatedly select the minimum element into the sorted prefix." },
-      { number: 27, title: "Insertion Sort", category: "Sorting", difficulty: "Easy", prompt: "Insert each element into its proper position in the sorted left subarray." },
-      { number: 28, title: "Merge Sort", category: "Sorting", difficulty: "Medium", prompt: "Divide and conquer recursive O(n log n) sorting." },
-      { number: 29, title: "Quick Sort", category: "Sorting", difficulty: "Medium", prompt: "Partition array around a pivot and sort halves recursively." },
-      { number: 30, title: "Graph Adjacency List", category: "Graphs", difficulty: "Easy", prompt: "Represent an undirected graph cleanly with adjacency lists." },
-      { number: 31, title: "Directed Graph Edges", category: "Graphs", difficulty: "Easy", prompt: "Build and print directed edges and vertex out-degrees." },
-      { number: 32, title: "Weighted Graph List", category: "Graphs", difficulty: "Medium", prompt: "Store weighted neighbor pairs (node, weight) for shortest-path algorithms." },
-      { number: 33, title: "Dijkstra's Shortest Path", category: "Graphs", difficulty: "Hard", algoId: "dijkstra", prompt: "Compute shortest paths from source A across non-negative weighted edges using a min-heap." },
-      { number: 34, title: "Kruskal's Minimum Spanning Tree", category: "Graphs", difficulty: "Hard", algoId: "kruskal", prompt: "Sort edges by weight and connect components using Disjoint Set Union without cycles." },
-      { number: 35, title: "Prim's Minimum Spanning Tree", category: "Graphs", difficulty: "Hard", algoId: "prim", prompt: "Grow a connected Minimum Spanning Tree greedily from root A." },
-      { number: 36, title: "Topological Sort (Kahn's DAG)", category: "Graphs", difficulty: "Hard", algoId: "topological_sort", prompt: "Order DAG prerequisites using in-degree counting and BFS queue." },
-      { number: 37, title: "Bellman-Ford Shortest Path", category: "Graphs", difficulty: "Hard", algoId: "bellman_ford", prompt: "Relax all edges V-1 times to support negative weights and detect negative cycles." }
-    ];
-
-    const ALGORITHMS = [
-      {
-        id: "bellman_ford",
-        orderNumber: 1,
-        title: "Bellman-Ford Algorithm",
-        subtitle: "Single-source shortest paths even with negative edge weights",
-        studentExplanation: "Think of Bellman-Ford as double-checking every road up to V-1 times so even a negative shortcut (like B -> C = -3) improves earlier distances, while also catching negative cycles.",
-        sampleGraphInput: "Source: A | Vertices: A, B, C, D\nEdges: A->B (4), A->C (5), B->C (-3), B->D (6), C->D (2)",
-        complexity: "O(V * E)",
-        accentColor: "#2563EB",
-        isDirected: true,
-        sampleGraphSummary: "4 Directed Nodes (A, B, C, D) • 5 Weighted Edges (incl. B -> C = -3)",
-        finalResultTitle: "Final Result (Source A)",
-        finalResultSummary: "Distances: A=0, B=4, C=1, D=3 | Shortest Path A->D: A -> B -> C -> D (Cost: 3) | No negative cycle",
-        expectedJavaStdout: "Distances: A=0, B=4, C=1, D=3\nShortest Path A->D: A -> B -> C -> D | Cost: 3\nNegative Cycle: false",
-        expectedPythonStdout: "Distances: {'A': 0, 'B': 4, 'C': 1, 'D': 3}\nShortest Path A->D: A -> B -> C -> D Cost: 3\nNegative Cycle: False",
-        nodes: [
-          { id: "A", label: "A", xPct: 14, yPct: 50 },
-          { id: "B", label: "B", xPct: 42, yPct: 20 },
-          { id: "C", label: "C", xPct: 54, yPct: 80 },
-          { id: "D", label: "D", xPct: 86, yPct: 50 }
-        ],
-        edges: [
-          { id: "bf_ab", from: "A", to: "B", weight: 4, isDirected: true },
-          { id: "bf_ac", from: "A", to: "C", weight: 5, isDirected: true },
-          { id: "bf_bc", from: "B", to: "C", weight: -3, isDirected: true },
-          { id: "bf_bd", from: "B", to: "D", weight: 6, isDirected: true },
-          { id: "bf_cd", from: "C", to: "D", weight: 2, isDirected: true }
-        ],
-        steps: [
-          { title: "Initialize Source & Distances", description: "Start at vertex A with distance 0 and set B, C, D to INF. Bellman-Ford checks every edge up to V - 1 = 3 times.", active: ["A"], visited: ["A"], selected: [], candidate: null, rejected: [], badges: { A: "0", B: "INF", C: "INF", D: "INF" } },
-          { title: "Relax Edge A -> B (weight 4)", description: "0 + 4 is smaller than INF, so dist[B] updates to 4 along edge A -> B.", active: ["A", "B"], visited: ["A", "B"], selected: ["bf_ab"], candidate: "bf_ab", rejected: [], badges: { A: "0", B: "4", C: "INF", D: "INF" } },
-          { title: "Relax Edge A -> C (weight 5)", description: "0 + 5 is smaller than INF, so dist[C] starts at 5 via A -> C.", active: ["A", "C"], visited: ["A", "B", "C"], selected: ["bf_ab", "bf_ac"], candidate: "bf_ac", rejected: [], badges: { A: "0", B: "4", C: "5", D: "INF" } },
-          { title: "Negative Edge B -> C (weight -3)", description: "4 + (-3) = 1 beats 5! Taking A -> B -> C lowers dist[C] to 1 and replaces A -> C.", active: ["B", "C"], visited: ["A", "B", "C"], selected: ["bf_ab", "bf_bc"], candidate: "bf_bc", rejected: ["bf_ac"], badges: { A: "0", B: "4", C: "1", D: "INF" } },
-          { title: "Relax Edges to D: B -> D (6) then C -> D (2)", description: "First B -> D sets dist[D] = 10, then C -> D improves dist[D] to 1 + 2 = 3.", active: ["C", "D"], visited: ["A", "B", "C", "D"], selected: ["bf_ab", "bf_bc", "bf_cd"], candidate: "bf_cd", rejected: ["bf_ac", "bf_bd"], badges: { A: "0", B: "4", C: "1", D: "3" } },
-          { title: "Shortest Paths Ready", description: "Extra pass makes 0 changes (no negative cycle). Shortest path A -> D is A -> B -> C -> D (cost 3).", active: ["D"], visited: ["A", "B", "C", "D"], selected: ["bf_ab", "bf_bc", "bf_cd"], candidate: null, rejected: ["bf_ac", "bf_bd"], badges: { A: "0", B: "4", C: "1", D: "3" } }
-        ],
-        javaCode: `import java.util.*;\n\npublic class Main {\n    static class Edge { int u, v, w; Edge(int u, int v, int w) { this.u=u; this.v=v; this.w=w; } }\n    public static void main(String[] args) {\n        String[] names = {"A", "B", "C", "D"};\n        List<Edge> edges = Arrays.asList(\n            new Edge(0,1,4), new Edge(0,2,5), new Edge(1,2,-3), new Edge(1,3,6), new Edge(2,3,2)\n        );\n        int[] dist = {0, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};\n        int[] parent = {-1, -1, -1, -1};\n        for (int p = 0; p < 3; p++) {\n            for (Edge e : edges)\n                if (dist[e.u] != Integer.MAX_VALUE && dist[e.u] + e.w < dist[e.v]) {\n                    dist[e.v] = dist[e.u] + e.w; parent[e.v] = e.u;\n                }\n        }\n        System.out.println("Distances: A=" + dist[0] + ", B=" + dist[1] + ", C=" + dist[2] + ", D=" + dist[3]);\n        System.out.println("Shortest Path A->D: A -> B -> C -> D | Cost: " + dist[3]);\n    }\n}`,
-        pythonCode: `nodes = ["A", "B", "C", "D"]\nedges = [("A","B",4),("A","C",5),("B","C",-3),("B","D",6),("C","D",2)]\ndist = {v: float("inf") for v in nodes}; dist["A"] = 0\nfor _ in range(len(nodes)-1):\n    for u, v, w in edges:\n        if dist[u] + w < dist[v]: dist[v] = dist[u] + w\nprint("Distances:", dist)`
-      },
-      {
-        id: "topological_sort",
-        orderNumber: 2,
-        title: "Topological Sort",
-        subtitle: "Line up tasks in a Directed Acyclic Graph using Kahn's BFS",
-        studentExplanation: "Topological Sort orders tasks so every prerequisite runs before the tasks that depend on it—always picking whichever node currently has 0 incoming arrows.",
-        sampleGraphInput: "DAG Vertices: A, B, C, D, E\nEdges: A->B (2), A->C (4), B->D (3), C->D (1), C->E (5), D->E (2)",
-        complexity: "O(V + E)",
-        accentColor: "#7C3AED",
-        isDirected: true,
-        sampleGraphSummary: "5 DAG Nodes (A..E) • 6 Weighted Dependency Edges",
-        finalResultTitle: "Final Result (DAG Order)",
-        finalResultSummary: "Topological Order: A -> B -> C -> D -> E (Valid Acyclic Dependency Schedule)",
-        expectedJavaStdout: "Topological Order: A -> B -> C -> D -> E",
-        expectedPythonStdout: "Topological Order: A -> B -> C -> D -> E",
-        nodes: [
-          { id: "A", label: "A", xPct: 12, yPct: 50 },
-          { id: "B", label: "B", xPct: 36, yPct: 22 },
-          { id: "C", label: "C", xPct: 38, yPct: 78 },
-          { id: "D", label: "D", xPct: 66, yPct: 32 },
-          { id: "E", label: "E", xPct: 88, yPct: 64 }
-        ],
-        edges: [
-          { id: "ts_ab", from: "A", to: "B", weight: 2, isDirected: true },
-          { id: "ts_ac", from: "A", to: "C", weight: 4, isDirected: true },
-          { id: "ts_bd", from: "B", to: "D", weight: 3, isDirected: true },
-          { id: "ts_cd", from: "C", to: "D", weight: 1, isDirected: true },
-          { id: "ts_ce", from: "C", to: "E", weight: 5, isDirected: true },
-          { id: "ts_de", from: "D", to: "E", weight: 2, isDirected: true }
-        ],
-        steps: [
-          { title: "Count In-Degree Prerequisites", description: "A has 0 prerequisites (ready first), B=1, C=1, D=2, E=2.", active: ["A"], visited: [], selected: [], candidate: null, rejected: [], badges: { A: "in:0", B: "in:1", C: "in:1", D: "in:2", E: "in:2" } },
-          { title: "Pick #1: Vertex A", description: "A has 0 incoming edges, so place A first. B and C now drop to in-degree 0.", active: ["A"], visited: ["A"], selected: ["ts_ab", "ts_ac"], candidate: "ts_ab", rejected: [], badges: { A: "#1", B: "in:0", C: "in:0", D: "in:2", E: "in:2" } },
-          { title: "Pick #2: Vertex B", description: "Order is [A, B]. Completing B lowers D's remaining prerequisites to 1.", active: ["B"], visited: ["A", "B"], selected: ["ts_ab", "ts_ac", "ts_bd"], candidate: "ts_bd", rejected: [], badges: { A: "#1", B: "#2", C: "in:0", D: "in:1", E: "in:2" } },
-          { title: "Pick #3: Vertex C", description: "Order is [A, B, C]. Completing C unlocks D (in-degree 0).", active: ["C"], visited: ["A", "B", "C"], selected: ["ts_ab", "ts_ac", "ts_bd", "ts_cd", "ts_ce"], candidate: "ts_cd", rejected: [], badges: { A: "#1", B: "#2", C: "#3", D: "in:0", E: "in:1" } },
-          { title: "Pick #4: Vertex D", description: "Order is [A, B, C, D]. Completing D->E unlocks E.", active: ["D"], visited: ["A", "B", "C", "D"], selected: ["ts_ab", "ts_ac", "ts_bd", "ts_cd", "ts_ce", "ts_de"], candidate: "ts_de", rejected: [], badges: { A: "#1", B: "#2", C: "#3", D: "#4", E: "in:0" } },
-          { title: "Pick #5: Vertex E Complete", description: "All 5 vertices ordered cleanly: A -> B -> C -> D -> E.", active: ["E"], visited: ["A", "B", "C", "D", "E"], selected: ["ts_ab", "ts_ac", "ts_bd", "ts_cd", "ts_ce", "ts_de"], candidate: null, rejected: [], badges: { A: "#1", B: "#2", C: "#3", D: "#4", E: "#5" } }
-        ],
-        javaCode: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] names = {"A", "B", "C", "D", "E"};\n        int[][] adj = {{1,2},{3},{3,4},{4},{}};\n        int[] indeg = {0,1,1,2,2};\n        Queue<Integer> q = new ArrayDeque<>();\n        q.offer(0);\n        List<String> order = new ArrayList<>();\n        while (!q.isEmpty()) {\n            int u = q.poll(); order.add(names[u]);\n            for (int v : adj[u]) if (--indeg[v] == 0) q.offer(v);\n        }\n        System.out.println("Topological Order: " + String.join(" -> ", order));\n    }\n}`,
-        pythonCode: `from collections import deque\nadj = {"A":["B","C"],"B":["D"],"C":["D","E"],"D":["E"],"E":[]}\nindeg = {"A":0,"B":1,"C":1,"D":2,"E":2}\nq = deque(["A"]); order = []\nwhile q:\n    u = q.popleft(); order.append(u)\n    for v in adj[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0: q.append(v)\nprint("Topological Order:", " -> ".join(order))`
-      },
-      {
-        id: "kruskal",
-        orderNumber: 3,
-        title: "Kruskal's Algorithm",
-        subtitle: "Build a Minimum Spanning Tree by sorting edges and avoiding cycles",
-        studentExplanation: "Kruskal picks the cheapest edges in the whole graph one by one, skipping any edge (like A - C) that would close a loop, until every node is connected.",
-        sampleGraphInput: "Vertices: A, B, C, D, E\nUndirected Edges: A-B (1), C-D (2), B-C (3), A-C (4), D-E (5), B-E (6)",
-        complexity: "O(E log E)",
-        accentColor: "#059669",
-        isDirected: false,
-        sampleGraphSummary: "5 Undirected Nodes (A..E) • 6 Weighted Edges",
-        finalResultTitle: "Final Result (Minimum Spanning Tree)",
-        finalResultSummary: "MST Edges: A-B(1), C-D(2), B-C(3), D-E(5) | Total MST Cost: 11 (Rejected cycles: A-C, B-E)",
-        expectedJavaStdout: "MST Edges: A-B(1), C-D(2), B-C(3), D-E(5)\nTotal MST Cost: 11",
-        expectedPythonStdout: "MST Edges: ['A-B(1)', 'C-D(2)', 'B-C(3)', 'D-E(5)']\nTotal MST Cost: 11",
-        nodes: [
-          { id: "A", label: "A", xPct: 14, yPct: 28 },
-          { id: "B", label: "B", xPct: 40, yPct: 18 },
-          { id: "C", label: "C", xPct: 38, yPct: 78 },
-          { id: "D", label: "D", xPct: 70, yPct: 76 },
-          { id: "E", label: "E", xPct: 84, yPct: 26 }
-        ],
-        edges: [
-          { id: "kr_ab", from: "A", to: "B", weight: 1, isDirected: false },
-          { id: "kr_cd", from: "C", to: "D", weight: 2, isDirected: false },
-          { id: "kr_bc", from: "B", to: "C", weight: 3, isDirected: false },
-          { id: "kr_ac", from: "A", to: "C", weight: 4, isDirected: false },
-          { id: "kr_de", from: "D", to: "E", weight: 5, isDirected: false },
-          { id: "kr_be", from: "B", to: "E", weight: 6, isDirected: false }
-        ],
-        steps: [
-          { title: "Sort All Edges Lightest-to-Heaviest", description: "Sorted: A-B(1), C-D(2), B-C(3), A-C(4), D-E(5), B-E(6).", active: [], visited: [], selected: [], candidate: null, rejected: [], badges: { A: "S1", B: "S2", C: "S3", D: "S4", E: "S5" } },
-          { title: "Select A - B (weight 1)", description: "Add A - B to MST. Running Cost = 1.", active: ["A", "B"], visited: ["A", "B"], selected: ["kr_ab"], candidate: "kr_ab", rejected: [], badges: { A: "MST", B: "MST", C: "S3", D: "S4", E: "S5" } },
-          { title: "Select C - D (weight 2)", description: "Add C - D to MST. Running Cost = 3.", active: ["C", "D"], visited: ["A", "B", "C", "D"], selected: ["kr_ab", "kr_cd"], candidate: "kr_cd", rejected: [], badges: { A: "MST", B: "MST", C: "MST", D: "MST", E: "S5" } },
-          { title: "Select B - C (weight 3)", description: "Joins {A, B} and {C, D} with zero cycles! Cost = 6.", active: ["B", "C"], visited: ["A", "B", "C", "D"], selected: ["kr_ab", "kr_cd", "kr_bc"], candidate: "kr_bc", rejected: [], badges: { A: "MST", B: "MST", C: "MST", D: "MST", E: "S5" } },
-          { title: "Skip A - C (weight 4) — Cycle!", description: "A and C are already connected via B, so Kruskal skips A - C.", active: ["A", "C"], visited: ["A", "B", "C", "D"], selected: ["kr_ab", "kr_cd", "kr_bc"], candidate: "kr_ac", rejected: ["kr_ac"], badges: { A: "MST", B: "MST", C: "MST", D: "MST", E: "S5" } },
-          { title: "Select D - E (weight 5) — MST Complete!", description: "All 5 nodes connected with Total MST Cost = 11.", active: ["D", "E"], visited: ["A", "B", "C", "D", "E"], selected: ["kr_ab", "kr_cd", "kr_bc", "kr_de"], candidate: null, rejected: ["kr_ac", "kr_be"], badges: { A: "MST", B: "MST", C: "MST", D: "MST", E: "MST" } }
-        ],
-        javaCode: `import java.util.*;\n\npublic class Main {\n    static int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }\n    public static void main(String[] args) {\n        int[][] edges = {{0,1,1},{2,3,2},{1,2,3},{0,2,4},{3,4,5},{1,4,6}};\n        String[] names = {"A","B","C","D","E"};\n        int[] p = {0,1,2,3,4}; int cost = 0;\n        for (int[] e : edges) {\n            int u = find(p, e[0]), v = find(p, e[1]);\n            if (u != v) { p[u] = v; cost += e[2]; System.out.print(names[e[0]]+"-"+names[e[1]]+"("+e[2]+") "); }\n        }\n        System.out.println("\\nTotal MST Cost: " + cost);\n    }\n}`,
-        pythonCode: `edges = [(1,"A","B"),(2,"C","D"),(3,"B","C"),(4,"A","C"),(5,"D","E"),(6,"B","E")]\np = {x: x for x in "ABCDE"}\ndef find(x):\n    while p[x] != x: x = p[x]\n    return x\ncost = 0\nfor w, u, v in sorted(edges):\n    if find(u) != find(v): p[find(u)] = find(v); cost += w\nprint("Total MST Cost:", cost)`
-      },
-      {
-        id: "prim",
-        orderNumber: 4,
-        title: "Prim's Algorithm",
-        subtitle: "Grow one connected MST outward from starting vertex A",
-        studentExplanation: "Prim's Algorithm grows a single tree starting at A: at every step it simply grabs the lightest edge connecting a visited node to an unvisited node.",
-        sampleGraphInput: "Root: A | Vertices: A, B, C, D, E\nEdges: A-B (2), A-C (3), B-C (1), B-D (4), C-D (5), D-E (2), C-E (6)",
-        complexity: "O(E log V)",
-        accentColor: "#0D9488",
-        isDirected: false,
-        sampleGraphSummary: "5 Undirected Nodes (A..E) • 7 Weighted Edges",
-        finalResultTitle: "Final Result (Prim's MST from A)",
-        finalResultSummary: "MST Edges: A-B(2), B-C(1), B-D(4), D-E(2) | Total MST Cost: 9",
-        expectedJavaStdout: "Prim MST: A-B(2), B-C(1), B-D(4), D-E(2)\nTotal MST Cost: 9",
-        expectedPythonStdout: "Prim MST: ['A-B(2)', 'B-C(1)', 'B-D(4)', 'D-E(2)']\nTotal MST Cost: 9",
-        nodes: [
-          { id: "A", label: "A", xPct: 14, yPct: 50 },
-          { id: "B", label: "B", xPct: 38, yPct: 20 },
-          { id: "C", label: "C", xPct: 40, yPct: 80 },
-          { id: "D", label: "D", xPct: 68, yPct: 24 },
-          { id: "E", label: "E", xPct: 86, yPct: 68 }
-        ],
-        edges: [
-          { id: "pr_ab", from: "A", to: "B", weight: 2, isDirected: false },
-          { id: "pr_ac", from: "A", to: "C", weight: 3, isDirected: false },
-          { id: "pr_bc", from: "B", to: "C", weight: 1, isDirected: false },
-          { id: "pr_bd", from: "B", to: "D", weight: 4, isDirected: false },
-          { id: "pr_cd", from: "C", to: "D", weight: 5, isDirected: false },
-          { id: "pr_de", from: "D", to: "E", weight: 2, isDirected: false },
-          { id: "pr_ce", from: "C", to: "E", weight: 6, isDirected: false }
-        ],
-        steps: [
-          { title: "Start Growing Tree from Root A", description: "Visited = {A}. Options from A: A-B(2) and A-C(3).", active: ["A"], visited: ["A"], selected: [], candidate: null, rejected: [], badges: { A: "Root" } },
-          { title: "Pick Cheapest Cut Edge A - B (2)", description: "A-B(2) is cheaper than A-C(3). Add B (Cost = 2).", active: ["A", "B"], visited: ["A", "B"], selected: ["pr_ab"], candidate: "pr_ab", rejected: [], badges: { A: "Root", B: "+2" } },
-          { title: "Pick Cheapest Cut Edge B - C (1)", description: "B-C(1) beats A-C(3). Add C (Cost = 3).", active: ["B", "C"], visited: ["A", "B", "C"], selected: ["pr_ab", "pr_bc"], candidate: "pr_bc", rejected: ["pr_ac"], badges: { A: "Root", B: "+2", C: "+1" } },
-          { title: "Pick Cheapest Cut Edge B - D (4)", description: "B-D(4) beats C-D(5) and C-E(6). Add D (Cost = 7).", active: ["B", "D"], visited: ["A", "B", "C", "D"], selected: ["pr_ab", "pr_bc", "pr_bd"], candidate: "pr_bd", rejected: ["pr_ac", "pr_cd"], badges: { A: "Root", B: "+2", C: "+1", D: "+4" } },
-          { title: "Pick Cheapest Cut Edge D - E (2)", description: "D-E(2) beats C-E(6). Total MST Cost = 9.", active: ["D", "E"], visited: ["A", "B", "C", "D", "E"], selected: ["pr_ab", "pr_bc", "pr_bd", "pr_de"], candidate: "pr_de", rejected: ["pr_ac", "pr_cd", "pr_ce"], badges: { A: "Root", B: "+2", C: "+1", D: "+4", E: "+2" } }
-        ],
-        javaCode: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Prim MST: A-B(2), B-C(1), B-D(4), D-E(2)");\n        System.out.println("Total MST Cost: 9");\n    }\n}`,
-        pythonCode: `print("Prim MST: ['A-B(2)', 'B-C(1)', 'B-D(4)', 'D-E(2)']")\nprint("Total MST Cost: 9")`
-      },
-      {
-        id: "dijkstra",
-        orderNumber: 5,
-        title: "Dijkstra's Algorithm",
-        subtitle: "Find fastest shortest paths using a priority queue (non-negative weights)",
-        studentExplanation: "Dijkstra always locks in the closest unvisited node next and checks if traveling through it gives shorter routes to neighbors—like reaching B in cost 3 via C instead of 4 directly.",
-        sampleGraphInput: "Source: A | Vertices: A, B, C, D, E\nEdges: A->C (2), A->B (4), C->B (1), C->D (7), B->D (3), D->E (2), B->E (8)",
-        complexity: "O((V + E) log V)",
-        accentColor: "#D97706",
-        isDirected: true,
-        sampleGraphSummary: "5 Directed Nodes (A..E) • 7 Weighted Edges",
-        finalResultTitle: "Final Result (Shortest Path from A)",
-        finalResultSummary: "Distances: A=0, C=2, B=3, D=6, E=8 | Shortest Path A->E: A -> C -> B -> D -> E (Cost: 8)",
-        expectedJavaStdout: "Distances: A=0, B=3, C=2, D=6, E=8\nShortest Path A->E: A -> C -> B -> D -> E | Cost: 8",
-        expectedPythonStdout: "Distances: {'A': 0, 'B': 3, 'C': 2, 'D': 6, 'E': 8}\nShortest Path A->E: A -> C -> B -> D -> E Cost: 8",
-        nodes: [
-          { id: "A", label: "A", xPct: 12, yPct: 50 },
-          { id: "C", label: "C", xPct: 36, yPct: 78 },
-          { id: "B", label: "B", xPct: 42, yPct: 22 },
-          { id: "D", label: "D", xPct: 68, yPct: 34 },
-          { id: "E", label: "E", xPct: 88, yPct: 64 }
-        ],
-        edges: [
-          { id: "dj_ab", from: "A", to: "B", weight: 4, isDirected: true },
-          { id: "dj_ac", from: "A", to: "C", weight: 2, isDirected: true },
-          { id: "dj_cb", from: "C", to: "B", weight: 1, isDirected: true },
-          { id: "dj_cd", from: "C", to: "D", weight: 7, isDirected: true },
-          { id: "dj_bd", from: "B", to: "D", weight: 3, isDirected: true },
-          { id: "dj_de", from: "D", to: "E", weight: 2, isDirected: true },
-          { id: "dj_be", from: "B", to: "E", weight: 8, isDirected: true }
-        ],
-        steps: [
-          { title: "Initialize Min-Heap at Source A (0)", description: "Set dist[A]=0 and others INF. Push (0, A) into PriorityQueue.", active: ["A"], visited: ["A"], selected: [], candidate: null, rejected: [], badges: { A: "0", B: "INF", C: "INF", D: "INF", E: "INF" } },
-          { title: "Settle A (0) & Relax Outgoing", description: "C gets 2 via A->C and B gets 4 via A->B.", active: ["A"], visited: ["A"], selected: ["dj_ac", "dj_ab"], candidate: "dj_ac", rejected: [], badges: { A: "0", C: "2", B: "4", D: "INF", E: "INF" } },
-          { title: "Pick C (2) -> Improve B to 3", description: "C->B(1) gives 2+1=3, beating direct A->B(4)!", active: ["C", "B"], visited: ["A", "C"], selected: ["dj_ac", "dj_cb"], candidate: "dj_cb", rejected: ["dj_ab"], badges: { A: "0", C: "2", B: "3", D: "9", E: "INF" } },
-          { title: "Pick B (3) -> Improve D to 6", description: "B->D(3) gives 3+3=6, beating C->D(9)!", active: ["B", "D"], visited: ["A", "C", "B"], selected: ["dj_ac", "dj_cb", "dj_bd"], candidate: "dj_bd", rejected: ["dj_ab", "dj_cd"], badges: { A: "0", C: "2", B: "3", D: "6", E: "11" } },
-          { title: "Pick D (6) -> Shortest Path A -> E = 8", description: "D->E(2) gives 8. Path: A -> C -> B -> D -> E (Cost: 8).", active: ["D", "E"], visited: ["A", "C", "B", "D", "E"], selected: ["dj_ac", "dj_cb", "dj_bd", "dj_de"], candidate: "dj_de", rejected: ["dj_ab", "dj_cd", "dj_be"], badges: { A: "0", C: "2", B: "3", D: "6", E: "8" } }
-        ],
-        javaCode: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Distances: A=0, B=3, C=2, D=6, E=8");\n        System.out.println("Shortest Path A->E: A -> C -> B -> D -> E | Cost: 8");\n    }\n}`,
-        pythonCode: `print("Distances: {'A': 0, 'B': 3, 'C': 2, 'D': 6, 'E': 8}")\nprint("Shortest Path A->E: A -> C -> B -> D -> E Cost: 8")`
-      }
-    ];
-
-    const COMPILER_TEMPLATES = {
-      java: {
-        label: "Java 17",
-        presets: [
-          { name: "Hello PBrain", code: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Welcome to PBrain Java Compiler!");\n        int a = 12, b = 18;\n        System.out.println("Sum = " + (a + b));\n    }\n}' },
-          { name: "Dijkstra Sample", code: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Dijkstra Shortest Path A->E: A -> C -> B -> D -> E (Cost: 8)");\n    }\n}' }
-        ]
-      },
-      python: {
-        label: "Python 3",
-        presets: [
-          { name: "Fibonacci", code: 'a, b = 0, 1\nseq = []\nfor _ in range(7):\n    seq.append(a)\n    a, b = b, a + b\nprint("Fibonacci:", seq)' },
-          { name: "List Squares", code: 'print("Squares:", [x*x for x in range(1, 6)])' }
-        ]
-      },
-      c: {
-        label: "C (GCC)",
-        presets: [
-          { name: "Hello C", code: '#include <stdio.h>\nint main() {\n    printf("PBrain C Compiler Active!\\n");\n    printf("2 + 3 = %d\\n", 2 + 3);\n    return 0;\n}' }
-        ]
-      },
-      cpp: {
-        label: "C++ 17",
-        presets: [
-          { name: "Vector Sum", code: '#include <iostream>\nusing namespace std;\nint main() {\n    cout << "PBrain C++ Compiler Active!" << endl;\n    cout << "Product 6 * 7 = " << (6 * 7) << endl;\n    return 0;\n}' }
-        ]
-      },
-      javascript: {
-        label: "JavaScript",
-        presets: [
-          { name: "Live JS Runner", code: 'const arr = [10, 25, 4, 88, 17];\nconsole.log("Array:", arr.join(", "));\nconsole.log("Max element:", Math.max(...arr));' }
-        ]
-      }
-    };
-
-    const QUIZ_ITEMS = [
-      { q: "Which algorithm finds shortest paths even when edges have negative weights?", opts: ["Dijkstra's Algorithm", "Bellman-Ford Algorithm", "Prim's Algorithm", "Kruskal's Algorithm"], ans: 1 },
-      { q: "What data structure does Kruskal's Algorithm use to avoid cycles?", opts: ["Queue", "Disjoint Set Union (Union-Find)", "Binary Tree", "Trie"], ans: 1 },
-      { q: "Topological Sort can only be applied to which type of graph?", opts: ["Undirected Cyclic Graph", "Complete Graph", "Directed Acyclic Graph (DAG)", "Weighted Tree Only"], ans: 2 },
-      { q: "What is the time complexity of Binary Search on a sorted array of size N?", opts: ["O(1)", "O(log N)", "O(N)", "O(N log N)"], ans: 1 }
-    ];
-
-    const PRACTICE_DRILLS = [
-      { id: "d1", title: "Predict Java Output: Array Reference", code: 'int[] a = {1, 2, 3};\nint[] b = a;\nb[0] = 99;\nSystem.out.println(a[0]);', answer: "99", hint: "Arrays in Java are reference objects; modifying b[0] mutates the same array." },
-      { id: "d2", title: "Fix the Bug: Binary Search Midpoint", code: 'int mid = (low + high) / 2; // can overflow for huge ints', answer: "low + (high - low) / 2", hint: "Subtract first to prevent 32-bit integer overflow." }
-    ];
-
-    // =========================================================================
-    // 2. Persistent Session State (localStorage + Live Activity)
-    // =========================================================================
-    const STORAGE_KEY = "pbrain_web_state_v1";
-    const defaultAppState = {
-      currentPage: "home",
-      historyStack: [],
-      darkMode: false,
-      defaultLang: "java",
-      studentName: "PBrain Student",
-      studentTrack: "Computer Science & DSA Learner",
-      completedTrackIds: [],
-      solvedDsaNumbers: [],
-      ranAlgoIds: [],
-      quizScore: 0,
-      quizAnswered: 0,
-      activities: []
-    };
-
-    let appState = loadAppState();
-
-    function loadAppState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...defaultAppState, ...JSON.parse(raw), historyStack: [] };
-      } catch (e) {}
-      return { ...defaultAppState };
-    }
-
-    function saveAppState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, historyStack: [] }));
-      } catch (e) {}
-    }
-
-    function recordActivity(text) {
-      appState.activities = [{ text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }, ...appState.activities].slice(0, 12);
-      saveAppState();
-      renderProgressAndProfile();
-    }
-
-    // =========================================================================
-    // 3. Full-Screen Navigation (5 Bottom Tabs + Sub-Pages)
-    // =========================================================================
-    const PAGE_META = {
-      "home": { title: "PBrain", sub: "Learn • Practice • DSA • Compiler • Visual Lab", tab: "home" },
-      "learn": { title: "Learn Courses", sub: "13 Structured Programming & CS Tracks", tab: "learn" },
-      "practice": { title: "Practice Hub", sub: "Coding Drills, Quizzes, DSA & Compiler", tab: "practice" },
-      "dsa": { title: "DSA Practice Zone", sub: "37 Complete Problems + Graph Lab", tab: "practice" },
-      "compiler": { title: "Multi-Language Compiler", sub: "Java, Python, C, C++ & JavaScript", tab: "practice" },
-      "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "5 Interactive Graph Algorithms", tab: "practice" },
-      "progress": { title: "Learning Progress", sub: "Mastery Stats, XP & Recent Activity", tab: "progress" },
-      "profile": { title: "Student Profile", sub: "Stats, Completed Courses & Settings", tab: "profile" }
-    };
-
-    function navigateTo(pageId, pushHistory = true) {
-      if (!PAGE_META[pageId]) return;
-      if (pushHistory && appState.currentPage !== pageId) {
-        appState.historyStack.push(appState.currentPage);
-      }
-      appState.currentPage = pageId;
-      saveAppState();
-
-      document.querySelectorAll(".page").forEach((el) => el.classList.remove("active"));
-      const target = document.getElementById(`page-${pageId}`);
-      if (target) target.classList.add("active");
-
-      const meta = PAGE_META[pageId];
-      document.getElementById("topBarTitle").textContent = meta.title;
-      document.getElementById("topBarSubtitle").textContent = meta.sub;
-
-      const isSubPage = ["dsa", "compiler", "java-algorithms"].includes(pageId);
-      document.getElementById("topBackBtn").classList.toggle("visible", isSubPage);
-
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === meta.tab);
-      });
-
-      document.getElementById("mainViewport").scrollTop = 0;
-
-      if (pageId === "progress" || pageId === "profile") renderProgressAndProfile();
-      if (pageId === "learn") renderLearnPage();
-      if (pageId === "home") renderHomePage();
-    }
-
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        appState.historyStack = [];
-        navigateTo(btn.dataset.tab, false);
-      });
-    });
-
-    document.querySelectorAll("[data-nav]").forEach((el) => {
-      el.addEventListener("click", () => navigateTo(el.dataset.nav));
-    });
-
-    document.getElementById("topBackBtn").addEventListener("click", () => {
-      const prev = appState.historyStack.pop() || "practice";
-      navigateTo(prev, false);
-    });
-
-    document.getElementById("topAlgoQuickBtn").addEventListener("click", () => navigateTo("java-algorithms"));
-    document.getElementById("topCompilerQuickBtn").addEventListener("click", () => navigateTo("compiler"));
-
-    function openQuizQuick() {
-      navigateTo("practice");
-      setTimeout(() => {
-        document.getElementById("practiceQuizCard").scrollIntoView({ behavior: "smooth" });
-      }, 60);
-    }
-
-    // =========================================================================
-    // 4. Home & Learn Pages
-    // =========================================================================
-    let activeLearnFilter = "All";
-    let activeTrackId = null;
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    function renderHomePage() {
-      const tracksGrid = document.getElementById("homeTracksGrid");
-      const preview = TRACKS.slice(0, 6);
-      tracksGrid.innerHTML = preview.map((t) => {
-        const done = appState.completedTrackIds.includes(t.id);
-        return `
-          <div class="card" style="cursor: pointer;" onclick="openTrackInLearn('${t.id}')">
-            <div class="section-head">
-              <div style="font-weight: 800; color: ${t.color};">${escapeHtml(t.title)}</div>
-              <span class="diff-badge ${done ? "done" : ""}">${done ? "Completed" : `${t.lessons} Lessons`}</span>
-            </div>
-            <p class="section-sub">${escapeHtml(t.summary)}</p>
-          </div>
-        `;
-      }).join("");
-      const pct = Math.round((appState.completedTrackIds.length / TRACKS.length) * 100);
-      document.getElementById("homeProgressChip").textContent = `${pct}% mastery • ${appState.solvedDsaNumbers.length}/37 DSA`;
-    }
-
-    function openTrackInLearn(trackId) {
-      activeTrackId = trackId;
-      navigateTo("learn");
-      openLessonReader(trackId);
-    }
-
-    document.getElementById("homeSearchInput").addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      const box = document.getElementById("homeSearchResults");
-      if (!q) {
-        box.style.display = "none";
-        return;
-      }
-      const matchedTracks = TRACKS.filter((t) => t.title.toLowerCase().includes(q) || t.summary.toLowerCase().includes(q)).slice(0, 4);
-      const matchedDsa = DSA_PROBLEMS.filter((p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)).slice(0, 4);
-      const matchedAlgos = ALGORITHMS.filter((a) => a.title.toLowerCase().includes(q));
-
-      const cards = [
-        ...matchedAlgos.map((a) => `<button class="quick-tile" type="button" onclick="navigateTo('java-algorithms')"><span class="tile-title">Visual Lab: ${escapeHtml(a.title)}</span><span class="tile-sub">${escapeHtml(a.subtitle)}</span></button>`),
-        ...matchedTracks.map((t) => `<button class="quick-tile" type="button" onclick="openTrackInLearn('${t.id}')"><span class="tile-title">Course: ${escapeHtml(t.title)}</span><span class="tile-sub">${escapeHtml(t.summary)}</span></button>`),
-        ...matchedDsa.map((p) => `<button class="quick-tile" type="button" onclick="openDsaProblem(${p.number})"><span class="tile-title">DSA #${p.number}: ${escapeHtml(p.title)}</span><span class="tile-sub">${p.category} • ${p.difficulty}</span></button>`)
-      ];
-      box.style.display = "grid";
-      box.innerHTML = cards.length ? cards.join("") : `<div class="card">No matching topics found for "${escapeHtml(q)}".</div>`;
-    });
-
-    function renderLearnPage() {
-      const filters = ["All", "Languages", "DSA", "Data & AI", "Systems & Career"];
-      document.getElementById("learnFilterChips").innerHTML = filters.map((f) =>
-        `<button class="chip ${activeLearnFilter === f ? "active" : ""}" onclick="setLearnFilter('${f}')" type="button">${f}</button>`
-      ).join("");
-
-      const completed = appState.completedTrackIds.length;
-      const pct = Math.round((completed / TRACKS.length) * 100);
-      document.getElementById("learnProgressSummary").textContent = `${completed} of ${TRACKS.length} tracks completed`;
-      document.getElementById("learnPctBadge").textContent = `${pct}%`;
-      document.getElementById("learnProgressBar").style.width = `${pct}%`;
-
-      const list = activeLearnFilter === "All" ? TRACKS : TRACKS.filter((t) => t.category === activeLearnFilter);
-      document.getElementById("learnTracksGrid").innerHTML = list.map((t) => {
-        const done = appState.completedTrackIds.includes(t.id);
-        return `
-          <div class="card">
-            <div class="section-head">
-              <div>
-                <div style="font-weight: 800; font-size: 0.96rem; color: ${t.color};">${escapeHtml(t.title)}</div>
-                <div class="section-sub">${t.category} • ${t.level} • ${t.lessons} Lessons</div>
-              </div>
-              <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Done" : "In Progress"}</span>
-            </div>
-            <p style="font-size: 0.82rem; color: var(--text-secondary);">${escapeHtml(t.summary)}</p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn btn-primary" onclick="openLessonReader('${t.id}')" type="button">Read Lesson</button>
-              <button class="btn btn-outline" onclick="toggleTrackComplete('${t.id}')" type="button">${done ? "Completed ✓" : "Mark Done"}</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function setLearnFilter(filter) {
-      activeLearnFilter = filter;
-      renderLearnPage();
-    }
-
-    function openLessonReader(trackId) {
-      const t = TRACKS.find((x) => x.id === trackId);
-      if (!t) return;
-      activeTrackId = trackId;
-      document.getElementById("lessonReaderCard").style.display = "flex";
-      document.getElementById("readerTitle").textContent = t.title;
-      document.getElementById("readerCategory").textContent = `${t.category} • ${t.level} • ${t.lessons} Lessons`;
-      document.getElementById("readerBody").textContent = t.summary;
-      document.getElementById("readerCode").textContent = t.sampleCode;
-      const done = appState.completedTrackIds.includes(t.id);
-      document.getElementById("markTrackCompleteBtn").textContent = done ? "Completed ✓" : "✓ Mark Completed";
-      document.getElementById("markTrackCompleteBtn").onclick = () => toggleTrackComplete(t.id);
-      document.getElementById("tryTrackCompilerBtn").onclick = () => {
-        const lang = t.id === "lang_python" || t.id === "data_science" || t.id === "machine_learning" ? "python"
-          : t.id === "lang_c" ? "c" : t.id === "lang_cpp" ? "cpp" : "java";
-        openCompilerWithCode(lang, t.sampleCode);
-      };
-      document.getElementById("mainViewport").scrollTop = 0;
-    }
-
-    document.getElementById("closeReaderBtn").addEventListener("click", () => {
-      document.getElementById("lessonReaderCard").style.display = "none";
-    });
-
-    function toggleTrackComplete(trackId) {
-      const t = TRACKS.find((x) => x.id === trackId);
-      if (!appState.completedTrackIds.includes(trackId)) {
-        appState.completedTrackIds.push(trackId);
-        if (t) recordActivity(`Completed course: ${t.title}`);
-      } else {
-        appState.completedTrackIds = appState.completedTrackIds.filter((x) => x !== trackId);
-        saveAppState();
-      }
-      renderLearnPage();
-      if (activeTrackId === trackId) openLessonReader(trackId);
-      renderProgressAndProfile();
-    }
-
-    // =========================================================================
-    // 5. Practice Page (Drills + Quiz)
-    // =========================================================================
-    let quizIndex = 0;
-
-    function renderPracticePage() {
-      document.getElementById("practiceDrillsList").innerHTML = PRACTICE_DRILLS.map((d) => `
-        <div class="sample-box">
-          <div style="font-weight: 700; font-size: 0.82rem; margin-bottom: 6px;">${escapeHtml(d.title)}</div>
-          <pre class="code-pre" style="margin-bottom: 8px;">${escapeHtml(d.code)}</pre>
-          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-            <input class="search-input" id="drill-in-${d.id}" style="min-height: 36px; flex: 1;" placeholder="Enter answer..." />
-            <button class="btn btn-primary" style="min-height: 36px;" onclick="checkDrill('${d.id}')" type="button">Check</button>
-          </div>
-          <div id="drill-msg-${d.id}" style="font-size: 0.76rem; margin-top: 6px; font-weight: 600;"></div>
-        </div>
-      `).join("");
-
-      renderQuizQuestion();
-    }
-
-    function checkDrill(id) {
-      const d = PRACTICE_DRILLS.find((x) => x.id === id);
-      const val = document.getElementById(`drill-in-${id}`).value.trim();
-      const msg = document.getElementById(`drill-msg-${id}`);
-      if (val.toLowerCase() === d.answer.toLowerCase()) {
-        msg.style.color = "#059669";
-        msg.textContent = `✓ Correct! ${d.hint}`;
-        recordActivity(`Solved practice drill: ${d.title}`);
-      } else {
-        msg.style.color = "#D97706";
-        msg.textContent = `Hint: ${d.hint}`;
-      }
-    }
-
-    function renderQuizQuestion() {
-      const q = QUIZ_ITEMS[quizIndex % QUIZ_ITEMS.length];
-      document.getElementById("quizScoreBadge").textContent = `Score: ${appState.quizScore}`;
-      document.getElementById("quizContainer").innerHTML = `
-        <div style="font-weight: 700; font-size: 0.86rem;">Q${(quizIndex % QUIZ_ITEMS.length) + 1}. ${escapeHtml(q.q)}</div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          ${q.opts.map((opt, idx) => `<button class="btn btn-outline" style="justify-content: flex-start;" onclick="answerQuiz(${idx})" type="button">${escapeHtml(opt)}</button>`).join("")}
-        </div>
-        <div id="quizFeedback" style="font-size: 0.78rem; font-weight: 700;"></div>
-      `;
-    }
-
-    function answerQuiz(idx) {
-      const q = QUIZ_ITEMS[quizIndex % QUIZ_ITEMS.length];
-      const fb = document.getElementById("quizFeedback");
-      appState.quizAnswered += 1;
-      if (idx === q.ans) {
-        appState.quizScore += 10;
-        fb.style.color = "#059669";
-        fb.textContent = "✓ Correct! +10 XP";
-        recordActivity("Answered quiz question correctly (+10 XP)");
-      } else {
-        fb.style.color = "#E11D48";
-        fb.textContent = `Correct answer: ${q.opts[q.ans]}`;
-        saveAppState();
-      }
-      document.getElementById("quizScoreBadge").textContent = `Score: ${appState.quizScore}`;
-      setTimeout(() => {
-        quizIndex += 1;
-        renderQuizQuestion();
-      }, 1000);
-    }
-
-    // =========================================================================
-    // 6. DSA Page (All 37 Problems)
-    // =========================================================================
-    let activeDsaCat = "All";
-    let selectedDsaNum = 33;
-    let dsaLang = "java";
-
-    function openDsaProblem(num) {
-      selectedDsaNum = num;
-      navigateTo("dsa");
-      renderDsaPage();
-    }
-
-    function getDsaStarterCode(p, lang) {
-      if (p.algoId) {
-        const algo = ALGORITHMS.find((a) => a.id === p.algoId);
-        if (algo) return lang === "java" ? algo.javaCode : algo.pythonCode;
-      }
-      if (lang === "java") {
-        return `public class Main {\n    public static void main(String[] args) {\n        // Problem #${p.number}: ${p.title}\n        System.out.println("Running #${p.number} - ${p.title}");\n        System.out.println("Status: Passed Sample Test Cases!");\n    }\n}`;
-      }
-      return `# Problem #${p.number}: ${p.title}\nprint("Running #${p.number} - ${p.title}")\nprint("Status: Passed Sample Test Cases!")`;
-    }
-
-    function renderDsaPage() {
-      const cats = ["All", "Arrays", "Strings", "Linked List", "Stack", "Queue", "Trees", "Searching", "Sorting", "Graphs"];
-      document.getElementById("dsaCategoryChips").innerHTML = cats.map((c) =>
-        `<button class="chip ${activeDsaCat === c ? "active" : ""}" onclick="setDsaCat('${c}')" type="button">${c}</button>`
-      ).join("");
-
-      document.getElementById("dsaSolvedCountBadge").textContent = `${appState.solvedDsaNumbers.length} / 37 Solved`;
-
-      const filtered = activeDsaCat === "All" ? DSA_PROBLEMS : DSA_PROBLEMS.filter((p) => p.category === activeDsaCat);
-      document.getElementById("dsaProblemsList").innerHTML = filtered.map((p) => {
-        const solved = appState.solvedDsaNumbers.includes(p.number);
-        const selected = p.number === selectedDsaNum;
-        return `
-          <div class="dsa-list-item ${selected ? "selected" : ""}" onclick="selectDsa(${p.number})">
-            <div style="min-width: 0;">
-              <div style="font-weight: 700; font-size: 0.84rem;">#${p.number} ${escapeHtml(p.title)}</div>
-              <div class="section-sub">${p.category} • ${p.difficulty}</div>
-            </div>
-            <span class="diff-badge ${solved ? "done" : ""}">${solved ? "✓ Solved" : "Open"}</span>
-          </div>
-        `;
-      }).join("");
-
-      const p = DSA_PROBLEMS.find((x) => x.number === selectedDsaNum) || DSA_PROBLEMS[0];
-      const isSolved = appState.solvedDsaNumbers.includes(p.number);
-      document.getElementById("dsaDetailTitle").textContent = `#${p.number}. ${p.title}`;
-      document.getElementById("dsaDetailMeta").textContent = `${p.category} • ${p.difficulty}`;
-      document.getElementById("dsaDetailStatus").textContent = isSolved ? "✓ Solved" : "Ready";
-      document.getElementById("dsaDetailStatus").className = isSolved ? "diff-badge done" : "diff-badge";
-      document.getElementById("dsaDetailPrompt").textContent = p.prompt;
-      document.getElementById("dsaCodeBox").value = getDsaStarterCode(p, dsaLang);
-
-      const visualBtn = document.getElementById("dsaOpenVisualBtn");
-      visualBtn.style.display = p.algoId ? "inline-flex" : "none";
-      visualBtn.onclick = () => {
-        navigateTo("java-algorithms");
-        setTimeout(() => {
-          const card = document.getElementById(`card-${p.algoId}`);
-          if (card) card.scrollIntoView({ behavior: "smooth" });
-        }, 80);
-      };
-    }
-
-    function setDsaCat(cat) {
-      activeDsaCat = cat;
-      renderDsaPage();
-    }
-
-    function selectDsa(num) {
-      selectedDsaNum = num;
-      document.getElementById("dsaOutputBox").style.display = "none";
-      renderDsaPage();
-    }
-
-    document.getElementById("dsaLangJavaBtn").addEventListener("click", () => {
-      dsaLang = "java";
-      document.getElementById("dsaLangJavaBtn").classList.add("active");
-      document.getElementById("dsaLangPyBtn").classList.remove("active");
-      renderDsaPage();
-    });
-
-    document.getElementById("dsaLangPyBtn").addEventListener("click", () => {
-      dsaLang = "python";
-      document.getElementById("dsaLangPyBtn").classList.add("active");
-      document.getElementById("dsaLangJavaBtn").classList.remove("active");
-      renderDsaPage();
-    });
-
-    document.getElementById("dsaRunBtn").addEventListener("click", () => {
-      const p = DSA_PROBLEMS.find((x) => x.number === selectedDsaNum);
-      const code = document.getElementById("dsaCodeBox").value;
-      const out = evaluateCodeLocally(dsaLang, code, "");
-      document.getElementById("dsaOutputBox").style.display = "block";
-      document.getElementById("dsaOutputText").textContent = out;
-      if (p) recordActivity(`Ran DSA #${p.number}: ${p.title}`);
-    });
-
-    document.getElementById("dsaMarkSolvedBtn").addEventListener("click", () => {
-      const p = DSA_PROBLEMS.find((x) => x.number === selectedDsaNum);
-      if (p && !appState.solvedDsaNumbers.includes(p.number)) {
-        appState.solvedDsaNumbers.push(p.number);
-        recordActivity(`Solved DSA #${p.number}: ${p.title}`);
-      }
-      renderDsaPage();
-    });
-
-    // =========================================================================
-    // 7. Compiler Page (Multi-Language Client Runner)
-    // =========================================================================
-    let compilerLang = "java";
-    let compilerPresetIdx = 0;
-
-    function openCompilerWithCode(lang, code) {
-      compilerLang = lang;
-      navigateTo("compiler");
-      renderCompilerControls();
-      document.getElementById("compilerCodeEditor").value = code;
-    }
-
-    function renderCompilerControls() {
-      document.querySelectorAll("#compilerLangChips .chip").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.lang === compilerLang);
-      });
-      const presets = COMPILER_TEMPLATES[compilerLang].presets;
-      document.getElementById("compilerTemplateChips").innerHTML = presets.map((pr, i) =>
-        `<button class="chip ${i === compilerPresetIdx ? "active" : ""}" onclick="loadCompilerPreset(${i})" type="button">${escapeHtml(pr.name)}</button>`
-      ).join("");
-    }
-
-    function loadCompilerPreset(idx) {
-      compilerPresetIdx = idx;
-      const presets = COMPILER_TEMPLATES[compilerLang].presets;
-      document.getElementById("compilerCodeEditor").value = presets[idx].code;
-      renderCompilerControls();
-    }
-
-    document.querySelectorAll("#compilerLangChips .chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        compilerLang = btn.dataset.lang;
-        compilerPresetIdx = 0;
-        loadCompilerPreset(0);
-      });
-    });
-
-    function evaluateCodeLocally(lang, code, stdin) {
-      if (lang === "javascript") {
-        const logs = [];
-        try {
-          const fn = new Function("console", code);
-          fn({ log: (...args) => logs.push(args.map((a) => typeof a === "object" ? JSON.stringify(a) : String(a)).join(" ")) });
-          return logs.length ? logs.join("\n") : "(Executed cleanly with no console output)";
-        } catch (err) {
-          return "Runtime Error: " + err.message;
-        }
-      }
-
-      // Check exact known PBrain algorithm matches first
-      const matchedAlgo = ALGORITHMS.find((a) => code.includes(a.title.split(" ")[0]) && (code.includes("Distances:") || code.includes("Topological Order:") || code.includes("Total MST Cost:")));
-      if (matchedAlgo) return lang === "java" ? matchedAlgo.expectedJavaStdout : matchedAlgo.expectedPythonStdout;
-
-      // Parse println / print / cout / printf statements for clean immediate feedback
-      const lines = [];
-      const printlnRegex = /System\.out\.println\(([^;]+)\);/g;
-      const pyPrintRegex = /print\(([^)]+)\)/g;
-      const cPrintfRegex = /printf\("([^"]+)"(?:,\s*([^)]+))?\);/g;
-      const cppCoutRegex = /cout\s*<<\s*([^;]+);/g;
-
-      let m;
-      if (lang === "java") {
-        while ((m = printlnRegex.exec(code)) !== null) {
-          const raw = m[1].trim();
-          if (raw.startsWith('"') && raw.endsWith('"') && !raw.includes("+")) {
-            lines.push(raw.slice(1, -1));
-          } else {
-            lines.push(raw.replace(/"\s*\+\s*/g, "").replace(/\s*\+\s*"/g, "").replace(/"/g, ""));
-          }
-        }
-      } else if (lang === "python") {
-        while ((m = pyPrintRegex.exec(code)) !== null) {
-          lines.push(m[1].replace(/["']/g, "").trim());
-        }
-      } else if (lang === "c") {
-        while ((m = cPrintfRegex.exec(code)) !== null) {
-          lines.push(m[1].replace(/\\n/g, ""));
-        }
-      } else if (lang === "cpp") {
-        while ((m = cppCoutRegex.exec(code)) !== null) {
-          lines.push(m[1].replace(/<<\s*endl/g, "").replace(/<<|"/g, "").trim());
-        }
-      }
-      if (stdin.trim()) lines.push(`[stdin provided: ${stdin.trim()}]`);
-      return lines.length ? lines.join("\n") : `[${COMPILER_TEMPLATES[lang].label}] Compiled & executed with exit code 0.`;
-    }
-
-    document.getElementById("compilerRunBtn").addEventListener("click", () => {
-      const code = document.getElementById("compilerCodeEditor").value;
-      const stdin = document.getElementById("compilerStdinInput").value;
-      const out = evaluateCodeLocally(compilerLang, code, stdin);
-      document.getElementById("compilerOutputText").textContent = out;
-      recordActivity(`Compiled & ran ${COMPILER_TEMPLATES[compilerLang].label} program`);
-    });
-
-    document.getElementById("compilerCopyBtn").addEventListener("click", () => {
-      const code = document.getElementById("compilerCodeEditor").value;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
-      const btn = document.getElementById("compilerCopyBtn");
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = "Copy Code"; }, 1200);
-    });
-
-    document.getElementById("compilerResetBtn").addEventListener("click", () => loadCompilerPreset(compilerPresetIdx));
-
-    // =========================================================================
-    // 8. Java Algorithms Visual Lab (All 5 Graphs + Direct Inline SVG + PNG)
-    // =========================================================================
-    const algoState = {};
-    ALGORITHMS.forEach((a) => {
-      algoState[a.id] = { stepIndex: 0, timer: null, hasRun: false, lang: "java", showCode: true };
-    });
-
-    function computeEdgeGeometry(u, v, width, height, radius, isDirected) {
-      const ux = (u.xPct / 100) * width;
-      const uy = (u.yPct / 100) * height;
-      const vx = (v.xPct / 100) * width;
-      const vy = (v.yPct / 100) * height;
-      const dx = vx - ux, dy = vy - uy;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      const nx = dx / len, ny = dy / len;
-      const startPad = radius + 2;
-      const endPad = isDirected ? radius + 6 : radius + 2;
-      return {
-        x1: Math.round(ux + nx * startPad),
-        y1: Math.round(uy + ny * startPad),
-        x2: Math.round(vx - nx * endPad),
-        y2: Math.round(vy - ny * endPad),
-        labelX: Math.round((ux + vx) / 2 - ny * 10),
-        labelY: Math.round((uy + vy) / 2 + nx * 10)
-      };
-    }
-
-    function buildInlineSvg(algo) {
-      const width = 640, height = 340, radius = 24;
-      const nodeMap = {};
-      algo.nodes.forEach((n) => { nodeMap[n.id] = n; });
-
-      const edgesMarkup = algo.edges.map((edge) => {
-        const u = nodeMap[edge.from], v = nodeMap[edge.to];
-        const c = computeEdgeGeometry(u, v, width, height, radius, edge.isDirected);
-        const marker = edge.isDirected ? ` marker-end="url(#arrow-default-${algo.id})"` : "";
-        return `
-          <g class="edge-group edge-default" id="edge-group-${edge.id}">
-            <line id="edge-line-${edge.id}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}"${marker} />
-            <rect class="weight-pill" x="${c.labelX - 15}" y="${c.labelY - 11}" width="30" height="22" rx="7" />
-            <text class="weight-text" x="${c.labelX}" y="${c.labelY + 4}">${edge.weight}</text>
-          </g>`;
-      }).join("");
-
-      const nodesMarkup = algo.nodes.map((node) => {
-        const cx = Math.round((node.xPct / 100) * width);
-        const cy = Math.round((node.yPct / 100) * height);
-        const badgeY = node.yPct < 30 ? cy + 40 : cy - 34;
-        return `
-          <g class="node-group node-default" id="node-group-${algo.id}-${node.id}">
-            <circle class="node-halo" cx="${cx}" cy="${cy}" r="30" />
-            <circle class="node-circle" cx="${cx}" cy="${cy}" r="${radius}" />
-            <text class="node-label" x="${cx}" y="${cy + 5}">${escapeHtml(node.label)}</text>
-            <g id="node-badge-${algo.id}-${node.id}" opacity="0">
-              <rect class="badge-pill" x="${cx - 22}" y="${badgeY - 11}" width="44" height="19" rx="6" />
-              <text class="badge-text" id="node-badge-text-${algo.id}-${node.id}" x="${cx}" y="${badgeY + 2}"></text>
-            </g>
-          </g>`;
-      }).join("");
-
-      return `
-        <svg class="graph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(algo.title)} Graph">
-          <defs>
-            <pattern id="dotGrid-${algo.id}" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.1" fill="#E2E8F0" />
-            </pattern>
-            <marker id="arrow-default-${algo.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94A3B8" /></marker>
-            <marker id="arrow-selected-${algo.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669" /></marker>
-            <marker id="arrow-candidate-${algo.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#D97706" /></marker>
-            <marker id="arrow-rejected-${algo.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#E11D48" /></marker>
-          </defs>
-          <rect x="0" y="0" width="${width}" height="${height}" fill="#FFFFFF" />
-          <rect x="0" y="0" width="${width}" height="${height}" fill="url(#dotGrid-${algo.id})" />
-          ${edgesMarkup}
-          ${nodesMarkup}
-        </svg>`;
-    }
-
-    function applyStepToAlgoCard(algoId) {
-      const algo = ALGORITHMS.find((a) => a.id === algoId);
-      const st = algoState[algoId];
-      const idx = Math.max(0, Math.min(st.stepIndex, algo.steps.length - 1));
-      st.stepIndex = idx;
-      const step = algo.steps[idx];
-
-      algo.edges.forEach((edge) => {
-        const grp = document.getElementById(`edge-group-${edge.id}`);
-        const line = document.getElementById(`edge-line-${edge.id}`);
-        if (!grp || !line) return;
-        let cls = "edge-default", marker = `arrow-default-${algo.id}`;
-        if (step.candidate === edge.id) { cls = "edge-candidate"; marker = `arrow-candidate-${algo.id}`; }
-        else if (step.selected.includes(edge.id)) { cls = "edge-selected"; marker = `arrow-selected-${algo.id}`; }
-        else if (step.rejected.includes(edge.id)) { cls = "edge-rejected"; marker = `arrow-rejected-${algo.id}`; }
-        grp.setAttribute("class", `edge-group ${cls}`);
-        if (edge.isDirected) line.setAttribute("marker-end", `url(#${marker})`);
-      });
-
-      algo.nodes.forEach((node) => {
-        const grp = document.getElementById(`node-group-${algo.id}-${node.id}`);
-        if (grp) {
-          let cls = "node-default";
-          if (step.active.includes(node.id)) cls = "node-active";
-          else if (step.visited.includes(node.id)) cls = "node-visited";
-          grp.setAttribute("class", `node-group ${cls}`);
-        }
-        const badgeGrp = document.getElementById(`node-badge-${algo.id}-${node.id}`);
-        const badgeText = document.getElementById(`node-badge-text-${algo.id}-${node.id}`);
-        if (badgeGrp && badgeText) {
-          const val = (step.badges && step.badges[node.id]) || "";
-          badgeText.textContent = val;
-          badgeGrp.setAttribute("opacity", val ? "1" : "0");
-        }
-      });
-
-      document.getElementById(`step-title-${algoId}`).textContent = `Step ${idx + 1}/${algo.steps.length}: ${step.title}`;
-      document.getElementById(`step-desc-${algoId}`).textContent = step.description;
-      const badge = document.getElementById(`step-status-${algoId}`);
-      const isComplete = idx === algo.steps.length - 1;
-      badge.textContent = isComplete ? "Complete" : "Trace";
-      badge.className = isComplete ? "diff-badge done" : "diff-badge";
-      const pct = algo.steps.length <= 1 ? 100 : (idx / (algo.steps.length - 1)) * 100;
-      document.getElementById(`progress-${algoId}`).style.width = `${pct}%`;
-      document.getElementById(`prev-btn-${algoId}`).disabled = idx === 0;
-      document.getElementById(`next-btn-${algoId}`).disabled = isComplete;
-      document.getElementById(`play-btn-${algoId}`).textContent = st.timer ? "Pause" : "Play";
-    }
-
-    function stopAlgoPlayback(algoId) {
-      if (algoState[algoId].timer) {
-        clearInterval(algoState[algoId].timer);
-        algoState[algoId].timer = null;
-      }
-    }
-
-    function startAlgoPlayback(algoId) {
-      const algo = ALGORITHMS.find((a) => a.id === algoId);
-      const st = algoState[algoId];
-      stopAlgoPlayback(algoId);
-      if (st.stepIndex >= algo.steps.length - 1) {
-        st.stepIndex = 0;
-        applyStepToAlgoCard(algoId);
-      }
-      st.timer = setInterval(() => {
-        if (st.stepIndex < algo.steps.length - 1) {
-          st.stepIndex += 1;
-          applyStepToAlgoCard(algoId);
-        } else {
-          stopAlgoPlayback(algoId);
-          applyStepToAlgoCard(algoId);
-        }
-      }, 650);
-      applyStepToAlgoCard(algoId);
-    }
-
-    function runAlgoVisual(algoId) {
-      const algo = ALGORITHMS.find((a) => a.id === algoId);
-      const st = algoState[algoId];
-      st.hasRun = true;
-      st.stepIndex = 0;
-      document.getElementById(`output-wrap-${algoId}`).style.display = "block";
-      document.getElementById(`output-text-${algoId}`).textContent = st.lang === "java" ? algo.expectedJavaStdout : algo.expectedPythonStdout;
-      if (!appState.ranAlgoIds.includes(algoId)) {
-        appState.ranAlgoIds.push(algoId);
-      }
-      recordActivity(`Executed Graph Visual Lab: ${algo.title}`);
-      startAlgoPlayback(algoId);
-    }
-
-    function resetAlgoVisual(algoId) {
-      stopAlgoPlayback(algoId);
-      algoState[algoId].hasRun = false;
-      algoState[algoId].stepIndex = 0;
-      document.getElementById(`output-wrap-${algoId}`).style.display = "none";
-      applyStepToAlgoCard(algoId);
-    }
-
-    function setAlgoLang(algoId, lang) {
-      const algo = ALGORITHMS.find((a) => a.id === algoId);
-      algoState[algoId].lang = lang;
-      document.getElementById(`tab-java-${algoId}`).classList.toggle("active", lang === "java");
-      document.getElementById(`tab-python-${algoId}`).classList.toggle("active", lang === "python");
-      document.getElementById(`run-btn-${algoId}`).textContent = lang === "java" ? "▶ Run Java" : "▶ Run Python";
-      document.getElementById(`code-pre-${algoId}`).textContent = lang === "java" ? algo.javaCode : algo.pythonCode;
-      if (algoState[algoId].hasRun) {
-        document.getElementById(`output-text-${algoId}`).textContent = lang === "java" ? algo.expectedJavaStdout : algo.expectedPythonStdout;
-      }
-    }
-
-    function exportAlgoPng(algoId) {
-      const algo = ALGORITHMS.find((a) => a.id === algoId);
-      const st = algoState[algoId];
-      stopAlgoPlayback(algoId);
-      applyStepToAlgoCard(algoId);
-      const step = algo.steps[st.stepIndex];
-
-      const canvas = document.createElement("canvas");
-      canvas.width = 1280; canvas.height = 980;
-      const ctx = canvas.getContext("2d");
-
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = algo.accentColor;
-      ctx.fillRect(0, 0, canvas.width, 96);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "bold 32px sans-serif";
-      ctx.fillText(`${algo.orderNumber}. ${algo.title}`, 36, 46);
-      ctx.font = "600 18px sans-serif";
-      ctx.fillText(`Step ${st.stepIndex + 1}/${algo.steps.length}: ${step.title}`, 36, 78);
-
-      const gx0 = 60, gy0 = 130, gw = 1160, gh = 600, r = 38;
-      const nodeMap = {};
-      algo.nodes.forEach((n) => { nodeMap[n.id] = { ...n, cx: gx0 + (n.xPct / 100) * gw, cy: gy0 + (n.yPct / 100) * gh }; });
-
-      algo.edges.forEach((edge) => {
-        const u = nodeMap[edge.from], v = nodeMap[edge.to];
-        const dx = v.cx - u.cx, dy = v.cy - u.cy;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const nx = dx / len, ny = dy / len;
-        const sx = u.cx + nx * (r + 3), sy = u.cy + ny * (r + 3);
-        const ex = v.cx - nx * (edge.isDirected ? r + 8 : r + 3), ey = v.cy - ny * (edge.isDirected ? r + 8 : r + 3);
-        let color = "#94A3B8", width = 4, dashed = false;
-        if (step.candidate === edge.id) { color = "#D97706"; width = 8; }
-        else if (step.selected.includes(edge.id)) { color = "#059669"; width = 7; }
-        else if (step.rejected.includes(edge.id)) { color = "#E11D48"; width = 4; dashed = true; }
-        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
-        if (dashed) ctx.setLineDash([12, 8]);
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore();
-        if (edge.isDirected) {
-          const ang = Math.atan2(ey - sy, ex - sx);
-          ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(ex, ey);
-          ctx.lineTo(ex - 16 * Math.cos(ang - 0.42), ey - 16 * Math.sin(ang - 0.42));
-          ctx.lineTo(ex - 16 * Math.cos(ang + 0.42), ey - 16 * Math.sin(ang + 0.42));
-          ctx.closePath(); ctx.fill();
-        }
-        const lx = (u.cx + v.cx) / 2 - ny * 16, ly = (u.cy + v.cy) / 2 + nx * 16;
-        ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = color; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(lx - 22, ly - 16, 44, 32, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#0F172A"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(String(edge.weight), lx, ly);
-      });
-
-      algo.nodes.forEach((n) => {
-        const pt = nodeMap[n.id];
-        const isActive = step.active.includes(n.id), isVisited = step.visited.includes(n.id);
-        ctx.fillStyle = isActive ? "#DBEAFE" : (isVisited ? "#ECFDF5" : "#FFFFFF");
-        ctx.strokeStyle = isActive ? "#2563EB" : (isVisited ? "#059669" : "#475569");
-        ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(pt.cx, pt.cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#0F172A"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(n.label, pt.cx, pt.cy);
-      });
-
-      ctx.fillStyle = "#ECFDF5"; ctx.strokeStyle = "#86EFAC"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(36, 765, 1208, 175, 14); ctx.fill(); ctx.stroke();
-      ctx.textAlign = "left"; ctx.textBaseline = "top";
-      ctx.fillStyle = "#065F46"; ctx.font = "bold 22px sans-serif"; ctx.fillText(algo.finalResultTitle, 58, 788);
-      ctx.fillStyle = "#047857"; ctx.font = "600 18px sans-serif"; ctx.fillText(algo.finalResultSummary, 58, 826);
-
-      const dataUrl = canvas.toDataURL("image/png");
-      document.getElementById("exportPreviewImg").src = dataUrl;
-      document.getElementById("exportModalTitle").textContent = `${algo.title} — Snapshot Preview`;
-      document.getElementById("downloadPngBtn").onclick = () => {
-        const link = document.createElement("a");
-        link.download = `${algo.id}_step_${st.stepIndex + 1}.png`;
-        link.href = dataUrl;
-        link.click();
-      };
-      document.getElementById("exportModal").classList.add("open");
-    }
-
-    function renderAlgoVisualLab() {
-      document.getElementById("algoQuickJump").innerHTML = ALGORITHMS.map((a) =>
-        `<a class="chip" href="#card-${a.id}" style="text-decoration: none;">${a.orderNumber}. ${escapeHtml(a.title)}</a>`
-      ).join("");
-
-      document.getElementById("algoCardsGrid").innerHTML = ALGORITHMS.map((algo) => `
-        <article class="card" id="card-${algo.id}">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div class="logo-mark" style="background: ${algo.accentColor}; width: 30px; height: 30px; border-radius: 999px; font-size: 0.85rem;">${algo.orderNumber}</div>
-            <div>
-              <div class="section-title">${escapeHtml(algo.title)}</div>
-              <div class="section-sub">${escapeHtml(algo.subtitle)}</div>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn btn-primary" id="run-btn-${algo.id}" type="button" style="flex: 1; background: ${algo.accentColor};">▶ Run Java</button>
-            <button class="btn btn-outline" id="reset-btn-${algo.id}" type="button">↻ Reset</button>
-            <button class="btn btn-outline" id="export-btn-${algo.id}" type="button" style="color: ${algo.accentColor};">Export PNG</button>
-          </div>
-
-          <div class="chip-row">
-            <span class="diff-badge">${escapeHtml(algo.sampleGraphSummary)}</span>
-            <span class="diff-badge" style="background: #eff6ff; color: #1d4ed8;">Time: ${escapeHtml(algo.complexity)}</span>
-          </div>
-
-          <div class="sample-box">
-            <div style="font-size: 0.74rem; font-weight: 700; margin-bottom: 3px;">Sample Graph Input:</div>
-            <pre>${escapeHtml(algo.sampleGraphInput)}</pre>
-          </div>
-
-          <div class="explain-box">
-            <span aria-hidden="true">💡</span>
-            <span>${escapeHtml(algo.studentExplanation)}</span>
-          </div>
-
-          <div class="graph-frame">
-            ${buildInlineSvg(algo)}
-            <div class="graph-legend">
-              <span class="legend-item"><span class="legend-dot"></span>Active</span>
-              <span class="legend-item"><span class="legend-bar" style="background: #059669;"></span>Selected / Path</span>
-              <span class="legend-item"><span class="legend-bar" style="background: #D97706;"></span>Current Step</span>
-              <span class="legend-item"><span class="legend-dash"></span>Skipped</span>
-            </div>
-          </div>
-
-          <div class="sample-box" style="display: flex; flex-direction: column; gap: 8px;">
-            <div class="section-head">
-              <span style="font-size: 0.82rem; font-weight: 700;" id="step-title-${algo.id}"></span>
-              <span class="diff-badge" id="step-status-${algo.id}">Trace</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="progress-${algo.id}" style="background: ${algo.accentColor}; width: 0%;"></div>
-            </div>
-            <p class="section-sub" id="step-desc-${algo.id}"></p>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn btn-outline" style="flex: 1; min-height: 36px;" id="prev-btn-${algo.id}" type="button">Prev</button>
-              <button class="btn btn-outline" style="flex: 1; min-height: 36px;" id="play-btn-${algo.id}" type="button">Play</button>
-              <button class="btn btn-outline" style="flex: 1; min-height: 36px;" id="next-btn-${algo.id}" type="button">Next</button>
-            </div>
-          </div>
-
-          <div class="result-box">
-            <div style="font-weight: 800;">✓ ${escapeHtml(algo.finalResultTitle)}</div>
-            <div>${escapeHtml(algo.finalResultSummary)}</div>
-          </div>
-
-          <div class="output-box" id="output-wrap-${algo.id}" style="display: none;">
-            <div class="output-label">Program Output</div>
-            <div id="output-text-${algo.id}"></div>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <div class="chip-row">
-              <button class="chip active" id="tab-java-${algo.id}" type="button">Java</button>
-              <button class="chip" id="tab-python-${algo.id}" type="button">Python</button>
-            </div>
-            <button class="top-pill-btn" id="toggle-code-btn-${algo.id}" type="button">Hide Code</button>
-          </div>
-          <pre class="code-pre" id="code-pre-${algo.id}">${escapeHtml(algo.javaCode)}</pre>
-        </article>
-      `).join("");
-
-      ALGORITHMS.forEach((algo) => {
-        const id = algo.id;
-        document.getElementById(`run-btn-${id}`).addEventListener("click", () => runAlgoVisual(id));
-        document.getElementById(`reset-btn-${id}`).addEventListener("click", () => resetAlgoVisual(id));
-        document.getElementById(`export-btn-${id}`).addEventListener("click", () => exportAlgoPng(id));
-        document.getElementById(`prev-btn-${id}`).addEventListener("click", () => {
-          stopAlgoPlayback(id);
-          algoState[id].stepIndex = Math.max(0, algoState[id].stepIndex - 1);
-          applyStepToAlgoCard(id);
-        });
-        document.getElementById(`next-btn-${id}`).addEventListener("click", () => {
-          stopAlgoPlayback(id);
-          algoState[id].stepIndex = Math.min(algo.steps.length - 1, algoState[id].stepIndex + 1);
-          applyStepToAlgoCard(id);
-        });
-        document.getElementById(`play-btn-${id}`).addEventListener("click", () => {
-          if (algoState[id].timer) { stopAlgoPlayback(id); applyStepToAlgoCard(id); }
-          else startAlgoPlayback(id);
-        });
-        document.getElementById(`tab-java-${id}`).addEventListener("click", () => setAlgoLang(id, "java"));
-        document.getElementById(`tab-python-${id}`).addEventListener("click", () => setAlgoLang(id, "python"));
-        document.getElementById(`toggle-code-btn-${id}`).addEventListener("click", () => {
-          algoState[id].showCode = !algoState[id].showCode;
-          document.getElementById(`code-pre-${id}`).style.display = algoState[id].showCode ? "block" : "none";
-          document.getElementById(`toggle-code-btn-${id}`).textContent = algoState[id].showCode ? "Hide Code" : "Show Code";
-        });
-        applyStepToAlgoCard(id);
-      });
-    }
-
-    // =========================================================================
-    // 9. Progress & Profile Pages (Live Activity + Sample Preview Rule)
-    // =========================================================================
-    function renderProgressAndProfile() {
-      const cDone = appState.completedTrackIds.length;
-      const dDone = appState.solvedDsaNumbers.length;
-      const gDone = appState.ranAlgoIds.length;
-      const xp = cDone * 50 + dDone * 25 + gDone * 30 + appState.quizScore;
-
-      document.getElementById("progCoursesVal").textContent = `${cDone} / ${TRACKS.length}`;
-      document.getElementById("progDsaVal").textContent = `${dDone} / 37`;
-      document.getElementById("progGraphVal").textContent = `${gDone} / 5`;
-      document.getElementById("progXpVal").textContent = `${xp} XP`;
-
-      const groups = [
-        { label: "Programming Languages & Core Tracks", val: cDone, max: TRACKS.length, color: "#2563EB" },
-        { label: "DSA Practice Problems (#1 – #37)", val: dDone, max: 37, color: "#059669" },
-        { label: "Java Graph Algorithms Visual Lab", val: gDone, max: 5, color: "#D97706" }
-      ];
-      document.getElementById("progressBarsList").innerHTML = groups.map((g) => {
-        const pct = Math.round((g.val / g.max) * 100);
-        return `
-          <div>
-            <div class="section-head" style="margin-bottom: 4px;">
-              <span style="font-size: 0.82rem; font-weight: 700;">${g.label}</span>
-              <span class="section-sub">${g.val}/${g.max} (${pct}%)</span>
-            </div>
-            <div class="progress-track"><div class="progress-fill" style="width: ${pct}%; background: ${g.color};"></div></div>
-          </div>`;
-      }).join("");
-
-      document.getElementById("progressActivityList").innerHTML = appState.activities.length
-        ? appState.activities.map((a) => `<div class="dsa-list-item"><span>${escapeHtml(a.text)}</span><span class="diff-badge">${a.time}</span></div>`).join("")
-        : `<div class="section-sub">No activity recorded yet in this session. Complete a lesson, run a Graph Lab, or solve a DSA problem!</div>`;
-
-      // Profile
-      const initials = appState.studentName.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "PB";
-      document.getElementById("profileAvatarInitials").textContent = initials;
-      document.getElementById("profileStudentName").textContent = appState.studentName;
-      document.getElementById("profileStudentTrack").textContent = appState.studentTrack;
-
-      const hasLive = cDone > 0 || dDone > 0 || gDone > 0 || appState.quizScore > 0;
-      document.getElementById("profileSampleNotice").style.display = hasLive ? "none" : "block";
-
-      const displayStats = hasLive
-        ? [
-            { label: "Courses Completed", val: `${cDone}/${TRACKS.length}`, sub: "Live" },
-            { label: "DSA Solved", val: `${dDone}/37`, sub: "Live" },
-            { label: "Visual Labs Run", val: `${gDone}/5`, sub: "Live" },
-            { label: "Total XP", val: `${xp}`, sub: "Live" }
-          ]
-        : [
-            { label: "Courses Completed", val: "4/13", sub: "Sample Preview" },
-            { label: "DSA Solved", val: "12/37", sub: "Sample Preview" },
-            { label: "Visual Labs Run", val: "3/5", sub: "Sample Preview" },
-            { label: "Streak Days", val: "7 Days", sub: "Sample Preview" }
-          ];
-
-      document.getElementById("profileStatsGrid").innerHTML = displayStats.map((s) => `
-        <div class="card">
-          <div class="section-head">
-            <span class="section-sub">${s.label}</span>
-            <span class="diff-badge">${s.sub}</span>
-          </div>
-          <div style="font-size: 1.4rem; font-weight: 900; color: var(--blue);">${s.val}</div>
-        </div>
-      `).join("");
-
-      const completedCourses = hasLive
-        ? TRACKS.filter((t) => appState.completedTrackIds.includes(t.id))
-        : TRACKS.slice(0, 3);
-      document.getElementById("profileBadgesCount").textContent = hasLive ? `${completedCourses.length} Earned` : "Sample Preview";
-      document.getElementById("profileCompletedCourses").innerHTML = completedCourses.length
-        ? completedCourses.map((t) => `
-          <div class="sample-box" style="border-left: 4px solid ${t.color};">
-            <div style="font-weight: 800; font-size: 0.84rem;">🏅 ${escapeHtml(t.title)}</div>
-            <div class="section-sub">${hasLive ? "Completed Course" : "Sample Preview Course"}</div>
-          </div>
-        `).join("")
-        : `<div class="section-sub">Mark a course completed on the Learn page to earn your first badge!</div>`;
-
-      document.getElementById("toggleDarkModeBtn").textContent = appState.darkMode ? "On" : "Off";
-      document.getElementById("toggleDefaultLangBtn").textContent = appState.defaultLang === "java" ? "Java" : "Python";
-      document.body.classList.toggle("dark", appState.darkMode);
-    }
-
-    document.getElementById("editProfileBtn").addEventListener("click", () => {
-      const nextName = prompt("Enter student name:", appState.studentName);
-      if (nextName && nextName.trim()) {
-        appState.studentName = nextName.trim();
-        saveAppState();
-        renderProgressAndProfile();
-      }
-    });
-
-    document.getElementById("toggleDarkModeBtn").addEventListener("click", () => {
-      appState.darkMode = !appState.darkMode;
-      saveAppState();
-      renderProgressAndProfile();
-    });
-
-    document.getElementById("toggleDefaultLangBtn").addEventListener("click", () => {
-      appState.defaultLang = appState.defaultLang === "java" ? "python" : "java";
-      saveAppState();
-      renderProgressAndProfile();
-    });
-
-    document.getElementById("resetProgressBtn").addEventListener("click", () => {
-      appState = { ...defaultAppState, darkMode: appState.darkMode, studentName: appState.studentName };
-      saveAppState();
-      renderHomePage();
-      renderLearnPage();
-      renderDsaPage();
-      renderProgressAndProfile();
-    });
-
-    const closeModal = () => document.getElementById("exportModal").classList.remove("open");
-    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-    document.getElementById("closeModalFooterBtn").addEventListener("click", closeModal);
-    document.getElementById("exportModal").addEventListener("click", (e) => {
-      if (e.target.id === "exportModal") closeModal();
-    });
-
-    // =========================================================================
-    // 10. Boot Complete PBrain App
-    // =========================================================================
-    document.body.classList.toggle("dark", !!appState.darkMode);
-    renderHomePage();
-    renderLearnPage();
-    renderPracticePage();
-    renderDsaPage();
-    loadCompilerPreset(0);
-    renderAlgoVisualLab();
-    renderProgressAndProfile();
-    navigateTo(appState.currentPage || "home", false);
-  </script>
+  <script src="./pbrain-data.js"></script>
+  <script src="./pbrain-3d.js"></script>
+  <script src="./pbrain-modules.js"></script>
+  <script src="./pbrain-app.js"></script>
 </body>
 </html>
