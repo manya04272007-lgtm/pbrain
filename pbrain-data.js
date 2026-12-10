@@ -439,3 +439,144 @@ const INTERVIEW_DATA = {
     { q: "If 6 developers finish a sprint in 10 days, how many days will 15 developers take?", opts: ["3 days", "4 days", "5 days", "6 days"], ans: 1 }
   ]
 };
+
+const CAREER_ROADMAPS = [
+  {
+    id: "full_stack",
+    title: "Full Stack Developer",
+    badge: "Web & Backend",
+    summary: "Master semantic UI, async JavaScript, scalable backend APIs, relational databases, and production deployment.",
+    estimatedWeeks: "16 Weeks",
+    accent: "#2563EB",
+    defaultLang: "javascript",
+    stages: [
+      {
+        stageNumber: 1, title: "Frontend Foundations", subtitle: "Accessible markup, responsive CSS layouts, and interactive DOM logic",
+        milestones: [
+          { id: "fs_html_css", title: "Semantic HTML5 & Modern CSS Grid/Flexbox", summary: "Build accessible page structures, responsive layouts, forms, and design tokens without layout shifts.", hours: "14 hrs", skills: ["HTML5", "Flexbox", "CSS Grid", "ARIA"], lang: "html", trackId: "lang_html_css" },
+          { id: "fs_js_async", title: "Modern JavaScript (ES6+) & Async Runtime", summary: "Understand closures, event loop microtasks, Promises, async/await, and modular state transformations.", hours: "18 hrs", skills: ["ES6+", "Promises", "Fetch API", "Node.js"], lang: "javascript", trackId: null }
+        ]
+      },
+      {
+        stageNumber: 2, title: "Backend Services & Persistence", subtitle: "Typed backend APIs, authentication, and caching architectures",
+        milestones: [
+          { id: "fs_java_backend", title: "Java 25 LTS & REST API Architecture", summary: "Design object-oriented controllers, immutable DTO records, validation pipelines, and clean exception handlers.", hours: "22 hrs", skills: ["Java", "Records", "REST APIs", "Auth"], lang: "java", trackId: "lang_java" },
+          { id: "fs_api_testing", title: "API Caching, Security & Integration Testing", summary: "Implement rate limiting, JWT session validation, structured JSON contracts, and automated regression suites.", hours: "14 hrs", skills: ["REST", "Caching", "JWT", "Testing"], lang: "python", trackId: "lang_python" }
+        ]
+      },
+      {
+        stageNumber: 3, title: "Production Engineering", subtitle: "Linux operations, automated testing, and performance diagnostics",
+        milestones: [
+          { id: "fs_linux_deploy", title: "Linux Shell, Reverse Proxies & CI Checks", summary: "Configure process supervisors, environment secrets, TLS termination, and reproducible test suites.", hours: "12 hrs", skills: ["Linux", "Processes", "CI/CD", "Security"], lang: null, trackId: "linux" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "ai_engineer",
+    title: "AI Engineer",
+    badge: "ML & GenAI",
+    summary: "Go from Python scientific computing and neural architectures to Search-grounded agents and evaluation.",
+    estimatedWeeks: "18 Weeks",
+    accent: "#7C3AED",
+    defaultLang: "python",
+    stages: [
+      {
+        stageNumber: 1, title: "Python & Applied Mathematics", subtitle: "Vectorized computing, probability, and reproducible data pipelines",
+        milestones: [
+          { id: "ai_python_core", title: "Python Data Structures & Algorithmic Fluency", summary: "Master comprehensions, generators, type hints, numerical processing, and clean experiment scripts.", hours: "16 hrs", skills: ["Python 3", "Type Hints", "Generators", "Algorithms"], lang: "python", trackId: "lang_python" },
+          { id: "ai_stat_r", title: "Statistical Inference & Exploratory Modeling", summary: "Analyze distributions, hypothesis tests, bias-variance trade-offs, and regression diagnostics.", hours: "14 hrs", skills: ["Probability", "Distributions", "R Stats", "Evaluation"], lang: "r", trackId: "r_programming" }
+        ]
+      },
+      {
+        stageNumber: 2, title: "Machine Learning & Deep Learning", subtitle: "Supervised models, gradient optimization, and Transformer blocks",
+        milestones: [
+          { id: "ai_ml_models", title: "Classical ML Pipelines & Cross-Validation", summary: "Train decision trees, ensembles, SVMs, and feature scalers without data leakage.", hours: "20 hrs", skills: ["Scikit-Learn", "Cross-Validation", "Ensembles", "AUC/F1"], lang: "python", trackId: "machine_learning" },
+          { id: "ai_transformers", title: "Neural Networks & Self-Attention Architecture", summary: "Understand backpropagation, normalization layers, multi-head attention, embeddings, and quantization.", hours: "22 hrs", skills: ["PyTorch", "Transformers", "Attention", "Embeddings"], lang: "python", trackId: "ai" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "systems_dsa",
+    title: "Systems & DSA Engineer",
+    badge: "Core CS",
+    summary: "Build rock-solid memory discipline, C/C++ internals, algorithmic problem solving, and Linux systems fluency.",
+    estimatedWeeks: "14 Weeks",
+    accent: "#059669",
+    defaultLang: "cpp",
+    stages: [
+      {
+        stageNumber: 1, title: "Low-Level Memory & Pointers", subtitle: "Stack vs heap layout, pointer arithmetic, and RAII",
+        milestones: [
+          { id: "sys_c_pointers", title: "C Pointers, Structs & Heap Lifecycle", summary: "Eliminate dangling pointers, buffer overflows, and leaks using manual allocation discipline.", hours: "18 hrs", skills: ["C23", "Pointers", "malloc/free", "Bitwise"], lang: "c", trackId: "lang_c" },
+          { id: "sys_cpp_stl", title: "Modern C++ STL, Move Semantics & Complexity", summary: "Leverage vectors, hash maps, priority queues, smart pointers, and zero-overhead abstractions.", hours: "20 hrs", skills: ["C++20/23", "STL", "Smart Pointers", "Graphs"], lang: "cpp", trackId: "lang_cpp" }
+        ]
+      },
+      {
+        stageNumber: 2, title: "Algorithms & OS Internals", subtitle: "Graph traversal, dynamic programming, concurrency, and Linux",
+        milestones: [
+          { id: "sys_dsa_dp", title: "Trees, Shortest Paths & Dynamic Programming", summary: "Solve campus coding problems methodically with state transitions and invariants.", hours: "24 hrs", skills: ["DP", "BFS/DFS", "Dijkstra", "Tries"], lang: "java", trackId: "dsa" },
+          { id: "sys_linux_os", title: "Linux Processes, Signals & Virtual Memory", summary: "Debug syscalls, pipes, file descriptors, threads, and scheduling bottlenecks.", hours: "14 hrs", skills: ["Linux", "POSIX", "Concurrency", "Profiling"], lang: "c", trackId: "linux" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "data_scientist",
+    title: "Data Scientist",
+    badge: "Analytics & R",
+    summary: "Transform raw datasets into statistical insights, clean visualizations, and predictive models using R and Python.",
+    estimatedWeeks: "12 Weeks",
+    accent: "#D97706",
+    defaultLang: "r",
+    stages: [
+      {
+        stageNumber: 1, title: "Data Wrangling & R Computing", subtitle: "Vectorized R operations, data frames, and SQL aggregation",
+        milestones: [
+          { id: "ds_r_core", title: "R Vectors, Factors & Data Frames", summary: "Perform clean missing-value handling, vectorized filtering, and grouped summaries in R.", hours: "14 hrs", skills: ["R 4.x", "Data Frames", "Factors", "NA Safety"], lang: "r", trackId: "r_programming" },
+          { id: "ds_eda_viz", title: "Exploratory Analytics & Feature Engineering", summary: "Uncover outliers, correlations, and domain features using Python and R.", hours: "16 hrs", skills: ["EDA", "Normalization", "SQL Windows", "Outliers"], lang: "python", trackId: "data_science" }
+        ]
+      }
+    ]
+  }
+];
+
+const PRACTICE_MODES_DATA = {
+  coding_problems: [
+    { id: "cp_two_sum", title: "Two Sum Index Pair", diff: "Easy", lang: "java", prompt: "Given nums = [2, 7, 11, 15] and target = 9, print the pair indices whose sum equals target.", starter: 'import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        int[] nums = {2, 7, 11, 15}; int target = 9;\n        Map<Integer,Integer> map = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int need = target - nums[i];\n            if (map.containsKey(need)) System.out.println("[" + map.get(need) + ", " + i + "]");\n            map.put(nums[i], i);\n        }\n    }\n}', expected: "[0, 1]" },
+    { id: "cp_max_sub", title: "Maximum Subarray (Kadane)", diff: "Medium", lang: "python", prompt: "Compute the largest contiguous subarray sum for [-2, 1, -3, 4, -1, 2, 1, -5, 4].", starter: 'nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]\nbest = cur = nums[0]\nfor x in nums[1:]:\n    cur = max(x, cur + x)\n    best = max(best, cur)\nprint("Max Subarray Sum:", best)', expected: "Max Subarray Sum: 6" },
+    { id: "cp_palindrome", title: "Valid Palindrome Check", diff: "Easy", lang: "javascript", prompt: "Return true if 'racecar' reads the same forwards and backwards.", starter: 'const s = "racecar";\nconsole.log(s === s.split("").reverse().join(""));', expected: "true" }
+  ],
+  find_the_bug: [
+    { id: "bug1", title: "Binary Search Midpoint Overflow", code: 'int mid = (low + high) / 2;\n// Fails when low + high > Integer.MAX_VALUE', opts: ["Use low + (high - low) / 2", "Use low * high / 2", "Use (high - low) * 2", "No bug here"], ans: 0, exp: "Subtracting first prevents 32-bit signed integer overflow." },
+    { id: "bug2", title: "Off-by-One Loop Bound in Java", code: 'int[] arr = {10, 20, 30};\nfor (int i = 0; i <= arr.length; i++) {\n    System.out.println(arr[i]);\n}', opts: ["Change i = 1", "Change i <= arr.length to i < arr.length", "Use arr.size()", "Replace int[] with List"], ans: 1, exp: "Valid indices for length 3 are 0, 1, and 2. i <= arr.length throws ArrayIndexOutOfBoundsException." },
+    { id: "bug3", title: "Python Mutable Default Argument", code: 'def add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket', opts: ["Use bucket=None and initialize inside", "Use append_all()", "Remove return", "Pass item as tuple"], ans: 0, exp: "Default mutable lists persist across calls in Python; use None instead." }
+  ],
+  guess_the_output: [
+    { id: "out1", title: "Java Array Reference Aliasing", code: 'int[] a = {1, 2, 3};\nint[] b = a;\nb[0] = 99;\nSystem.out.println(a[0]);', opts: ["1", "99", "0", "Compilation Error"], ans: 1, exp: "b points to the exact same heap array as a, so updating b[0] updates a[0]." },
+    { id: "out2", title: "JavaScript Array + Sort Trap", code: 'const a = [10, 2, 1];\na.sort();\nconsole.log(a[1]);', opts: ["2", "10", "1", "undefined"], ans: 1, exp: "JS Array.sort() converts numbers to strings by default ('1', '10', '2'), so index 1 is 10!" },
+    { id: "out3", title: "Python Slicing Step -1", code: 's = "PBrain"\nprint(s[::-2])', opts: ["narP", "niB", "nirP", "iaB"], ans: 1, exp: "Stepping by -2 from the end picks indices -1('n'), -3('i'), -5('B') -> 'niB'." }
+  ]
+};
+
+const MIND_FRESH_DATA = {
+  puzzles: [
+    { id: "lp1", title: "Three Light Switches", prompt: "Outside a closed room are 3 switches; inside is 1 incandescent bulb. You may flip switches freely before opening the door ONCE. How do you know which switch controls the bulb?", opts: ["Turn 1 on 5 min then off, turn 2 on, enter and check light + warmth", "Flip all 3 switches rapidly", "Check circuit breaker", "Impossible in 1 visit"], ans: 0, exp: "Light ON = Switch 2; Light OFF & Warm = Switch 1; Light OFF & Cold = Switch 3." },
+    { id: "lp2", title: "Bridge Crossing at Night", prompt: "4 devs cross a bridge with 1 torch (max 2 at once). Times: 1, 2, 5, 10 min. Fastest total time?", opts: ["19 min", "17 min", "18 min", "15 min"], ans: 1, exp: "(1,2)->2, (1)<-1, (5,10)->10, (2)<-2, (1,2)->2 = 17 minutes!" },
+    { id: "lp3", title: "25 Horses, 5 Tracks", prompt: "Minimum races to reliably identify the fastest 3 out of 25 horses (no stopwatch)?", opts: ["6 races", "7 races", "8 races", "9 races"], ans: 1, exp: "5 heats + 1 winners race + 1 final playoff among the 5 candidate contenders = 7 races." }
+  ],
+  riddles: [
+    { id: "cr1", q: "I have keys that open no locks, space without room, and let you enter without going inside. What am I?", ans: "A Keyboard" },
+    { id: "cr2", q: "The more of me you remove from an array, the smaller its size becomes, yet I never take up space once freed. What am I?", ans: "A Memory Leak (or Bug)" },
+    { id: "cr3", q: "I speak in 0s and 1s, run billions of times per second, and stall when branch prediction guesses wrong. Who am I?", ans: "The CPU Pipeline" },
+    { id: "cr4", q: "Dijkstra fears my negative weight, while Bellman-Ford handles me with V-1 patience. What am I?", ans: "A Negative Weighted Edge" }
+  ],
+  memes: [
+    { id: "m1", title: "Works on My Machine", tag: "Deployment", setup: "QA: 'Production threw a 500 error!'", punchline: "Dev: 'Hold on, let me ship my laptop to the user's house.'" },
+    { id: "m2", title: "The Semicolon Mystery", tag: "Java / C++", setup: "Spent 45 minutes reading stack traces across 4 files...", punchline: "Root cause: missing ';' on line 14." },
+    { id: "m3", title: "Recursion Base Case", tag: "DSA", setup: "Teacher: 'To understand recursion, first understand recursion.'", punchline: "StackOverflowError: maximum call depth exceeded." },
+    { id: "m4", title: "CSS Centering Victory", tag: "HTML & CSS", setup: "Before: margin: 0 auto; position: absolute; left: 50%;", punchline: "After discovering display: flex; place-items: center;: Pure inner peace." }
+  ]
+};
+

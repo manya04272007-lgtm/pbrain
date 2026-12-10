@@ -3,104 +3,518 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Pbrain — Complete Coding, AI Studio, 3D Lab, DSA &amp; Cyber Security</title>
+  <title>PBrain — Learn • Code • Practice • Grow</title>
+  <link rel="icon" type="image/png" href="./pbrain-logo.png" />
   <link rel="stylesheet" href="./pbrain.css" />
 </head>
 <body>
+  <!-- Authentic Android StartingScreen Splash Overlay -->
+  <div class="splash-overlay" id="startingSplash" role="button" tabindex="0" aria-label="Skip startup splash">
+    <div class="splash-logo-wrap"><img src="./pbrain-logo.png" alt="PBrain Logo" /></div>
+    <div class="splash-title">Pbrain</div>
+    <div class="splash-sub">Learn • Practice • Build Your Logic</div>
+    <div class="splash-bottom">
+      <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+      <div class="section-sub">Starting your workspace...</div>
+    </div>
+  </div>
+
   <div class="app-shell">
-    <!-- Top App Header -->
-    <header class="top-bar">
-      <div class="brand-left">
-        <button class="back-chip" id="topBackBtn" type="button">← Back</button>
-        <div class="logo-mark" aria-hidden="true">PB</div>
-        <div class="brand-titles">
-          <h1 id="topBarTitle">Pbrain</h1>
-          <p id="topBarSubtitle">Learn • Practice • AI Studio • 3D Lab • Visual DSA</p>
+    <!-- Expanded Desktop Left NavigationRail (>= 840px, matches PbrainAdaptiveLayout.kt) -->
+    <aside class="desktop-rail" aria-label="Primary Navigation Rail">
+      <button class="rail-brand" data-tab="home" type="button">
+        <img src="./pbrain-logo.png" alt="PBrain" />
+        <span>Pbrain</span>
+      </button>
+      <button class="rail-btn active" data-tab="home" type="button">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>
+        <span>Home</span>
+      </button>
+      <button class="rail-btn" data-tab="learn" type="button">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span>Learn</span>
+      </button>
+      <button class="rail-btn" data-tab="practice" type="button">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+        <span>Practice</span>
+      </button>
+      <button class="rail-btn" data-tab="progress" type="button">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span>Progress</span>
+      </button>
+      <button class="rail-btn" data-tab="profile" type="button">
+        <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span>Profile</span>
+      </button>
+    </aside>
+
+    <div class="content-column">
+      <!-- Material 3 TopAppBar (Shown on Learn, Practice, Progress, Profile & Sub-Screens; Hidden on Home like Android) -->
+      <header class="top-bar" id="appTopBar">
+        <div class="brand-left">
+          <button class="icon-nav-btn" id="topBackBtn" type="button" aria-label="Navigate Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          </button>
+          <img class="app-logo-img" src="./pbrain-logo.png" alt="PBrain Logo" />
+          <div class="brand-titles">
+            <h1 id="topBarTitle">PBrain</h1>
+            <p id="topBarSubtitle">Learn • Code • Practice • Grow</p>
+          </div>
         </div>
-      </div>
-      <div class="top-actions">
-        <button class="top-pill-btn accent" id="topAiQuickBtn" type="button">AI Studio</button>
-        <button class="top-pill-btn" id="topAlgoQuickBtn" type="button">Graph Lab</button>
-      </div>
-    </header>
+        <div class="top-actions">
+          <button class="top-pill-btn accent" data-nav="java-algorithms" type="button">Graph Lab</button>
+          <button class="top-pill-btn" data-nav="ai-studio" type="button">AI Studio</button>
+        </div>
+      </header>
 
-    <!-- Full-Screen Multi-Page Viewport -->
-    <main class="main-viewport" id="mainViewport">
-      <div class="page-inner">
+      <main class="main-viewport" id="mainViewport">
 
-        <!-- 1. HOME PAGE -->
-        <section class="page active" id="page-home" aria-label="Home Page">
+        <!-- 1. HOME SCREEN (Exact Android HomeScreen.kt Architecture) -->
+        <section class="page active" id="page-home" aria-label="Home Screen">
+          <svg class="home-wave-svg" viewBox="0 0 1200 228" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="homeWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#DBEAFE" stop-opacity="0.78" />
+                <stop offset="100%" stop-color="#EFF6FF" stop-opacity="0.18" />
+              </linearGradient>
+            </defs>
+            <path d="M0,0 L1200,0 L1200,175 Q780,255 420,190 Q170,145 0,208 Z" fill="url(#homeWaveGrad)" />
+          </svg>
+
           <div class="page-inner">
-            <div class="hero-card">
-              <div class="hero-copy">
-                <div class="hero-kicker">Welcome to</div>
-                <div class="hero-brand">PBrain!</div>
-                <div class="hero-sub">Learn. Practice. Excel. Master C, C++, Python, Java, HTML/CSS, R, Data Science, AI Studio, 3D Learning Lab, Cyber Security, Linux CLI &amp; Visual Graph Algorithms.</div>
-                <div class="hero-actions">
-                  <button class="hero-btn solid" data-nav="learn" type="button">Start Coding →</button>
-                  <button class="hero-btn" data-nav="quiz-zone" type="button">Quiz Zone (16)</button>
-                  <button class="hero-btn" data-nav="three-d-lab" type="button">3D Learning Lab</button>
-                  <button class="hero-btn" data-nav="java-algorithms" type="button">Java Graph Lab (5)</button>
+            <!-- 1. PbrainHomeHeader -->
+            <div class="pbrain-home-header">
+              <div class="home-brand-row">
+                <div class="home-logo-frame"><img src="./pbrain-logo.png" alt="PBrain App Icon" /></div>
+                <div class="home-brand-text">
+                  <h2>PBrain</h2>
+                  <p>Learn • Code • Practice • Grow</p>
                 </div>
               </div>
-              <div class="hero-cluster">
-                <span class="hero-badge-pill">Python</span>
-                <span class="hero-badge-pill">Java</span>
-                <span class="hero-badge-pill">C / C++</span>
-                <span class="hero-badge-pill">DSA 37</span>
-                <span class="hero-badge-pill">3D Lab</span>
-                <span class="hero-badge-pill">AI Studio</span>
+              <div class="home-header-actions">
+                <button class="circle-action-btn" id="notificationsBtn" type="button" aria-label="Notifications">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span class="notif-badge">2</span>
+                </button>
+                <button class="circle-action-btn" id="homeThemeBtn" type="button" aria-label="Toggle Light/Dark Theme">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                </button>
               </div>
             </div>
 
-            <input class="search-input" id="homeSearchInput" type="search" placeholder="Search courses, 3D scenes, DSA problems, or Java graph algorithms..." />
+            <!-- 2. Pill Search Bar (Search + Mic + Filter) -->
+            <div class="pill-search-bar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="homeSearchInput" type="search" placeholder="Search languages, topics..." aria-label="Search languages and topics" />
+              <button class="search-tool-btn" data-nav="ai-studio" type="button" aria-label="Open AI Studio">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button class="search-tool-btn" data-nav="learn" type="button" aria-label="Filter Courses">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              </button>
+            </div>
             <div id="homeSearchResults" class="grid-2" style="display:none;"></div>
 
+            <!-- 3. Hero + Overall Mastery (Side-by-Side on Desktop >= 840px) -->
+            <div class="desktop-pair">
+              <div class="hero-card">
+                <svg class="hero-ambient-svg" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+                  <defs><radialGradient id="cyanGlow" cx="72%" cy="56%" r="44%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.34"/><stop offset="60%" stop-color="#3B82F6" stop-opacity="0.14"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/></radialGradient></defs>
+                  <circle cx="290" cy="100" r="160" fill="url(#cyanGlow)"/>
+                  <path d="M200,136 Q285,172 362,126" fill="none" stroke="rgba(34,211,238,0.55)" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="195" cy="40" r="2.2" fill="#FFFFFF" opacity="0.8"/><circle cx="240" cy="24" r="1.8" fill="#67E8F9" opacity="0.85"/><circle cx="355" cy="36" r="2" fill="#FFFFFF" opacity="0.8"/><circle cx="372" cy="142" r="2" fill="#67E8F9" opacity="0.8"/>
+                </svg>
+                <div class="hero-copy">
+                  <div class="hero-kicker">Welcome to</div>
+                  <div class="hero-brand">PBrain!</div>
+                  <div class="hero-sub">Learn. Practice. Excel.</div>
+                  <div class="hero-actions">
+                    <button class="hero-cta-pill" data-nav="practice" type="button">Start Coding →</button>
+                  </div>
+                </div>
+                <div class="hero-laptop-cluster" aria-hidden="true">
+                  <span class="float-badge fb-py">Python</span>
+                  <span class="float-badge fb-cpp">C  C++</span>
+                  <span class="float-badge fb-code">&lt;/&gt;</span>
+                  <div class="laptop-stack">
+                    <div class="laptop-screen"><img src="./pbrain-logo.png" alt="" /></div>
+                    <div class="laptop-base"></div>
+                  </div>
+                  <span class="float-badge fb-java">Java</span>
+                  <span class="float-badge fb-r">R</span>
+                </div>
+              </div>
+
+              <!-- Overall Mastery Card -->
+              <div class="card card-click" data-nav="progress" id="homeMasteryCard">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:rgba(37,99,235,0.12);color:#2563EB;">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9 8.5 2 9.5l5 4.8L5.8 21 12 17.6 18.2 21 17 14.3l5-4.8-7-1L12 2z"/></svg>
+                    </div>
+                    <div>
+                      <div class="section-title">Overall Mastery Level</div>
+                      <div class="section-sub">Tracked across lessons &amp; quizzes</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="diff-badge" id="homeMasteryTierBadge" style="background:rgba(37,99,235,0.12);color:#2563EB;">Explorer</span>
+                    <strong id="homeMasteryPctText" style="font-size:1rem;color:#2563EB;">0%</strong>
+                  </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="homeMasteryBar" style="width:0%;"></div></div>
+                <div class="section-head">
+                  <span style="font-size:0.75rem;font-weight:700;" id="homeMasteryLessonsText">0 Lessons Completed</span>
+                  <span style="font-size:0.75rem;font-weight:700;" id="homeMasteryQuizText">★ 0% Quiz Avg</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Quick Access Row (5 Pastel Vertical Tiles matching Android) -->
             <div class="section-head">
-              <div><div class="section-title">Popular Languages &amp; Core Tracks</div><div class="section-sub">Tap any language or tool to launch directly</div></div>
-              <button class="top-pill-btn" data-nav="learn" type="button">See All 13 →</button>
+              <div class="section-title">Quick Access</div>
+              <button class="see-all-link" data-nav="learn" type="button">See All ›</button>
+            </div>
+            <div class="quick-access-grid">
+              <button class="qa-tile" style="background:linear-gradient(180deg,#DCEEFF,#EFF6FF);" data-nav="learn" type="button">
+                <div class="qa-icon-box" style="color:#2563EB;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+                <span class="qa-label">Learn</span>
+              </button>
+              <button class="qa-tile" style="background:linear-gradient(180deg,#EDE4FF,#F6F0FF);" data-nav="practice" type="button">
+                <div class="qa-icon-box" style="color:#7C3AED;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+                <span class="qa-label">Practice</span>
+              </button>
+              <button class="qa-tile" style="background:linear-gradient(180deg,#D7FBE4,#ECFDF5);" data-nav="progress" type="button">
+                <div class="qa-icon-box" style="color:#16A34A;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+                <span class="qa-label">Progress</span>
+              </button>
+              <button class="qa-tile" style="background:linear-gradient(180deg,#FFEAD5,#FFF7ED);" data-nav="dsa" type="button">
+                <div class="qa-icon-box" style="color:#EA580C;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15"/><path d="M15.5 7.5 13 15"/></svg></div>
+                <span class="qa-label">DSA</span>
+              </button>
+              <button class="qa-tile" style="background:linear-gradient(180deg,#E9E4FF,#F5F3FF);" data-nav="compiler" type="button">
+                <div class="qa-icon-box compiler-solid"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+                <span class="qa-label">Compiler</span>
+              </button>
+            </div>
+
+            <!-- 5. Popular Languages Showcase -->
+            <div class="section-head">
+              <div class="section-title">Popular Languages</div>
+              <button class="see-all-link" onclick="filterLearnAndOpen('Languages')" type="button">See All ›</button>
             </div>
             <div class="lang-strip" id="homeLangStrip"></div>
 
-            <div class="section-head">
-              <div><div class="section-title">Quick Access — All PBrain Modules</div><div class="section-sub">Every original Android module interactive on Web</div></div>
-            </div>
-            <div class="grid-3">
-              <button class="quick-tile" data-nav="learn" type="button"><span class="tile-badge" style="background:#eff6ff;color:#2563eb;">📚</span><span class="tile-title">Learn Courses</span><span class="tile-sub">13 structured tracks</span></button>
-              <button class="quick-tile" data-nav="ai-studio" type="button"><span class="tile-badge" style="background:#eef2ff;color:#4f46e5;">✨</span><span class="tile-title">AI Studio</span><span class="tile-sub">Study mentor &amp; tutor</span></button>
-              <button class="quick-tile" data-nav="three-d-lab" type="button"><span class="tile-badge" style="background:#f5f3ff;color:#7c3aed;">🧊</span><span class="tile-title">3D Learning Lab</span><span class="tile-sub">6 scenes (EN &amp; ಕನ್ನಡ)</span></button>
-              <button class="quick-tile" data-nav="quiz-zone" type="button"><span class="tile-badge" style="background:#fef3c7;color:#b45309;">🏆</span><span class="tile-title">Quiz Zone</span><span class="tile-sub">16 CS &amp; code subjects</span></button>
-              <button class="quick-tile" data-nav="dsa" type="button"><span class="tile-badge" style="background:#ecfdf5;color:#059669;">🌳</span><span class="tile-title">DSA Zone</span><span class="tile-sub">Problems #1–#37</span></button>
-              <button class="quick-tile" data-nav="java-algorithms" type="button"><span class="tile-badge" style="background:#eff6ff;color:#1d4ed8;">🕸️</span><span class="tile-title">Java Graph Lab</span><span class="tile-sub">5 visual algorithms + PNG</span></button>
-              <button class="quick-tile" data-nav="compiler" type="button"><span class="tile-badge" style="background:#fffbeb;color:#d97706;">⌨️</span><span class="tile-title">Compiler</span><span class="tile-sub">Java, Python, C, C++, Web</span></button>
-              <button class="quick-tile" data-nav="cyber-security" type="button"><span class="tile-badge" style="background:#f0fdfa;color:#0f766e;">🛡️</span><span class="tile-title">Cyber Security</span><span class="tile-sub">CIA, SHA-256 &amp; Entropy</span></button>
-              <button class="quick-tile" data-nav="linux-terminal" type="button"><span class="tile-badge" style="background:#f1f5f9;color:#334155;">💻</span><span class="tile-title">Linux Terminal</span><span class="tile-sub">Live bash &amp; 6 missions</span></button>
-              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#fff7ed;color:#ea580c;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">Tech FAQs, HR &amp; Aptitude</span></button>
-              <button class="quick-tile" data-nav="mind-fresh" type="button"><span class="tile-badge" style="background:#fdf2f8;color:#db2777;">🧠</span><span class="tile-title">Mind Fresh</span><span class="tile-sub">Memory &amp; binary blitz</span></button>
-              <button class="quick-tile" data-nav="progress" type="button"><span class="tile-badge" style="background:#ecfeff;color:#0891b2;">📊</span><span class="tile-title">Progress</span><span class="tile-sub" id="homeProgressChip">Live mastery overview</span></button>
+            <!-- 6. Start Learning & Take a Quiz Side-by-Side Gradient Cards -->
+            <div class="start-quiz-row">
+              <button class="promo-grad-card learn-grad" data-nav="learn" type="button">
+                <svg width="72" height="44" viewBox="0 0 72 44" aria-hidden="true">
+                  <rect x="6" y="26" width="50" height="10" rx="3" fill="#2563EB"/>
+                  <rect x="10" y="18" width="44" height="8" rx="2.5" fill="#3B82F6"/>
+                  <polygon points="34,3 56,11 34,19 12,11" fill="#1E3A8A"/>
+                  <rect x="24" y="14" width="20" height="6" rx="2" fill="#1D4ED8"/>
+                  <circle cx="56" cy="19" r="3" fill="#F59E0B"/>
+                </svg>
+                <div class="promo-bottom">
+                  <div>
+                    <div class="promo-title">Start Learning</div>
+                    <div class="promo-sub">Explore topics &amp; build concepts!</div>
+                  </div>
+                  <div class="promo-arrow-circle" style="background:#1E3A8A;">→</div>
+                </div>
+              </button>
+              <button class="promo-grad-card quiz-grad" data-nav="quiz-zone" type="button">
+                <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
+                  <path d="M18,34 Q28,22 44,10" stroke="#7C3AED" stroke-width="3" fill="none" stroke-dasharray="4 3"/>
+                  <polygon points="48,4 38,10 43,16" fill="#EC4899"/>
+                  <circle cx="38" cy="14" r="9" fill="#6D28D9"/>
+                  <circle cx="39" cy="13" r="3.5" fill="#E0F2FE"/>
+                  <circle cx="14" cy="36" r="5" fill="#F59E0B" opacity="0.7"/>
+                </svg>
+                <div class="promo-bottom">
+                  <div>
+                    <div class="promo-title">Take a Quiz</div>
+                    <div class="promo-sub">Test your knowledge &amp; earn XP!</div>
+                  </div>
+                  <div class="promo-arrow-circle" style="background:#5B21B6;">→</div>
+                </div>
+              </button>
             </div>
 
-            <div class="section-head">
-              <div><div class="section-title">Featured Learning Tracks</div><div class="section-sub">Open lessons, run sample code &amp; track completion</div></div>
-              <button class="top-pill-btn" data-nav="learn" type="button">Explore All →</button>
+            <!-- 7. Feature Highlights Strip (4 Columns + Dividers) -->
+            <div class="highlights-strip">
+              <button class="hl-item" data-nav="compiler" type="button"><strong style="color:#F59E0B;">⚡</strong><span>Fast Execution</span></button>
+              <button class="hl-item" data-nav="practice" type="button"><strong style="color:#059669;">✓</strong><span>Reliable Compiler</span></button>
+              <button class="hl-item" data-nav="progress" type="button"><strong style="color:#2563EB;">📈</strong><span>Track Progress</span></button>
+              <button class="hl-item" data-nav="profile" type="button"><strong style="color:#7C3AED;">🏅</strong><span>Get Certificates</span></button>
             </div>
-            <div class="grid-2" id="homeTracksGrid"></div>
+
+            <!-- 8. Learning Categories -->
+            <div class="section-head">
+              <div><div class="section-title">Learning Categories</div><div class="section-sub">Core programming, AI, Systems &amp; Careers</div></div>
+              <button class="see-all-link" data-nav="learn" type="button">See All ›</button>
+            </div>
+            <div class="grid-3">
+              <button class="quick-tile" onclick="filterLearnAndOpen('Languages')" type="button"><span class="tile-badge" style="background:#EFF6FF;color:#2563EB;">&lt;/&gt;</span><span class="tile-title">Languages</span><span class="tile-sub">C, C++, Java, Python, Web</span></button>
+              <button class="quick-tile" onclick="openTrackInLearn('ai')" type="button"><span class="tile-badge" style="background:#F3E8FF;color:#7C3AED;">AI</span><span class="tile-title">AI &amp; ML</span><span class="tile-sub">Neural Nets &amp; Data Science</span></button>
+              <button class="quick-tile" data-nav="cyber-security" type="button"><span class="tile-badge" style="background:#ECFDF5;color:#059669;">🛡️</span><span class="tile-title">Cyber Security</span><span class="tile-sub">CIA, SHA-256 &amp; Hardening</span></button>
+              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#FFF7ED;color:#EA580C;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">Tech FAQs, HR &amp; Aptitude</span></button>
+            </div>
+
+            <!-- 9. DSA Visual Studio + AI Studio Launchers (Paired on Desktop) -->
+            <div class="desktop-pair">
+              <div class="card card-click" data-nav="dsa">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:#EFF6FF;color:#2563EB;">🌳</div>
+                    <div>
+                      <div class="section-title">DSA Visual Learning Studio</div>
+                      <div class="section-sub">37 problems &amp; 5 interactive Java Graph algorithms</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-primary" style="min-height:36px;" data-nav="java-algorithms" type="button">Graph Lab (5) →</button>
+                </div>
+                <div class="h-scroll-chips">
+                  <button class="chip" onclick="event.stopPropagation();openDsaCat('Arrays')" type="button">Arrays</button>
+                  <button class="chip" onclick="event.stopPropagation();openDsaCat('Trees')" type="button">Trees</button>
+                  <button class="chip" onclick="event.stopPropagation();openDsaCat('Graphs')" type="button">Graphs</button>
+                  <button class="chip" onclick="event.stopPropagation();openDsaCat('Sorting')" type="button">Sorting</button>
+                  <button class="chip" onclick="event.stopPropagation();navigateTo('java-algorithms')" type="button">Bellman-Ford • Dijkstra</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="circle-icon-badge" style="background:#7C3AED;">✨</div>
+                    <div>
+                      <div class="section-title">Pbrain AI Studio</div>
+                      <div class="section-sub">CS Tutor • Grounded Search • Code Reviewer</div>
+                    </div>
+                  </div>
+                  <button class="see-all-link" data-nav="ai-studio" type="button">Open ›</button>
+                </div>
+                <div class="ai-chip-grid">
+                  <button class="ai-quick-chip" style="background:#F3E8FF;color:#6D28D9;" data-nav="ai-studio" type="button"><span>💬</span><span>AI Chat</span></button>
+                  <button class="ai-quick-chip" style="background:#ECFDF5;color:#047857;" onclick="AiStudioModule.toggleGrounding();navigateTo('ai-studio')" type="button"><span>🌐</span><span>Search</span></button>
+                  <button class="ai-quick-chip" style="background:#EFF6FF;color:#1D4ED8;" onclick="openAiWithPrompt('Explain Dijkstra step by step')" type="button"><span>🧭</span><span>Algo Guide</span></button>
+                  <button class="ai-quick-chip" style="background:#FEF3C7;color:#B45309;" onclick="openAiWithPrompt('Give a Java code review checklist')" type="button"><span>🛠</span><span>Debugger</span></button>
+                </div>
+                <button class="labs-3d-banner" data-nav="three-d-lab" type="button">
+                  <span>🧊 3D Interactive Labs • 6 Scenes (EN / ಕನ್ನಡ)</span>
+                  <span>›</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 10. Multi-Language Code Runner + Career Roadmaps (Paired on Desktop) -->
+            <div class="desktop-pair">
+              <div class="card card-click" data-nav="compiler">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:#DBEAFE;color:#2563EB;">⌨️</div>
+                    <div>
+                      <div class="section-title">Multi-Language Code Runner</div>
+                      <div class="section-sub">Write &amp; test Java, Python, C, C++, R, HTML/CSS &amp; JS</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-primary" style="min-height:38px;" data-nav="compiler" type="button">▶ Open</button>
+                </div>
+              </div>
+
+              <div class="card card-click" onclick="openRoadmapPath('full_stack')">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:#EEF2FF;color:#4F46E5;">🗺️</div>
+                    <div>
+                      <div class="section-title">Career Learning Roadmaps</div>
+                      <div class="section-sub">Step-by-step tracks for Full Stack, AI &amp; Systems</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-indigo" style="min-height:38px;" onclick="event.stopPropagation();openRoadmapPath('full_stack')" type="button">Explore →</button>
+                </div>
+                <div class="zone-3-row">
+                  <button class="chip" style="justify-content:center;background:#EFF6FF;color:#1D4ED8;" onclick="event.stopPropagation();openRoadmapPath('full_stack')" type="button">Full Stack</button>
+                  <button class="chip" style="justify-content:center;background:#F3E8FF;color:#6D28D9;" onclick="event.stopPropagation();openRoadmapPath('ai_engineer')" type="button">AI Engineer</button>
+                  <button class="chip" style="justify-content:center;background:#ECFEFF;color:#0E7490;" onclick="event.stopPropagation();openRoadmapPath('data_scientist')" type="button">Data Science</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 11. Linux CLI Simulator + Campus Interview Prep (Paired on Desktop) -->
+            <div class="desktop-pair">
+              <div class="card card-click" data-nav="linux-terminal">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:#F3E8FF;color:#7C3AED;">💻</div>
+                    <div>
+                      <div class="section-title">Linux CLI Practice Simulator</div>
+                      <div class="section-sub">Interactive bash sandbox with 6 guided missions</div>
+                    </div>
+                  </div>
+                  <button class="btn" style="background:#7C3AED;color:#fff;min-height:38px;" data-nav="linux-terminal" type="button">Practice →</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="circle-icon-badge" style="background:#6D28D9;">💼</div>
+                    <div>
+                      <div class="section-title">Campus Interview Prep</div>
+                      <div class="section-sub">Technical • HR • Aptitude</div>
+                    </div>
+                  </div>
+                  <button class="see-all-link" data-nav="interview-prep" type="button">See All ›</button>
+                </div>
+                <div class="h-scroll-chips">
+                  <button class="chip" onclick="openInterviewTab('technical')" type="button">Technical</button>
+                  <button class="chip" onclick="openInterviewTab('hr')" type="button">HR</button>
+                  <button class="chip" onclick="openInterviewTab('aptitude')" type="button">Aptitude</button>
+                  <button class="chip" data-nav="dsa" type="button">Coding (37)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 12. Practice Zone Section (3 Action Cards + DSA Banner) -->
+            <div class="section-head">
+              <div class="icon-header-left">
+                <div class="circle-icon-badge" style="background:#2563EB;">&lt;/&gt;</div>
+                <div><div class="section-title">Practice Zone</div><div class="section-sub">Sharpen your coding skills</div></div>
+              </div>
+              <button class="see-all-link" data-nav="practice" type="button">See All ›</button>
+            </div>
+            <div class="zone-3-row">
+              <button class="zone-action-card" onclick="openPracticeMode('coding_problems')" type="button">
+                <div class="zone-icon-box" style="background:rgba(37,99,235,0.12);color:#2563EB;">🧩</div>
+                <div><div class="zone-title">Coding Problems</div><div class="zone-sub">Solve &amp; improve →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openPracticeMode('find_the_bug')" type="button">
+                <div class="zone-icon-box" style="background:rgba(124,58,237,0.12);color:#7C3AED;">🐞</div>
+                <div><div class="zone-title">Find the Bug</div><div class="zone-sub">Spot the error →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openPracticeMode('guess_the_output')" type="button">
+                <div class="zone-icon-box" style="background:rgba(79,70,229,0.12);color:#4F46E5;">⌨</div>
+                <div><div class="zone-title">Guess the Output</div><div class="zone-sub">Predict the result →</div></div>
+              </button>
+            </div>
+            <div class="card card-click" data-nav="dsa">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <span style="font-size:1.15rem;">🌳</span>
+                  <div>
+                    <div class="section-title" style="font-size:0.86rem;">DSA Coding Practice Labs (37 Exercises)</div>
+                    <div class="section-sub">Arrays, Strings, Lists, Stacks, Trees, Sorting &amp; 5 Graph Labs</div>
+                  </div>
+                </div>
+                <span style="color:var(--blue);font-weight:900;">→</span>
+              </div>
+            </div>
+
+            <!-- 13. Quiz Zone Section (16-Subject Card + 3 Quick Quiz Cards) -->
+            <div class="section-head">
+              <div class="icon-header-left">
+                <div class="circle-icon-badge" style="background:#7C3AED;">🧠</div>
+                <div><div class="section-title">Quiz Zone</div><div class="section-sub">Test your knowledge</div></div>
+              </div>
+              <button class="see-all-link" data-nav="quiz-zone" type="button">See All ›</button>
+            </div>
+            <div class="card card-click" data-nav="quiz-zone">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <div class="sq-icon-badge" style="background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;">🏆</div>
+                  <div>
+                    <div class="section-title">PBrain Quiz Zone</div>
+                    <div class="section-sub">16 Subjects • Timed MCQs • Easy/Medium/Hard &amp; Solutions</div>
+                  </div>
+                </div>
+                <button class="btn btn-primary" style="min-height:38px;" data-nav="quiz-zone" type="button">Start →</button>
+              </div>
+              <div class="h-scroll-chips">
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('c')" type="button">C</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('python')" type="button">Python</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('java')" type="button">Java</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('js')" type="button">JS</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('sql')" type="button">SQL</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('dsa')" type="button">DSA</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('ml')" type="button">ML</button>
+                <button class="chip" onclick="event.stopPropagation();openQuizSubject('ai')" type="button">AI</button>
+              </div>
+            </div>
+            <div class="zone-3-row">
+              <button class="zone-action-card" onclick="openQuizSubject('all','All')" type="button">
+                <div class="zone-icon-box" style="background:rgba(109,40,217,0.12);color:#6D28D9;">📄</div>
+                <div><div class="zone-title">Programming MCQs</div><div class="zone-sub">Multiple choice →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openQuizSubject('all','Easy')" type="button">
+                <div class="zone-icon-box" style="background:rgba(37,99,235,0.12);color:#2563EB;">⚡</div>
+                <div><div class="zone-title">Quick Quiz</div><div class="zone-sub">Short &amp; fun →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openQuizSubject('dsa','Medium')" type="button">
+                <div class="zone-icon-box" style="background:rgba(79,70,229,0.12);color:#4F46E5;">🏆</div>
+                <div><div class="zone-title">Daily Challenge</div><div class="zone-sub">Earn points →</div></div>
+              </button>
+            </div>
+
+            <!-- 14. Mind Fresh Card (4 Tiles) -->
+            <div class="card">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <div class="circle-icon-badge" style="background:#7C3AED;">🌿</div>
+                  <div><div class="section-title">Mind Fresh</div><div class="section-sub">Take a break, keep your brain active!</div></div>
+                </div>
+                <button class="see-all-link" data-nav="mind-fresh" type="button">See All ›</button>
+              </div>
+              <div class="mf-mini-row">
+                <button class="mf-mini-card" onclick="openMindFreshTab('puzzles')" type="button">
+                  <div class="zone-icon-box" style="background:rgba(37,99,235,0.12);color:#2563EB;">🧠</div>
+                  <div><div class="zone-title">Logic Puzzles</div><div class="zone-sub">Think &amp; solve</div></div>
+                </button>
+                <button class="mf-mini-card" onclick="openMindFreshTab('memory')" type="button">
+                  <div class="zone-icon-box" style="background:rgba(124,58,237,0.12);color:#7C3AED;">🎮</div>
+                  <div><div class="zone-title">Memory Game</div><div class="zone-sub">Test memory</div></div>
+                </button>
+                <button class="mf-mini-card" onclick="openMindFreshTab('riddles')" type="button">
+                  <div class="zone-icon-box" style="background:rgba(79,70,229,0.12);color:#4F46E5;">💡</div>
+                  <div><div class="zone-title">Coding Riddles</div><div class="zone-sub">Fun with logic</div></div>
+                </button>
+                <button class="mf-mini-card" onclick="openMindFreshTab('memes')" type="button">
+                  <div class="zone-icon-box" style="background:rgba(109,40,217,0.12);color:#6D28D9;">😄</div>
+                  <div><div class="zone-title">Dev Memes</div><div class="zone-sub">Just for fun</div></div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 15. Your Progress Card -->
+            <div class="card card-click" data-nav="progress">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <span style="font-size:1.25rem;">📊</span>
+                  <div><div class="section-title">Your Progress</div><div class="section-sub" id="homeProgressSummary">Mastery: 0% (Explorer)</div></div>
+                </div>
+                <span style="color:var(--text-muted);font-weight:900;">›</span>
+              </div>
+              <div class="progress-3col">
+                <div class="progress-stat-cell"><span style="color:var(--blue);">☑</span><div><strong id="homeStatLessons">0</strong><div class="zone-sub">Lessons</div></div></div>
+                <div class="progress-stat-cell"><span style="color:#F59E0B;">★</span><div><strong id="homeStatQuiz">0 XP</strong><div class="zone-sub">Quiz XP</div></div></div>
+                <div class="progress-stat-cell"><span style="color:var(--indigo);">&lt;/&gt;</span><div><strong id="homeStatSolved">0</strong><div class="zone-sub">DSA Solved</div></div></div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- 2. LEARN PAGE -->
+        <!-- 2. LEARN SCREEN -->
         <section class="page" id="page-learn" aria-label="Learn Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
                 <div><div class="section-title">PBrain Structured Curriculum (13 Tracks)</div><div class="section-sub" id="learnProgressSummary">0 of 13 tracks completed</div></div>
-                <span class="diff-badge" id="learnPctBadge">0%</span>
+                <span class="diff-badge done" id="learnPctBadge">0%</span>
               </div>
               <div class="progress-track"><div class="progress-fill" id="learnProgressBar" style="width:0%;"></div></div>
               <div class="chip-row" id="learnFilterChips"></div>
               <div class="chip-row" id="learnTierChips"></div>
             </div>
-
             <div class="card" id="lessonReaderCard" style="display:none;">
               <div class="section-head">
                 <div><div class="section-title" id="readerTitle">Course Title</div><div class="section-sub" id="readerCategory">Category • Level</div></div>
@@ -113,34 +527,27 @@
                 <button class="btn btn-outline" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
               </div>
             </div>
-
             <div class="grid-2" id="learnTracksGrid"></div>
           </div>
         </section>
 
-        <!-- 3. PRACTICE PAGE -->
+        <!-- 3. PRACTICE ZONE SCREEN (Matches CodingPracticeScreen.kt Modes + DSA Banner) -->
         <section class="page" id="page-practice" aria-label="Practice Page">
           <div class="page-inner">
             <div class="card">
-              <div class="section-title">PBrain Practice Zone</div>
-              <div class="section-sub">Sharpen skills across DSA, Compiler, Graph Lab, 16-Subject Quiz Zone, Linux CLI &amp; Mind Fresh</div>
-              <div class="hero-actions">
-                <button class="btn btn-primary" data-nav="dsa" type="button">DSA Zone (37)</button>
-                <button class="btn btn-emerald" data-nav="java-algorithms" type="button">Java Graph Lab (5)</button>
-                <button class="btn btn-indigo" data-nav="quiz-zone" type="button">16-Subject Quiz Zone</button>
-                <button class="btn btn-amber" data-nav="compiler" type="button">Multi-Lang Compiler</button>
-                <button class="btn btn-outline" data-nav="linux-terminal" type="button">Linux CLI Simulator</button>
-                <button class="btn btn-outline" data-nav="mind-fresh" type="button">Mind Fresh</button>
+              <div class="h-scroll-chips" id="practiceModeChips"></div>
+              <div class="card card-click" style="padding:12px;background:var(--bg-muted);" data-nav="dsa">
+                <div class="section-head">
+                  <div><div class="section-title" style="font-size:0.88rem;">🌳 DSA Coding Practice Zone (37 Problems) &amp; Visual Graph Lab (5)</div><div class="section-sub">Arrays, Strings, Trees, Sorting &amp; Shortest Path Graphs</div></div>
+                  <span style="color:var(--blue);font-weight:900;">→</span>
+                </div>
               </div>
             </div>
-            <div class="card">
-              <div class="section-title">Coding &amp; Output Prediction Drills</div>
-              <div id="practiceDrillsList" class="grid-2"></div>
-            </div>
+            <div id="practiceModeContent" style="display:flex;flex-direction:column;gap:12px;"></div>
           </div>
         </section>
 
-        <!-- 4. DSA PAGE -->
+        <!-- 4. DSA 37 PROBLEMS SCREEN -->
         <section class="page" id="page-dsa" aria-label="DSA Page">
           <div class="page-inner">
             <div class="card">
@@ -164,7 +571,7 @@
                 <div class="chip-row"><button class="chip active" id="dsaLangJavaBtn" type="button">Java</button><button class="chip" id="dsaLangPyBtn" type="button">Python</button></div>
                 <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run &amp; Test</button>
+                  <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run &amp; Evaluate</button>
                   <button class="btn btn-emerald" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
                   <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
                 </div>
@@ -174,12 +581,12 @@
           </div>
         </section>
 
-        <!-- 5. COMPILER PAGE -->
+        <!-- 5. MULTI-LANGUAGE CODE RUNNER SCREEN -->
         <section class="page" id="page-compiler" aria-label="Compiler Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">PBrain Multi-Language Compiler</div><div class="section-sub">Java, Python, C, C++, R, HTML/CSS Live Preview &amp; JavaScript</div></div>
+                <div><div class="section-title">PBrain Multi-Language Code Runner</div><div class="section-sub">Browser Sandbox (JS / Live HTML+CSS) &amp; Client Evaluator (Java, Python, C, C++, R)</div></div>
                 <div class="chip-row" id="compilerLangChips">
                   <button class="chip active" data-lang="java" type="button">Java</button>
                   <button class="chip" data-lang="python" type="button">Python</button>
@@ -202,29 +609,29 @@
                 <div class="section-sub" style="margin-bottom:4px;font-weight:700;">Live HTML &amp; CSS Rendered Preview:</div>
                 <iframe class="html-preview-frame" id="compilerHtmlFrame" sandbox="allow-scripts"></iframe>
               </div>
-              <div class="output-box"><div class="output-label">Compiler Console</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute.</div></div>
+              <div class="output-box"><div class="output-label">Execution Output</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute.</div></div>
             </div>
           </div>
         </section>
 
-        <!-- 6. JAVA ALGORITHMS VISUAL LAB PAGE -->
+        <!-- 6. JAVA ALGORITHMS VISUAL LAB SCREEN -->
         <section class="page" id="page-java-algorithms" aria-label="Java Algorithms Visual Lab">
           <div class="page-inner">
             <div class="card">
               <div class="section-title">PBrain — Java Algorithms Visual Lab (5 Algorithms)</div>
-              <div class="section-sub">Interactive graph visualization with Java &amp; Python implementations, step-by-step highlights, final results, and PNG snapshot export</div>
+              <div class="section-sub">Direct SVG graph rendering for Bellman-Ford, Topological Sort, Kruskal, Prim &amp; Dijkstra with Java/Python code and PNG snapshot export</div>
               <div class="chip-row" id="algoQuickJump"></div>
             </div>
             <div class="grid-2" id="algoCardsGrid"></div>
           </div>
         </section>
 
-        <!-- 7. AI STUDIO PAGE -->
+        <!-- 7. AI STUDIO SCREEN -->
         <section class="page" id="page-ai-studio" aria-label="AI Studio Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">Pbrain AI Studio</div><div class="section-sub">Interactive CS tutor, algorithm explainer &amp; code assistant</div></div>
+                <div><div class="section-title">Pbrain AI Studio</div><div class="section-sub">CS Mentor, Algorithm Explainer, Code Reviewer &amp; Grounded Reference</div></div>
                 <div class="chip-row">
                   <button class="chip" id="aiGroundBtn" onclick="AiStudioModule.toggleGrounding()" type="button">Web Grounding: OFF</button>
                   <button class="top-pill-btn" data-nav="three-d-lab" type="button">3D Learning Lab →</button>
@@ -247,7 +654,7 @@
           </div>
         </section>
 
-        <!-- 8. QUIZ ZONE PAGE (16 SUBJECTS) -->
+        <!-- 8. 16-SUBJECT QUIZ ZONE SCREEN -->
         <section class="page" id="page-quiz-zone" aria-label="Quiz Zone Page">
           <div class="page-inner">
             <div id="qzHubView" style="display:flex;flex-direction:column;gap:14px;">
@@ -261,7 +668,6 @@
               <div class="grid-3" id="qzSubjectGrid"></div>
               <div class="card"><div class="section-title">Recent Quiz Score History</div><div id="qzHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
             </div>
-
             <div class="card" id="qzActiveView" style="display:none;">
               <div class="section-head"><span class="section-title" id="qzCounter">Question 1</span><span class="diff-badge" id="qzTimerBadge">⏱ 180s</span></div>
               <div class="progress-track"><div class="progress-fill" id="qzProgress" style="width:0%;"></div></div>
@@ -273,7 +679,6 @@
                 <button class="btn btn-indigo" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
               </div>
             </div>
-
             <div class="card" id="qzResultView" style="display:none;">
               <div class="section-head"><div><div class="section-title">Quiz Results &amp; Review</div><div class="section-sub" id="qzResultScore">0 / 0</div></div>
               <button class="btn btn-primary" onclick="QuizZoneModule.backToHub()" type="button">Back to 16 Subjects</button></div>
@@ -282,7 +687,7 @@
           </div>
         </section>
 
-        <!-- 9. 3D LEARNING LAB PAGE -->
+        <!-- 9. 3D LEARNING LAB SCREEN -->
         <section class="page" id="page-three-d-lab" aria-label="3D Learning Lab">
           <div class="page-inner">
             <div class="card">
@@ -309,7 +714,7 @@
           </div>
         </section>
 
-        <!-- 10. CYBER SECURITY HUB PAGE -->
+        <!-- 10. CYBER SECURITY HUB SCREEN -->
         <section class="page" id="page-cyber-security" aria-label="Cyber Security Hub">
           <div class="page-inner">
             <div class="card">
@@ -335,7 +740,7 @@
           </div>
         </section>
 
-        <!-- 11. LINUX TERMINAL SIMULATOR PAGE -->
+        <!-- 11. LINUX TERMINAL SIMULATOR SCREEN -->
         <section class="page" id="page-linux-terminal" aria-label="Linux Terminal Simulator">
           <div class="page-inner">
             <div class="card">
@@ -356,7 +761,7 @@
           </div>
         </section>
 
-        <!-- 12. INTERVIEW PREP PAGE -->
+        <!-- 12. INTERVIEW PREP SCREEN -->
         <section class="page" id="page-interview-prep" aria-label="Campus Interview Prep">
           <div class="page-inner">
             <div class="card">
@@ -368,33 +773,56 @@
           </div>
         </section>
 
-        <!-- 13. MIND FRESH ZONE PAGE -->
+        <!-- 13. MIND FRESH ZONE SCREEN (All 4 Android Tabs + Binary Blitz & Focus Timer) -->
         <section class="page" id="page-mind-fresh" aria-label="Mind Fresh Zone">
           <div class="page-inner">
-            <div class="grid-2">
-              <div class="card">
-                <div class="section-head"><div class="section-title">Developer Memory Match</div><span class="diff-badge" id="mfMovesBadge">Moves: 0</span></div>
-                <div class="memory-grid" id="mfMemoryGrid"></div>
-                <button class="btn btn-outline" onclick="MindFreshModule.resetMemory()" type="button">↻ New Board</button>
-              </div>
-              <div class="card">
-                <div class="section-title">Binary-Decimal Speed Blitz</div>
-                <div style="font-weight:700;" id="mfBinaryPrompt">Convert Decimal 13 to Binary:</div>
-                <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="MindFreshModule.checkBinary()" type="button">Verify</button></div>
-                <div id="mfBinaryMsg" class="section-sub"></div>
-                <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
-                <div class="section-head"><div class="section-title">60s Focus Breathing Timer</div><span class="diff-badge" id="mfFocusBadge">60s</span></div>
-                <button class="btn btn-emerald" id="mfFocusBtn" onclick="MindFreshModule.toggleFocusTimer()" type="button">Start 60s Reset</button>
+            <div class="card">
+              <div class="section-title">Mind Fresh Zone</div>
+              <div class="section-sub">Refresh your brain with Logic Puzzles, Memory Match, Coding Riddles &amp; Dev Memes</div>
+              <div class="chip-row" id="mfTabChips"></div>
+            </div>
+            <div id="mf-panel-puzzles"><div id="mfPuzzlesList"></div></div>
+            <div id="mf-panel-memory">
+              <div class="grid-2">
+                <div class="card">
+                  <div class="section-head"><div class="section-title">Interactive Symbol Memory Grid</div><span class="diff-badge" id="mfMovesBadge">Moves: 0</span></div>
+                  <div class="memory-grid" id="mfMemoryGrid"></div>
+                  <button class="btn btn-outline" onclick="MindFreshModule.resetMemory()" type="button">↻ New Board</button>
+                </div>
+                <div class="card">
+                  <div class="section-title">Binary-Decimal Speed Blitz</div>
+                  <div style="font-weight:700;" id="mfBinaryPrompt">Convert Decimal 13 to Binary:</div>
+                  <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="MindFreshModule.checkBinary()" type="button">Verify</button></div>
+                  <div id="mfBinaryMsg" class="section-sub"></div>
+                  <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
+                  <div class="section-head"><div class="section-title">60s Focus Breathing Timer</div><span class="diff-badge" id="mfFocusBadge">60s</span></div>
+                  <button class="btn btn-emerald" id="mfFocusBtn" onclick="MindFreshModule.toggleFocusTimer()" type="button">Start 60s Reset</button>
+                </div>
               </div>
             </div>
+            <div id="mf-panel-riddles" style="display:none;"><div id="mfRiddlesList"></div></div>
+            <div id="mf-panel-memes" style="display:none;"><div id="mfMemesList" class="grid-2"></div></div>
           </div>
         </section>
 
-        <!-- 14. PROGRESS PAGE -->
+        <!-- 14. CAREER ROADMAPS SCREEN -->
+        <section class="page" id="page-roadmap" aria-label="Career Learning Roadmaps">
+          <div class="page-inner">
+            <div class="card">
+              <div class="section-title">Career Learning Roadmaps</div>
+              <div class="section-sub">Structured milestones linked directly to PBrain courses &amp; coding practice</div>
+              <div class="chip-row" id="roadmapPathChips"></div>
+            </div>
+            <div class="card" id="roadmapSummaryCard"></div>
+            <div id="roadmapStagesList" style="display:flex;flex-direction:column;gap:12px;"></div>
+          </div>
+        </section>
+
+        <!-- 15. PROGRESS SCREEN -->
         <section class="page" id="page-progress" aria-label="Progress Page">
           <div class="page-inner">
-            <div class="hero-card" style="background:linear-gradient(135deg,#0f766e,#059669);">
-              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, DSA #1–#37, Java Graph Labs, Linux missions &amp; Quiz Zone XP.</div></div>
+            <div class="hero-card" style="background:linear-gradient(135deg,#0f766e,#059669);min-height:auto;">
+              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, Career Roadmaps, DSA #1–#37, Java Graph Labs, Linux missions &amp; Quiz Zone XP.</div></div>
             </div>
             <div class="grid-3">
               <div class="card"><div class="section-sub">Courses</div><div style="font-size:1.45rem;font-weight:900;color:var(--blue);" id="progCoursesVal">0 / 13</div></div>
@@ -407,12 +835,12 @@
           </div>
         </section>
 
-        <!-- 15. PROFILE & BACKUP PAGE -->
+        <!-- 16. PROFILE SCREEN -->
         <section class="page" id="page-profile" aria-label="Profile Page">
           <div class="page-inner">
             <div class="card">
               <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                <div class="logo-mark" style="width:56px;height:56px;border-radius:999px;font-size:1.25rem;" id="profileAvatarInitials">PB</div>
+                <div class="home-logo-frame" style="border-radius:999px;padding:4px;"><img src="./pbrain-logo.png" alt="PBrain Student Badge" style="width:48px;height:48px;border-radius:999px;" /></div>
                 <div style="flex:1;min-width:180px;"><div class="section-title" id="profileStudentName">PBrain Student</div><div class="section-sub" id="profileStudentTrack">Computer Science &amp; Full-Stack Learner</div></div>
                 <button class="btn btn-outline" id="editProfileBtn" type="button">Edit Name</button>
               </div>
@@ -422,7 +850,7 @@
             <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
             <div class="card">
               <div class="section-title">Settings, Appearance &amp; Backup</div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between pure white and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
               <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first in DSA &amp; Graph Lab</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
               <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export Progress Backup</div><div class="section-sub">Download your PBrain activity &amp; quiz history JSON</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export JSON</button></div>
               <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
@@ -430,17 +858,17 @@
           </div>
         </section>
 
-      </div>
-    </main>
+      </main>
 
-    <!-- Bottom Navigation: Home | Learn | Practice | Progress | Profile -->
-    <nav class="bottom-nav" aria-label="Bottom Navigation">
-      <button class="nav-btn active" data-tab="home" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span><span>Home</span></button>
-      <button class="nav-btn" data-tab="learn" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Learn</span></button>
-      <button class="nav-btn" data-tab="practice" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Practice</span></button>
-      <button class="nav-btn" data-tab="progress" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Progress</span></button>
-      <button class="nav-btn" data-tab="profile" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Profile</span></button>
-    </nav>
+      <!-- Bottom Navigation Bar (< 840px): Home | Learn | Practice | Progress | Profile -->
+      <nav class="bottom-nav" aria-label="Bottom Navigation">
+        <button class="nav-btn active" data-tab="home" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span><span>Home</span></button>
+        <button class="nav-btn" data-tab="learn" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Learn</span></button>
+        <button class="nav-btn" data-tab="practice" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Practice</span></button>
+        <button class="nav-btn" data-tab="progress" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Progress</span></button>
+        <button class="nav-btn" data-tab="profile" type="button"><span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Profile</span></button>
+      </nav>
+    </div>
   </div>
 
   <!-- PNG Snapshot Modal -->
@@ -449,6 +877,19 @@
       <div class="section-head"><div class="section-title" id="exportModalTitle">Graph Visualization Snapshot</div><button class="top-pill-btn" id="closeModalBtn" type="button">Close</button></div>
       <img class="modal-img" id="exportPreviewImg" alt="Exported Graph Visualization PNG Preview" />
       <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn btn-outline" id="closeModalFooterBtn" type="button">Close</button><button class="btn btn-emerald" id="downloadPngBtn" type="button">Save PNG</button></div>
+    </div>
+  </div>
+
+  <!-- PBrain Updates Notifications Dialog (Exact Android AlertDialog) -->
+  <div class="modal-backdrop" id="notificationsModal" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="section-head"><div class="section-title" id="notifModalTitle">PBrain Updates</div><button class="top-pill-btn" id="closeNotifBtn" type="button">Close</button></div>
+      <div class="sample-box">• <strong>Daily Challenge Ready:</strong> Earn XP on Today's Algorithms Quiz in Quiz Zone.</div>
+      <div class="sample-box">• <strong>Visual Graph Lab:</strong> Explore Bellman-Ford, Topological Sort, Kruskal, Prim &amp; Dijkstra + PNG snapshot export.</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-outline" id="closeNotifFooterBtn" type="button">Close</button>
+        <button class="btn btn-primary" id="notifDailyBtn" type="button">Try Daily Challenge</button>
+      </div>
     </div>
   </div>
 

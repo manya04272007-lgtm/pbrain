@@ -28,7 +28,7 @@ jobs:
       - name: Stage static web bundle
         run: |
           mkdir -p _site
-          cp index.html 404.html .nojekyll pbrain.css pbrain-data.js pbrain-3d.js pbrain-modules.js pbrain-app.js _site/
+          cp index.html 404.html .nojekyll pbrain-logo.png pbrain.css pbrain-data.js pbrain-3d.js pbrain-modules.js pbrain-app.js _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

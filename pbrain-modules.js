@@ -414,8 +414,10 @@ const InterviewModule = (() => {
 })();
 
 const MindFreshModule = (() => {
-  const icons = ["⚡","🌳","🔐","🧠","💻","🚀","🎯","🕸️"];
+  const icons = ["{ }","</>","0/1","R()","AI","C++","DSA","⚡"];
   let cards = [], openIdx = [], moves = 0, binaryTarget = 13, focusLeft = 60, focusTimer = null;
+  let activeTab = "memory"; // puzzles | memory | riddles | memes
+  let revealedRiddles = {};
 
   function resetMemory() {
     cards = [...icons, ...icons].sort(() => Math.random() - 0.5).map((sym, i) => ({ id: i, sym, open: false, matched: false }));
@@ -426,9 +428,51 @@ const MindFreshModule = (() => {
 
   function render() {
     if (!cards.length) resetMemory();
+    const tabsEl = document.getElementById("mfTabChips");
+    if (tabsEl) {
+      tabsEl.innerHTML = [
+        { id: "puzzles", label: "Logic Puzzles" },
+        { id: "memory", label: "Memory Game" },
+        { id: "riddles", label: "Coding Riddles" },
+        { id: "memes", label: "Programming Memes" }
+      ].map(t => `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="MindFreshModule.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
+    }
+    ["puzzles", "memory", "riddles", "memes"].forEach(id => {
+      const el = document.getElementById(`mf-panel-${id}`);
+      if (el) el.style.display = activeTab === id ? "block" : "none";
+    });
+
+    const puzEl = document.getElementById("mfPuzzlesList");
+    if (puzEl) {
+      puzEl.innerHTML = MIND_FRESH_DATA.puzzles.map(p =>
+        `<div class="card" style="margin-bottom:10px;"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(p.title)}</div>
+        <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(p.prompt)}</p>
+        <div class="chip-row">${p.opts.map((o, idx) => `<button class="btn btn-outline" style="justify-content:flex-start;text-align:left;" onclick="MindFreshModule.checkPuzzle('${p.id}',${idx})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
+        <div id="mf-puz-msg-${p.id}" class="section-sub" style="font-weight:700;"></div></div>`
+      ).join("");
+    }
+
+    const ridEl = document.getElementById("mfRiddlesList");
+    if (ridEl) {
+      ridEl.innerHTML = MIND_FRESH_DATA.riddles.map(r => {
+        const shown = !!revealedRiddles[r.id];
+        return `<div class="card" style="margin-bottom:10px;"><div style="font-weight:700;font-size:0.88rem;">${escapeHtml(r.q)}</div>
+        ${shown ? `<div class="result-box"><strong>Answer:</strong> ${escapeHtml(r.ans)}</div>` : `<button class="btn btn-indigo" onclick="MindFreshModule.revealRiddle('${r.id}')" type="button">Reveal Answer</button>`}</div>`;
+      }).join("");
+    }
+
+    const memeEl = document.getElementById("mfMemesList");
+    if (memeEl) {
+      memeEl.innerHTML = MIND_FRESH_DATA.memes.map(m =>
+        `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(m.title)}</div><span class="diff-badge">${escapeHtml(m.tag)}</span></div>
+        <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(m.setup)}</p>
+        <div class="sample-box" style="font-weight:700;font-size:0.82rem;">${escapeHtml(m.punchline)}</div></div>`
+      ).join("");
+    }
+
     document.getElementById("mfMovesBadge").textContent = `Moves: ${moves}`;
     document.getElementById("mfMemoryGrid").innerHTML = cards.map((c, idx) =>
-      `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="MindFreshModule.flip(${idx})" type="button">${(c.open || c.matched) ? c.sym : "?"}</button>`
+      `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="MindFreshModule.flip(${idx})" type="button">${(c.open || c.matched) ? escapeHtml(c.sym) : "?"}</button>`
     ).join("");
     document.getElementById("mfBinaryPrompt").textContent = `Convert Decimal ${binaryTarget} to Binary:`;
     document.getElementById("mfFocusBadge").textContent = `${focusLeft}s`;
@@ -436,6 +480,15 @@ const MindFreshModule = (() => {
 
   return {
     render, resetMemory, nextBinary,
+    setTab(t) { activeTab = t; render(); },
+    checkPuzzle(id, idx) {
+      const p = MIND_FRESH_DATA.puzzles.find(x => x.id === id);
+      const msg = document.getElementById(`mf-puz-msg-${id}`);
+      if (!p || !msg) return;
+      if (idx === p.ans) { msg.style.color = "#059669"; msg.textContent = `✓ Correct! ${p.exp}`; recordActivity(`Solved Mind Fresh puzzle: ${p.title}`); }
+      else { msg.style.color = "#d97706"; msg.textContent = `Try again! Hint: ${p.exp}`; }
+    },
+    revealRiddle(id) { revealedRiddles[id] = true; recordActivity("Solved a Coding Riddle"); render(); },
     flip(idx) {
       if (openIdx.length >= 2 || cards[idx].open || cards[idx].matched) return;
       cards[idx].open = true; openIdx.push(idx); render();
@@ -473,3 +526,71 @@ const MindFreshModule = (() => {
     }
   };
 })();
+
+// --- 6. CAREER LEARNING ROADMAPS ---
+const CareerRoadmapModule = (() => {
+  let activePathId = "full_stack";
+
+  function render() {
+    const path = CAREER_ROADMAPS.find(p => p.id === activePathId) || CAREER_ROADMAPS[0];
+    document.getElementById("roadmapPathChips").innerHTML = CAREER_ROADMAPS.map(p =>
+      `<button class="chip ${p.id === path.id ? "active" : ""}" onclick="CareerRoadmapModule.selectPath('${p.id}')" type="button">${escapeHtml(p.title)}</button>`
+    ).join("");
+
+    const allMilestones = path.stages.flatMap(s => s.milestones);
+    const doneCount = allMilestones.filter(m => (appState.completedMilestones || []).includes(m.id)).length;
+    const pct = Math.round((doneCount / Math.max(1, allMilestones.length)) * 100);
+
+    document.getElementById("roadmapSummaryCard").innerHTML = `
+      <div class="section-head">
+        <div><div class="section-title" style="color:${path.accent};">${escapeHtml(path.title)}</div>
+        <div class="section-sub">${escapeHtml(path.badge)} • ${escapeHtml(path.estimatedWeeks)} • ${doneCount}/${allMilestones.length} milestones completed</div></div>
+        <span class="diff-badge done">${pct}%</span>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(path.summary)}</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${path.accent};"></div></div>
+    `;
+
+    document.getElementById("roadmapStagesList").innerHTML = path.stages.map(st => `
+      <div class="card">
+        <div class="section-head">
+          <div><div class="section-title">Stage ${st.stageNumber}: ${escapeHtml(st.title)}</div><div class="section-sub">${escapeHtml(st.subtitle)}</div></div>
+        </div>
+        ${st.milestones.map(m => {
+          const done = (appState.completedMilestones || []).includes(m.id);
+          return `<div class="sample-box" style="display:flex;flex-direction:column;gap:8px;border-left:4px solid ${done ? "#059669" : path.accent};">
+            <div class="section-head">
+              <div style="font-weight:800;font-size:0.86rem;">${escapeHtml(m.title)}</div>
+              <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Completed" : m.hours}</span>
+            </div>
+            <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(m.summary)}</p>
+            <div class="chip-row">${m.skills.map(sk => `<span class="diff-badge">${escapeHtml(sk)}</span>`).join("")}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ${done ? "btn-outline" : "btn-emerald"}" onclick="CareerRoadmapModule.toggleMilestone('${m.id}')" type="button">${done ? "Completed ✓" : "Mark Milestone Done"}</button>
+              ${m.trackId ? `<button class="btn btn-outline" onclick="openTrackInLearn('${m.trackId}')" type="button">Open Course →</button>` : ""}
+              ${m.lang ? `<button class="btn btn-primary" onclick="openCompilerWithCode('${m.lang}', COMPILER_TEMPLATES['${m.lang}'].presets[0].code)" type="button">Practice Code →</button>` : ""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `).join("");
+  }
+
+  return {
+    render,
+    selectPath(id) { activePathId = id; render(); },
+    toggleMilestone(id) {
+      if (!appState.completedMilestones) appState.completedMilestones = [];
+      if (appState.completedMilestones.includes(id)) {
+        appState.completedMilestones = appState.completedMilestones.filter(x => x !== id);
+        saveAppState();
+      } else {
+        appState.completedMilestones.push(id);
+        recordActivity(`Completed roadmap milestone (${id})`);
+      }
+      render();
+      renderProgressAndProfile();
+    }
+  };
+})();
+
