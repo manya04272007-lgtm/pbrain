@@ -62,8 +62,48 @@ jobs:
       - name: Grant gradlew execute permission
         run: chmod +x gradlew
 
+      - name: Generate temporary CI debug keystore
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          if not os.path.exists("debug.keystore"):
+              src = open("app/build.gradle.kts", "r", encoding="utf-8").read()
+              blk = re.search(r'create\("debugConfig"\)\s*\{(.*?)\n\s*\}', src, re.S)
+              assert blk, "debugConfig block not found"
+              body = blk.group(1)
+              store_pass = re.search(r'storePassword\s*=\s*"([^"]+)"', body).group(1)
+              key_alias = re.search(r'keyAlias\s*=\s*"([^"]+)"', body).group(1)
+              key_pass = re.search(r'keyPassword\s*=\s*"([^"]+)"', body).group(1)
+              env = os.environ.copy()
+              env["CI_DBG_STOREPASS"] = store_pass
+              env["CI_DBG_KEYPASS"] = key_pass
+              subprocess.run(
+                  [
+                      "keytool", "-genkeypair", "-noprompt",
+                      "-keystore", "debug.keystore",
+                      "-storetype", "PKCS12",
+                      "-alias", key_alias,
+                      "-keyalg", "RSA", "-keysize", "2048", "-validity", "365",
+                      "-dname", "CN=Android Debug,O=Android,C=US",
+                      "-storepass:env", "CI_DBG_STOREPASS",
+                      "-keypass:env", "CI_DBG_KEYPASS",
+                  ],
+                  env=env,
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.PIPE,
+                  check=True,
+              )
+              print("Generated temporary CI debug keystore for debug build.")
+          else:
+              print("Using existing debug keystore.")
+          PY
+
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Clean up temporary CI debug keystore
+        if: always()
+        run: rm -f debug.keystore
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
