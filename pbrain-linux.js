@@ -508,9 +508,9 @@ const PBrainLinux = (() => {
 
     const ml = document.getElementById("linuxMissionsList");
     if (ml) {
-      ml.innerHTML = MISSIONS.map(m => {
+      ml.innerHTML = MISSIONS.map((m, idx) => {
         const done = session.completedMissions.includes(m.id);
-        return `<div class="dsa-list-item" onclick="PBrainLinux.runQuick('${m.cmd.replace(/'/g, "\\'")}')">
+        return `<div class="dsa-list-item" onclick="PBrainLinux.runMission(${idx})">
           <div><div style="font-weight:700;font-size:0.82rem;">#${m.number} ${escapeHtml(m.title)}</div><div class="section-sub">${escapeHtml(m.desc)}</div></div>
           <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Done" : escapeHtml(m.cmd)}</span>
         </div>`;
@@ -522,15 +522,19 @@ const PBrainLinux = (() => {
         docsPanel.innerHTML = `<div class="card">Loading 60 Linux command docs...</div>`;
         ensureDocs().then(render);
       } else {
-        const list = linuxDocsCache.filter(c => !docFilter || (c.command + " " + c.summary).toLowerCase().includes(docFilter.toLowerCase()));
+        const list = linuxDocsCache.filter(c => !docFilter || (c.command + " " + c.summary + " " + (c.category || "")).toLowerCase().includes(docFilter.toLowerCase()));
+        window._pbrainLinuxFilteredDocs = list;
         docsPanel.innerHTML = `
           <div class="card">
             <input class="search-input" value="${escapeHtml(docFilter)}" oninput="PBrainLinux.filterDocs(this.value)" placeholder="Filter 60 Linux commands..." />
-            <div class="grid-2">${list.map(c => `<div class="sample-box">
+            <div class="grid-2">${list.map((c, idx) => `<div class="sample-box" style="display:flex;flex-direction:column;gap:6px;">
               <div class="section-head"><strong style="color:var(--blue);font-family:monospace;">${escapeHtml(c.command)}</strong><span class="diff-badge">${escapeHtml(c.category)}</span></div>
-              <p class="section-sub" style="margin:4px 0;">${escapeHtml(c.summary)}</p>
-              ${c.syntax ? `<pre class="code-pre" style="margin-bottom:6px;">${escapeHtml(c.syntax)}</pre>` : ""}
-              ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:32px;" onclick="PBrainLinux.tryDocCommand('${escapeHtml(c.runnableExample).replace(/'/g, "\\'")}')" type="button">Run Example in Bash →</button>` : ""}
+              <p class="section-sub" style="margin:2px 0;">${escapeHtml(c.summary)}</p>
+              ${c.syntax ? `<pre class="code-pre" style="margin:0;">${escapeHtml(c.syntax)}</pre>` : ""}
+              ${Array.isArray(c.options) && c.options.length ? `<div style="font-size:0.74rem;color:var(--text-secondary);"><strong>Flags:</strong> ${c.options.map(o => escapeHtml(typeof o === "string" ? o : (o.flag ? o.flag + ": " + o.meaning : JSON.stringify(o)))).join(" • ")}</div>` : ""}
+              ${c.runnableExample ? `<pre class="code-pre" style="margin:0;">${escapeHtml(c.runnableExample)}</pre>` : ""}
+              ${c.expectedOutput ? `<div class="result-box" style="padding:8px;font-size:0.74rem;"><strong>Expected:</strong><pre style="white-space:pre-wrap;margin-top:2px;">${escapeHtml(c.expectedOutput)}</pre></div>` : ""}
+              ${c.runnableExample ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary" style="min-height:34px;" onclick="PBrainLinux.openDocCompiler(${idx})" type="button">▶ Run in Bash Compiler →</button></div>` : ""}
             </div>`).join("")}</div>
           </div>`;
       }
@@ -545,6 +549,17 @@ const PBrainLinux = (() => {
     setSubTab(t) { activeSubTab = t; if (t === "docs") ensureDocs().then(render); else render(); },
     filterDocs(v) { docFilter = v; render(); },
     tryDocCommand(cmd) { activeSubTab = "terminal"; executeCommand(session, cmd); render(); },
+    openDocCompiler(idx) {
+      const list = window._pbrainLinuxFilteredDocs || linuxDocsCache || [];
+      const c = list[idx];
+      if (c && c.runnableExample && typeof openCompilerWithCode === "function") {
+        openCompilerWithCode("bash", c.runnableExample, c.sampleStdin || "");
+      }
+    },
+    runMission(idx) {
+      const m = MISSIONS[idx];
+      if (m) { executeCommand(session, m.cmd); render(); }
+    },
     runInput() {
       const el = document.getElementById("linuxTermInput");
       const val = el.value; el.value = "";

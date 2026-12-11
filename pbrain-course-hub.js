@@ -10,6 +10,10 @@ const PBrainCourseHub = (() => {
   let programSearch = "";
   let quizFeedback = {};
   let lessonMcqFeedback = {};
+  let testFillFeedback = {};
+  let currentFilteredLessons = [];
+  let currentFilteredPrograms = [];
+  let currentProjectsList = [];
 
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
@@ -19,6 +23,20 @@ const PBrainCourseHub = (() => {
     return u || "CORE";
   }
 
+  function mapProgramLang(rawLang, fallback) {
+    const s = String(rawLang || "").toLowerCase();
+    if (!s) return fallback || "java";
+    if (s.includes("python")) return "python";
+    if (s.includes("bash") || s.includes("shell") || s.includes("linux")) return "bash";
+    if (s.includes("c++") || s.includes("cpp")) return "cpp";
+    if (s === "c") return "c";
+    if (s.includes("java")) return "java";
+    if (s.includes("html") || s.includes("css")) return "html";
+    if (s === "r" || s.startsWith("r ")) return "r";
+    if (s.includes("javascript") || s === "js") return "javascript";
+    return fallback || "python";
+  }
+
   function normalizeQuizzes(rawList) {
     const out = [];
     (rawList || []).forEach((q, idx) => {
@@ -26,7 +44,6 @@ const PBrainCourseHub = (() => {
       if (Array.isArray(q._pos)) {
         const p = q._pos;
         if (Array.isArray(q.options) && q.options.length > 0 && p.length >= 4) {
-          // ml.json format: options/correctIndex/explanation on obj, [id, level, topicTag, question] in _pos
           out.push({
             id: p[0] || `q_${idx}`,
             level: normalizeLevel(p[1]),
@@ -38,7 +55,6 @@ const PBrainCourseHub = (() => {
             explanation: q.explanation || ""
           });
         } else if (typeof p[1] === "number" && p.length >= 9) {
-          // linux.json format: [id, number, level, topicTag, question, codeSnippet, options, correctIndex, explanation]
           if (Array.isArray(p[6]) && p[6].length) {
             out.push({
               id: p[0], level: normalizeLevel(p[2]), topicTag: p[3] || "",
@@ -47,7 +63,6 @@ const PBrainCourseHub = (() => {
             });
           }
         } else if (p.length >= 8 && Array.isArray(p[5])) {
-          // c.json, r.json, ai.json format: [id, level, topicTag, question, codeSnippet, options, correctIndex, explanation]
           out.push({
             id: p[0], level: normalizeLevel(p[1]), topicTag: p[2] || "",
             question: p[3] || "", codeSnippet: p[4] || null,
@@ -79,13 +94,11 @@ const PBrainCourseHub = (() => {
       if (Array.isArray(item._pos)) {
         const p = item._pos;
         if (p.length >= 8) {
-          // linux.json: [id, number, category, level, question, answer, commandExample, takeaway]
           out.push({
             id: p[0], number: p[1], category: p[2], level: p[3],
             question: p[4], answer: p[5], code: p[6], takeaway: p[7]
           });
         } else if (p.length >= 5) {
-          // c.json: [id, number, category, question, answer, codeSnippet?]
           out.push({
             id: p[0], number: p[1], category: p[2],
             question: p[3], answer: p[4], code: p[5] || null
@@ -98,49 +111,92 @@ const PBrainCourseHub = (() => {
         id: item.id || `iq_${idx}`,
         number: item.number || idx + 1,
         category: item.category || item.tech || "Core",
+        level: item.level || "",
         question: item.question,
         answer: item.answer,
-        code: item.codeSnippet || item.commandExample || item.htmlSnippet || null,
-        cssSnippet: item.cssSnippet || null
+        code: item.codeExample || item.commandOrCodeExample || item.codeSnippet || item.commandExample || item.htmlSnippet || null,
+        cssSnippet: item.cssSnippet || null,
+        takeaway: item.keyTakeaway || null
       });
     });
     return out;
   }
 
   function renderBullets(title, items) {
-    if (!items || !items.length) return "";
+    if (!items) return "";
+    if (typeof items === "string") {
+      if (!items.trim()) return "";
+      return `<div class="sample-box"><div style="font-weight:800;font-size:0.8rem;margin-bottom:4px;">${escapeHtml(title)}</div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;white-space:pre-wrap;">${escapeHtml(items)}</div></div>`;
+    }
+    if (!Array.isArray(items) || !items.length) return "";
     return `<div class="sample-box"><div style="font-weight:800;font-size:0.8rem;margin-bottom:4px;">${escapeHtml(title)}</div>
       <ul style="padding-left:18px;font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
-        ${items.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || JSON.stringify(x)))}</li>`).join("")}
+        ${items.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || (x.term ? x.term + ": " + (x.definition || x.meaning || "") : "") || (x.flag ? x.flag + " — " + (x.description || x.meaning || "") : "") || JSON.stringify(x)))}</li>`).join("")}
       </ul></div>`;
   }
 
   function mapDsLang(raw) {
     const s = String(raw || "").toLowerCase();
-    if (s.includes("r")) return "r";
+    if (s === "r" || /\br\b/.test(s)) return "r";
     if (s.includes("sql")) return "python";
     return "python";
+  }
+
+  function collectLessonMcqs(l) {
+    const out = [];
+    const seen = new Set();
+    const pushIfValid = (m) => {
+      if (!m || !Array.isArray(m.options) || !m.options.length) return;
+      const qTxt = String(m.question || m.prompt || "").trim();
+      if (!qTxt || seen.has(qTxt)) return;
+      seen.add(qTxt);
+      out.push(m);
+    };
+    pushIfValid(l.mcq);
+    pushIfValid(l.primaryMcq);
+    if (Array.isArray(l.mcqs)) l.mcqs.forEach(pushIfValid);
+    return out;
+  }
+
+  function getLessonCodeAndLang(l) {
+    if (!l) return { lang: trackMeta?.langKey || "java", code: "", stdin: "" };
+    const stdin = l.sampleStdin || l.expectedInput || l.sampleInput || "";
+    if (l.htmlCode || l.cssCode) {
+      return {
+        lang: "html",
+        code: l.cssCode ? `<style>${l.cssCode}</style>\n${l.htmlCode || ""}` : (l.htmlCode || ""),
+        stdin
+      };
+    }
+    if (l.primaryCode || l.secondaryCode) {
+      const useSec = selectedDsLang === "secondary" && l.secondaryCode;
+      const code = useSec ? l.secondaryCode : (l.primaryCode || l.workingProgram || "");
+      const langLbl = useSec ? (l.secondaryLanguage || "Secondary") : (l.primaryLanguage || "Python");
+      return { lang: mapDsLang(langLbl), code, stdin };
+    }
+    return {
+      lang: mapProgramLang(l.codeLanguage, trackMeta?.langKey || "java"),
+      code: l.workingProgram || "",
+      stdin
+    };
   }
 
   function renderLessonDetail(l, filteredLen, trackLangKey) {
     if (!l) return `<div class="card">No matching lessons. Clear filters to view all topics.</div>`;
     const title = l.topicName || l.title || `Lesson ${l.number || ""}`;
     const level = normalizeLevel(l.level);
-    const sec = l.sectionTag || l.module || "";
+    const sec = [l.tech, l.sectionTag || l.module].filter(Boolean).join(" • ");
     const detailText = l.detailedExplanation || l.completeConceptInfo || l.summary || "";
+    const extraConceptInfo = (l.completeConceptInfo && l.detailedExplanation && l.completeConceptInfo !== l.detailedExplanation) ? l.completeConceptInfo : "";
     const steps = l.lineByLineExplanation || l.stepByStepExplanation || [];
     const pts = l.importantPoints || l.importantConcepts || [];
     const stdin = l.sampleStdin || l.expectedInput || l.sampleInput || "";
     const expOut = l.expectedOutput || l.expectedBrowserPreview || "";
 
-    // Determine code snippet / HTML live preview / DS dual code
     let codeBlockHtml = "";
-    let runLang = trackLangKey || "java";
-    let runCode = "";
     if (l.htmlCode || l.cssCode) {
       const fullHtml = l.cssCode ? `<style>${l.cssCode}</style>\n${l.htmlCode || ""}` : (l.htmlCode || "");
-      runLang = "html";
-      runCode = fullHtml;
       codeBlockHtml = `
         <div class="sample-box">
           <div class="section-head"><span style="font-weight:800;font-size:0.8rem;">Live Rendered Browser Preview</span>
@@ -154,8 +210,7 @@ const PBrainCourseHub = (() => {
       const useSec = selectedDsLang === "secondary" && l.secondaryCode;
       const code = useSec ? l.secondaryCode : (l.primaryCode || l.workingProgram || "");
       const langLbl = useSec ? (l.secondaryLanguage || "Secondary") : (l.primaryLanguage || "Python");
-      runLang = mapDsLang(langLbl);
-      runCode = code;
+      const runLang = mapDsLang(langLbl);
       codeBlockHtml = `
         <div class="sample-box">
           <div class="section-head">
@@ -169,28 +224,31 @@ const PBrainCourseHub = (() => {
           <pre class="code-pre" style="margin-top:6px;">${escapeHtml(code)}</pre>
         </div>`;
     } else if (l.workingProgram) {
-      runCode = l.workingProgram;
+      const resolvedLang = mapProgramLang(l.codeLanguage, trackLangKey || "java");
       codeBlockHtml = `
         <div class="sample-box">
           <div class="section-head">
-            <span style="font-weight:800;font-size:0.8rem;">Working Program${l.exampleSummary ? " — " + escapeHtml(l.exampleSummary) : ""}</span>
-            <button class="btn btn-primary" style="min-height:34px;" onclick="PBrainCourseHub.runCurrentLessonCode('${runLang}')" type="button">▶ Run in Compiler</button>
+            <span style="font-weight:800;font-size:0.8rem;">Working Program${l.codeLanguage ? " (" + escapeHtml(l.codeLanguage) + ")" : ""}${l.exampleSummary ? " — " + escapeHtml(l.exampleSummary) : ""}</span>
+            <button class="btn btn-primary" style="min-height:34px;" onclick="PBrainCourseHub.runCurrentLessonCode('${resolvedLang}')" type="button">▶ Run in Compiler</button>
           </div>
           <pre class="code-pre" style="margin-top:6px;">${escapeHtml(l.workingProgram)}</pre>
           ${stdin ? `<div class="section-sub" style="margin-top:4px;"><strong>Sample Stdin:</strong> <code>${escapeHtml(stdin)}</code></div>` : ""}
         </div>`;
     }
 
-    const mcq = l.mcq;
-    const mcqFeedback = mcq ? lessonMcqFeedback[l.id] : null;
-    const mcqHtml = (mcq && Array.isArray(mcq.options)) ? `
-      <div class="sample-box" style="border-left:4px solid var(--indigo);">
-        <div style="font-weight:800;font-size:0.82rem;margin-bottom:6px;">Quick Lesson Check: ${escapeHtml(mcq.question || mcq.prompt || "")}</div>
+    const lessonMcqs = collectLessonMcqs(l);
+    const mcqsHtml = lessonMcqs.map((mcq, mi) => {
+      const fbKey = `${l.id}__${mi}`;
+      const picked = lessonMcqFeedback[fbKey];
+      const corr = Number(mcq.correctIndex ?? mcq.correctOptionIndex ?? 0);
+      return `<div class="sample-box" style="border-left:4px solid var(--indigo);">
+        <div style="font-weight:800;font-size:0.82rem;margin-bottom:6px;">Quick Lesson Check${lessonMcqs.length > 1 ? " #" + (mi + 1) : ""}: ${escapeHtml(mcq.question || mcq.prompt || "")}</div>
         <div class="chip-row">${mcq.options.map((o, oi) =>
-          `<button class="btn ${mcqFeedback === oi ? (oi === (mcq.correctIndex ?? 0) ? "btn-emerald" : "btn-outline") : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="PBrainCourseHub.checkLessonMcq('${escapeHtml(l.id)}',${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`
+          `<button class="btn ${picked === oi ? (oi === corr ? "btn-emerald" : "btn-outline") : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="PBrainCourseHub.checkLessonMcq('${escapeHtml(fbKey)}',${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`
         ).join("")}</div>
-        ${mcqFeedback !== undefined && mcqFeedback !== null ? `<div class="section-sub" style="margin-top:6px;font-weight:700;color:${mcqFeedback === (mcq.correctIndex ?? 0) ? "#059669" : "#d97706"};">${mcqFeedback === (mcq.correctIndex ?? 0) ? "✓ Correct! " : "Try again — "}${escapeHtml(mcq.explanation || "")}</div>` : ""}
-      </div>` : "";
+        ${picked !== undefined && picked !== null ? `<div class="section-sub" style="margin-top:6px;font-weight:700;color:${picked === corr ? "#059669" : "#d97706"};">${picked === corr ? "✓ Correct! " : "Try again — "}${escapeHtml(mcq.explanation || "")}</div>` : ""}
+      </div>`;
+    }).join("");
 
     return `
       <div class="card">
@@ -207,17 +265,28 @@ const PBrainCourseHub = (() => {
         ${l.introduction ? `<p style="font-size:0.84rem;color:var(--text-primary);line-height:1.5;">${escapeHtml(l.introduction)}</p>` : ""}
         ${l.definition ? `<div class="explain-box"><span>📘</span><div><strong>Definition:</strong> ${escapeHtml(l.definition)}</div></div>` : ""}
         ${detailText ? `<p style="font-size:0.81rem;color:var(--text-secondary);line-height:1.55;white-space:pre-wrap;">${escapeHtml(detailText)}</p>` : ""}
+        ${extraConceptInfo ? `<div class="sample-box" style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-wrap;"><strong>Complete Concept Overview:</strong>\n${escapeHtml(extraConceptInfo)}</div>` : ""}
+        ${l.commandDescription ? `<div class="sample-box" style="font-size:0.8rem;color:var(--text-secondary);"><strong>Command Purpose:</strong> ${escapeHtml(l.commandDescription)}</div>` : ""}
         ${l.syntax ? `<div class="sample-box"><div style="font-weight:800;font-size:0.78rem;margin-bottom:4px;">Syntax</div><pre>${escapeHtml(l.syntax)}</pre></div>` : ""}
         ${codeBlockHtml}
         ${expOut ? `<div class="result-box"><div style="font-weight:800;margin-bottom:2px;">Expected Output</div><pre style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:0.75rem;">${escapeHtml(expOut)}</pre></div>` : ""}
+        ${l.executionInstructions ? `<div class="sample-box" style="font-size:0.78rem;"><strong>Execution Notes:</strong> ${escapeHtml(l.executionInstructions)}</div>` : ""}
         ${renderBullets("Line-by-Line Walkthrough", steps)}
+        ${renderBullets("Working Principles", l.workingPrinciples)}
+        ${renderBullets("Architecture & Components", l.architectureComponents || l.architectureSummary)}
+        ${renderBullets("Types & Classifications", l.typesAndClassifications || l.classifications)}
+        ${renderBullets("Command Options & Flags", l.commandOptions)}
         ${renderBullets("Important Points", pts)}
+        ${renderBullets("Important Notes", l.importantNotes)}
+        ${renderBullets("Key Terminology", l.importantTerminology)}
+        ${renderBullets("Required Libraries", l.requiredLibraries)}
         ${renderBullets("Advantages", l.advantages)}
         ${renderBullets("Disadvantages", l.disadvantages)}
+        ${renderBullets("Practical Use Cases", l.practicalUseCases)}
         ${renderBullets("Real-World Applications", l.realWorldApplications)}
         ${renderBullets("Common Errors & Troubleshooting", l.commonErrors || l.troubleshooting)}
         ${renderBullets("Practice Questions", l.practiceQuestions)}
-        ${mcqHtml}
+        ${mcqsHtml}
       </div>`;
   }
 
@@ -248,6 +317,7 @@ const PBrainCourseHub = (() => {
     const lessons = courseData.lessons || [];
     const programs = courseData.programs || [];
     const projects = courseData.projects || [];
+    currentProjectsList = projects;
     const frameworks = courseData.frameworks || [];
     const tests = courseData.tests || [];
     const commands = courseData.commands || [];
@@ -299,9 +369,10 @@ const PBrainCourseHub = (() => {
       const q = lessonSearch.trim().toLowerCase();
       const filtered = lessons.filter(l => {
         const lvlOk = lessonLevelFilter === "ALL" || normalizeLevel(l.level) === lessonLevelFilter;
-        const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""}`.toLowerCase();
+        const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""} ${l.tech || ""}`.toLowerCase();
         return lvlOk && (!q || txt.includes(q));
       });
+      currentFilteredLessons = filtered;
       if (selectedLessonIdx >= filtered.length) selectedLessonIdx = 0;
       const cur = filtered[selectedLessonIdx];
       bodyHtml += `
@@ -316,7 +387,7 @@ const PBrainCourseHub = (() => {
             <div class="section-head"><span class="section-title">Topics (${filtered.length})</span><span class="diff-badge">${escapeHtml(trackMeta.short)}</span></div>
             ${filtered.map((l, idx) => `<div class="dsa-list-item ${idx === selectedLessonIdx ? "selected" : ""}" onclick="PBrainCourseHub.selectLesson(${idx})">
               <div><div style="font-weight:700;font-size:0.8rem;">#${l.number || idx + 1} ${escapeHtml(l.topicName || l.title || "Topic")}</div>
-              <div class="section-sub">${escapeHtml(normalizeLevel(l.level))}${l.sectionTag || l.module ? " • " + escapeHtml(l.sectionTag || l.module) : ""}</div></div>
+              <div class="section-sub">${escapeHtml(normalizeLevel(l.level))}${l.tech ? " • " + escapeHtml(l.tech) : ""}${l.sectionTag || l.module ? " • " + escapeHtml(l.sectionTag || l.module) : ""}</div></div>
               <span class="diff-badge">Read</span>
             </div>`).join("")}
           </div>
@@ -325,27 +396,51 @@ const PBrainCourseHub = (() => {
     } else if (activeSubTab === "programs") {
       const q = programSearch.trim().toLowerCase();
       const filtered = programs.filter(p => !q || JSON.stringify(p).toLowerCase().includes(q)).slice(0, 60);
+      currentFilteredPrograms = filtered;
       bodyHtml += `
         <input class="search-input" style="margin-bottom:8px;" value="${escapeHtml(programSearch)}" placeholder="Search programs (showing up to 60 of ${programs.length})..." oninput="PBrainCourseHub.setProgramSearch(this.value)" />
         <div class="grid-2">${filtered.map((p, i) => {
-          const code = p.code || p.sourceCode || p.workingProgram || p.htmlCode || "";
-          const lang = trackMeta.langKey || "java";
+          const isWeb = !!(p.htmlCode || p.cssCode);
+          const fullHtml = isWeb ? (p.cssCode ? `<style>${p.cssCode}</style>\n${p.htmlCode || ""}` : (p.htmlCode || "")) : "";
+          const code = isWeb ? fullHtml : (p.code || p.sourceCode || p.workingProgram || "");
+          const stdin = p.sampleInput || p.sampleStdin || "";
+          const desc = p.problemDescription || p.description || p.aim || p.summary || "";
+          const expOut = p.expectedOutput || p.expectedBrowserPreview || "";
           return `<div class="card">
-            <div class="section-head"><div style="font-weight:800;font-size:0.86rem;">#${p.number || i + 1} ${escapeHtml(p.title || p.name || "Program")}</div><span class="diff-badge">${escapeHtml(normalizeLevel(p.level))}</span></div>
-            <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(p.description || p.aim || p.summary || "")}</p>
-            ${code ? `<pre class="code-pre">${escapeHtml(code)}</pre>
-            <button class="btn btn-primary" onclick="PBrainCourseHub.runCodeDirect('${lang}', ${JSON.stringify(code)}, ${JSON.stringify(p.sampleInput || p.sampleStdin || "")})" type="button">▶ Run in Compiler</button>` : ""}
-            ${p.expectedOutput ? `<div class="sample-box"><pre>${escapeHtml(p.expectedOutput)}</pre></div>` : ""}
+            <div class="section-head"><div style="font-weight:800;font-size:0.86rem;">#${p.number || i + 1} ${escapeHtml(p.title || p.name || "Program")}</div><span class="diff-badge">${escapeHtml(normalizeLevel(p.level || p.difficulty))}</span></div>
+            ${desc ? `<p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(desc)}</p>` : ""}
+            ${isWeb ? `<iframe class="html-preview-frame" style="height:150px;" sandbox="allow-scripts" srcdoc="${escapeHtml(fullHtml)}"></iframe>` : ""}
+            ${p.htmlCode ? `<pre class="code-pre">${escapeHtml(p.htmlCode)}</pre>` : ""}
+            ${p.cssCode ? `<pre class="code-pre">/* CSS */\n${escapeHtml(p.cssCode)}</pre>` : ""}
+            ${!isWeb && code ? `<pre class="code-pre">${escapeHtml(code)}</pre>` : ""}
+            ${stdin ? `<div class="section-sub"><strong>Sample Stdin:</strong> <code>${escapeHtml(stdin)}</code></div>` : ""}
+            ${code ? `<button class="btn btn-primary" onclick="PBrainCourseHub.runFilteredProgram(${i})" type="button">▶ ${isWeb ? "Open & Preview Live" : "Run in Compiler"}</button>` : ""}
+            ${p.explanation ? `<div style="font-size:0.76rem;color:var(--text-secondary);"><strong>Explanation:</strong> ${escapeHtml(p.explanation)}</div>` : ""}
+            ${expOut ? `<div class="sample-box"><pre>${escapeHtml(expOut)}</pre></div>` : ""}
           </div>`;
         }).join("")}</div>`;
     } else if (activeSubTab === "projects") {
       bodyHtml += `<div style="display:flex;flex-direction:column;gap:12px;">`;
       if (projects.length) {
         bodyHtml += `<div class="section-title">Mini-Projects (${projects.length})</div><div class="grid-2">${projects.map((pr, i) => {
-          const code = pr.code || pr.sourceCode || pr.starterCode || "";
-          return `<div class="card"><div style="font-weight:800;">#${pr.number || i + 1} ${escapeHtml(pr.title || pr.name)}</div>
-            <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(pr.description || pr.summary || pr.goal || "")}</p>
-            ${code ? `<pre class="code-pre">${escapeHtml(code)}</pre>` : ""}
+          const isWeb = !!(pr.htmlCode || pr.cssCode);
+          const fullHtml = isWeb ? (pr.cssCode ? `<style>${pr.cssCode}</style>\n${pr.htmlCode || ""}` : (pr.htmlCode || "")) : "";
+          const code = isWeb ? fullHtml : (pr.code || pr.sourceCode || pr.starterCode || "");
+          const desc = pr.projectDescription || pr.description || pr.overview || pr.projectIntroduction || pr.problemStatement || pr.summary || pr.goal || "";
+          const obj = pr.objective || pr.projectObjective || pr.businessImpact || "";
+          const expOut = pr.expectedOutput || pr.expectedResult || pr.projectResult || pr.expectedPreview || "";
+          return `<div class="card">
+            <div class="section-head"><div style="font-weight:800;">#${pr.number || i + 1} ${escapeHtml(pr.title || pr.name)}</div><span class="diff-badge">${escapeHtml(normalizeLevel(pr.difficulty || pr.level))}</span></div>
+            ${desc ? `<p style="font-size:0.78rem;color:var(--text-secondary);white-space:pre-wrap;">${escapeHtml(desc)}</p>` : ""}
+            ${obj ? `<div class="explain-box" style="font-size:0.76rem;"><span>🎯</span><div><strong>Objective:</strong> ${escapeHtml(obj)}</div></div>` : ""}
+            ${renderBullets("Requirements & Tools", pr.requirements || pr.pipelineSteps || pr.requiredLibraries || pr.toolsUsed || pr.requiredTools)}
+            ${isWeb ? `<iframe class="html-preview-frame" style="height:160px;" sandbox="allow-scripts" srcdoc="${escapeHtml(fullHtml)}"></iframe>` : ""}
+            ${pr.htmlCode ? `<pre class="code-pre">${escapeHtml(pr.htmlCode)}</pre>` : ""}
+            ${pr.cssCode ? `<pre class="code-pre">/* CSS */\n${escapeHtml(pr.cssCode)}</pre>` : ""}
+            ${!isWeb && code ? `<pre class="code-pre">${escapeHtml(code)}</pre>` : ""}
+            ${code ? `<button class="btn btn-primary" onclick="PBrainCourseHub.runProject(${i})" type="button">▶ ${isWeb ? "Open & Preview Project" : "Run Project in Compiler"}</button>` : ""}
+            ${renderBullets("Step-by-Step Guide", pr.stepByStepExplanation || pr.codeExplanation)}
+            ${expOut ? `<div class="result-box"><pre style="white-space:pre-wrap;font-size:0.74rem;">${escapeHtml(expOut)}</pre></div>` : ""}
           </div>`;
         }).join("")}</div>`;
       }
@@ -357,17 +452,36 @@ const PBrainCourseHub = (() => {
           ${fw.codeExample ? `<pre class="code-pre">${escapeHtml(fw.codeExample)}</pre>` : ""}</div>`).join("")}</div>`;
       }
       if (tests.length) {
-        bodyHtml += `<div class="section-title">Module Practice Tests (${tests.length})</div><div class="grid-2">${tests.map((t, i) => `
-          <div class="sample-box"><div style="font-weight:700;font-size:0.82rem;">${i + 1}. ${escapeHtml(t.prompt)}</div>
-          ${t.kannadaHint ? `<div class="section-sub" style="margin:3px 0;color:var(--indigo);">${escapeHtml(t.kannadaHint)}</div>` : ""}
-          <div class="chip-row" style="margin-top:6px;">${(t.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="PBrainCourseHub.checkTest(${i},${oi},${t.correctOptionIndex})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
-          <div id="ct-msg-${i}" class="section-sub" style="margin-top:4px;font-weight:700;"></div></div>`).join("")}</div>`;
+        bodyHtml += `<div class="section-title">Module Practice Tests (${tests.length})</div><div class="grid-2">${tests.map((t, i) => {
+          const isFill = t.type === "FILL_BLANK";
+          const isCoding = t.type === "CODING_CHALLENGE" || (!isFill && (!Array.isArray(t.options) || !t.options.length));
+          const fillMsg = testFillFeedback[i];
+          return `<div class="sample-box"><div style="font-weight:700;font-size:0.82rem;white-space:pre-wrap;">${i + 1}. ${escapeHtml(t.prompt)}</div>
+            ${t.kannadaHint ? `<div class="section-sub" style="margin:3px 0;color:var(--indigo);">${escapeHtml(t.kannadaHint)}</div>` : ""}
+            ${t.codeSnippet || t.starterCode ? `<pre class="code-pre" style="margin:6px 0;">${escapeHtml(t.codeSnippet || t.starterCode)}</pre>` : ""}
+            ${isFill
+              ? `<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                   <input class="search-input" id="ct-fill-${i}" style="flex:1;min-width:140px;min-height:38px;" placeholder="Type exact answer..." />
+                   <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainCourseHub.checkFillTest(${i})" type="button">Check Answer</button>
+                 </div>
+                 ${fillMsg ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${fillMsg.ok ? "#059669" : "#d97706"};">${escapeHtml(fillMsg.text)}</div>` : ""}`
+              : isCoding
+                ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+                     ${t.starterCode ? `<button class="btn btn-primary" style="min-height:36px;" onclick="PBrainCourseHub.runTestStarter(${i})" type="button">▶ Solve in Compiler</button>` : ""}
+                     ${t.expectedSampleOutput ? `<span class="section-sub"><strong>Expected:</strong> <code>${escapeHtml(t.expectedSampleOutput)}</code></span>` : ""}
+                   </div>
+                   ${t.explanation ? `<div class="section-sub" style="margin-top:4px;">${escapeHtml(t.explanation)}</div>` : ""}`
+                : `<div class="chip-row" style="margin-top:6px;">${(t.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="PBrainCourseHub.checkTest(${i},${oi},${t.correctOptionIndex})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
+                   <div id="ct-msg-${i}" class="section-sub" style="margin-top:4px;font-weight:700;"></div>`}
+          </div>`;
+        }).join("")}</div>`;
       }
       if (commands.length) {
-        bodyHtml += `<div class="section-title">Linux Command Reference (${commands.length})</div><div class="grid-3">${commands.map(c => `
+        bodyHtml += `<div class="section-title">Linux Command Reference (${commands.length})</div><div class="grid-3">${commands.map((c, idx) => `
           <div class="sample-box"><div style="font-weight:800;color:var(--blue);">${escapeHtml(c.command || c.name || c.title)}</div>
           <div style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(c.description || c.purpose || c.summary || "")}</div>
-          ${c.syntax || c.example ? `<pre style="margin-top:4px;">${escapeHtml(c.syntax || c.example)}</pre>` : ""}</div>`).join("")}</div>`;
+          ${c.syntax || c.example ? `<pre style="margin-top:4px;">${escapeHtml(c.syntax || c.example)}</pre>` : ""}
+          ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:32px;margin-top:6px;" onclick="PBrainCourseHub.runCommandDoc(${idx})" type="button">▶ Run in Bash</button>` : ""}</div>`).join("")}</div>`;
       }
       bodyHtml += `</div>`;
     } else if (activeSubTab === "quizzes") {
@@ -384,6 +498,7 @@ const PBrainCourseHub = (() => {
         <div class="sample-box"><div class="section-head"><div style="font-weight:800;font-size:0.86rem;">${idx + 1}. ${escapeHtml(iv.question)}</div><span class="diff-badge">${escapeHtml(iv.category)}</span></div>
         <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px;white-space:pre-wrap;">${escapeHtml(iv.answer)}</p>
         ${iv.code ? `<pre class="code-pre" style="margin-top:6px;">${escapeHtml(iv.code)}</pre>` : ""}
+        ${iv.cssSnippet ? `<pre class="code-pre" style="margin-top:6px;">/* CSS */\n${escapeHtml(iv.cssSnippet)}</pre>` : ""}
         ${iv.takeaway ? `<div class="section-sub" style="margin-top:4px;"><strong>Takeaway:</strong> ${escapeHtml(iv.takeaway)}</div>` : ""}</div>`).join("")}</div>`;
     }
 
@@ -391,7 +506,7 @@ const PBrainCourseHub = (() => {
   }
 
   return {
-    async open(trackId, targetLessonId) {
+    async open(trackId, targetLessonId, initialFilter) {
       const t = TRACKS.find(x => x.id === trackId || x.dataFile === trackId);
       if (!t) return;
       if (t.routeOverride) { navigateTo(t.routeOverride); return; }
@@ -399,17 +514,19 @@ const PBrainCourseHub = (() => {
       courseData = null;
       activeSubTab = "lessons";
       selectedLessonIdx = 0;
-      lessonSearch = "";
+      lessonSearch = initialFilter || "";
       lessonLevelFilter = "ALL";
       programSearch = "";
       quizFeedback = {};
       lessonMcqFeedback = {};
+      testFillFeedback = {};
       render();
-      document.getElementById("mainViewport").scrollTop = 0;
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
 
       if (t.dataFile) {
         try {
-          courseData = await PBrainDataLoader.loadCourse(t.dataFile);
+          courseData = await PBrainDataLoader.loadCourse(t.id);
           if (targetLessonId && Array.isArray(courseData.lessons)) {
             const foundIdx = courseData.lessons.findIndex(l => l.id === targetLessonId);
             if (foundIdx >= 0) selectedLessonIdx = foundIdx;
@@ -428,32 +545,63 @@ const PBrainCourseHub = (() => {
     selectLesson(idx) { selectedLessonIdx = idx; selectedDsLang = "primary"; render(); },
     stepLesson(delta) { selectedLessonIdx = Math.max(0, selectedLessonIdx + delta); selectedDsLang = "primary"; render(); },
     setDsLang(which) { selectedDsLang = which; render(); },
-    runCurrentLessonCode(lang) {
-      const q = lessonSearch.trim().toLowerCase();
-      const filtered = (courseData?.lessons || []).filter(l => {
-        const lvlOk = lessonLevelFilter === "ALL" || normalizeLevel(l.level) === lessonLevelFilter;
-        const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""}`.toLowerCase();
-        return lvlOk && (!q || txt.includes(q));
-      });
-      const l = filtered[selectedLessonIdx];
+    runCurrentLessonCode(explicitLang) {
+      const l = currentFilteredLessons[selectedLessonIdx];
       if (!l) return;
-      let code = l.workingProgram || "";
-      if (l.htmlCode || l.cssCode) code = l.cssCode ? `<style>${l.cssCode}</style>\n${l.htmlCode || ""}` : l.htmlCode;
-      else if (l.primaryCode || l.secondaryCode) code = (selectedDsLang === "secondary" && l.secondaryCode) ? l.secondaryCode : l.primaryCode;
-      const stdin = l.sampleStdin || l.expectedInput || l.sampleInput || "";
-      openCompilerWithCode(lang || trackMeta?.langKey || "java", code, stdin);
+      const info = getLessonCodeAndLang(l);
+      openCompilerWithCode(explicitLang || info.lang, info.code, info.stdin);
     },
-    runCodeDirect(lang, code, stdin) { openCompilerWithCode(lang, code, stdin); },
-    checkLessonMcq(lessonId, oi) {
-      lessonMcqFeedback[lessonId] = oi;
+    runFilteredProgram(idx) {
+      const p = currentFilteredPrograms[idx];
+      if (!p) return;
+      const isWeb = !!(p.htmlCode || p.cssCode);
+      const code = isWeb ? (p.cssCode ? `<style>${p.cssCode}</style>\n${p.htmlCode || ""}` : (p.htmlCode || "")) : (p.code || p.sourceCode || p.workingProgram || "");
+      const lang = isWeb ? "html" : mapProgramLang(p.language || p.codeLanguage, trackMeta?.langKey || "java");
+      const stdin = p.sampleInput || p.sampleStdin || "";
+      openCompilerWithCode(lang, code, stdin);
+    },
+    runProject(idx) {
+      const pr = currentProjectsList[idx];
+      if (!pr) return;
+      const isWeb = !!(pr.htmlCode || pr.cssCode);
+      const code = isWeb ? (pr.cssCode ? `<style>${pr.cssCode}</style>\n${pr.htmlCode || ""}` : (pr.htmlCode || "")) : (pr.code || pr.sourceCode || pr.starterCode || "");
+      const lang = isWeb ? "html" : mapProgramLang(pr.language || pr.codeLanguage, trackMeta?.langKey || "java");
+      const stdin = pr.sampleInput || pr.sampleStdin || "";
+      if (code) openCompilerWithCode(lang, code, stdin);
+    },
+    runCommandDoc(idx) {
+      const c = (courseData && courseData.commands && courseData.commands[idx]) || null;
+      if (c && c.runnableExample) openCompilerWithCode("bash", c.runnableExample, c.sampleStdin || "");
+    },
+    runCodeDirect(lang, code, stdin) { openCompilerWithCode(lang, code, stdin || ""); },
+    checkLessonMcq(fbKey, oi) {
+      lessonMcqFeedback[fbKey] = oi;
       recordActivity("Checked course lesson MCQ");
       render();
     },
     checkTest(idx, picked, correctIdx) {
       const msg = document.getElementById(`ct-msg-${idx}`);
       if (!msg) return;
-      if (picked === correctIdx) { msg.style.color = "#059669"; msg.textContent = "✓ Correct!"; recordActivity("Passed C module test question"); }
+      if (picked === correctIdx) { msg.style.color = "#059669"; msg.textContent = "✓ Correct!"; recordActivity("Passed course test question"); }
       else { msg.style.color = "#e11d48"; msg.textContent = "Incorrect — try another option."; }
+    },
+    checkFillTest(idx) {
+      const t = (courseData && courseData.tests && courseData.tests[idx]) || null;
+      const inp = document.getElementById(`ct-fill-${idx}`);
+      if (!t || !inp) return;
+      const val = inp.value.trim().toLowerCase();
+      const ans = String(t.fillBlankAnswer || "").trim().toLowerCase();
+      const ok = val && ans && val === ans;
+      testFillFeedback[idx] = {
+        ok,
+        text: ok ? `✓ Correct! ${t.explanation || ""}` : `Not quite — expected "${t.fillBlankAnswer}". ${t.explanation || ""}`
+      };
+      if (ok) recordActivity("Completed fill-in-the-blank test");
+      render();
+    },
+    runTestStarter(idx) {
+      const t = (courseData && courseData.tests && courseData.tests[idx]) || null;
+      if (t && t.starterCode) openCompilerWithCode(trackMeta?.langKey || "c", t.starterCode, "");
     },
     answerQuiz(qid, oi, correctIdx) {
       quizFeedback[qid] = oi;

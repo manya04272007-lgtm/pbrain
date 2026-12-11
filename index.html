@@ -880,25 +880,45 @@
         <!-- 16. PROFILE SCREEN -->
         <section class="page" id="page-profile" aria-label="Profile Page">
           <div class="page-inner">
-            <div class="card">
-              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                <div class="home-logo-frame" style="border-radius:999px;padding:4px;"><img src="./pbrain-logo.png" alt="PBrain Student Badge" style="width:48px;height:48px;border-radius:999px;" /></div>
-                <div style="flex:1;min-width:180px;"><div class="section-title" id="profileStudentName">PBrain Student</div><div class="section-sub" id="profileStudentTrack">Computer Science &amp; Full-Stack Learner</div></div>
-                <button class="btn btn-outline" id="editProfileBtn" type="button">Edit Name</button>
+            <div class="card" id="profileSignedOutCard" style="display:none;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="home-logo-frame"><img src="./pbrain-logo.png" alt="PBrain Logo" style="width:40px;height:40px;" /></div>
+                <div><div class="section-title">Signed Out</div><div class="section-sub">Sign back in to manage your developer profile &amp; live stats</div></div>
               </div>
-              <div class="sample-notice" id="profileSampleNotice">Sample Preview Stats shown below until live activity updates them (never saved as real activity).</div>
+              <input class="search-input" id="signInNameInput" placeholder="Developer Name" value="PBrain Student" />
+              <input class="search-input" id="signInEmailInput" type="email" placeholder="Email Address" value="student@pbrain.dev" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-indigo" id="signInSubmitBtn" style="flex:1;" type="button">Sign In to Profile</button>
+                <button class="btn btn-outline" id="continueGuestBtn" style="flex:1;" type="button">Continue with Local Workspace</button>
+              </div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeSignedOutBtn" type="button">Off</button></div>
             </div>
-            <div class="grid-3" id="profileStatsGrid"></div>
-            <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
-            <div class="card">
-              <div class="section-title">Settings, Storage &amp; SHA-256 Verified Backup</div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first preference</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Storage &amp; Dataset Cache</div><div class="section-sub" id="profileStorageInfo">Measuring browser storage...</div></div><button class="btn btn-outline" id="clearCacheBtn" type="button">Clear Cache</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export SHA-256 Verified Backup</div><div class="section-sub">Download signed progress JSON envelope</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export Signed JSON</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Import &amp; Verify Backup</div><div class="section-sub">Checks SHA-256 signature before restoring</div></div><label class="btn btn-outline" style="cursor:pointer;">Restore JSON<input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" /></label></div>
-              <div id="backupStatusMsg" class="section-sub" style="font-weight:700;"></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
+            <div id="profileSignedInWrap" style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card">
+                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                  <div class="home-logo-frame" style="border-radius:999px;padding:4px;"><img src="./pbrain-logo.png" alt="PBrain Student Badge" style="width:48px;height:48px;border-radius:999px;" /></div>
+                  <div style="flex:1;min-width:180px;">
+                    <div class="section-title" id="profileStudentName">PBrain Student</div>
+                    <div class="section-sub" id="profileStudentTrack">Computer Science &amp; Full-Stack Learner</div>
+                    <div class="section-sub" id="profileStudentEmail" style="font-family:monospace;">student@pbrain.dev</div>
+                  </div>
+                  <button class="btn btn-outline" id="editProfileBtn" type="button">Edit Profile</button>
+                </div>
+                <div class="sample-notice" id="profileSampleNotice">Sample Preview Stats shown below until live activity updates them (never saved as real activity).</div>
+              </div>
+              <div class="grid-3" id="profileStatsGrid"></div>
+              <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
+              <div class="card">
+                <div class="section-title">Settings, Storage &amp; SHA-256 Verified Backup</div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first preference</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Storage &amp; Dataset Cache</div><div class="section-sub" id="profileStorageInfo">Measuring browser storage...</div></div><button class="btn btn-outline" id="clearCacheBtn" type="button">Clear Cache</button></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export SHA-256 Verified Backup</div><div class="section-sub">Download signed progress JSON envelope</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export Signed JSON</button></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Import &amp; Verify Backup</div><div class="section-sub">Checks SHA-256 signature before restoring</div></div><label class="btn btn-outline" style="cursor:pointer;">Restore JSON<input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" /></label></div>
+                <div id="backupStatusMsg" class="section-sub" style="font-weight:700;"></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
+                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Session Account</div><div class="section-sub">Sign out or switch local student profile</div></div><button class="btn btn-outline" id="logoutProfileBtn" type="button">Log Out</button></div>
+              </div>
             </div>
           </div>
         </section>

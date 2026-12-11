@@ -404,7 +404,21 @@ const QuizZoneModule = (() => {
       selectedSubject = selectedSubject === mapped ? "all" : mapped;
       render();
     },
-    setDiff(d) { selectedDiff = d === "Easy" ? "EASY" : d === "Medium" ? "MEDIUM" : d === "Hard" ? "HARD" : d; render(); },
+    openSubject(subjId, diff) {
+      bankMode = "quizzone";
+      stage = "hub";
+      selectedSubject = (!subjId || String(subjId).toLowerCase() === "all") ? "all" : resolveSubjectKey(subjId);
+      if (diff) {
+        const up = String(diff).toUpperCase();
+        selectedDiff = (up === "ALL") ? "All" : (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      }
+      render();
+    },
+    setDiff(d) {
+      const up = String(d || "").toUpperCase();
+      selectedDiff = (up === "ALL") ? "All" : (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      render();
+    },
     setLimit(n) { questionLimit = n; render(); },
     async start() {
       const data = await ensureLoaded();
@@ -547,9 +561,11 @@ const CyberModule = (() => {
     } else if (activeTab === "topics") {
       const topics = data.infoTopics || [];
       const cur = topics[selectedTopicIdx] || topics[0];
+      const renderList = (lbl, arr) => Array.isArray(arr) && arr.length
+        ? `<div class="sample-box" style="margin-top:6px;"><div style="font-weight:800;font-size:0.78rem;margin-bottom:3px;">${escapeHtml(lbl)}</div><ul style="padding-left:18px;font-size:0.78rem;color:var(--text-secondary);line-height:1.45;">${arr.map(x => `<li>${escapeHtml(typeof x === "string" ? x : JSON.stringify(x))}</li>`).join("")}</ul></div>` : "";
       body.innerHTML = `
         <div class="grid-2">
-          <div class="card" style="max-height:520px;overflow-y:auto;">
+          <div class="card" style="max-height:560px;overflow-y:auto;">
             <div class="section-title">16 Info Topics</div>
             ${topics.map((t, i) => `<div class="dsa-list-item ${i === selectedTopicIdx ? "selected" : ""}" onclick="CyberModule.selectTopic(${i})">
               <span style="font-weight:700;font-size:0.82rem;">${t.number || i + 1}. ${escapeHtml(t.title)}</span><span class="diff-badge">Read</span>
@@ -558,21 +574,32 @@ const CyberModule = (() => {
           <div class="card">
             ${cur ? `
               <div class="section-title">${cur.number || ""}. ${escapeHtml(cur.title)}</div>
-              <p style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(cur.definition || cur.summary || "")}</p>
+              ${cur.definition ? `<div class="explain-box"><span>🛡️</span><div><strong>Definition:</strong> ${escapeHtml(cur.definition)}</div></div>` : ""}
+              ${cur.explanation || cur.summary ? `<p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;white-space:pre-wrap;">${escapeHtml(cur.explanation || cur.summary)}</p>` : ""}
               ${cur.importance ? `<div class="sample-box"><strong>Why It Matters:</strong> ${escapeHtml(cur.importance)}</div>` : ""}
-              ${(cur.keyPoints || cur.subtopics) ? `<ul style="padding-left:18px;font-size:0.8rem;color:var(--text-secondary);line-height:1.5;">${(cur.keyPoints || cur.subtopics).map(pt => `<li>${escapeHtml(typeof pt === "string" ? pt : JSON.stringify(pt))}</li>`).join("")}</ul>` : ""}
+              ${renderList("Key Concepts & Principles", cur.importantConcepts || cur.keyPoints || cur.subtopics)}
+              ${renderList("Core Features", cur.features)}
+              ${renderList("Advantages", cur.advantages)}
+              ${renderList("Real-World Examples & Applications", [...(cur.realWorldExamples || []), ...(cur.applications || [])])}
               ${cur.codeExample || cur.example ? `<pre class="code-pre">${escapeHtml(cur.codeExample || cur.example)}</pre>` : ""}
             ` : ""}
           </div>
         </div>
-        <div class="grid-3">${(data.concepts || []).map(c => `<div class="card"><div style="font-weight:800;font-size:0.86rem;">${escapeHtml(c.title)}</div><span class="diff-badge">${escapeHtml(c.domainTag || c.level || "")}</span><p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(c.definition || c.explanation || "")}</p></div>`).join("")}</div>
+        <div class="grid-2">${(data.concepts || []).map(c => `<div class="card">
+          <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${c.number ? c.number + ". " : ""}${escapeHtml(c.title)}</div><span class="diff-badge">${escapeHtml(c.domainTag || c.level || "")}</span></div>
+          <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(c.definition || "")}</p>
+          ${c.explanation ? `<p style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(c.explanation)}</p>` : ""}
+          ${Array.isArray(c.keyPrinciples) && c.keyPrinciples.length ? `<div class="sample-box" style="font-size:0.75rem;"><strong>Key Principles:</strong><ul style="padding-left:16px;margin-top:3px;">${c.keyPrinciples.map(k => `<li>${escapeHtml(k)}</li>`).join("")}</ul></div>` : ""}
+          ${c.defensiveExample ? `<pre class="code-pre">${escapeHtml(c.defensiveExample)}</pre>` : ""}
+          ${Array.isArray(c.commonMistakes) && c.commonMistakes.length ? `<div class="section-sub"><strong>Avoid:</strong> ${c.commonMistakes.map(escapeHtml).join(" • ")}</div>` : ""}
+        </div>`).join("")}</div>
       `;
     } else if (activeTab === "python") {
       const labs = data.pythonLabs || [];
       const lab = labs[selectedPyIdx] || labs[0];
       body.innerHTML = `
         <div class="grid-2">
-          <div class="card" style="max-height:580px;overflow-y:auto;">
+          <div class="card" style="max-height:600px;overflow-y:auto;">
             <div class="section-title">20 Defensive Python Security Labs</div>
             ${labs.map((l, i) => `<div class="dsa-list-item ${i === selectedPyIdx ? "selected" : ""}" onclick="CyberModule.selectPyLab(${i})">
               <div><div style="font-weight:700;font-size:0.82rem;">#${l.number || i + 1} ${escapeHtml(l.title)}</div><div class="section-sub">${escapeHtml(l.level || "")}</div></div>
@@ -584,8 +611,12 @@ const CyberModule = (() => {
               <div class="section-head"><div class="section-title">${escapeHtml(lab.title)}</div><span class="diff-badge">${escapeHtml(lab.level || "")}</span></div>
               <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(lab.defenseGoal || lab.aim || "")}</p>
               <div class="sample-box"><strong>Theory:</strong> ${escapeHtml(lab.theory || "")}</div>
+              ${lab.algorithm ? `<div class="sample-box" style="font-size:0.78rem;"><strong>Algorithm:</strong> ${escapeHtml(lab.algorithm)}</div>` : ""}
+              ${lab.sampleInputDescription ? `<div class="section-sub"><strong>Input Format:</strong> ${escapeHtml(lab.sampleInputDescription)}</div>` : ""}
               <pre class="code-pre" style="max-height:300px;">${escapeHtml(lab.sourceCode || "")}</pre>
-              ${lab.expectedOutput ? `<div class="sample-box"><strong>Expected Console Output:</strong><pre>${escapeHtml(lab.expectedOutput)}</pre></div>` : ""}
+              ${lab.expectedOutput ? `<div class="result-box"><strong>Expected Console Output:</strong><pre style="white-space:pre-wrap;margin-top:2px;">${escapeHtml(lab.expectedOutput)}</pre></div>` : ""}
+              ${lab.graphicalOutputSummary ? `<div class="sample-box" style="font-size:0.76rem;"><strong>Visual Output Note:</strong> ${escapeHtml(lab.graphicalOutputSummary)}</div>` : ""}
+              ${Array.isArray(lab.securityTakeaways) && lab.securityTakeaways.length ? `<div class="sample-box" style="font-size:0.76rem;"><strong>Security Takeaways:</strong><ul style="padding-left:16px;margin-top:3px;">${lab.securityTakeaways.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul></div>` : ""}
               <button class="btn btn-primary" onclick="openCompilerWithCode('python', CyberModule.getLabCode(${selectedPyIdx}), CyberModule.getLabStdin(${selectedPyIdx}))" type="button">▶ Open &amp; Run in Python Compiler →</button>
             ` : ""}
           </div>
@@ -594,11 +625,14 @@ const CyberModule = (() => {
     } else if (activeTab === "code") {
       body.innerHTML = `<div class="grid-2">${(data.codeSamples || []).map((cs, i) => `
         <div class="card">
-          <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${escapeHtml(cs.title)}</div><span class="diff-badge">${escapeHtml(cs.language || "PYTHON")}</span></div>
+          <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${escapeHtml(cs.title)}</div><span class="diff-badge">${escapeHtml(cs.language || "PYTHON")} • ${escapeHtml(cs.difficulty || "")}</span></div>
           <div class="section-sub">${escapeHtml(cs.domainCategory || "")}</div>
+          ${cs.problemDescription ? `<p style="font-size:0.78rem;color:var(--text-primary);">${escapeHtml(cs.problemDescription)}</p>` : ""}
+          ${cs.learningObjective ? `<div class="explain-box" style="font-size:0.76rem;"><span>🎯</span><span>${escapeHtml(cs.learningObjective)}</span></div>` : ""}
           <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(cs.explanation || cs.purpose || "")}</p>
           <pre class="code-pre">${escapeHtml(cs.code || cs.sourceCode || "")}</pre>
-          <button class="btn btn-outline" onclick="openCompilerWithCode('${(cs.language || "python").toLowerCase()}', CyberModule.getSampleCode(${i}))" type="button">Run in Compiler →</button>
+          ${cs.expectedOutput ? `<div class="sample-box" style="font-size:0.74rem;"><strong>Expected:</strong><pre>${escapeHtml(cs.expectedOutput)}</pre></div>` : ""}
+          <button class="btn btn-primary" onclick="openCompilerWithCode('${(cs.language || "python").toLowerCase()}', CyberModule.getSampleCode(${i}), CyberModule.getSampleStdin(${i}))" type="button">▶ Run in Compiler →</button>
         </div>`).join("")}</div>`;
     } else if (activeTab === "drills") {
       const domains = data.practiceDomains || [];
@@ -610,28 +644,48 @@ const CyberModule = (() => {
             <div class="sample-box" style="margin-top:8px;">
               <div style="font-weight:800;">${escapeHtml(curD.title)} (${escapeHtml(curD.difficulty || "")})</div>
               <p style="font-size:0.8rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(curD.introduction || "")}</p>
+              ${curD.detailedExplanation ? `<p style="font-size:0.78rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(curD.detailedExplanation)}</p>` : ""}
               ${curD.exerciseQuestion ? `<div style="font-weight:700;font-size:0.84rem;margin:8px 0 6px;">${escapeHtml(curD.exerciseQuestion)}</div>
                 <div class="chip-row">${(curD.exerciseOptions || []).map((o, oi) => `<button class="btn btn-outline" onclick="CyberModule.checkDomainMcq(${oi})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
                 <div id="cyberDomainMcqMsg" class="section-sub" style="margin-top:6px;font-weight:700;"></div>` : ""}
             </div>
           ` : ""}
         </div>
-        <div class="grid-2">${(data.practiceChallenges || []).map(ch => `
-          <div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.88rem;">#${ch.number} ${escapeHtml(ch.title)}</div><span class="diff-badge">${escapeHtml(ch.level || "")}</span></div>
+        <div class="grid-2">${(data.practiceChallenges || []).map((ch, ci) => `
+          <div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.88rem;">#${ch.number} ${escapeHtml(ch.title)}</div><span class="diff-badge">${escapeHtml(ch.level || "")}${ch.scenarioType ? " • " + escapeHtml(ch.scenarioType) : ""}</span></div>
           <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(ch.scenarioPrompt || "")}</p>
           ${ch.artifactSnippet ? `<pre class="code-pre">${escapeHtml(ch.artifactSnippet)}</pre>` : ""}
-          ${ch.solutionExplanation ? `<details><summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--blue);">Show Root Cause &amp; Mitigation</summary><div class="sample-box" style="margin-top:6px;font-size:0.78rem;">${escapeHtml(ch.solutionExplanation)}</div></details>` : ""}
+          ${Array.isArray(ch.options) && ch.options.length ? `<div class="chip-row">${ch.options.map((o, oi) => `<button class="btn btn-outline" style="justify-content:flex-start;text-align:left;" onclick="CyberModule.checkChallengeMcq(${ci},${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`).join("")}</div><div id="cyber-ch-msg-${ci}" class="section-sub" style="font-weight:700;"></div>` : ""}
+          ${ch.solutionExplanation || ch.remediationExplanation ? `<details><summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--blue);">Show Root Cause &amp; Remediation</summary><div class="sample-box" style="margin-top:6px;font-size:0.78rem;">${escapeHtml(ch.remediationExplanation || ch.solutionExplanation)}</div></details>` : ""}
           </div>`).join("")}
         </div>
       `;
     } else if (activeTab === "tools") {
       body.innerHTML = `
         <div class="card"><div class="section-title">Authorized Defensive Tools (${(data.tools || []).length})</div>
-          <div class="grid-3">${(data.tools || []).map(t => `<div class="sample-box"><div style="font-weight:800;">${escapeHtml(t.name)}</div><div class="diff-badge" style="margin:4px 0;">${escapeHtml(t.category || "")}</div><p style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(t.purpose || "")}</p>${t.safeUsageExample ? `<pre style="margin-top:4px;">${escapeHtml(t.safeUsageExample)}</pre>` : ""}</div>`).join("")}</div>
+          <div class="grid-2">${(data.tools || []).map(t => `<div class="sample-box">
+            <div class="section-head"><div style="font-weight:800;">${escapeHtml(t.name)}</div><span class="diff-badge">${escapeHtml(t.category || "")} • ${escapeHtml(t.level || "")}</span></div>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(t.purpose || "")}</p>
+            ${(t.safeCommand || t.safeUsageExample) ? `<pre class="code-pre">${escapeHtml(t.safeCommand || t.safeUsageExample)}</pre>` : ""}
+            ${t.safetyGuardrail ? `<div class="section-sub" style="margin-top:4px;"><strong>Guardrail:</strong> ${escapeHtml(t.safetyGuardrail)}</div>` : ""}
+            ${t.simulatedOutput ? `<pre style="margin-top:4px;">${escapeHtml(t.simulatedOutput)}</pre>` : ""}
+          </div>`).join("")}</div>
         </div>
         <div class="grid-2">
-          <div class="card"><div class="section-title">Linux Security Guides (${(data.linuxGuides || []).length})</div>${(data.linuxGuides || []).map(g => `<div class="sample-box"><div style="font-weight:700;">${escapeHtml(g.title)}</div><p style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(g.summary || "")}</p>${g.commands ? `<pre>${escapeHtml(Array.isArray(g.commands) ? g.commands.join("\n") : g.commands)}</pre>` : ""}</div>`).join("")}</div>
-          <div class="card"><div class="section-title">Network &amp; Cryptography (${(data.networkTopics || []).length + (data.cryptoConcepts || []).length})</div>${[...(data.networkTopics || []), ...(data.cryptoConcepts || [])].map(n => `<div class="sample-box"><div style="font-weight:700;">${escapeHtml(n.title)}</div><p style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(n.summary || n.description || "")}</p></div>`).join("")}</div>
+          <div class="card"><div class="section-title">Linux Security Guides (${(data.linuxGuides || []).length})</div>${(data.linuxGuides || []).map(g => `<div class="sample-box">
+            <div class="section-head"><div style="font-weight:700;">${escapeHtml(g.title)}</div><span class="diff-badge">${escapeHtml(g.area || g.level || "")}</span></div>
+            <p style="font-size:0.76rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(g.summary || "")}</p>
+            ${(g.safeCommands || g.commands) ? `<pre class="code-pre">${escapeHtml(Array.isArray(g.safeCommands || g.commands) ? (g.safeCommands || g.commands).join("\n") : (g.safeCommands || g.commands))}</pre>` : ""}
+            ${Array.isArray(g.hardeningChecklist) && g.hardeningChecklist.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:var(--text-secondary);margin-top:4px;">${g.hardeningChecklist.map(h => `<li>${escapeHtml(h)}</li>`).join("")}</ul>` : ""}
+            ${g.sampleOutput ? `<pre style="margin-top:4px;">${escapeHtml(g.sampleOutput)}</pre>` : ""}
+          </div>`).join("")}</div>
+          <div class="card"><div class="section-title">Network &amp; Cryptography (${(data.networkTopics || []).length + (data.cryptoConcepts || []).length})</div>${[...(data.networkTopics || []), ...(data.cryptoConcepts || [])].map(n => `<div class="sample-box">
+            <div class="section-head"><div style="font-weight:700;">${escapeHtml(n.title)}</div><span class="diff-badge">${escapeHtml(n.protocolOrLayer || n.category || n.level || "")}</span></div>
+            <p style="font-size:0.76rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(n.explanation || n.summary || n.description || "")}</p>
+            ${Array.isArray(n.keyPorts) && n.keyPorts.length ? `<div class="section-sub"><strong>Key Ports:</strong> ${n.keyPorts.map(escapeHtml).join(", ")}</div>` : ""}
+            ${(n.inspectionExample || n.sampleUsage) ? `<pre class="code-pre" style="margin-top:4px;">${escapeHtml(n.inspectionExample || n.sampleUsage)}</pre>` : ""}
+            ${Array.isArray(n.defensiveControls || n.strengths) && (n.defensiveControls || n.strengths).length ? `<ul style="padding-left:16px;font-size:0.74rem;color:var(--text-secondary);margin-top:4px;">${(n.defensiveControls || n.strengths).map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+          </div>`).join("")}</div>
         </div>
       `;
     } else if (activeTab === "quizzes") {
@@ -644,7 +698,7 @@ const CyberModule = (() => {
           </div>`).join("")}
         </div>
         <div class="card"><div class="section-title">Cyber Security Interview &amp; Viva (${(data.interviews || []).length})</div>
-          ${(data.interviews || []).map((iv, i) => `<div class="sample-box"><div style="font-weight:800;font-size:0.84rem;">${i + 1}. ${escapeHtml(iv.question)}</div><p style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">${escapeHtml(iv.answer || iv.modelAnswer || "")}</p></div>`).join("")}
+          ${(data.interviews || []).map((iv, i) => `<div class="sample-box"><div style="font-weight:800;font-size:0.84rem;">${i + 1}. ${escapeHtml(iv.question)}</div><p style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">${escapeHtml(iv.answer || iv.modelAnswer || "")}</p>${iv.keyTakeaway ? `<div class="section-sub" style="margin-top:3px;"><strong>Takeaway:</strong> ${escapeHtml(iv.keyTakeaway)}</div>` : ""}</div>`).join("")}
         </div>
       `;
     }
@@ -679,6 +733,23 @@ const CyberModule = (() => {
     getSampleCode(i) {
       const cs = (cyberData && cyberData.codeSamples && cyberData.codeSamples[i]) || {};
       return cs.code || cs.sourceCode || "";
+    },
+    getSampleStdin(i) {
+      const cs = (cyberData && cyberData.codeSamples && cyberData.codeSamples[i]) || {};
+      return cs.sampleInput || cs.sampleStdin || "";
+    },
+    checkChallengeMcq(ci, oi) {
+      const ch = cyberData && cyberData.practiceChallenges && cyberData.practiceChallenges[ci];
+      const msg = document.getElementById(`cyber-ch-msg-${ci}`);
+      if (!ch || !msg) return;
+      if (oi === ch.correctIndex) {
+        msg.style.color = "#059669";
+        msg.textContent = `✓ Correct! ${ch.remediationExplanation || ""}`;
+        recordActivity(`Solved Cyber Challenge #${ch.number || ci + 1}`);
+      } else {
+        msg.style.color = "#d97706";
+        msg.textContent = `Try again — ${ch.remediationExplanation || "Inspect the artifact snippet carefully."}`;
+      }
     },
     checkDomainMcq(oi) {
       const dom = cyberData && cyberData.practiceDomains && cyberData.practiceDomains[selectedDrillIdx];

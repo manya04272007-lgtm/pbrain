@@ -7,7 +7,9 @@ const defaultAppState = {
   historyStack: [],
   darkMode: false,
   defaultLang: "java",
+  isLoggedIn: true,
   studentName: "PBrain Student",
+  studentEmail: "student@pbrain.dev",
   studentTrack: "Computer Science & Full-Stack Learner",
   completedTrackIds: [],
   completedMilestones: [],
@@ -73,7 +75,12 @@ function navigateTo(pageId, pushHistory = true) {
   if (pushHistory && appState.currentPage !== pageId) appState.historyStack.push(appState.currentPage);
   appState.currentPage = pageId;
   saveAppState();
-  try { if (location.hash !== `#${pageId}`) history.replaceState(null, "", `#${pageId}`); } catch (_) {}
+  try {
+    if (location.hash !== `#${pageId}`) {
+      if (pushHistory) history.pushState({ pageId }, "", `#${pageId}`);
+      else history.replaceState({ pageId }, "", `#${pageId}`);
+    }
+  } catch (_) {}
 
   document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
   const target = document.getElementById(`page-${pageId}`);
@@ -106,7 +113,7 @@ function navigateTo(pageId, pushHistory = true) {
 
 // Direct Launcher Helpers
 function filterLearnAndOpen(category) { activeLearnFilter = category || "All"; activeLearnTier = "All"; navigateTo("learn"); }
-function openTrackInLearn(trackId, lessonId) { activeTrackId = trackId; navigateTo("learn"); PBrainCourseHub.open(trackId, lessonId); }
+function openTrackInLearn(trackId, lessonId, initialFilter) { activeTrackId = trackId; navigateTo("learn"); return PBrainCourseHub.open(trackId, lessonId, initialFilter); }
 function openLessonReader(trackId) { activeTrackId = trackId; PBrainCourseHub.open(trackId); }
 function openDsaCat(cat) {
   activeDsaCat = cat || "All";
@@ -123,8 +130,7 @@ function openInterviewTab(tabId) { navigateTo("interview-prep"); InterviewModule
 function openPracticeMode(modeId) { activePracticeMode = modeId || "coding_problems"; navigateTo("practice"); }
 function openQuizSubject(subjId, diff) {
   navigateTo("quiz-zone");
-  if (subjId && subjId !== "all") QuizZoneModule.pickSubject(subjId);
-  if (diff) QuizZoneModule.setDiff(diff);
+  QuizZoneModule.openSubject(subjId || "all", diff);
 }
 function openMindFreshTab(tabId) {
   navigateTo("mind-fresh");
@@ -184,12 +190,16 @@ function renderHomePage() {
     { id: "lang_java", label: "Java", badge: "☕", color: "#D97706" },
     { id: "lang_python", label: "Python", badge: "Py", color: "#059669" },
     { id: "lang_html_css", label: "HTML", badge: "H5", color: "#E11D48" },
-    { id: "lang_html_css_css", label: "CSS", badge: "C3", color: "#0284C7", target: "lang_html_css" },
+    { id: "lang_html_css_css", label: "CSS", badge: "C3", color: "#0284C7", target: "lang_html_css", filter: "CSS" },
     { id: "r_programming", label: "R", badge: "R", color: "#0369A1" },
     { id: "cyber_security", label: "Cyber", badge: "🛡️", color: "#0F766E" }
   ];
   document.getElementById("homeLangStrip").innerHTML = langs.map(l => {
-    const clickAction = l.id === "cyber_security" ? "navigateTo('cyber-security')" : `openTrackInLearn('${l.target || l.id}')`;
+    const clickAction = l.id === "cyber_security"
+      ? "navigateTo('cyber-security')"
+      : l.filter
+        ? `openTrackInLearn('${l.target || l.id}', null, '${l.filter}')`
+        : `openTrackInLearn('${l.target || l.id}')`;
     return `<button class="lang-pill-card" onclick="${clickAction}" type="button">
       <div class="lang-emblem" style="background:${l.color};">${l.badge}</div>
       <span>${escapeHtml(l.label)}</span>
@@ -198,8 +208,14 @@ function renderHomePage() {
   renderHomeStats();
 }
 
+function routeSearchHitByIdx(idx) {
+  const item = (window._pbrainSearchHits || [])[idx];
+  if (!item) return;
+  routeSearchHit(item.kind, item.course, item.id, item.title);
+}
+
 function routeSearchHit(kind, course, id, title) {
-  if (course === "cyber" || kind.includes("Cyber")) { navigateTo("cyber-security"); return; }
+  if (course === "cyber" || String(kind || "").includes("Cyber")) { navigateTo("cyber-security"); return; }
   if (course === "roadmap" || kind === "Roadmap") { openRoadmapPath(id); return; }
   if (course === "quiz" || kind === "Quiz Zone") { navigateTo("quiz-zone"); return; }
   if (kind === "DSA Problem") {
@@ -209,7 +225,10 @@ function routeSearchHit(kind, course, id, title) {
   }
   if (kind === "DSA Topic" || kind === "DSA Sheet" || course === "dsa") {
     navigateTo("dsa");
-    PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab(kind === "DSA Sheet" ? "notes" : "visualizers"));
+    PBrainDsaViz.initHub().then(() => {
+      PBrainDsaViz.setTab(kind === "DSA Sheet" ? "notes" : "visualizers");
+      if (kind === "DSA Topic" && id) PBrainDsaViz.selectTopic(id);
+    });
     return;
   }
   const track = TRACKS.find(t => t.dataFile === course || t.id === course);
@@ -227,6 +246,11 @@ async function handleGlobalSearch(rawQuery) {
     try { cachedSearchIndex = await PBrainDataLoader.loadSearchIndex(); } catch (_) { cachedSearchIndex = []; }
   }
 
+  const matchedItems = (cachedSearchIndex || []).filter(item =>
+    (item.title || "").toLowerCase().includes(q) || (item.sub || "").toLowerCase().includes(q) || (item.course || "").toLowerCase().includes(q)
+  ).slice(0, 14);
+  window._pbrainSearchHits = matchedItems;
+
   const hits = [
     ...ALGORITHMS.filter(a => a.title.toLowerCase().includes(q)).map(a =>
       `<button class="quick-tile" type="button" onclick="navigateTo('java-algorithms')"><span class="tile-title">Graph Lab: ${escapeHtml(a.title)}</span><span class="tile-sub">${escapeHtml(a.subtitle)}</span></button>`),
@@ -234,10 +258,8 @@ async function handleGlobalSearch(rawQuery) {
       `<button class="quick-tile" type="button" onclick="navigateTo('three-d-lab');PBrain3D.selectScene('${s.id}')"><span class="tile-title">3D Scene: ${escapeHtml(s.titleEn)}</span><span class="tile-sub">${escapeHtml(s.descEn)}</span></button>`),
     ...TRACKS.filter(t => t.title.toLowerCase().includes(q) || t.summary.toLowerCase().includes(q)).slice(0, 4).map(t =>
       `<button class="quick-tile" type="button" onclick="openTrackInLearn('${t.id}')"><span class="tile-title">Course: ${escapeHtml(t.title)}</span><span class="tile-sub">${escapeHtml(t.summary)}</span></button>`),
-    ...(cachedSearchIndex || []).filter(item =>
-      (item.title || "").toLowerCase().includes(q) || (item.sub || "").toLowerCase().includes(q) || (item.course || "").toLowerCase().includes(q)
-    ).slice(0, 14).map(item =>
-      `<button class="quick-tile" type="button" onclick="routeSearchHit('${escapeHtml(item.kind)}','${escapeHtml(item.course)}','${escapeHtml(item.id)}','${escapeHtml(item.title)}')">
+    ...matchedItems.map((item, idx) =>
+      `<button class="quick-tile" type="button" onclick="routeSearchHitByIdx(${idx})">
         <span class="tile-title">${escapeHtml(item.kind)}: ${escapeHtml(item.title)}</span>
         <span class="tile-sub">${escapeHtml(item.sub)}</span>
       </button>`)
@@ -317,9 +339,17 @@ function mapCompilerLanguageEnum(raw) {
   const s = String(raw || "").toLowerCase();
   if (s.includes("python")) return "python";
   if (s.includes("cpp") || s.includes("c++")) return "cpp";
+  if (s.includes("csharp") || s.includes("c#")) return "csharp";
+  if (s.includes("javascript")) return "javascript";
   if (s.includes("java")) return "java";
   if (s.includes("kotlin")) return "kotlin";
-  if (s.includes("c")) return "c";
+  if (s === "c" || s === "compilerlanguage.c") return "c";
+  if (s.includes("html")) return "html";
+  if (s.includes("go")) return "go";
+  if (s.includes("ruby")) return "ruby";
+  if (s.includes("php")) return "php";
+  if (s.includes("bash")) return "bash";
+  if (s === "r" || s === "compilerlanguage.r") return "r";
   return "python";
 }
 
@@ -360,7 +390,7 @@ function renderPracticePage() {
         <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(c.problemStatement || "")}</p>
         <textarea class="code-editor" id="prac-code-${c.id}" style="min-height:155px;" spellcheck="false">${escapeHtml(code)}</textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="runPracticeCoding('${c.id}','${lang}',${JSON.stringify(c.sampleOutput || "")})" type="button">▶ Compile, Run &amp; Verify</button>
+          <button class="btn btn-primary" onclick="runPracticeCoding('${c.id}','${lang}')" type="button">▶ Compile, Run &amp; Verify</button>
           <button class="btn btn-outline" onclick="openCompilerWithCode('${lang}', document.getElementById('prac-code-${c.id}').value)" type="button">Open in Full Compiler →</button>
         </div>
         <div class="output-box" id="prac-out-${c.id}" style="display:none;"><div class="output-label">Live Verification Result</div><div id="prac-out-txt-${c.id}"></div></div>
@@ -404,14 +434,16 @@ function renderPracticePage() {
 
 function setPracticeMode(m) { activePracticeMode = m; renderPracticePage(); }
 
-async function runPracticeCoding(id, lang, expected) {
+async function runPracticeCoding(id, lang) {
   const outBox = document.getElementById(`prac-out-${id}`);
   const txt = document.getElementById(`prac-out-txt-${id}`);
   const code = document.getElementById(`prac-code-${id}`).value;
   if (!outBox || !txt) return;
+  const ch = (cachedCareerData && cachedCareerData.codingChallenges || []).find(x => x.id === id);
+  const expected = ch ? (ch.sampleOutput || "") : "";
   outBox.style.display = "block";
   txt.textContent = `Executing ${lang.toUpperCase()} via PBrainCompiler...`;
-  const res = await PBrainCompiler.execute(lang, code, "");
+  const res = await PBrainCompiler.execute(lang, code, (ch && ch.sampleInput) || "");
   const matched = res.success && expected && res.stdout.trim() === expected.trim();
   txt.textContent = `${PBrainCompiler.formatResult(res)}\n\n${matched ? "✓ Matches expected output: " + expected : "Compare stdout above with expected: " + expected}`;
   if (matched) recordActivity(`Verified coding challenge (${id})`);
@@ -533,7 +565,7 @@ function renderCompilerControls() {
   const chipsHost = document.getElementById("compilerLangChips");
   if (chipsHost) {
     chipsHost.innerHTML = PBrainCompiler.LANGUAGES.map(l =>
-      `<button class="chip ${compilerLang === l.id ? "active" : ""}" onclick="selectCompilerLang('${l.id}')" type="button">${escapeHtml(l.label)}</button>`
+      `<button class="chip ${compilerLang === l.id ? "active" : ""}" onclick="selectCompilerLang('${l.id}')" type="button">${escapeHtml(l.name || l.label || l.id)}</button>`
     ).join("");
   }
   const tpl = COMPILER_TEMPLATES[compilerLang] || COMPILER_TEMPLATES.java;
@@ -795,8 +827,16 @@ function renderProgressAndProfile() {
     ? appState.activities.map(a => `<div class="dsa-list-item"><span>${escapeHtml(a.text)}</span><span class="diff-badge">${a.time}</span></div>`).join("")
     : `<div class="section-sub">No activity recorded yet. Complete a lesson, run a Graph Lab, or finish a quiz!</div>`;
 
+  const signedOutEl = document.getElementById("profileSignedOutCard");
+  const signedInEl = document.getElementById("profileSignedInWrap");
+  const loggedIn = appState.isLoggedIn !== false;
+  if (signedOutEl) signedOutEl.style.display = loggedIn ? "none" : "flex";
+  if (signedInEl) signedInEl.style.display = loggedIn ? "flex" : "none";
+
   document.getElementById("profileStudentName").textContent = appState.studentName;
   document.getElementById("profileStudentTrack").textContent = appState.studentTrack;
+  const emailEl = document.getElementById("profileStudentEmail");
+  if (emailEl) emailEl.textContent = appState.studentEmail || "student@pbrain.dev";
 
   const hasLive = cDone > 0 || dDone > 0 || gDone > 0 || mDone > 0 || rDone > 0 || appState.quizScore > 0;
   document.getElementById("profileSampleNotice").style.display = hasLive ? "none" : "block";
@@ -814,10 +854,12 @@ function renderProgressAndProfile() {
   const storageEl = document.getElementById("profileStorageInfo");
   if (storageEl) {
     const loaderStats = PBrainDataLoader.getStats();
-    storageEl.textContent = `localStorage used: ${measureLocalStorageKb()} KB • JSON datasets cached in RAM: ${loaderStats.cachedFiles} files`;
+    storageEl.textContent = `localStorage used: ${measureLocalStorageKb()} KB • JSON datasets cached in RAM: ${loaderStats.loadedCount} files`;
   }
 
   document.getElementById("toggleDarkModeBtn").textContent = appState.darkMode ? "On" : "Off";
+  const darkOutBtn = document.getElementById("toggleDarkModeSignedOutBtn");
+  if (darkOutBtn) darkOutBtn.textContent = appState.darkMode ? "On" : "Off";
   document.getElementById("toggleDefaultLangBtn").textContent = appState.defaultLang === "java" ? "Java" : "Python";
   document.body.classList.toggle("dark", appState.darkMode);
 }
@@ -825,6 +867,11 @@ function renderProgressAndProfile() {
 // ============================================================================
 // Wire Events & Boot Complete PBrain Web Companion
 // ============================================================================
+window.addEventListener("popstate", () => {
+  const hashPage = location.hash ? location.hash.slice(1) : "home";
+  navigateTo(PAGE_META[hashPage] ? hashPage : "home", false);
+});
+
 window.addEventListener("DOMContentLoaded", () => {
   const splash = document.getElementById("startingSplash");
   if (splash) {
@@ -835,10 +882,13 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   document.querySelectorAll(".nav-btn, .rail-btn, .rail-brand").forEach(btn => {
-    btn.addEventListener("click", () => { appState.historyStack = []; navigateTo(btn.dataset.tab || "home", false); });
+    btn.addEventListener("click", () => { appState.historyStack = []; navigateTo(btn.dataset.tab || "home", true); });
   });
   document.querySelectorAll("[data-nav]").forEach(el => {
-    el.addEventListener("click", () => navigateTo(el.dataset.nav));
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      navigateTo(el.dataset.nav);
+    });
   });
   document.getElementById("topBackBtn").addEventListener("click", () => {
     navigateTo(appState.historyStack.pop() || "home", false);
@@ -923,12 +973,49 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Profile, Storage Cache Clear & SHA-256 Verified Export / Import
+  // Profile, Sign-In / Sign-Out, Storage Cache Clear & SHA-256 Verified Export / Import
   document.getElementById("editProfileBtn").addEventListener("click", () => {
-    const n = prompt("Enter student name:", appState.studentName);
-    if (n && n.trim()) { appState.studentName = n.trim(); saveAppState(); renderProgressAndProfile(); }
+    const n = prompt("Enter developer name:", appState.studentName);
+    if (n && n.trim()) appState.studentName = n.trim();
+    const em = prompt("Enter developer email:", appState.studentEmail || "student@pbrain.dev");
+    if (em && em.trim()) appState.studentEmail = em.trim();
+    saveAppState(); renderProgressAndProfile();
   });
+  const signInBtn = document.getElementById("signInSubmitBtn");
+  if (signInBtn) {
+    signInBtn.addEventListener("click", () => {
+      const n = document.getElementById("signInNameInput")?.value.trim();
+      const em = document.getElementById("signInEmailInput")?.value.trim();
+      if (n) appState.studentName = n;
+      if (em) appState.studentEmail = em;
+      appState.isLoggedIn = true;
+      recordActivity(`Signed in as ${appState.studentName}`);
+      renderProgressAndProfile();
+    });
+  }
+  const guestBtn = document.getElementById("continueGuestBtn");
+  if (guestBtn) {
+    guestBtn.addEventListener("click", () => {
+      appState.isLoggedIn = true;
+      saveAppState();
+      renderProgressAndProfile();
+    });
+  }
+  const logoutBtn = document.getElementById("logoutProfileBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      appState.isLoggedIn = false;
+      const ni = document.getElementById("signInNameInput");
+      const ei = document.getElementById("signInEmailInput");
+      if (ni) ni.value = appState.studentName;
+      if (ei) ei.value = appState.studentEmail || "student@pbrain.dev";
+      saveAppState();
+      renderProgressAndProfile();
+    });
+  }
   document.getElementById("toggleDarkModeBtn").addEventListener("click", () => { appState.darkMode = !appState.darkMode; saveAppState(); renderProgressAndProfile(); });
+  const darkOutBtn = document.getElementById("toggleDarkModeSignedOutBtn");
+  if (darkOutBtn) darkOutBtn.addEventListener("click", () => { appState.darkMode = !appState.darkMode; saveAppState(); renderProgressAndProfile(); });
   document.getElementById("toggleDefaultLangBtn").addEventListener("click", () => { appState.defaultLang = appState.defaultLang === "java" ? "python" : "java"; saveAppState(); renderProgressAndProfile(); });
   document.getElementById("clearCacheBtn").addEventListener("click", () => {
     PBrainDataLoader.clearCache();

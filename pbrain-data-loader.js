@@ -44,7 +44,11 @@ const PBrainDataLoader = (() => {
     COURSE_FILE_MAP,
     loadJson,
     loadCourse(courseId) {
-      const path = COURSE_FILE_MAP[courseId];
+      let path = COURSE_FILE_MAP[courseId];
+      if (!path && courseId) {
+        const suffix = `/${courseId}.json`;
+        path = Object.values(COURSE_FILE_MAP).find(p => p.endsWith(suffix));
+      }
       if (!path) return Promise.reject(new Error(`Unknown course ID: ${courseId}`));
       return loadJson(path);
     },

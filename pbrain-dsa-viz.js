@@ -809,7 +809,8 @@ const PBrainDsaViz = (() => {
       const q = (dsaDataset?.notesQuestions || []).find(x => x.globalNumber === globalNum);
       const code = q?.codeByLanguage?.[langKey];
       if (!code) return;
-      const mapped = langKey.toLowerCase().includes("py") ? "python" : langKey.toLowerCase().includes("cpp") ? "cpp" : "java";
+      const low = String(langKey || "").toLowerCase();
+      const mapped = low.includes("py") ? "python" : low.includes("cpp") ? "cpp" : low === "c" ? "c" : "java";
       if (typeof openCompilerWithCode === "function") openCompilerWithCode(mapped, code, q.sampleInput || "");
     }
   };
