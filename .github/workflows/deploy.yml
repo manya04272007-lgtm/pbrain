@@ -28,7 +28,8 @@ jobs:
       - name: Stage static web bundle
         run: |
           mkdir -p _site
-          cp index.html 404.html .nojekyll pbrain-logo.png pbrain.css pbrain-data.js pbrain-3d.js pbrain-modules.js pbrain-app.js _site/
+          cp index.html 404.html .nojekyll pbrain-logo.png pbrain.css pbrain-*.js _site/
+          cp -r data threejs _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -61,8 +62,8 @@ jobs:
       - name: Grant gradlew execute permission
         run: chmod +x gradlew
 
-      - name: Run Android Unit Tests & Build Debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4

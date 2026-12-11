@@ -349,7 +349,7 @@
                     <div class="sq-icon-badge" style="background:#F3E8FF;color:#7C3AED;">💻</div>
                     <div>
                       <div class="section-title">Linux CLI Practice Simulator</div>
-                      <div class="section-sub">Interactive bash sandbox with 6 guided missions</div>
+                      <div class="section-sub">Interactive bash sandbox with 10 guided missions</div>
                     </div>
                   </div>
                   <button class="btn" style="background:#7C3AED;color:#fff;min-height:38px;" data-nav="linux-terminal" type="button">Practice →</button>
@@ -547,57 +547,86 @@
           </div>
         </section>
 
-        <!-- 4. DSA 37 PROBLEMS SCREEN -->
+        <!-- 4. DSA HUB SCREEN (15 Visualizers • 37 Problems • 13 Notes + Blind-75 • Graph Lab) -->
         <section class="page" id="page-dsa" aria-label="DSA Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">DSA Practice Zone (37 Problems)</div><div class="section-sub">Arrays, Strings, Linked Lists, Stack, Queue, Trees, Searching, Sorting &amp; Graphs</div></div>
+                <div><div class="section-title">DSA Visual &amp; Practice Studio</div><div class="section-sub">15 Animated Topic Visualizers • 37 Practice Problems • 13 Notes &amp; Blind-75 (123 Qs)</div></div>
                 <button class="btn btn-primary" data-nav="java-algorithms" type="button">Visual Graph Lab (5) →</button>
               </div>
-              <div class="chip-row" id="dsaCategoryChips"></div>
+              <div class="chip-row" id="dsaHubTabs"></div>
             </div>
-            <div class="grid-2">
-              <div class="card" style="max-height:580px;overflow-y:auto;">
-                <div class="section-head"><div class="section-title">Problems (#1 – #37)</div><span class="diff-badge" id="dsaSolvedCountBadge">0 / 37 Solved</span></div>
-                <div id="dsaProblemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+            <div id="dsa-tab-visualizers">
+              <div id="dsaVizHost"></div>
+            </div>
+
+            <div id="dsa-tab-practice" style="display:none;">
+              <div class="card" style="margin-bottom:12px;">
+                <div class="chip-row" id="dsaCategoryChips"></div>
               </div>
-              <div class="card">
-                <div class="section-head">
-                  <div><div class="section-title" id="dsaDetailTitle">Select Problem</div><div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div></div>
-                  <span class="diff-badge" id="dsaDetailStatus">Ready</span>
+              <div class="grid-2">
+                <div class="card" style="max-height:600px;overflow-y:auto;">
+                  <div class="section-head"><div class="section-title">Problems (#1 – #37)</div><span class="diff-badge" id="dsaSolvedCountBadge">0 / 37 Solved</span></div>
+                  <div id="dsaProblemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
                 </div>
-                <p id="dsaDetailPrompt" style="font-size:0.84rem;color:var(--text-secondary);"></p>
-                <div class="chip-row"><button class="chip active" id="dsaLangJavaBtn" type="button">Java</button><button class="chip" id="dsaLangPyBtn" type="button">Python</button></div>
-                <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run &amp; Evaluate</button>
-                  <button class="btn btn-emerald" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
-                  <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
+                <div class="card">
+                  <div class="section-head">
+                    <div><div class="section-title" id="dsaDetailTitle">Select Problem</div><div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div></div>
+                    <span class="diff-badge" id="dsaDetailStatus">Ready</span>
+                  </div>
+                  <p id="dsaDetailPrompt" style="font-size:0.84rem;color:var(--text-secondary);"></p>
+                  <div class="sample-box" id="dsaDetailIo" style="font-size:0.76rem;"></div>
+                  <div class="chip-row">
+                    <button class="chip" id="dsaLangBtn-C" onclick="setDsaLang('C')" type="button">C</button>
+                    <button class="chip" id="dsaLangBtn-CPP" onclick="setDsaLang('CPP')" type="button">C++</button>
+                    <button class="chip active" id="dsaLangBtn-JAVA" onclick="setDsaLang('JAVA')" type="button">Java</button>
+                    <button class="chip" id="dsaLangBtn-PYTHON" onclick="setDsaLang('PYTHON')" type="button">Python</button>
+                    <button class="top-pill-btn" onclick="loadDsaSolution()" type="button">Load Solution</button>
+                  </div>
+                  <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Compile &amp; Test</button>
+                    <button class="btn btn-emerald" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
+                    <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
+                  </div>
+                  <div class="output-box" id="dsaOutputBox" style="display:none;"><div class="output-label">Execution Output</div><div id="dsaOutputText"></div></div>
                 </div>
-                <div class="output-box" id="dsaOutputBox" style="display:none;"><div class="output-label">Output</div><div id="dsaOutputText"></div></div>
               </div>
+            </div>
+
+            <div id="dsa-tab-notes" style="display:none;">
+              <div id="dsaNotesHost"></div>
             </div>
           </div>
         </section>
 
-        <!-- 5. MULTI-LANGUAGE CODE RUNNER SCREEN -->
+        <!-- 5. MULTI-LANGUAGE CODE RUNNER SCREEN (13 Languages) -->
         <section class="page" id="page-compiler" aria-label="Compiler Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">PBrain Multi-Language Code Runner</div><div class="section-sub">Browser Sandbox (JS / Live HTML+CSS) &amp; Client Evaluator (Java, Python, C, C++, R)</div></div>
-                <div class="chip-row" id="compilerLangChips">
-                  <button class="chip active" data-lang="java" type="button">Java</button>
-                  <button class="chip" data-lang="python" type="button">Python</button>
-                  <button class="chip" data-lang="c" type="button">C</button>
-                  <button class="chip" data-lang="cpp" type="button">C++</button>
-                  <button class="chip" data-lang="r" type="button">R</button>
-                  <button class="chip" data-lang="html" type="button">HTML &amp; CSS</button>
-                  <button class="chip" data-lang="javascript" type="button">JS</button>
+                <div><div class="section-title">PBrain 13-Language Code Runner</div><div class="section-sub">Browser Worker (JS), Live HTML/CSS Preview &amp; Real Compilers (Judge0 CE / Wandbox / Codapi)</div></div>
+                <button class="top-pill-btn" id="compilerSettingsToggleBtn" type="button">⚙ API Settings</button>
+              </div>
+              <div class="chip-row" id="compilerLangChips"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div class="chip-row" id="compilerTemplateChips"></div>
+                <button class="chip" id="compilerNodeToggleBtn" style="display:none;" type="button">JS Runtime: Browser Worker</button>
+              </div>
+              <div class="sample-box" id="compilerSettingsPanel" style="display:none;flex-direction:column;gap:8px;">
+                <div style="font-weight:800;font-size:0.8rem;">Optional Custom Compiler Endpoint / API Keys (Saved Locally)</div>
+                <input class="search-input" id="cfgJudgeUrl" placeholder="Custom Judge0 URL (blank = https://ce.judge0.com)" />
+                <div class="grid-2">
+                  <input class="search-input" id="cfgRapidKey" type="password" placeholder="Optional X-RapidAPI-Key (if using RapidAPI Judge0)" />
+                  <input class="search-input" id="cfgCodapiKey" type="password" placeholder="Optional Codapi Key" />
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" id="cfgSaveCompilerBtn" type="button">Save API Config</button>
+                  <span class="section-sub" id="compilerSettingsMsg"></span>
                 </div>
               </div>
-              <div class="chip-row" id="compilerTemplateChips"></div>
               <textarea class="code-editor" id="compilerCodeEditor" style="min-height:240px;" spellcheck="false"></textarea>
               <input class="search-input" id="compilerStdinInput" style="min-height:38px;" placeholder="Optional stdin lines..." />
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -609,7 +638,7 @@
                 <div class="section-sub" style="margin-bottom:4px;font-weight:700;">Live HTML &amp; CSS Rendered Preview:</div>
                 <iframe class="html-preview-frame" id="compilerHtmlFrame" sandbox="allow-scripts"></iframe>
               </div>
-              <div class="output-box"><div class="output-label">Execution Output</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute.</div></div>
+              <div class="output-box"><div class="output-label">Real Execution Output</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute cleanly without fabricated outputs.</div></div>
             </div>
           </div>
         </section>
@@ -626,43 +655,45 @@
           </div>
         </section>
 
-        <!-- 7. AI STUDIO SCREEN -->
+        <!-- 7. LIVE GEMINI AI STUDIO SCREEN -->
         <section class="page" id="page-ai-studio" aria-label="AI Studio Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">Pbrain AI Studio</div><div class="section-sub">CS Mentor, Algorithm Explainer, Code Reviewer &amp; Grounded Reference</div></div>
+                <div><div class="section-title">Pbrain AI Studio</div><div class="section-sub">Real Google Gemini REST API • CS Mentor, Code Reviewer &amp; Search Grounding</div></div>
                 <div class="chip-row">
-                  <button class="chip" id="aiGroundBtn" onclick="AiStudioModule.toggleGrounding()" type="button">Web Grounding: OFF</button>
+                  <button class="chip" id="aiGroundBtn" onclick="AiStudioModule.toggleGrounding()" type="button">Google Search Grounding: OFF</button>
                   <button class="top-pill-btn" data-nav="three-d-lab" type="button">3D Learning Lab →</button>
                   <button class="top-pill-btn" onclick="AiStudioModule.clear()" type="button">Clear Chat</button>
                 </div>
               </div>
+              <div class="sample-box" id="aiKeyStatusCard"></div>
               <div class="chip-row" id="aiModelChips"></div>
               <div class="chip-row" id="aiRoleChips"></div>
               <div class="chip-row">
-                <button class="chip" onclick="AiStudioModule.send('Compare Bellman-Ford vs Dijkstra')" type="button">Bellman-Ford vs Dijkstra</button>
-                <button class="chip" onclick="AiStudioModule.send('Explain Kruskal and Prim MST')" type="button">Kruskal vs Prim</button>
-                <button class="chip" onclick="AiStudioModule.send('Explain AES-256 and SHA-256')" type="button">Cyber Security Brief</button>
+                <button class="chip" onclick="AiStudioModule.send('Compare Bellman-Ford vs Dijkstra with time/space complexity')" type="button">Bellman-Ford vs Dijkstra</button>
+                <button class="chip" onclick="AiStudioModule.send('Explain Kruskal and Prim MST step by step')" type="button">Kruskal vs Prim</button>
+                <button class="chip" onclick="AiStudioModule.send('Explain AES-256-GCM and SHA-256 integrity checks')" type="button">Cyber Security Brief</button>
               </div>
               <div class="ai-chat-stream" id="aiChatStream"></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <input class="search-input" id="aiPromptInput" style="flex:1;min-width:200px;" placeholder="Ask about DSA, Java, Python, Cyber Security, or paste code..." onkeydown="if(event.key==='Enter')AiStudioModule.send()" />
-                <button class="btn btn-indigo" onclick="AiStudioModule.send()" type="button">Send Prompt</button>
+                <button class="btn btn-indigo" id="aiSendBtn" onclick="AiStudioModule.send()" type="button">Send Prompt</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 8. 16-SUBJECT QUIZ ZONE SCREEN -->
+        <!-- 8. 16-SUBJECT QUIZ ZONE + 10-SUBJECT TECH MCQs SCREEN -->
         <section class="page" id="page-quiz-zone" aria-label="Quiz Zone Page">
           <div class="page-inner">
             <div id="qzHubView" style="display:flex;flex-direction:column;gap:14px;">
               <div class="card">
                 <div class="section-head">
-                  <div><div class="section-title">PBrain Quiz Zone (16 Subjects)</div><div class="section-sub" id="qzSelectedLabel">All 16 Subjects • Difficulty: All</div></div>
+                  <div><div class="section-title">PBrain Quiz Zone</div><div class="section-sub" id="qzSelectedLabel">All 16 Subjects (480 Qs) • Difficulty: All</div></div>
                   <button class="btn btn-indigo" onclick="QuizZoneModule.start()" type="button">▶ Start Timed Quiz</button>
                 </div>
+                <div class="chip-row" id="qzModeChips"></div>
                 <div class="chip-row" id="qzDiffChips"></div>
               </div>
               <div class="grid-3" id="qzSubjectGrid"></div>
@@ -681,50 +712,56 @@
             </div>
             <div class="card" id="qzResultView" style="display:none;">
               <div class="section-head"><div><div class="section-title">Quiz Results &amp; Review</div><div class="section-sub" id="qzResultScore">0 / 0</div></div>
-              <button class="btn btn-primary" onclick="QuizZoneModule.backToHub()" type="button">Back to 16 Subjects</button></div>
+              <button class="btn btn-primary" onclick="QuizZoneModule.backToHub()" type="button">Back to Quiz Hub</button></div>
               <div id="qzReviewList" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
           </div>
         </section>
 
-        <!-- 9. 3D LEARNING LAB SCREEN -->
+        <!-- 9. 3D LEARNING LAB SCREEN (Real Embedded Three.js WebGL Iframe) -->
         <section class="page" id="page-three-d-lab" aria-label="3D Learning Lab">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title" id="threeDTitle">3D Learning Lab</div><div class="section-sub" id="threeDDesc">6 Interactive 3D Scenes (English &amp; ಕನ್ನಡ)</div></div>
+                <div><div class="section-title" id="threeDTitle">3D Learning Lab</div><div class="section-sub" id="threeDDesc">6 Interactive Three.js WebGL Scenes (English &amp; ಕನ್ನಡ)</div></div>
                 <button class="top-pill-btn accent" id="threeDLangBtn" onclick="PBrain3D.toggleLang()" type="button">Switch to ಕನ್ನಡ</button>
               </div>
               <div class="chip-row" id="threeDSceneChips"></div>
               <div class="three-d-stage">
-                <div class="three-d-hud" id="threeDHudBadge">Hardware &amp; System • Drag to Orbit</div>
-                <canvas class="three-d-canvas" id="threeDCanvas"></canvas>
+                <div class="three-d-hud" id="threeDHudBadge">Hardware &amp; System • Three.js WebGL</div>
+                <iframe class="three-d-frame" id="threeDFrame" title="PBrain 3D Interactive Scene" allow="fullscreen"></iframe>
+                <div class="three-d-error" id="threeDErrorNotice" style="display:none;"></div>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <div class="chip-row" id="threeDPresetChips"></div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <label class="section-sub" for="threeDZoomRange">Zoom</label>
-                  <input id="threeDZoomRange" type="range" min="0.7" max="1.6" step="0.05" value="1.0" oninput="PBrain3D.setZoom(this.value)" />
-                  <button class="btn btn-indigo" id="threeDActionBtn" onclick="PBrain3D.toggleAction()" type="button">Exploded Cutaway</button>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button class="top-pill-btn" id="threeDRotateBtn" onclick="PBrain3D.toggleAutoRotate()" type="button">Auto-Rotate: ON</button>
+                  <button class="top-pill-btn" id="threeDPauseBtn" onclick="PBrain3D.togglePause()" type="button">Pause Motion</button>
+                  <button class="top-pill-btn" onclick="PBrain3D.zoomIn()" type="button">Zoom +</button>
+                  <button class="top-pill-btn" onclick="PBrain3D.zoomOut()" type="button">Zoom -</button>
+                  <button class="top-pill-btn" onclick="PBrain3D.resetCamera()" type="button">Reset View</button>
+                  <button class="top-pill-btn" onclick="PBrain3D.toggleFullscreen()" type="button">Fullscreen</button>
                   <button class="btn btn-outline" onclick="PBrain3D.askAiAboutScene()" type="button">Ask AI Studio</button>
                 </div>
               </div>
+              <div class="chip-row" id="threeDActionsRow"></div>
               <div class="explain-box"><span>💡</span><span id="threeDExplain"></span></div>
+              <div class="sample-box"><div style="font-weight:800;font-size:0.8rem;margin-bottom:4px;">Key Engineering Takeaways</div><ul id="threeDTakeawaysList" style="padding-left:18px;font-size:0.78rem;color:var(--text-secondary);line-height:1.5;"></ul></div>
             </div>
           </div>
         </section>
 
-        <!-- 10. CYBER SECURITY HUB SCREEN -->
+        <!-- 10. COMPLETE CYBER SECURITY HUB SCREEN -->
         <section class="page" id="page-cyber-security" aria-label="Cyber Security Hub">
           <div class="page-inner">
             <div class="card">
-              <div class="section-title">Pbrain • Complete Cyber Security Lab</div>
-              <div class="section-sub">Defensive engineering, CIA Triad, cryptography &amp; password entropy testing</div>
-              <div class="grid-2" id="cyberPillarsGrid"></div>
+              <div class="section-title">Pbrain • Complete Cyber Security Hub</div>
+              <div class="section-sub">16 Info Topics • 11 Concepts • 20 Python Security Labs • 23 Code Samples • 15 Domains • 24 Quizzes • 33 Vivas</div>
+              <div class="chip-row" id="cyberSubTabs"></div>
             </div>
             <div class="grid-2">
               <div class="card">
-                <div class="section-title">Interactive SHA-256 Integrity Hasher</div>
+                <div class="section-title">Interactive WebCrypto SHA-256 Hasher</div>
                 <input class="search-input" id="cyberHashInput" value="pbrain-release-v1.0" placeholder="Enter payload or file checksum text..." />
                 <button class="btn btn-emerald" onclick="CyberModule.computeSha256()" type="button">Compute SHA-256 Hash</button>
                 <div class="output-box" id="cyberHashOut">Click Compute SHA-256 Hash to verify integrity digest.</div>
@@ -735,28 +772,33 @@
                 <div class="sample-box" id="cyberPwResult">Entropy: 0 bits • Type a password to test</div>
               </div>
             </div>
-            <div class="card"><div class="section-title">3-Stage Defensive Roadmap</div><div id="cyberStagesList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
-            <div class="grid-3" id="cyberConceptsList"></div>
+            <div id="cyberHubBody" style="display:flex;flex-direction:column;gap:12px;"></div>
           </div>
         </section>
 
-        <!-- 11. LINUX TERMINAL SIMULATOR SCREEN -->
+        <!-- 11. LINUX TERMINAL SIMULATOR & 60 COMMAND GUIDES SCREEN -->
         <section class="page" id="page-linux-terminal" aria-label="Linux Terminal Simulator">
           <div class="page-inner">
             <div class="card">
-              <div class="section-title">Linux CLI Simulator &amp; Guided Missions</div>
-              <div class="section-sub">Interactive sandboxed shell supporting pwd, ls, cd, cat, grep, mkdir, touch, echo &gt;, chmod &amp; more</div>
-              <div class="linux-term-wrap">
-                <div class="linux-term-head"><span>student@pbrain:~</span><span>Bash Sandbox</span></div>
-                <div class="linux-term-log" id="linuxTermLog"></div>
-                <div class="linux-term-input-row">
-                  <span class="linux-term-prompt" id="linuxPromptPath">student@pbrain:~$</span>
-                  <input class="linux-term-input" id="linuxTermInput" placeholder="Type command (e.g. ls -la) and press Enter" onkeydown="if(event.key==='Enter')LinuxSimModule.runInput()" />
-                  <button class="top-pill-btn accent" onclick="LinuxSimModule.runInput()" type="button">Run</button>
-                </div>
+              <div class="section-head">
+                <div><div class="section-title">Linux CLI Simulator &amp; 60 Command Guides</div><div class="section-sub">Supports pipes (|), redirects (&gt; / &gt;&gt;), &&amp; / || / ;, env vars, jobs, grep, find, sed, awk &amp; 10 missions</div></div>
+                <button class="top-pill-btn" onclick="PBrainLinux.reset()" type="button">Reset Sandbox FS</button>
               </div>
-              <div class="section-title" style="margin-top:4px;">Guided Linux Practice Missions (Tap to Execute)</div>
-              <div id="linuxMissionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div class="chip-row" id="linuxSubTabs"></div>
+              <div id="linuxTermPanel" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="linux-term-wrap">
+                  <div class="linux-term-head"><span>student@pbrain:~</span><span>Full Sandbox Shell</span></div>
+                  <div class="linux-term-log" id="linuxTermLog"></div>
+                  <div class="linux-term-input-row">
+                    <span class="linux-term-prompt" id="linuxPromptPath">student@pbrain:~$</span>
+                    <input class="linux-term-input" id="linuxTermInput" placeholder="Try: ls -la | grep server or help" onkeydown="if(event.key==='Enter')PBrainLinux.runInput()" />
+                    <button class="top-pill-btn accent" onclick="PBrainLinux.runInput()" type="button">Run</button>
+                  </div>
+                </div>
+                <div class="section-title" style="margin-top:4px;">10 Guided Linux Missions (Tap to Execute)</div>
+                <div id="linuxMissionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+              <div id="linuxDocsPanel" style="display:none;flex-direction:column;gap:10px;"></div>
             </div>
           </div>
         </section>
@@ -766,41 +808,41 @@
           <div class="page-inner">
             <div class="card">
               <div class="section-title">Campus Interview Preparation</div>
-              <div class="section-sub">Technical CS FAQs, HR STAR frameworks &amp; Aptitude speed problems</div>
+              <div class="section-sub">Technical CS FAQs, HR STAR frameworks, Aptitude drills &amp; Multi-Language Coding Challenges</div>
               <div class="chip-row" id="interviewTabs"></div>
             </div>
             <div id="interviewBody" style="display:flex;flex-direction:column;gap:12px;"></div>
           </div>
         </section>
 
-        <!-- 13. MIND FRESH ZONE SCREEN (All 4 Android Tabs + Binary Blitz & Focus Timer) -->
+        <!-- 13. MIND FRESH ZONE SCREEN (15 Categories ~1,534 Qs + Memory Grid + Dev Memes) -->
         <section class="page" id="page-mind-fresh" aria-label="Mind Fresh Zone">
           <div class="page-inner">
             <div class="card">
-              <div class="section-title">Mind Fresh Zone</div>
-              <div class="section-sub">Refresh your brain with Logic Puzzles, Memory Match, Coding Riddles &amp; Dev Memes</div>
+              <div class="section-title">Mind Fresh Zone (15 Categories • 1,530+ Puzzles)</div>
+              <div class="section-sub">Logic Puzzles, Number Puzzles, Coding Logic, Riddles, Memory Grid, Binary Blitz &amp; Dev Memes</div>
               <div class="chip-row" id="mfTabChips"></div>
             </div>
-            <div id="mf-panel-puzzles"><div id="mfPuzzlesList"></div></div>
-            <div id="mf-panel-memory">
+            <div id="mf-panel-categories"></div>
+            <div id="mf-panel-challenge" style="display:none;"></div>
+            <div id="mf-panel-memory" style="display:none;">
               <div class="grid-2">
                 <div class="card">
                   <div class="section-head"><div class="section-title">Interactive Symbol Memory Grid</div><span class="diff-badge" id="mfMovesBadge">Moves: 0</span></div>
                   <div class="memory-grid" id="mfMemoryGrid"></div>
-                  <button class="btn btn-outline" onclick="MindFreshModule.resetMemory()" type="button">↻ New Board</button>
+                  <button class="btn btn-outline" onclick="PBrainMindFresh.resetMemory()" type="button">↻ New Board</button>
                 </div>
                 <div class="card">
                   <div class="section-title">Binary-Decimal Speed Blitz</div>
                   <div style="font-weight:700;" id="mfBinaryPrompt">Convert Decimal 13 to Binary:</div>
-                  <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="MindFreshModule.checkBinary()" type="button">Verify</button></div>
+                  <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="PBrainMindFresh.checkBinary()" type="button">Verify</button></div>
                   <div id="mfBinaryMsg" class="section-sub"></div>
                   <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
                   <div class="section-head"><div class="section-title">60s Focus Breathing Timer</div><span class="diff-badge" id="mfFocusBadge">60s</span></div>
-                  <button class="btn btn-emerald" id="mfFocusBtn" onclick="MindFreshModule.toggleFocusTimer()" type="button">Start 60s Reset</button>
+                  <button class="btn btn-emerald" id="mfFocusBtn" onclick="PBrainMindFresh.toggleFocusTimer()" type="button">Start 60s Reset</button>
                 </div>
               </div>
             </div>
-            <div id="mf-panel-riddles" style="display:none;"><div id="mfRiddlesList"></div></div>
             <div id="mf-panel-memes" style="display:none;"><div id="mfMemesList" class="grid-2"></div></div>
           </div>
         </section>
@@ -822,7 +864,7 @@
         <section class="page" id="page-progress" aria-label="Progress Page">
           <div class="page-inner">
             <div class="hero-card" style="background:linear-gradient(135deg,#0f766e,#059669);min-height:auto;">
-              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, Career Roadmaps, DSA #1–#37, Java Graph Labs, Linux missions &amp; Quiz Zone XP.</div></div>
+              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, Career Roadmaps, DSA #1–#37, Java Graph Labs, 10 Linux missions &amp; Quiz Zone XP.</div></div>
             </div>
             <div class="grid-3">
               <div class="card"><div class="section-sub">Courses</div><div style="font-size:1.45rem;font-weight:900;color:var(--blue);" id="progCoursesVal">0 / 13</div></div>
@@ -849,10 +891,13 @@
             <div class="grid-3" id="profileStatsGrid"></div>
             <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
             <div class="card">
-              <div class="section-title">Settings, Appearance &amp; Backup</div>
+              <div class="section-title">Settings, Storage &amp; SHA-256 Verified Backup</div>
               <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first in DSA &amp; Graph Lab</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export Progress Backup</div><div class="section-sub">Download your PBrain activity &amp; quiz history JSON</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export JSON</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first preference</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Storage &amp; Dataset Cache</div><div class="section-sub" id="profileStorageInfo">Measuring browser storage...</div></div><button class="btn btn-outline" id="clearCacheBtn" type="button">Clear Cache</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export SHA-256 Verified Backup</div><div class="section-sub">Download signed progress JSON envelope</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export Signed JSON</button></div>
+              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Import &amp; Verify Backup</div><div class="section-sub">Checks SHA-256 signature before restoring</div></div><label class="btn btn-outline" style="cursor:pointer;">Restore JSON<input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" /></label></div>
+              <div id="backupStatusMsg" class="section-sub" style="font-weight:700;"></div>
               <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
             </div>
           </div>
@@ -893,8 +938,14 @@
     </div>
   </div>
 
+  <script src="./pbrain-data-loader.js"></script>
   <script src="./pbrain-data.js"></script>
+  <script src="./pbrain-compiler.js"></script>
   <script src="./pbrain-3d.js"></script>
+  <script src="./pbrain-dsa-viz.js"></script>
+  <script src="./pbrain-mindfresh.js"></script>
+  <script src="./pbrain-linux.js"></script>
+  <script src="./pbrain-course-hub.js"></script>
   <script src="./pbrain-modules.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>

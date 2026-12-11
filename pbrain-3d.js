@@ -1,230 +1,346 @@
-// PBrain 3D Learning Lab — Interactive 3D Canvas Perspective Engine (Zero External Dependencies)
+// PBrain 3D Learning Lab — Authentic Three.js WebGL Bridge + Exact Bilingual Catalog (EN / ಕನ್ನಡ)
 const PBrain3D = (() => {
+  const SCENES = [
+    {
+      id: "computer_lab",
+      number: 1,
+      badge: "Hardware & System",
+      accent: "#2563EB",
+      titleEn: "3D Computer Lab",
+      titleKn: "3D ಕಂಪ್ಯೂಟರ್ ಲ್ಯಾಬ್",
+      shortDescEn: "Explore CPU cooler, RAM, GPU, NVMe SSD, monitor & live data bus inside a cutaway workstation.",
+      shortDescKn: "ಕಟ್-ಅವೇ ಕಂಪ್ಯೂಟರ್ ಒಳಗಿನ CPU ಫ್ಯಾನ್, RAM, GPU, SSD ಮತ್ತು ಮಾನಿಟರ್ ಡೇಟಾ ಹರಿವನ್ನು ನೋಡಿ.",
+      explainEn: "A computer works like a fast team: the CPU solves instructions, RAM holds active workspace data, the GPU draws graphics, and glowing bus cables carry signals between hardware parts and the monitor.",
+      explainKn: "ಕಂಪ್ಯೂಟರ್ ಒಂದು ವೇಗದ ತಂಡದಂತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ: CPU ಸೂಚನೆಗಳನ್ನು ಲೆಕ್ಕಹಾಕುತ್ತದೆ, RAM ತಾತ್ಕಾಲಿಕ ಡೇಟಾವನ್ನು ಹಿಡಿದಿಡುತ್ತದೆ, GPU ಚಿತ್ರಗಳನ್ನು ರಚಿಸುತ್ತದೆ ಮತ್ತು ಹೊಳೆಯುವ ಬಸ್ ಕೇಬಲ್‌ಗಳು ಮಾಹಿತಿಯನ್ನು ಮಾನಿಟರ್‌ಗೆ ತಲುಪಿಸುತ್ತವೆ.",
+      takeawaysEn: [
+        "Spinning CPU & GPU fans remove heat while processing instructions.",
+        "RAM sits close to the CPU for ultra-fast temporary read/write access.",
+        "Use 'Exploded Cutaway' to separate internal hardware layers cleanly."
+      ],
+      takeawaysKn: [
+        "ತಿರುಗುವ CPU ಮತ್ತು GPU ಫ್ಯಾನ್‌ಗಳು ಯಂತ್ರವನ್ನು ತಂಪಾಗಿರಿಸುತ್ತವೆ.",
+        "ವೇಗದ ಡೇಟಾ ಪ್ರವೇಶಕ್ಕಾಗಿ RAM ಯಾವಾಗೂ CPU ಹತ್ತಿರವಿರುತ್ತದೆ.",
+        "'Exploded Cutaway' ಒತ್ತಿ ಒಳಗಿನ ಭಾಗಗಳನ್ನು ಬೇರ್ಪಡಿಸಿ ನೋಡಿ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full Lab", labelKn: "ಸಂಪೂರ್ಣ ಲ್ಯಾಬ್" },
+        { index: 1, labelEn: "CPU & RAM", labelKn: "CPU ಮತ್ತು RAM" },
+        { index: 2, labelEn: "Monitor & Keys", labelKn: "ಮಾನಿಟರ್" }
+      ],
+      actions: [
+        { id: "toggle_exploded", labelEn: "Exploded Cutaway", labelKn: "ಭಾಗಗಳನ್ನು ಬೇರ್ಪಡಿಸಿ" },
+        { id: "pulse_bus", labelEn: "Boost Bus Speed", labelKn: "ಬಸ್ ವೇಗ ಹೆಚ್ಚಿಸಿ" }
+      ]
+    },
+    {
+      id: "programming_viz",
+      number: 2,
+      badge: "Compiler & Stack",
+      accent: "#7C3AED",
+      titleEn: "3D Programming Visualization",
+      titleKn: "3D ಪ್ರೋಗ್ರಾಮಿಂಗ್ ದೃಶ್ಯೀಕರಣ",
+      shortDescEn: "Watch source code compile through AST gears into animated Call Stack frames & CPU ALU execution.",
+      shortDescKn: "ಸೋರ್ಸ್ ಕೋಡ್ ಕಂಪೈಲರ್ ಗೇರ್‌ಗಳ ಮೂಲಕ ಕಾಲ್ ಸ್ಟ್ಯಾಕ್ ಮತ್ತು CPU ALU ನಲ್ಲಿ ಹೇಗೆ ರನ್ ಆಗುತ್ತದೆ ನೋಡಿ.",
+      explainEn: "When you run a program, the compiler checks your source code (spinning AST gears), creates memory frames on the Call Stack for each loop or function, and sends instructions to the CPU ALU core to compute the answer.",
+      explainKn: "ನೀವು ಪ್ರೋಗ್ರಾಂ ರನ್ ಮಾಡಿದಾಗ, ಕಂಪೈಲರ್ ಕೋಡ್ ಅನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ (ತಿರುಗುವ ಗೇರ್‌ಗಳು), ಪ್ರತಿ ಫಂಕ್ಷನ್‌ಗೆ ಕಾಲ್ ಸ್ಟ್ಯಾಕ್‌ನಲ್ಲಿ ಮೆಮೊರಿ ಬ್ಲಾಕ್ ರಚಿಸುತ್ತದೆ ಮತ್ತು ಅಂತಿಮ ಉತ್ತರಕ್ಕಾಗಿ CPU ALU ಕೋರ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ.",
+      takeawaysEn: [
+        "Source code is parsed into tokens and syntax trees before execution.",
+        "Stack frames push upward as functions/variables become active.",
+        "The ALU core executes arithmetic and logic operations step by step."
+      ],
+      takeawaysKn: [
+        "ರನ್ ಆಗುವ ಮೊದಲು ಕೋಡ್ ಅನ್ನು ಟೋಕನ್ ಮತ್ತು ಸಿಂಟ್ಯಾಕ್ಸ್ ಟ್ರೀ ಆಗಿ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ.",
+        "ಫಂಕ್ಷನ್ ಚಾಲನೆಯಲ್ಲಿದ್ದಾಗ ಕಾಲ್ ಸ್ಟ್ಯಾಕ್ ಬ್ಲಾಕ್‌ಗಳು ಮೇಲಕ್ಕೆ ಸೇರುತ್ತವೆ.",
+        "ALU ಕೋರ್ ಗಣಿತ ಮತ್ತು ತರ್ಕದ ಲೆಕ್ಕಾಚಾರಗಳನ್ನು ಹಂತ ಹಂತವಾಗಿ ಮಾಡುತ್ತದೆ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full Pipeline", labelKn: "ಸಂಪೂರ್ಣ ಹರಿವು" },
+        { index: 1, labelEn: "Call Stack", labelKn: "ಕಾಲ್ ಸ್ಟ್ಯಾಕ್" },
+        { index: 2, labelEn: "CPU ALU Core", labelKn: "CPU ALU ಕೋರ್" }
+      ],
+      actions: [
+        { id: "step_speed", labelEn: "Execution Speed", labelKn: "ವೇಗ ಬದಲಿಸಿ" },
+        { id: "pulse_stack", labelEn: "Expand Stack", labelKn: "ಸ್ಟ್ಯಾಕ್ ವಿಸ್ತರಿಸಿ" }
+      ]
+    },
+    {
+      id: "ai_ml",
+      number: 3,
+      badge: "Neural Nets & Loss",
+      accent: "#4F46E5",
+      titleEn: "3D AI & Machine Learning",
+      titleKn: "3D AI ಮತ್ತು ಮೆಷಿನ್ ಲರ್ನಿಂಗ್",
+      shortDescEn: "Interactive 4-layer Neural Network with forward/backprop signals & 3D Gradient Descent valley.",
+      shortDescKn: "ನ್ಯೂರಲ್ ನೆಟ್‌ವರ್ಕ್ ಪದರಗಳು, ಸಿಗ್ನಲ್ ಹರಿವು ಮತ್ತು 3D ಗ್ರೇಡಿಯಂಟ್ ಡಿಸೆಂಟ್ ಇಳಿಜಾರನ್ನು ಅನುಭವಿಸಿ.",
+      explainEn: "A neural network learns in layers: Input neurons receive features, Hidden layers detect patterns through weighted connections, and Output neurons predict an answer. Meanwhile, Gradient Descent rolls downhill on the loss surface to reduce errors.",
+      explainKn: "ನ್ಯೂರಲ್ ನೆಟ್‌ವರ್ಕ್ ಪದರಗಳಲ್ಲಿ ಕಲಿಯುತ್ತದೆ: ಇನ್‌ಪುಟ್ ಪದರ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯುತ್ತದೆ, ಹಿಡನ್ ಪದರಗಳು ಮಾದರಿಗಳನ್ನು ಗುರುತಿಸುತ್ತವೆ ಮತ್ತು ಔಟ್‌ಪುಟ್ ಪದರ ಉತ್ತರ ನೀಡುತ್ತದೆ. ಕೆಳಗಿನ ಬಾಲ್ ತಪ್ಪುಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಲು ಇಳಿಜಾರಿನ ಕಡೆಗೆ ಉರುಳುತ್ತದೆ.",
+      takeawaysEn: [
+        "Forward pass sends signals left-to-right from Input to Output.",
+        "Backpropagation sends error corrections right-to-left to update weights.",
+        "The red sphere illustrates Gradient Descent finding minimum loss."
+      ],
+      takeawaysKn: [
+        "ಫಾರ್ವರ್ಡ್ ಪಾಸ್ ಸಿಗ್ನಲ್‌ಗಳನ್ನು ಎಡದಿಂದ ಬಲಕ್ಕೆ ಕಳುಹಿಸುತ್ತದೆ.",
+        "ಬ್ಯಾಕ್‌ಪ್ರೊಪಗೇಷನ್ ತಪ್ಪುಗಳನ್ನು ಸರಿಪಡಿಸಲು ಬಲದಿಂದ ಎಡಕ್ಕೆ ಸಿಗ್ನಲ್ ಕಳುಹಿಸುತ್ತದೆ.",
+        "ಕೆಂಪು ಚೆಂಡು ಕನಿಷ್ಠ ದೋಷ (Minimum Loss) ಹುಡುಕುವ ವಿಧಾನವನ್ನು ತೋರಿಸುತ್ತದೆ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full Network", labelKn: "ಸಂಪೂರ್ಣ ನೆಟ್‌ವರ್ಕ್" },
+        { index: 1, labelEn: "Hidden Layers", labelKn: "ಹಿಡನ್ ಪದರಗಳು" },
+        { index: 2, labelEn: "Loss Terrain", labelKn: "ಲಾಸ್ ಭೂಪ್ರದೇಶ" }
+      ],
+      actions: [
+        { id: "toggle_backprop", labelEn: "Toggle Backprop", labelKn: "ಬ್ಯಾಕ್‌ಪ್ರೊಪ್ ಬದಲಿಸಿ" }
+      ]
+    },
+    {
+      id: "cyber_security",
+      number: 4,
+      badge: "Firewall & AES Vault",
+      accent: "#059669",
+      titleEn: "3D Cyber Security",
+      titleKn: "3D ಸೈಬರ್ ಸೆಕ್ಯುರಿಟಿ",
+      shortDescEn: "Watch the Zero-Trust Firewall block red threat packets while AES-256 cipher rings protect safe data.",
+      shortDescKn: "ಫೈರ್‌ವಾಲ್ ಕೆಂಪು ದಾಳಿ ಪ್ಯಾಕೆಟ್‌ಗಳನ್ನು ತಡೆಯುವುದನ್ನು ಮತ್ತು AES-256 ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಸುರಕ್ಷಿತ ಡೇಟಾವನ್ನು ರಕ್ಷಿಸುವುದನ್ನು ನೋಡಿ.",
+      explainEn: "Incoming internet traffic contains both safe requests (green cubes) and malicious threats (red spikes). The Firewall scanner inspects and deflects attacks, while rotating AES-256 cipher rings encrypt valid data before it reaches the protected server.",
+      explainKn: "ಇಂಟರ್ನೆಟ್‌ನಿಂದ ಬರುವ ಟ್ರಾಫಿಕ್‌ನಲ್ಲಿ ಸುರಕ್ಷಿತ ಡೇಟಾ (ಹಸಿರು) ಮತ್ತು ಅಪಾಯಕಾರಿ ದಾಳಿಗಳು (ಕೆಂಪು) ಇರುತ್ತವೆ. ಫೈರ್‌ವಾಲ್ ದಾಳಿಗಳನ್ನು ತಡೆಯುತ್ತದೆ ಮತ್ತು AES-256 ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಉಂಗುರಗಳು ಸುರಕ್ಷಿತ ಡೇಟಾವನ್ನು ಸರ್ವರ್‌ಗೆ ರಕ್ಷಿಸಿ ಕಳುಹಿಸುತ್ತವೆ.",
+      takeawaysEn: [
+        "Firewalls filter traffic by rules before packets enter private networks.",
+        "Red threat packets are deflected at the scanning barrier.",
+        "AES-256 encryption scrambles valid data in transit to prevent snooping."
+      ],
+      takeawaysKn: [
+        "ಫೈರ್‌ವಾಲ್ ನಿಯಮಗಳ ಆಧಾರದ ಮೇಲೆ ಅಪಾಯಕಾರಿ ಟ್ರಾಫಿಕ್ ಅನ್ನು ಒಳಗೆ ಬಿಡುವುದಿಲ್ಲ.",
+        "ಕೆಂಪು ದಾಳಿ ಪ್ಯಾಕೆಟ್‌ಗಳು ಶೀಲ್ಡ್ ಬಳಿ ತಡೆಯಲ್ಪಡುತ್ತವೆ.",
+        "AES-256 ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಡೇಟಾವನ್ನು ಗೌಪ್ಯ ಕೋಡ್ ಆಗಿ ಪರಿವರ್ತಿಸುತ್ತದೆ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full Perimeter", labelKn: "ಸಂಪೂರ್ಣ ಭದ್ರತೆ" },
+        { index: 1, labelEn: "Firewall Shield", labelKn: "ಫೈರ್‌ವಾಲ್ ಶೀಲ್ಡ್" },
+        { index: 2, labelEn: "AES & Server", labelKn: "AES ಮತ್ತು ಸರ್ವರ್" }
+      ],
+      actions: [
+        { id: "toggle_attack", labelEn: "Simulate Threat Surge", labelKn: "ದಾಳಿ ಪರೀಕ್ಷಿಸಿ" }
+      ]
+    },
+    {
+      id: "networking",
+      number: 5,
+      badge: "Routing & TCP/IP",
+      accent: "#0284C7",
+      titleEn: "3D Networking",
+      titleKn: "3D ನೆಟ್‌ವರ್ಕಿಂಗ್",
+      shortDescEn: "Visualize Client requests, DNS lookup, Core Router switching, and Cloud Server packet delivery.",
+      shortDescKn: "ಕ್ಲೈಂಟ್ ವಿನಂತಿ, DNS ಹುಡುಕಾಟ, ಕೋರ್ ರೂಟರ್ ಮತ್ತು ಕ್ಲೌಡ್ ಸರ್ವರ್ ನಡುವಿನ ಪ್ಯಾಕೆಟ್ ಸಂಚಾರವನ್ನು ನೋಡಿ.",
+      explainEn: "Every website visit travels in tiny packets. Your Client laptop asks the DNS tower to translate the domain name into an IP address, then the Core Router forwards encrypted packets across fiber links to the Cloud Server and returns the response.",
+      explainKn: "ನೀವು ವೆಬ್‌ಸೈಟ್ ತೆರೆದಾಗ ಡೇಟಾ ಸಣ್ಣ ಪ್ಯಾಕೆಟ್‌ಗಳಾಗಿ ಚಲಿಸುತ್ತದೆ. ಕ್ಲೈಂಟ್ ಲ್ಯಾಪ್‌ಟಾಪ್ DNS ಟವರ್‌ನಿಂದ ವಿಳಾಸ ಪಡೆಯುತ್ತದೆ ಮತ್ತು ಕೋರ್ ರೂಟರ್ ಫೈಬರ್ ಕೇಬಲ್ ಮೂಲಕ ಕ್ಲೌಡ್ ಸರ್ವರ್‌ಗೆ ಪ್ಯಾಕೆಟ್‌ಗಳನ್ನು ತಲುಪಿಸುತ್ತದೆ.",
+      takeawaysEn: [
+        "DNS translates human domain names into machine IP addresses.",
+        "Routers choose optimal paths between client subnets and servers.",
+        "Bidirectional packets represent TCP requests and acknowledgments."
+      ],
+      takeawaysKn: [
+        "DNS ಡೊಮೇನ್ ಹೆಸರನ್ನು IP ವಿಳಾಸವಾಗಿ ಅನುವಾದಿಸುತ್ತದೆ.",
+        "ರೂಟರ್ ಪ್ಯಾಕೆಟ್‌ಗಳಿಗೆ ಸರಿಯಾದ ನೆಟ್‌ವರ್ಕ್ ದಾರಿಯನ್ನು ತೋರಿಸುತ್ತದೆ.",
+        "ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ಚಲಿಸುವ ಪ್ಯಾಕೆಟ್‌ಗಳು TCP ವಿನಂತಿ ಮತ್ತು ಉತ್ತರವನ್ನು ತೋರಿಸುತ್ತವೆ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full Topology", labelKn: "ಸಂಪೂರ್ಣ ಜಾಲ" },
+        { index: 1, labelEn: "Core Router", labelKn: "ಕೋರ್ ರೂಟರ್" },
+        { index: 2, labelEn: "Cloud Cluster", labelKn: "ಕ್ಲೌಡ್ ಸರ್ವರ್" }
+      ],
+      actions: [
+        { id: "toggle_handshake", labelEn: "Boost TCP Flow", labelKn: "TCP ವೇಗ ಹೆಚ್ಚಿಸಿ" }
+      ]
+    },
+    {
+      id: "dsa_viz",
+      number: 6,
+      badge: "Trees & Sorting",
+      accent: "#D97706",
+      titleEn: "3D DSA Visualization",
+      titleKn: "3D DSA ದೃಶ್ಯೀಕರಣ",
+      shortDescEn: "Follow an In-Order traversal beacon across a 3D Binary Search Tree alongside animated sorting bars.",
+      shortDescKn: "3D ಬೈನರಿ ಸರ್ಚ್ ಟ್ರೀ ಟ್ರಾವರ್ಸಲ್ ಮತ್ತು ಅನಿಮೇಟೆಡ್ ಸಾರ್ಟಿಂಗ್ ಬಾರ್‌ಗಳನ್ನು ನೇರವಾಗಿ ಗಮನಿಸಿ.",
+      explainEn: "In a Binary Search Tree, smaller values go left and larger values go right (e.g., 30 < 50 < 70). The glowing beacon performs In-Order traversal (20 → 30 → 40 → 50 → 60 → 70 → 80) while the sorting bars compare and swap heights.",
+      explainKn: "ಬೈನರಿ ಸರ್ಚ್ ಟ್ರೀಯಲ್ಲಿ ಚಿಕ್ಕ ಸಂಖ್ಯೆಗಳು ಎಡಕ್ಕೆ ಮತ್ತು ದೊಡ್ಡ ಸಂಖ್ಯೆಗಳು ಬಲಕ್ಕೆ ಇರುತ್ತವೆ (30 < 50 < 70). ಹೊಳೆಯುವ ಬೀಕನ್ In-Order ಕ್ರಮದಲ್ಲಿ (20 ರಿಂದ 80) ಭೇಟಿ ನೀಡುತ್ತದೆ ಮತ್ತು ಬಲಭಾಗದ ಬಾರ್‌ಗಳು ಸಾರ್ಟಿಂಗ್ ಪ್ರಕ್ರಿಯೆಯನ್ನು ತೋರಿಸುತ್ತವೆ.",
+      takeawaysEn: [
+        "BST In-Order traversal (Left → Root → Right) visits values sorted.",
+        "Tree lookup runs in O(log n) height steps on balanced trees.",
+        "Adjacent emerald bars show active element comparison during sorting."
+      ],
+      takeawaysKn: [
+        "In-Order ಕ್ರಮ (ಎಡ → ಮೂಲ → ಬಲ) ಸಂಖ್ಯೆಗಳನ್ನು ಏರಿಕೆ ಕ್ರಮದಲ್ಲಿ ನೀಡುತ್ತದೆ.",
+        "ಸಮತೋಲಿತ ಟ್ರೀಯಲ್ಲಿ ಹುಡುಕಾಟ O(log n) ಸಮಯದಲ್ಲಿ ನಡೆಯುತ್ತದೆ.",
+        "ಹಸಿರು ಬಣ್ಣದ ಬಾರ್‌ಗಳು ಸಾರ್ಟಿಂಗ್ ಸಮಯದಲ್ಲಿ ನಡೆಯುವ ಹೋಲಿಕೆಯನ್ನು ತೋರಿಸುತ್ತವೆ."
+      ],
+      presets: [
+        { index: 0, labelEn: "Full DSA Arena", labelKn: "ಸಂಪೂರ್ಣ DSA" },
+        { index: 1, labelEn: "Binary Search Tree", labelKn: "ಬೈನರಿ ಟ್ರೀ" },
+        { index: 2, labelEn: "Sorting Bars", labelKn: "ಸಾರ್ಟಿಂಗ್ ಬಾರ್ಸ್" }
+      ],
+      actions: [
+        { id: "toggle_speed", labelEn: "Traversal Speed", labelKn: "ಟ್ರಾವರ್ಸಲ್ ವೇಗ" }
+      ]
+    }
+  ];
+
   let activeSceneId = "computer_lab";
   let lang = "en";
-  let yaw = 0.65, pitch = 0.45, zoom = 1.0;
-  let actionActive = false;
-  let animFrame = null;
-  let t = 0;
-  let dragging = false, lastX = 0, lastY = 0;
+  let autoRotate = true;
+  let paused = false;
+  let activeActions = {};
+  let frameMounted = false;
 
-  function project(x, y, z, cx, cy, scale) {
-    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-    const x1 = x * cosY - z * sinY;
-    const z1 = x * sinY + z * cosY;
-    const y2 = y * cosP - z1 * sinP;
-    const z2 = y * sinP + z1 * cosP;
-    const persp = 520 / (520 + z2 * 1.15);
-    return { x: cx + x1 * scale * persp, y: cy - y2 * scale * persp, z: z2, p: persp };
-  }
-
-  function drawBox3D(ctx, cx, cy, scale, bx, by, bz, w, h, d, fill, stroke) {
-    const hw = w / 2, hh = h / 2, hd = d / 2;
-    const pts = [
-      [-hw,-hh,-hd],[hw,-hh,-hd],[hw,hh,-hd],[-hw,hh,-hd],
-      [-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]
-    ].map(([dx,dy,dz]) => project(bx+dx, by+dy, bz+dz, cx, cy, scale));
-    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]];
-    faces.sort((a,b) => {
-      const za = a.reduce((s,i)=>s+pts[i].z,0)/4;
-      const zb = b.reduce((s,i)=>s+pts[i].z,0)/4;
-      return zb - za;
-    });
-    faces.forEach((f, idx) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
-      f.slice(1).forEach(i => ctx.lineTo(pts[i].x, pts[i].y));
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.globalAlpha = idx >= 3 ? 0.9 : 0.65;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    });
-  }
-
-  function drawNode3D(ctx, cx, cy, scale, x, y, z, r, fill, stroke, label) {
-    const p = project(x, y, z, cx, cy, scale);
-    const rad = Math.max(6, r * p.p * scale);
-    ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = fill; ctx.fill();
-    ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke();
-    if (label) {
-      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 11px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, p.x, p.y);
+  function getBridge() {
+    const frame = document.getElementById("threeDFrame");
+    try {
+      return frame && frame.contentWindow && frame.contentWindow.Pbrain3D ? frame.contentWindow.Pbrain3D : null;
+    } catch (_) {
+      return null;
     }
-    return p;
   }
 
-  function drawLine3D(ctx, p1, p2, color, width = 2) {
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
-  }
+  function ensureFrameMounted(sceneId) {
+    const frame = document.getElementById("threeDFrame");
+    const errEl = document.getElementById("threeDErrorNotice");
+    if (!frame) return;
 
-  function drawFrame() {
-    const canvas = document.getElementById("threeDCanvas");
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width > 0 && (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height))) {
-      canvas.width = Math.round(rect.width);
-      canvas.height = Math.round(rect.height);
-    }
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width, H = canvas.height;
-    const cx = W / 2, cy = H / 2 + 12, scale = Math.min(W, H) / 360 * zoom;
-
-    ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, W, H);
-    // Floor Grid
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.12)"; ctx.lineWidth = 1;
-    for (let g = -160; g <= 160; g += 40) {
-      drawLine3D(ctx, project(g, -90, -160, cx, cy, scale), project(g, -90, 160, cx, cy, scale), "rgba(56,189,248,0.12)", 1);
-      drawLine3D(ctx, project(-160, -90, g, cx, cy, scale), project(160, -90, g, cx, cy, scale), "rgba(56,189,248,0.12)", 1);
-    }
-
-    t += actionActive ? 0.055 : 0.025;
-
-    if (activeSceneId === "computer_lab") {
-      const lift = actionActive ? 42 : 0;
-      drawBox3D(ctx, cx, cy, scale, -30, -55, 0, 130, 18, 100, "#1e3a8a", "#60a5fa"); // Motherboard
-      drawBox3D(ctx, cx, cy, scale, -45, -20 + lift, -10, 48, 22, 48, "#2563eb", "#93c5fd"); // CPU
-      drawBox3D(ctx, cx, cy, scale, 18, -22 + lift * 0.7, -20, 14, 34, 60, "#10b981", "#6ee7b7"); // RAM
-      drawBox3D(ctx, cx, cy, scale, -25, -28 + lift * 0.5, 34, 80, 16, 26, "#7c3aed", "#c4b5fd"); // GPU
-      drawBox3D(ctx, cx, cy, scale, 88, 15, 0, 16, 85, 110, "#0f172a", "#38bdf8"); // Monitor
-      // Orbiting data signal
-      const pBus = (t % 1);
-      const sigX = -45 + pBus * 133;
-      drawNode3D(ctx, cx, cy, scale, sigX, -10, 0, 7, "#22d3ee", "#ffffff", "");
-    } else if (activeSceneId === "programming_viz") {
-      // AST Gear + Call Stack + ALU Core
-      const stackH = actionActive ? 4 : 3;
-      for (let i = 0; i < stackH; i++) {
-        drawBox3D(ctx, cx, cy, scale, -10, -50 + i * 28, 0, 68, 20, 56, "#4f46e5", "#a5b4fc");
+    if (window.location.protocol === "file:") {
+      if (errEl) {
+        errEl.style.display = "block";
+        errEl.textContent = "Three.js ES modules require an HTTP/HTTPS server (like GitHub Pages or localhost HTTP server). Opening index.html directly via file:// disables ES module scripts in browsers.";
       }
-      drawNode3D(ctx, cx, cy, scale, -95, Math.sin(t) * 14, 15, 22, "#7c3aed", "#e9d5ff", "AST");
-      drawNode3D(ctx, cx, cy, scale, 95, Math.cos(t) * 10, -15, 24, "#059669", "#a7f3d0", "ALU");
-      drawLine3D(ctx, project(-75, 0, 15, cx, cy, scale), project(-10, 0, 0, cx, cy, scale), "#38bdf8", 2.5);
-      drawLine3D(ctx, project(25, 0, 0, cx, cy, scale), project(72, 0, -15, cx, cy, scale), "#34d399", 2.5);
-    } else if (activeSceneId === "ai_ml") {
-      const layers = [-110, -35, 40, 115];
-      const counts = [3, 4, 4, 2];
-      const pts = [];
-      layers.forEach((lx, li) => {
-        const col = [];
-        for (let k = 0; k < counts[li]; k++) {
-          const ly = (k - (counts[li]-1)/2) * 38;
-          col.push({ x: lx, y: ly, z: Math.sin(t + li + k) * 16 });
+    } else if (errEl) {
+      errEl.style.display = "none";
+    }
+
+    if (!frameMounted) {
+      frameMounted = true;
+      frame.onload = () => {
+        const b = getBridge();
+        const hud = document.getElementById("threeDHudBadge");
+        if (b) {
+          if (hud) hud.textContent = "Three.js WebGL Ready • Drag to Orbit";
+          b.setAutoRotate(autoRotate);
+          b.setPaused(paused);
+        } else if (errEl) {
+          errEl.style.display = "block";
+          errEl.textContent = "Unable to access Three.js WebGL bridge. Verify WebGL is enabled and served over HTTP/HTTPS.";
         }
-        pts.push(col);
-      });
-      for (let li = 0; li < pts.length - 1; li++) {
-        pts[li].forEach(a => pts[li+1].forEach(b => {
-          drawLine3D(ctx, project(a.x,a.y,a.z,cx,cy,scale), project(b.x,b.y,b.z,cx,cy,scale), actionActive ? "rgba(244,63,94,0.45)" : "rgba(129,140,248,0.42)", 1.3);
-        }));
-      }
-      pts.forEach((col, li) => col.forEach(n => {
-        drawNode3D(ctx, cx, cy, scale, n.x, n.y, n.z, 10, li===0?"#0ea5e9":li===3?"#10b981":"#6366f1", "#ffffff", "");
-      }));
-      const pulseX = actionActive ? (115 - ((t * 50) % 230)) : (-110 + ((t * 50) % 230));
-      drawNode3D(ctx, cx, cy, scale, pulseX, 0, 0, 7, actionActive ? "#f43f5e" : "#22d3ee", "#ffffff", "");
-    } else if (activeSceneId === "cyber_security") {
-      drawBox3D(ctx, cx, cy, scale, 0, 0, 0, 14, 120, 120, "rgba(14,165,233,0.45)", "#38bdf8"); // Firewall
-      drawBox3D(ctx, cx, cy, scale, 95, 0, 0, 48, 86, 56, "#065f46", "#34d399"); // Vault Server
-      const count = actionActive ? 6 : 3;
-      for (let i = 0; i < count; i++) {
-        const xThreat = -135 + ((t * 55 + i * 35) % 125);
-        drawNode3D(ctx, cx, cy, scale, xThreat, (i - 1.5) * 26, 20, 8, "#e11d48", "#fecdd3", "!");
-      }
-      const xSafe = ((t * 45) % 90);
-      drawNode3D(ctx, cx, cy, scale, xSafe, -15, -18, 9, "#10b981", "#d1fae5", "OK");
-    } else if (activeSceneId === "networking") {
-      const cPos = project(-115, -15, 25, cx, cy, scale);
-      const dPos = project(-35, 55, -25, cx, cy, scale);
-      const rPos = project(10, -10, 0, cx, cy, scale);
-      const sPos = project(115, 18, -10, cx, cy, scale);
-      drawLine3D(ctx, cPos, dPos, "#38bdf8", 2);
-      drawLine3D(ctx, cPos, rPos, "#60a5fa", 2.5);
-      drawLine3D(ctx, rPos, sPos, "#34d399", 3);
-      drawNode3D(ctx, cx, cy, scale, -115, -15, 25, 16, "#2563eb", "#bfdbfe", "Client");
-      drawNode3D(ctx, cx, cy, scale, -35, 55, -25, 15, "#7c3aed", "#ddd6fe", "DNS");
-      drawNode3D(ctx, cx, cy, scale, 10, -10, 0, 19, "#0284c7", "#bae6fd", "Router");
-      drawNode3D(ctx, cx, cy, scale, 115, 18, -10, 20, "#059669", "#a7f3d0", "Cloud");
-      const prog = (t * 0.9) % 1;
-      drawNode3D(ctx, cx, cy, scale, -115 + prog * 230, -15 + prog * 33, 25 - prog * 35, 7, "#facc15", "#ffffff", "");
+      };
+      frame.src = `./threejs/index.html?scene=${encodeURIComponent(sceneId)}`;
     } else {
-      // DSA BST + Sorting Bars
-      const bst = [
-        { k: "50", x: -45, y: 55, z: 0 }, { k: "30", x: -85, y: 10, z: 15 }, { k: "70", x: -5, y: 10, z: -15 },
-        { k: "20", x: -108, y: -35, z: 25 }, { k: "40", x: -62, y: -35, z: 5 }, { k: "60", x: -24, y: -35, z: -5 }, { k: "80", x: 14, y: -35, z: -25 }
-      ];
-      const edges = [[0,1],[0,2],[1,3],[1,4],[2,5],[2,6]];
-      edges.forEach(([u,v]) => drawLine3D(ctx, project(bst[u].x,bst[u].y,bst[u].z,cx,cy,scale), project(bst[v].x,bst[v].y,bst[v].z,cx,cy,scale), "#f59e0b", 2.4));
-      const inOrder = [3,1,4,0,5,2,6];
-      const activeIdx = inOrder[Math.floor(t * 1.4) % inOrder.length];
-      bst.forEach((n, idx) => drawNode3D(ctx, cx, cy, scale, n.x, n.y, n.z, 13, idx===activeIdx ? "#059669" : "#d97706", "#ffffff", n.k));
-      const bars = [24, 52, 34, 68, 44];
-      bars.forEach((bh, i) => {
-        const swap = Math.floor(t) % 5 === i ? 14 : 0;
-        drawBox3D(ctx, cx, cy, scale, 58 + i * 20, -60 + (bh + swap)/2, 10, 13, bh + swap, 13, swap ? "#22d3ee" : "#10b981", "#ecfdf5");
-      });
+      const b = getBridge();
+      if (b && b.getActiveScene && b.getActiveScene() !== sceneId) {
+        b.loadScene(sceneId);
+      } else if (!b) {
+        frame.src = `./threejs/index.html?scene=${encodeURIComponent(sceneId)}`;
+      }
     }
-    animFrame = requestAnimationFrame(drawFrame);
   }
 
   function renderUI() {
-    const scene = THREE_D_SCENES.find(s => s.id === activeSceneId) || THREE_D_SCENES[0];
-    document.getElementById("threeDSceneChips").innerHTML = THREE_D_SCENES.map(s =>
-      `<button class="chip ${s.id === activeSceneId ? "active" : ""}" onclick="PBrain3D.selectScene('${s.id}')" type="button">${s.number}. ${lang === "kn" ? s.titleKn : s.titleEn}</button>`
-    ).join("");
+    const scene = SCENES.find(s => s.id === activeSceneId) || SCENES[0];
+    const isKn = lang === "kn";
 
-    document.getElementById("threeDHudBadge").textContent = `${scene.badge} • Drag to Orbit`;
-    document.getElementById("threeDTitle").textContent = lang === "kn" ? scene.titleKn : scene.titleEn;
-    document.getElementById("threeDDesc").textContent = lang === "kn" ? scene.descKn : scene.descEn;
-    document.getElementById("threeDExplain").textContent = lang === "kn" ? scene.explainKn : scene.explainEn;
-    document.getElementById("threeDLangBtn").textContent = lang === "en" ? "Switch to ಕನ್ನಡ" : "Switch to English";
-    document.getElementById("threeDActionBtn").textContent = lang === "kn" ? scene.actionLabelKn : scene.actionLabelEn;
-    document.getElementById("threeDActionBtn").className = actionActive ? "btn btn-emerald" : "btn btn-indigo";
+    const chips = document.getElementById("threeDSceneChips");
+    if (chips) {
+      chips.innerHTML = SCENES.map(s =>
+        `<button class="chip ${s.id === activeSceneId ? "active" : ""}" onclick="PBrain3D.selectScene('${s.id}')" type="button">${s.number}. ${isKn ? s.titleKn : s.titleEn}</button>`
+      ).join("");
+    }
 
-    document.getElementById("threeDPresetChips").innerHTML = scene.presets.map((p, idx) =>
-      `<button class="chip" onclick="PBrain3D.applyPreset(${idx})" type="button">${lang === "kn" ? p.labelKn : p.labelEn}</button>`
-    ).join("");
-  }
+    const hud = document.getElementById("threeDHudBadge");
+    if (hud) hud.textContent = `${scene.badge} • Three.js WebGL`;
+    const tEl = document.getElementById("threeDTitle");
+    if (tEl) tEl.textContent = isKn ? scene.titleKn : scene.titleEn;
+    const dEl = document.getElementById("threeDDesc");
+    if (dEl) dEl.textContent = isKn ? scene.shortDescKn : scene.shortDescEn;
+    const eEl = document.getElementById("threeDExplain");
+    if (eEl) eEl.textContent = isKn ? scene.explainKn : scene.explainEn;
+    const lb = document.getElementById("threeDLangBtn");
+    if (lb) lb.textContent = isKn ? "Switch to English" : "Switch to ಕನ್ನಡ";
 
-  function bindCanvas() {
-    const canvas = document.getElementById("threeDCanvas");
-    if (!canvas || canvas.dataset.bound) return;
-    canvas.dataset.bound = "1";
-    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-    window.addEventListener("pointerup", () => { dragging = false; });
-    canvas.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      yaw += (e.clientX - lastX) * 0.01;
-      pitch = Math.max(-1.1, Math.min(1.2, pitch + (e.clientY - lastY) * 0.01));
-      lastX = e.clientX; lastY = e.clientY;
-    });
+    const tkEl = document.getElementById("threeDTakeawaysList");
+    if (tkEl) {
+      const list = isKn ? scene.takeawaysKn : scene.takeawaysEn;
+      tkEl.innerHTML = list.map((item, idx) => `<li><strong>${idx + 1}.</strong> ${escapeHtml(item)}</li>`).join("");
+    }
+
+    const preEl = document.getElementById("threeDPresetChips");
+    if (preEl) {
+      preEl.innerHTML = scene.presets.map(p =>
+        `<button class="chip" onclick="PBrain3D.applyPreset(${p.index})" type="button">📷 ${escapeHtml(isKn ? p.labelKn : p.labelEn)}</button>`
+      ).join("");
+    }
+
+    const actEl = document.getElementById("threeDActionsRow");
+    if (actEl) {
+      actEl.innerHTML = scene.actions.map(a => {
+        const key = `${scene.id}:${a.id}`;
+        const on = !!activeActions[key];
+        return `<button class="btn ${on ? "btn-emerald" : "btn-indigo"}" onclick="PBrain3D.triggerAction('${a.id}')" type="button">${escapeHtml(isKn ? a.labelKn : a.labelEn)}${on ? " ✓" : ""}</button>`;
+      }).join("");
+    }
+
+    const rotBtn = document.getElementById("threeDRotateBtn");
+    if (rotBtn) rotBtn.textContent = autoRotate ? "↻ Rotate: ON" : "↻ Rotate: OFF";
+    const pauseBtn = document.getElementById("threeDPauseBtn");
+    if (pauseBtn) pauseBtn.textContent = paused ? "▶ Resume" : "⏸ Pause";
   }
 
   return {
-    init() { bindCanvas(); renderUI(); if (!animFrame) drawFrame(); },
-    selectScene(id) {
-      activeSceneId = id; actionActive = false;
-      const s = THREE_D_SCENES.find(x => x.id === id);
-      if (s && s.presets[0]) { yaw = s.presets[0].yaw; pitch = s.presets[0].pitch; zoom = s.presets[0].zoom; }
+    SCENES,
+    init() {
+      ensureFrameMounted(activeSceneId);
       renderUI();
     },
-    applyPreset(idx) {
-      const s = THREE_D_SCENES.find(x => x.id === activeSceneId);
-      if (s && s.presets[idx]) { yaw = s.presets[idx].yaw; pitch = s.presets[idx].pitch; zoom = s.presets[idx].zoom; }
+    selectScene(id) {
+      if (!SCENES.some(s => s.id === id)) return;
+      activeSceneId = id;
+      ensureFrameMounted(id);
+      const b = getBridge();
+      if (b) b.loadScene(id);
+      renderUI();
+      if (typeof recordActivity === "function") recordActivity(`Explored 3D Scene: ${SCENES.find(s => s.id === id)?.titleEn || id}`);
     },
-    toggleAction() { actionActive = !actionActive; renderUI(); },
+    applyPreset(idx) {
+      const b = getBridge();
+      if (b) b.setCameraPreset(idx);
+    },
+    triggerAction(actionId) {
+      const b = getBridge();
+      if (b) b.triggerAction(actionId);
+      const key = `${activeSceneId}:${actionId}`;
+      activeActions[key] = !activeActions[key];
+      renderUI();
+    },
+    zoomIn() { const b = getBridge(); if (b) b.zoomIn(); },
+    zoomOut() { const b = getBridge(); if (b) b.zoomOut(); },
+    resetCamera() { const b = getBridge(); if (b) b.resetCamera(); },
+    toggleAutoRotate() {
+      autoRotate = !autoRotate;
+      const b = getBridge();
+      if (b) b.setAutoRotate(autoRotate);
+      renderUI();
+    },
+    togglePause() {
+      paused = !paused;
+      const b = getBridge();
+      if (b) b.setPaused(paused);
+      renderUI();
+    },
+    toggleFullscreen() {
+      const b = getBridge();
+      if (b) b.toggleFullscreen();
+    },
     toggleLang() { lang = lang === "en" ? "kn" : "en"; renderUI(); },
-    setZoom(val) { zoom = parseFloat(val) || 1.0; },
     askAiAboutScene() {
-      const s = THREE_D_SCENES.find(x => x.id === activeSceneId);
-      if (window.openAiWithPrompt && s) window.openAiWithPrompt(`Explain how ${s.titleEn} works step by step.`);
+      const s = SCENES.find(x => x.id === activeSceneId);
+      if (window.openAiWithPrompt && s) {
+        window.openAiWithPrompt(`Explain how ${s.titleEn} works step by step.`);
+      }
     }
   };
 })();

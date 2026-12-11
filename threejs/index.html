@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PBrain 3D Interactive Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0b1220;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    #canvas-host:fullscreen,
+    #canvas-host:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      background: #0b1220;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #hud-badge {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: #e2e8f0;
+      pointer-events: none;
+      max-width: 68vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #hud-badge span {
+      color: #38bdf8;
+      margin-right: 6px;
+    }
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #0b1220;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.22s ease;
+    }
+    #loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.25);
+      border-top-color: #38bdf8;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    #dock-container {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 5px;
+    }
+    #dock-container.collapsed .dock-btn:not(#btn-dock-toggle) {
+      display: none;
+    }
+    .dock-btn {
+      min-width: 34px;
+      height: 34px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.92);
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+    }
+    .dock-btn.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="hud-badge"><span>3D</span><em id="hud-title" style="font-style:normal;">Initializing WebGL...</em></div>
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-label">Loading 3D scene...</div>
+  </div>
+  <div id="dock-container">
+    <button id="btn-zoom-in" class="dock-btn" title="Zoom In" aria-label="Zoom In">+</button>
+    <button id="btn-zoom-out" class="dock-btn" title="Zoom Out" aria-label="Zoom Out">−</button>
+    <button id="btn-rotate" class="dock-btn active" title="Auto Rotate" aria-label="Auto Rotate">↻</button>
+    <button id="btn-reset" class="dock-btn" title="Reset Camera" aria-label="Reset Camera">⌖</button>
+    <button id="btn-fullscreen" class="dock-btn" title="Full Screen" aria-label="Full Screen" aria-pressed="false">⛶</button>
+    <button id="btn-dock-toggle" class="dock-btn" title="Toggle Controls" aria-label="Toggle Controls">⚙</button>
+  </div>
+  <script type="module" src="./engine.js"></script>
+</body>
+</html>
