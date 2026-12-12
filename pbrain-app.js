@@ -159,7 +159,12 @@ function openDsaProblem(num) {
 }
 function openRoadmapPath(pathId) { navigateTo("roadmap"); CareerRoadmapModule.selectPath(pathId || "full_stack"); }
 function openInterviewTab(tabId) { navigateTo("interview-prep"); InterviewModule.setTab(tabId || "technical"); }
-function openPracticeMode(modeId) { activePracticeMode = modeId || "coding_problems"; navigateTo("practice"); }
+function openPracticeMode(modeId) {
+  if (typeof PBrainPractice !== "undefined" && PBrainPractice.setMode) {
+    PBrainPractice.setMode(modeId || "coding_problems");
+  }
+  navigateTo("practice");
+}
 function openQuizSubject(subjId, diff) {
   navigateTo("quiz-zone");
   QuizZoneModule.openSubject(subjId || "all", diff);
@@ -366,150 +371,17 @@ function toggleTrackComplete(trackId) {
 }
 
 // ============================================================================
-// Practice Zone (data/career_interview.json -> homePractice + codingChallenges)
+// Practice Zone (Delegated to PBrainPractice — CodingPracticeScreen.kt Parity)
 // ============================================================================
-let activePracticeMode = "coding_problems";
-let cachedCareerData = null;
-
-async function ensurePracticeData() {
-  if (!cachedCareerData) cachedCareerData = await PBrainDataLoader.loadCareerInterview();
-  return cachedCareerData;
-}
-
-function mapCompilerLanguageEnum(raw) {
-  const s = String(raw || "").toLowerCase();
-  if (s.includes("python")) return "python";
-  if (s.includes("cpp") || s.includes("c++")) return "cpp";
-  if (s.includes("csharp") || s.includes("c#")) return "csharp";
-  if (s.includes("javascript")) return "javascript";
-  if (s.includes("java")) return "java";
-  if (s.includes("kotlin")) return "kotlin";
-  if (s === "c" || s === "compilerlanguage.c") return "c";
-  if (s.includes("html")) return "html";
-  if (s.includes("go")) return "go";
-  if (s.includes("ruby")) return "ruby";
-  if (s.includes("php")) return "php";
-  if (s.includes("bash")) return "bash";
-  if (s === "r" || s === "compilerlanguage.r") return "r";
-  return "python";
-}
-
 function renderPracticePage() {
-  const modes = [
-    { id: "coding_problems", label: "Coding Problems" },
-    { id: "find_the_bug", label: "Find the Bug" },
-    { id: "guess_the_output", label: "Guess the Output" }
-  ];
-  document.getElementById("practiceModeChips").innerHTML = modes.map(m =>
-    `<button class="chip ${activePracticeMode === m.id ? "active" : ""}" onclick="setPracticeMode('${m.id}')" type="button">${m.label}</button>`
-  ).join("") +
-    `<button class="chip" onclick="navigateTo('compiler')" type="button">Code Runner (13 Langs)</button>` +
-    `<button class="chip" onclick="navigateTo('java-algorithms')" type="button">Java Graph Lab (5)</button>`;
-
-  const container = document.getElementById("practiceModeContent");
-  if (!cachedCareerData) {
-    container.innerHTML = `<div class="card">Loading Practice Zone problems, bug hunts &amp; output challenges...</div>`;
-    ensurePracticeData().then(() => renderPracticePage()).catch(err => {
-      container.innerHTML = `<div class="card">Error loading Practice data: ${escapeHtml(err.message)}</div>`;
-    });
-    return;
-  }
-
-  const hp = cachedCareerData.homePractice || {};
-  const challenges = cachedCareerData.codingChallenges || [];
-
-  if (activePracticeMode === "coding_problems") {
-    const chCards = challenges.map(c => {
-      const firstKey = Object.keys(c.starterCodeByLang || {})[0] || "CompilerLanguage.PYTHON";
-      const code = (c.starterCodeByLang || {})[firstKey] || "";
-      const lang = mapCompilerLanguageEnum(firstKey);
-      return `<div class="card">
-        <div class="section-head">
-          <div><div class="section-title">${escapeHtml(c.title)}</div><div class="section-sub">${lang.toUpperCase()} • ${escapeHtml(c.difficulty || "")} • ${escapeHtml(c.topic || "")}</div></div>
-          <span class="diff-badge">Expected: ${escapeHtml(c.sampleOutput || "")}</span>
-        </div>
-        <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(c.problemStatement || "")}</p>
-        <textarea class="code-editor" id="prac-code-${c.id}" style="min-height:155px;" spellcheck="false">${escapeHtml(code)}</textarea>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="runPracticeCoding('${c.id}','${lang}')" type="button">▶ Compile, Run &amp; Verify</button>
-          <button class="btn btn-outline" onclick="openCompilerWithCode('${lang}', document.getElementById('prac-code-${c.id}').value)" type="button">Open in Full Compiler →</button>
-        </div>
-        <div class="output-box" id="prac-out-${c.id}" style="display:none;"><div class="output-label">Live Verification Result</div><div id="prac-out-txt-${c.id}"></div></div>
-      </div>`;
-    }).join("");
-
-    const kpCards = (hp.practiceProblems || []).map(p => `
-      <div class="card">
-        <div class="section-head"><div><div class="section-title">${escapeHtml(p.title)}</div><div class="section-sub">Kotlin Starter • ${escapeHtml(p.difficulty || "")} • ${escapeHtml(p.topic || "")}</div></div>
-        <span class="diff-badge">Out: ${escapeHtml(p.sampleOutput || "")}</span></div>
-        <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(p.description || "")}</p>
-        <pre class="code-pre">${escapeHtml(p.starterCode || "")}</pre>
-        <div class="sample-box" style="font-size:0.78rem;"><strong>Complexity Note:</strong> ${escapeHtml(p.solutionCode || p.explanation || "")}</div>
-      </div>`).join("");
-
-    container.innerHTML = chCards + kpCards;
-  } else if (activePracticeMode === "find_the_bug") {
-    const list = hp.bugChallenges || [];
-    container.innerHTML = list.map(q => `
-      <div class="card">
-        <div class="section-head"><div class="section-title">${escapeHtml(q.title)}</div><span class="diff-badge">${escapeHtml(q.language || "")}</span></div>
-        <pre class="code-pre">${escapeHtml(q.buggyCode || "")}</pre>
-        <div class="chip-row">${(q.options || []).map((o, idx) =>
-          `<button class="btn btn-outline" style="justify-content:flex-start;text-align:left;" onclick="checkPracticeMcq('bugChallenges','${q.id}',${idx})" type="button">${String.fromCharCode(65 + idx)}. ${escapeHtml(o)}</button>`
-        ).join("")}</div>
-        <div id="prac-mcq-msg-${q.id}" class="section-sub" style="font-weight:700;"></div>
-      </div>`).join("");
-  } else {
-    const list = hp.outputChallenges || [];
-    container.innerHTML = list.map(q => `
-      <div class="card">
-        <div class="section-head"><div class="section-title">${escapeHtml(q.title)}</div><span class="diff-badge">${escapeHtml(q.language || "")}</span></div>
-        <pre class="code-pre">${escapeHtml(q.code || "")}</pre>
-        <div class="chip-row">${(q.options || []).map((o, idx) =>
-          `<button class="btn btn-outline" style="justify-content:flex-start;text-align:left;" onclick="checkPracticeMcq('outputChallenges','${q.id}',${idx})" type="button">${String.fromCharCode(65 + idx)}. ${escapeHtml(o)}</button>`
-        ).join("")}</div>
-        <div id="prac-mcq-msg-${q.id}" class="section-sub" style="font-weight:700;"></div>
-      </div>`).join("");
+  if (typeof PBrainPractice !== "undefined" && PBrainPractice.render) {
+    PBrainPractice.render();
   }
 }
 
-function setPracticeMode(m) { activePracticeMode = m; renderPracticePage(); }
-
-async function runPracticeCoding(id, lang) {
-  const outBox = document.getElementById(`prac-out-${id}`);
-  const txt = document.getElementById(`prac-out-txt-${id}`);
-  const code = document.getElementById(`prac-code-${id}`).value;
-  if (!outBox || !txt) return;
-  const ch = (cachedCareerData && cachedCareerData.codingChallenges || []).find(x => x.id === id);
-  const expected = ch ? (ch.sampleOutput || "") : "";
-  outBox.style.display = "block";
-  txt.textContent = `Executing ${lang.toUpperCase()} via PBrainCompiler...`;
-  const res = await PBrainCompiler.execute(lang, code, (ch && ch.sampleInput) || "");
-  const matched = res.success && expected && res.stdout.trim() === expected.trim();
-  txt.textContent = `${PBrainCompiler.formatResult(res)}\n\n${matched ? "✓ Matches expected output: " + expected : "Compare stdout above with expected: " + expected}`;
-  if (matched) {
-    recordActivity(`Verified coding challenge (${id})`);
-    if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
-      PBrainProfile.recordPracticeSolved(`prac_code_${id}`, ch?.title || id, lang);
-    }
-  }
-}
-
-function checkPracticeMcq(modeKey, id, idx) {
-  const list = (cachedCareerData && cachedCareerData.homePractice && cachedCareerData.homePractice[modeKey]) || [];
-  const item = list.find(x => x.id === id);
-  const msg = document.getElementById(`prac-mcq-msg-${id}`);
-  if (!item || !msg) return;
-  if (idx === item.correctOptionIndex) {
-    msg.style.color = "#059669";
-    msg.textContent = `✓ Correct! ${item.explanation || ""}`;
-    recordActivity(`Completed Practice challenge: ${item.title}`);
-    if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
-      PBrainProfile.recordPracticeSolved(`prac_mcq_${modeKey}_${id}`, item.title, item.language || "python");
-    }
-  } else {
-    msg.style.color = "#d97706";
-    msg.textContent = `Try again — ${item.explanation || ""}`;
+function setPracticeMode(m) {
+  if (typeof PBrainPractice !== "undefined" && PBrainPractice.setMode) {
+    PBrainPractice.setMode(m);
   }
 }
 

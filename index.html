@@ -532,19 +532,12 @@
           </div>
         </section>
 
-        <!-- 3. PRACTICE ZONE SCREEN (Matches CodingPracticeScreen.kt Modes + DSA Banner) -->
+        <!-- 3. PRACTICE ZONE SCREEN (1:1 Android CodingPracticeScreen.kt Parity) -->
         <section class="page" id="page-practice" aria-label="Practice Page">
-          <div class="page-inner">
-            <div class="card">
-              <div class="h-scroll-chips" id="practiceModeChips"></div>
-              <div class="card card-click" style="padding:12px;background:var(--bg-muted);" data-nav="dsa">
-                <div class="section-head">
-                  <div><div class="section-title" style="font-size:0.88rem;">🌳 DSA Coding Practice Zone (37 Problems) &amp; Visual Graph Lab (5)</div><div class="section-sub">Arrays, Strings, Trees, Sorting &amp; Shortest Path Graphs</div></div>
-                  <span style="color:var(--blue);font-weight:900;">→</span>
-                </div>
-              </div>
-            </div>
-            <div id="practiceModeContent" style="display:flex;flex-direction:column;gap:12px;"></div>
+          <div class="page-inner practice-page-inner">
+            <div class="h-scroll-chips" id="practiceModeChips"></div>
+            <div id="practiceDsaBanner"></div>
+            <div id="practiceModeContent" class="practice-mode-stack"></div>
           </div>
         </section>
 
@@ -1353,6 +1346,7 @@
   <script src="./pbrain-modules.js"></script>
   <script src="./pbrain-profile.js"></script>
   <script src="./pbrain-progress.js"></script>
+  <script src="./pbrain-practice.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>
 </html>
