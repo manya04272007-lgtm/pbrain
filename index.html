@@ -524,6 +524,7 @@
               <div id="readerModules" style="display:flex;flex-direction:column;gap:10px;"></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-emerald" id="markTrackCompleteBtn" type="button">✓ Mark Completed</button>
+                <button class="btn btn-outline" id="bookmarkTrackBtn" type="button">☆ Bookmark</button>
                 <button class="btn btn-outline" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
               </div>
             </div>
@@ -877,47 +878,329 @@
           </div>
         </section>
 
-        <!-- 16. PROFILE SCREEN -->
+        <!-- 16. PROFILE SCREEN (Matches ProfileScreen.kt + ProfileManagementSections.kt) -->
         <section class="page" id="page-profile" aria-label="Profile Page">
-          <div class="page-inner">
-            <div class="card" id="profileSignedOutCard" style="display:none;">
-              <div style="display:flex;align-items:center;gap:12px;">
-                <div class="home-logo-frame"><img src="./pbrain-logo.png" alt="PBrain Logo" style="width:40px;height:40px;" /></div>
-                <div><div class="section-title">Signed Out</div><div class="section-sub">Sign back in to manage your developer profile &amp; live stats</div></div>
+          <div class="page-inner profile-container">
+            <!-- Shared Hidden Photo Picker Input -->
+            <input id="profileAvatarFileInput" type="file" accept="image/*" style="display:none;" aria-label="Upload profile photo" />
+
+            <!-- PIN Lock Gate (shown when Profile is locked with 4-digit SHA-256 PIN) -->
+            <div class="card profile-card" id="profilePinLockCard" style="display:none;">
+              <div class="profile-section-head">
+                <div class="profile-icon-badge badge-indigo">🔒</div>
+                <div>
+                  <div class="section-title">Profile Locked with Security PIN</div>
+                  <div class="section-sub">Enter your 4-digit local security PIN to access profile details &amp; settings</div>
+                </div>
               </div>
-              <input class="search-input" id="signInNameInput" placeholder="Developer Name" value="PBrain Student" />
-              <input class="search-input" id="signInEmailInput" type="email" placeholder="Email Address" value="student@pbrain.dev" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input class="search-input" id="profileUnlockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4-digit PIN" style="max-width:180px;letter-spacing:0.25em;font-weight:800;text-align:center;" />
+                <button class="btn btn-indigo" id="profileUnlockPinBtn" type="button">Unlock Profile</button>
+              </div>
+              <div id="profileUnlockPinError" class="section-sub" style="color:var(--rose);font-weight:700;display:none;"></div>
+            </div>
+
+            <!-- Signed-Out State -->
+            <div class="card profile-card" id="profileSignedOutCard" style="display:none;">
+              <div class="profile-signedout-head">
+                <div class="profile-signedout-avatar" id="signedOutAvatarPreview">
+                  <img src="./pbrain-logo.png" alt="PBrain Logo" />
+                </div>
+                <div>
+                  <div class="section-title">Signed Out of PBrain Profile</div>
+                  <div class="section-sub">Your local courses, photo, coding history &amp; progress remain safely saved on this device.</div>
+                </div>
+              </div>
+              <div class="profile-field-grid">
+                <label class="profile-field-label">
+                  <span>Developer Name</span>
+                  <input class="search-input" id="signInNameInput" placeholder="Developer Name" />
+                </label>
+                <label class="profile-field-label">
+                  <span>Email Address</span>
+                  <input class="search-input" id="signInEmailInput" type="email" placeholder="you@example.com" />
+                </label>
+              </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-indigo" id="signInSubmitBtn" style="flex:1;" type="button">Sign In to Profile</button>
                 <button class="btn btn-outline" id="continueGuestBtn" style="flex:1;" type="button">Continue with Local Workspace</button>
               </div>
-              <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeSignedOutBtn" type="button">Off</button></div>
+              <div class="profile-divider"></div>
+              <div class="section-title" style="font-size:0.9rem;">Appearance &amp; Theme</div>
+              <div class="theme-mode-grid" id="signedOutThemeSelector"></div>
             </div>
-            <div id="profileSignedInWrap" style="display:flex;flex-direction:column;gap:14px;">
-              <div class="card">
-                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                  <div class="home-logo-frame" style="border-radius:999px;padding:4px;"><img src="./pbrain-logo.png" alt="PBrain Student Badge" style="width:48px;height:48px;border-radius:999px;" /></div>
-                  <div style="flex:1;min-width:180px;">
-                    <div class="section-title" id="profileStudentName">PBrain Student</div>
-                    <div class="section-sub" id="profileStudentTrack">Computer Science &amp; Full-Stack Learner</div>
-                    <div class="section-sub" id="profileStudentEmail" style="font-family:monospace;">student@pbrain.dev</div>
+
+            <!-- Signed-In Complete Profile Workspace -->
+            <div id="profileSignedInWrap" class="profile-stack">
+              <!-- Live Status Toast Banner -->
+              <div class="profile-toast" id="profileToastBanner" style="display:none;" role="status" aria-live="polite"></div>
+
+              <!-- 1. Blue-to-Purple Gradient Hero Profile Header Card -->
+              <div class="profile-hero-card" id="profileHeroCard">
+                <div class="profile-hero-banner">
+                  <div class="profile-avatar-wrap">
+                    <button class="profile-avatar-btn" id="profileAvatarTrigger" type="button" aria-label="Change profile photo">
+                      <img id="profileAvatarImg" src="" alt="Profile Photo" style="display:none;" />
+                      <span id="profileAvatarInitials" class="profile-avatar-initials">PD</span>
+                    </button>
+                    <button class="profile-camera-fab" id="profileCameraFab" type="button" aria-label="Upload or change profile photo" title="Change profile photo">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </button>
                   </div>
-                  <button class="btn btn-outline" id="editProfileBtn" type="button">Edit Profile</button>
+
+                  <div class="profile-hero-name-row">
+                    <h2 id="profileStudentName">Pbrain Developer</h2>
+                    <span class="profile-verified-icon" title="Verified PBrain Developer" aria-label="Verified Developer">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.39 2.15 3.21-.39.91 3.1 2.86 1.54-.89 3.12 1.72 2.75-2.36 2.18.08 3.23-3.17.64-1.78 2.71-3.04-1.08-2.99 1.21-1.91-2.62-3.2-.5.04-3.23-2.46-2.08 1.59-2.82-1.03-3.07 2.8-1.66.77-3.14 3.23.25L12 2zm-1.1 13.4l5.2-5.2-1.41-1.41-3.79 3.79-1.79-1.79L7.7 12.2l3.2 3.2z"/></svg>
+                    </span>
+                  </div>
+                  <div class="profile-hero-email" id="profileStudentEmail">Add email in Edit Profile</div>
+
+                  <button class="profile-id-chip" id="copyUserIdBtn" type="button" title="Copy Developer ID">
+                    <span id="profileUserIdText">ID: PB-6BB7-24D5</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
                 </div>
-                <div class="sample-notice" id="profileSampleNotice">Sample Preview Stats shown below until live activity updates them (never saved as real activity).</div>
+
+                <div class="profile-hero-body">
+                  <div class="profile-role-pills">
+                    <span class="profile-pill pill-blue" id="profileRolePill">Software &amp; AI Engineer</span>
+                    <span class="profile-pill pill-purple" id="profileBadgesCountPill">0 Badges</span>
+                    <span class="profile-pill pill-emerald" id="profileStreakPill">0 Active Days</span>
+                  </div>
+                  <div class="profile-education-line" id="profileEducationLine">Computer Science &amp; Engineering</div>
+                  <button class="profile-gradient-cta" id="editProfileBtn" type="button">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Edit Profile &amp; Photo</span>
+                  </button>
+                </div>
               </div>
-              <div class="grid-3" id="profileStatsGrid"></div>
-              <div class="card"><div class="section-head"><div class="section-title">Completed Courses &amp; Badges</div><span class="diff-badge" id="profileBadgesCount">0 Earned</span></div><div class="grid-2" id="profileCompletedCourses"></div></div>
-              <div class="card">
-                <div class="section-title">Settings, Storage &amp; SHA-256 Verified Backup</div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Dark Mode Appearance</div><div class="section-sub">Switch between light wave and dark theme</div></div><button class="btn btn-outline" id="toggleDarkModeBtn" type="button">Off</button></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Default Code Language</div><div class="section-sub">Java or Python first preference</div></div><button class="btn btn-outline" id="toggleDefaultLangBtn" type="button">Java</button></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Storage &amp; Dataset Cache</div><div class="section-sub" id="profileStorageInfo">Measuring browser storage...</div></div><button class="btn btn-outline" id="clearCacheBtn" type="button">Clear Cache</button></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Export SHA-256 Verified Backup</div><div class="section-sub">Download signed progress JSON envelope</div></div><button class="btn btn-outline" id="exportBackupBtn" type="button">Export Signed JSON</button></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Import &amp; Verify Backup</div><div class="section-sub">Checks SHA-256 signature before restoring</div></div><label class="btn btn-outline" style="cursor:pointer;">Restore JSON<input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" /></label></div>
+
+              <!-- 2. Programming Statistics – Live Metrics -->
+              <div class="profile-section-title-row">
+                <div>
+                  <div class="section-title">Programming Statistics</div>
+                  <div class="section-sub" id="profileStatsSubtitle">Sample preview until your first code run or quiz</div>
+                </div>
+                <span class="profile-mode-badge sample" id="profileStatsModeBadge">Sample Preview</span>
+              </div>
+
+              <div class="profile-stats-2x2" id="profileStatsGrid"></div>
+
+              <div class="card profile-card" id="profilePassRateCard">
+                <div class="section-head">
+                  <span style="font-weight:800;font-size:0.88rem;">Execution Pass Rate</span>
+                  <span id="profilePassRateLabel" style="font-weight:800;font-size:0.84rem;color:var(--indigo);">0% (No runs yet)</span>
+                </div>
+                <div class="progress-track" style="height:8px;">
+                  <div class="progress-fill" id="profilePassRateBar" style="width:0%;background:var(--indigo);"></div>
+                </div>
+                <div class="chip-row" id="profileMiniMetricChips"></div>
+              </div>
+
+              <!-- 3. Completed Courses -->
+              <div class="card profile-card" id="profileCompletedCoursesCard">
+                <div class="section-head">
+                  <div class="profile-section-head">
+                    <div class="profile-icon-badge badge-emerald">🎓</div>
+                    <div>
+                      <div class="section-title" id="profileCompletedTitle">Completed Courses (0)</div>
+                      <div class="section-sub" id="profileCompletedSubtitle">Complete any PBrain course to track real mastery</div>
+                    </div>
+                  </div>
+                  <span class="profile-mode-badge sample" id="profileCompletedModeBadge">Sample Preview</span>
+                </div>
+                <div class="profile-completed-list" id="profileCompletedCourses"></div>
+              </div>
+
+              <!-- 4. Programming Language Skills -->
+              <div class="card profile-card" id="profileSkillsCard">
+                <div class="profile-section-head">
+                  <div class="profile-icon-badge badge-blue">&lt;/&gt;</div>
+                  <div>
+                    <div class="section-title">Programming Language Skills</div>
+                    <div class="section-sub">Progress updates dynamically from executed programs, quizzes &amp; learning tracks</div>
+                  </div>
+                </div>
+                <div class="profile-skills-list" id="profileSkillsList"></div>
+              </div>
+
+              <!-- 5. Achievements & Milestones -->
+              <div class="card profile-card" id="profileAchievementsCard">
+                <div class="section-head">
+                  <div class="profile-section-head">
+                    <div class="profile-icon-badge badge-purple">🏆</div>
+                    <div>
+                      <div class="section-title">Achievements &amp; Milestones</div>
+                      <div class="section-sub" id="profileAchievementsSubtitle">0 of 8 developer milestones unlocked</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="profile-badges-grid" id="profileBadgesGrid"></div>
+              </div>
+
+              <!-- 6. Recent Coding Activity Feed -->
+              <div class="card profile-card" id="profileRecentActivityCard">
+                <div class="section-head">
+                  <div class="profile-section-head">
+                    <div class="profile-icon-badge badge-indigo">🕒</div>
+                    <div>
+                      <div class="section-title">Recent Coding Activity</div>
+                      <div class="section-sub" id="profileRecentActivitySub">Latest runs, quizzes &amp; challenges</div>
+                    </div>
+                  </div>
+                  <button class="icon-nav-btn" id="clearRecentActivityBtn" type="button" title="Clear recent coding activity" aria-label="Clear recent coding activity" style="display:none;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+                <div id="profileRecentActivityList"></div>
+              </div>
+
+              <!-- 7. Personal Information (Collapsible) -->
+              <div class="card profile-card" id="profilePersonalInfoCard">
+                <button class="profile-collapse-head" id="personalInfoToggleBtn" type="button" aria-expanded="true">
+                  <div class="profile-section-head">
+                    <div class="profile-icon-badge badge-blue">👤</div>
+                    <div style="text-align:left;">
+                      <div class="section-title">Personal Information</div>
+                      <div class="section-sub">Email, College, Role Target, Developer Bio &amp; Learning Goal</div>
+                    </div>
+                  </div>
+                  <span id="personalInfoChevron" class="profile-chevron">▾</span>
+                </button>
+                <div id="personalInfoBody" class="profile-info-body"></div>
+              </div>
+
+              <!-- 8. Appearance & Theme (System / Light / Dark) -->
+              <div class="card profile-card" id="profileThemeCard">
+                <div class="profile-section-head">
+                  <div class="profile-icon-badge badge-purple">🎨</div>
+                  <div>
+                    <div class="section-title">Appearance &amp; Theme</div>
+                    <div class="section-sub">Choose System, Light, or Dark mode across all PBrain screens</div>
+                  </div>
+                </div>
+                <div class="theme-mode-grid" id="profileThemeSelector"></div>
+              </div>
+
+              <!-- 9. Account Settings -->
+              <div class="card profile-card" id="profileAccountCard">
+                <div class="profile-section-head">
+                  <div class="profile-icon-badge badge-indigo">⚙️</div>
+                  <div>
+                    <div class="section-title">Account Settings</div>
+                    <div class="section-sub">Default sandbox language, activity auto-save, daily nudges &amp; summary</div>
+                  </div>
+                </div>
+                <div class="section-sub" style="font-weight:700;">Default Sandbox Language</div>
+                <div class="chip-row" id="accountDefaultLangChips"></div>
+                <div class="profile-divider"></div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Auto-Save Coding Activity</div>
+                    <div class="section-sub">Automatically record executed programs &amp; quizzes to your timeline</div>
+                  </div>
+                  <label class="pb-switch"><input id="toggleAutoSaveHistory" type="checkbox" checked /><span class="pb-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Daily Practice Nudges</div>
+                    <div class="section-sub">Show daily challenge badge &amp; practice reminders</div>
+                  </div>
+                  <label class="pb-switch"><input id="toggleDailyReminders" type="checkbox" checked /><span class="pb-slider"></span></label>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                  <button class="btn btn-outline" id="copyProfileSummaryBtn" style="flex:1;" type="button">Copy Profile Summary</button>
+                  <button class="btn btn-outline" id="resetProgressBtn" style="flex:1;color:var(--rose);border-color:var(--rose-border);" type="button">Reset Stats</button>
+                </div>
+              </div>
+
+              <!-- 10. Privacy & Security -->
+              <div class="card profile-card" id="profilePrivacyCard">
+                <div class="profile-section-head">
+                  <div class="profile-icon-badge badge-emerald">🛡️</div>
+                  <div>
+                    <div class="section-title">Privacy &amp; Security</div>
+                    <div class="section-sub">Email masking, Private Coding Mode, Skill Telemetry &amp; 4-digit PIN lock</div>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Hide Email on Profile Card</div>
+                    <div class="section-sub">Mask your email address in the profile banner</div>
+                  </div>
+                  <label class="pb-switch"><input id="toggleHideEmail" type="checkbox" /><span class="pb-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Private Coding Mode</div>
+                    <div class="section-sub">Pause logging new runs to Recent Coding Activity</div>
+                  </div>
+                  <label class="pb-switch"><input id="togglePrivateMode" type="checkbox" /><span class="pb-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Real-Time Skill Telemetry</div>
+                    <div class="section-sub">Compute live language progress &amp; execution stats</div>
+                  </div>
+                  <label class="pb-switch"><input id="toggleTelemetry" type="checkbox" checked /><span class="pb-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">Profile Security PIN</div>
+                    <div class="section-sub" id="securityPinStatusText">Add a 4-digit local lock PIN (SHA-256 protected)</div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-outline" id="lockProfileNowBtn" type="button" style="display:none;">Lock Now</button>
+                    <button class="btn btn-indigo" id="openPinModalBtn" type="button">Enable PIN</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 11. Storage, Cross-Origin Photo/Profile Sync & SHA-256 Verified Backup -->
+              <div class="card profile-card" id="profileStorageBackupCard">
+                <div class="profile-section-head">
+                  <div class="profile-icon-badge badge-blue">💾</div>
+                  <div>
+                    <div class="section-title">Storage &amp; Backup</div>
+                    <div class="section-sub" id="profileStorageInfo">Measuring browser storage...</div>
+                  </div>
+                </div>
+                <div class="sample-box" style="font-size:0.78rem;line-height:1.45;">
+                  <strong>AI Studio ↔ GitHub Pages Photo &amp; Profile Transfer:</strong>
+                  <span id="profileSyncOriginNote">Profiles &amp; uploaded photos persist locally per browser origin and are also included inside your SHA-256 signed backup JSON &amp; Sync Code so you can carry your photo &amp; progress cleanly between AI Studio and GitHub Pages.</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary" id="openSyncBundleBtn" type="button">Sync / Transfer Profile + Photo</button>
+                  <button class="btn btn-outline" id="clearCacheBtn" type="button">Clear Dataset Cache</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-outline" id="exportBackupBtn" style="flex:1;" type="button">Export Signed JSON</button>
+                  <label class="btn btn-outline" style="flex:1;cursor:pointer;text-align:center;">Restore JSON<input id="importBackupInput" type="file" accept=".json,application/json" style="display:none;" /></label>
+                </div>
                 <div id="backupStatusMsg" class="section-sub" style="font-weight:700;"></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Reset Session Activity</div><div class="section-sub">Restore fresh Sample Preview state</div></div><button class="btn btn-outline" id="resetProgressBtn" type="button" style="color:var(--rose);">Reset Stats</button></div>
-                <div class="setting-row"><div><div style="font-weight:700;font-size:0.86rem;">Session Account</div><div class="section-sub">Sign out or switch local student profile</div></div><button class="btn btn-outline" id="logoutProfileBtn" type="button">Log Out</button></div>
+              </div>
+
+              <!-- 12. Bookmarked Tracks -->
+              <div class="card profile-card" id="profileBookmarksCard">
+                <div class="section-head">
+                  <div>
+                    <div class="section-title" id="profileBookmarksTitle">Bookmarked Tracks (0)</div>
+                    <div class="section-sub">Quick shortcuts to your saved PBrain courses</div>
+                  </div>
+                </div>
+                <div id="profileBookmarksList"></div>
+              </div>
+
+              <!-- 13. Session Control -->
+              <div class="card profile-card profile-logout-card" id="profileLogoutCard">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                  <div>
+                    <div class="section-title">Session Control</div>
+                    <div class="section-sub">Signing out keeps your saved courses, uploaded photo, profile &amp; coding history safe on device</div>
+                  </div>
+                  <button class="btn btn-rose-outline" id="logoutProfileBtn" type="button">Log Out</button>
+                </div>
               </div>
             </div>
           </div>
@@ -958,6 +1241,119 @@
     </div>
   </div>
 
+  <!-- Edit Profile & Photo Modal -->
+  <div class="modal-backdrop" id="editProfileModal" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="section-head">
+        <div class="section-title" id="editProfileModalTitle">Edit Developer Profile</div>
+        <button class="top-pill-btn" id="closeEditProfileModalBtn" type="button">Close</button>
+      </div>
+      <div class="profile-modal-photo-row">
+        <div class="profile-modal-avatar" id="editModalAvatarPreview">
+          <img id="editModalAvatarImg" src="" alt="Preview photo" style="display:none;" />
+          <span id="editModalAvatarInitials">PD</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;">
+          <button class="btn btn-primary" id="editModalUploadPhotoBtn" type="button">Upload Photo</button>
+          <button class="btn btn-outline" id="editModalRemovePhotoBtn" type="button" style="color:var(--rose);display:none;">Remove Photo</button>
+        </div>
+      </div>
+      <div class="profile-field-grid">
+        <label class="profile-field-label"><span>Full Name</span><input class="search-input" id="editNameInput" placeholder="Developer Name" /></label>
+        <label class="profile-field-label"><span>Email Address</span><input class="search-input" id="editEmailInput" type="email" placeholder="you@example.com" /></label>
+        <label class="profile-field-label"><span>Developer ID</span><input class="search-input" id="editUserIdInput" placeholder="PB-6BB7-24D5" style="font-family:monospace;" /></label>
+        <label class="profile-field-label"><span>College / Organization</span><input class="search-input" id="editCollegeInput" placeholder="University or Organization" /></label>
+        <label class="profile-field-label"><span>Degree / Track</span><input class="search-input" id="editDegreeInput" placeholder="Computer Science & Engineering" /></label>
+        <label class="profile-field-label"><span>Target Role / Dream Job</span><input class="search-input" id="editTargetRoleInput" placeholder="Software & AI Engineer" /></label>
+      </div>
+      <label class="profile-field-label"><span>Developer Bio</span><textarea class="search-input" id="editBioInput" style="min-height:66px;padding:10px 12px;resize:vertical;"></textarea></label>
+      <label class="profile-field-label"><span>Learning Goal</span><input class="search-input" id="editGoalInput" placeholder="Learn, practice, and build rock-solid programming logic" /></label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button class="btn btn-outline" id="cancelEditProfileBtn" type="button">Cancel</button>
+        <button class="btn btn-indigo" id="saveEditProfileBtn" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security PIN Modal (4-Digit SHA-256 Local PIN) -->
+  <div class="modal-backdrop" id="securityPinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="section-head">
+        <div class="section-title" id="pinModalTitle">Profile Security PIN</div>
+        <button class="top-pill-btn" id="closePinModalBtn" type="button">Close</button>
+      </div>
+      <p class="section-sub" id="pinModalDesc">Set a 4-digit numeric PIN stored strictly as a SHA-256 hash in this browser.</p>
+      <div id="pinCurrentWrap" style="display:none;">
+        <label class="profile-field-label"><span>Current 4-Digit PIN</span><input class="search-input" id="pinCurrentInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" /></label>
+      </div>
+      <label class="profile-field-label"><span id="pinNewLabel">New 4-Digit PIN</span><input class="search-input" id="pinNewInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Enter 4 digits" /></label>
+      <label class="profile-field-label"><span>Confirm 4-Digit PIN</span><input class="search-input" id="pinConfirmInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Confirm 4 digits" /></label>
+      <div id="pinModalError" class="section-sub" style="color:var(--rose);font-weight:700;display:none;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn btn-outline" id="disablePinBtn" type="button" style="color:var(--rose);margin-right:auto;display:none;">Disable PIN</button>
+        <button class="btn btn-outline" id="cancelPinModalBtn" type="button">Cancel</button>
+        <button class="btn btn-indigo" id="savePinModalBtn" type="button">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div class="modal-backdrop" id="logoutConfirmModal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+    <div class="modal-card" style="max-width:430px;">
+      <div class="section-head">
+        <div class="section-title" id="logoutModalTitle">Sign Out of PBrain Profile?</div>
+        <button class="top-pill-btn" id="closeLogoutModalBtn" type="button">Close</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.45;">Your local courses, saved progress, uploaded photo, profile details, and statistics stay safely saved on this device.</p>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;cursor:pointer;padding:6px 0;">
+        <input type="checkbox" id="logoutClearActivityCheckbox" />
+        <span>Also clear recent coding activity feed on sign out</span>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-outline" id="cancelLogoutBtn" type="button">Cancel</button>
+        <button class="btn btn-rose" id="confirmLogoutBtn" type="button">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Statistics Confirmation Modal -->
+  <div class="modal-backdrop" id="resetStatsConfirmModal" role="dialog" aria-modal="true" aria-labelledby="resetStatsTitle">
+    <div class="modal-card" style="max-width:430px;">
+      <div class="section-head">
+        <div class="section-title" id="resetStatsTitle">Reset Coding Statistics?</div>
+        <button class="top-pill-btn" id="closeResetModalBtn" type="button">Close</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.45;">This clears execution counters, practice time, language runs, solved stats, and course completion progress back to Sample Preview. Your profile name, email, and uploaded photo stay safe.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-outline" id="cancelResetStatsBtn" type="button">Cancel</button>
+        <button class="btn btn-rose" id="confirmResetStatsBtn" type="button">Reset Stats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cross-Origin Profile & Photo Sync Code Modal -->
+  <div class="modal-backdrop" id="syncBundleModal" role="dialog" aria-modal="true" aria-labelledby="syncBundleTitle">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="section-head">
+        <div class="section-title" id="syncBundleTitle">Transfer Profile &amp; Photo (AI Studio ↔ GitHub Pages)</div>
+        <button class="top-pill-btn" id="closeSyncModalBtn" type="button">Close</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">Copy a SHA-256 verified Sync Bundle from one PBrain tab (including your uploaded photo, Developer ID, stats &amp; progress) and paste it here on another domain such as GitHub Pages or AI Studio.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="copySyncBundleBtn" type="button">Copy My Profile + Photo Sync Bundle</button>
+      </div>
+      <label class="profile-field-label">
+        <span>Paste Sync Bundle Code to Restore</span>
+        <textarea class="code-editor" id="syncBundleInput" style="min-height:105px;" placeholder='Paste PBrain Sync Bundle here...' spellcheck="false"></textarea>
+      </label>
+      <div id="syncBundleStatusMsg" class="section-sub" style="font-weight:700;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-outline" id="closeSyncFooterBtn" type="button">Close</button>
+        <button class="btn btn-emerald" id="applySyncBundleBtn" type="button">Verify &amp; Apply Sync Bundle</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./pbrain-data-loader.js"></script>
   <script src="./pbrain-data.js"></script>
   <script src="./pbrain-compiler.js"></script>
@@ -967,6 +1363,7 @@
   <script src="./pbrain-linux.js"></script>
   <script src="./pbrain-course-hub.js"></script>
   <script src="./pbrain-modules.js"></script>
+  <script src="./pbrain-profile.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>
 </html>

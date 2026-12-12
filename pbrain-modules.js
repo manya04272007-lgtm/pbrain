@@ -467,6 +467,9 @@ const QuizZoneModule = (() => {
       appState.quizScore += score * 10;
       appState.quizHistory = [{ subject: subjName, score, total: questions.length, pct }, ...appState.quizHistory].slice(0, 25);
       recordActivity(`Quiz Zone (${subjName}): ${score}/${questions.length} (${pct}%)`);
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordQuizCompleted) {
+        PBrainProfile.recordQuizCompleted(subjName, pct, selectedSubject);
+      }
       render();
     },
     backToHub() { stopTimer(); stage = "hub"; render(); }
@@ -746,6 +749,9 @@ const CyberModule = (() => {
         msg.style.color = "#059669";
         msg.textContent = `✓ Correct! ${ch.remediationExplanation || ""}`;
         recordActivity(`Solved Cyber Challenge #${ch.number || ci + 1}`);
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`cyber_ch_${ci}`, ch.title || `Cyber Challenge #${ci + 1}`, "python");
+        }
       } else {
         msg.style.color = "#d97706";
         msg.textContent = `Try again — ${ch.remediationExplanation || "Inspect the artifact snippet carefully."}`;
@@ -759,6 +765,9 @@ const CyberModule = (() => {
         msg.style.color = "#059669";
         msg.textContent = `✓ Correct! ${dom.exerciseExplanation || ""}`;
         recordActivity(`Completed Cyber Domain drill: ${dom.title}`);
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`cyber_dom_${selectedDrillIdx}`, dom.title || "Cyber Domain Drill", "python");
+        }
       } else {
         msg.style.color = "#d97706";
         msg.textContent = `Try again — ${dom.exerciseExplanation || "Check another option."}`;
@@ -772,6 +781,9 @@ const CyberModule = (() => {
         msg.style.color = "#059669";
         msg.textContent = `✓ Correct! ${q.explanation || ""}`;
         recordActivity(`Answered Cyber Security quiz #${qi + 1}`);
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`cyber_q_${qi}`, `Cyber Quiz #${qi + 1}`, "python");
+        }
       } else {
         msg.style.color = "#e11d48";
         msg.textContent = `Incorrect — ${q.explanation || ""}`;
@@ -894,7 +906,12 @@ const InterviewModule = (() => {
       const formatted = PBrainCompiler.formatResult(res);
       const passed = res.success && ch.sampleOutput && res.stdout.trim() === ch.sampleOutput.trim();
       outTxt.textContent = `${formatted}${passed ? "\n\n✓ Exact match with expected output!" : ""}`;
-      if (passed) recordActivity(`Solved Interview Challenge: ${ch.title}`);
+      if (passed) {
+        recordActivity(`Solved Interview Challenge: ${ch.title}`);
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`iv_${ch.id || activeChallengeIdx}`, ch.title, mapLangKey(activeLang));
+        }
+      }
     },
     checkApt(qi, oi) {
       const q = data && data.aptitude && data.aptitude[qi];
@@ -904,6 +921,9 @@ const InterviewModule = (() => {
         msg.style.color = "#059669";
         msg.textContent = `✓ Correct! ${q.explanation || ""}`;
         recordActivity("Solved Campus Aptitude drill");
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`apt_${qi}`, `Campus Aptitude #${qi + 1}`, "dsa");
+        }
       } else {
         msg.style.color = "#e11d48";
         msg.textContent = `Incorrect — ${q.explanation || ("Answer: " + q.options[q.correctIndex])}`;

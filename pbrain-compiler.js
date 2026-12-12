@@ -26,6 +26,17 @@ const PBrainCompiler = (() => {
 
   let wandboxCatalog = null;
   let wandboxFetchedAt = 0;
+  const listeners = [];
+
+  function onAfterExecute(fn) {
+    if (typeof fn === "function" && !listeners.includes(fn)) listeners.push(fn);
+  }
+
+  function notifyExecuted(langId, code, res) {
+    listeners.forEach(fn => {
+      try { fn(langId, code, res); } catch (_) {}
+    });
+  }
 
   function getConfig() {
     try {
@@ -297,12 +308,12 @@ const PBrainCompiler = (() => {
     };
   }
 
-  async function execute(langId, code, stdin = "") {
-    const langSpec = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
+  async function executeInternal(langSpec, code, stdin) {
     if (langSpec.id === "html") {
       return {
         success: true,
         isHtmlPreview: true,
+        htmlContent: code,
         provider: "Browser HTML5/CSS3 Renderer",
         compilerVersion: "Sandboxed Live Preview",
         stdout: "Live HTML & CSS rendered cleanly below.",
@@ -353,6 +364,13 @@ const PBrainCompiler = (() => {
     };
   }
 
+  async function execute(langId, code, stdin = "") {
+    const langSpec = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
+    const res = await executeInternal(langSpec, code, stdin);
+    notifyExecuted(langSpec.id, code, res);
+    return res;
+  }
+
   function formatResult(res) {
     const parts = [];
     const statusLine = `[${res.provider}${res.compilerVersion ? " • " + res.compilerVersion : ""}${res.time ? " • " + res.time : ""}${res.memoryKb ? " • " + res.memoryKb + " KB" : ""}]`;
@@ -375,6 +393,7 @@ const PBrainCompiler = (() => {
     LANGUAGES,
     getConfig,
     saveConfig,
+    onAfterExecute,
     execute,
     formatResult
   };

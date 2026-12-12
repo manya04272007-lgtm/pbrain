@@ -468,7 +468,12 @@ const PBrainLinux = (() => {
       appState.completedMissions = [...s.completedMissions];
       newly.forEach(id => {
         const m = MISSIONS.find(x => x.id === id);
-        if (m && typeof recordActivity === "function") recordActivity(`Completed Linux Mission: ${m.title}`);
+        if (m) {
+          if (typeof recordActivity === "function") recordActivity(`Completed Linux Mission: ${m.title}`);
+          if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+            PBrainProfile.recordPracticeSolved(`linux_${m.id}`, m.title, "bash");
+          }
+        }
       });
     }
     return { outputs, newlyCompleted: newly };

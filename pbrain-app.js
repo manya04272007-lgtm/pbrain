@@ -6,12 +6,21 @@ const defaultAppState = {
   currentPage: "home",
   historyStack: [],
   darkMode: false,
-  defaultLang: "java",
+  themeMode: "system",
+  defaultLang: "python",
   isLoggedIn: true,
-  studentName: "PBrain Student",
+  userId: "PB-6BB7-24D5",
+  studentName: "Pbrain Developer",
   studentEmail: "student@pbrain.dev",
+  college: "",
+  degree: "Computer Science & Engineering",
+  targetRole: "Software & AI Engineer",
+  bio: "Building problem-solving fluency across algorithms, systems, and data science.",
+  learningGoal: "Learn, practice, and build rock-solid programming logic",
+  avatarDataUrl: null,
   studentTrack: "Computer Science & Full-Stack Learner",
   completedTrackIds: [],
+  bookmarkedTrackIds: [],
   completedMilestones: [],
   solvedDsaNumbers: [],
   ranAlgoIds: [],
@@ -446,7 +455,12 @@ async function runPracticeCoding(id, lang) {
   const res = await PBrainCompiler.execute(lang, code, (ch && ch.sampleInput) || "");
   const matched = res.success && expected && res.stdout.trim() === expected.trim();
   txt.textContent = `${PBrainCompiler.formatResult(res)}\n\n${matched ? "✓ Matches expected output: " + expected : "Compare stdout above with expected: " + expected}`;
-  if (matched) recordActivity(`Verified coding challenge (${id})`);
+  if (matched) {
+    recordActivity(`Verified coding challenge (${id})`);
+    if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+      PBrainProfile.recordPracticeSolved(`prac_code_${id}`, ch?.title || id, lang);
+    }
+  }
 }
 
 function checkPracticeMcq(modeKey, id, idx) {
@@ -458,6 +472,9 @@ function checkPracticeMcq(modeKey, id, idx) {
     msg.style.color = "#059669";
     msg.textContent = `✓ Correct! ${item.explanation || ""}`;
     recordActivity(`Completed Practice challenge: ${item.title}`);
+    if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+      PBrainProfile.recordPracticeSolved(`prac_mcq_${modeKey}_${id}`, item.title, item.language || "python");
+    }
   } else {
     msg.style.color = "#d97706";
     msg.textContent = `Try again — ${item.explanation || ""}`;
@@ -694,6 +711,9 @@ function runAlgoVisual(id) {
   document.getElementById(`output-text-${id}`).textContent = st.lang === "java" ? algo.expectedJavaStdout : algo.expectedPythonStdout;
   if (!appState.ranAlgoIds.includes(id)) appState.ranAlgoIds.push(id);
   recordActivity(`Executed Graph Visual Lab: ${algo.title}`);
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordTrackRunSkill) {
+    PBrainProfile.recordTrackRunSkill("dsa", `Graph Lab: ${algo.title} (${st.lang.toUpperCase()})`);
+  }
   startAlgoPlayback(id);
 }
 
@@ -827,41 +847,9 @@ function renderProgressAndProfile() {
     ? appState.activities.map(a => `<div class="dsa-list-item"><span>${escapeHtml(a.text)}</span><span class="diff-badge">${a.time}</span></div>`).join("")
     : `<div class="section-sub">No activity recorded yet. Complete a lesson, run a Graph Lab, or finish a quiz!</div>`;
 
-  const signedOutEl = document.getElementById("profileSignedOutCard");
-  const signedInEl = document.getElementById("profileSignedInWrap");
-  const loggedIn = appState.isLoggedIn !== false;
-  if (signedOutEl) signedOutEl.style.display = loggedIn ? "none" : "flex";
-  if (signedInEl) signedInEl.style.display = loggedIn ? "flex" : "none";
-
-  document.getElementById("profileStudentName").textContent = appState.studentName;
-  document.getElementById("profileStudentTrack").textContent = appState.studentTrack;
-  const emailEl = document.getElementById("profileStudentEmail");
-  if (emailEl) emailEl.textContent = appState.studentEmail || "student@pbrain.dev";
-
-  const hasLive = cDone > 0 || dDone > 0 || gDone > 0 || mDone > 0 || rDone > 0 || appState.quizScore > 0;
-  document.getElementById("profileSampleNotice").style.display = hasLive ? "none" : "block";
-  const stats = hasLive
-    ? [{ label: "Courses", val: `${cDone}/${TRACKS.length}`, sub: "Live" }, { label: "DSA Solved", val: `${dDone}/37`, sub: "Live" }, { label: "Graph Labs", val: `${gDone}/5`, sub: "Live" }, { label: "Total XP", val: `${xp}`, sub: "Live" }]
-    : [{ label: "Courses", val: "4/13", sub: "Sample Preview" }, { label: "DSA Solved", val: "12/37", sub: "Sample Preview" }, { label: "Graph Labs", val: "3/5", sub: "Sample Preview" }, { label: "Streak Days", val: "7 Days", sub: "Sample Preview" }];
-  document.getElementById("profileStatsGrid").innerHTML = stats.map(s => `<div class="card"><div class="section-head"><span class="section-sub">${s.label}</span><span class="diff-badge">${s.sub}</span></div><div style="font-size:1.35rem;font-weight:900;color:var(--blue);">${s.val}</div></div>`).join("");
-
-  const completedCourses = hasLive ? TRACKS.filter(t => appState.completedTrackIds.includes(t.id)) : TRACKS.slice(0, 3);
-  document.getElementById("profileBadgesCount").textContent = hasLive ? `${completedCourses.length} Earned` : "Sample Preview";
-  document.getElementById("profileCompletedCourses").innerHTML = completedCourses.length
-    ? completedCourses.map(t => `<div class="sample-box" style="border-left:4px solid ${t.color};"><div style="font-weight:800;font-size:0.84rem;">🏅 ${escapeHtml(t.title)}</div><div class="section-sub">${hasLive ? "Completed Course" : "Sample Preview Course"}</div></div>`).join("")
-    : `<div class="section-sub">Mark a course completed on the Learn page to earn your first badge!</div>`;
-
-  const storageEl = document.getElementById("profileStorageInfo");
-  if (storageEl) {
-    const loaderStats = PBrainDataLoader.getStats();
-    storageEl.textContent = `localStorage used: ${measureLocalStorageKb()} KB • JSON datasets cached in RAM: ${loaderStats.loadedCount} files`;
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.render) {
+    PBrainProfile.render();
   }
-
-  document.getElementById("toggleDarkModeBtn").textContent = appState.darkMode ? "On" : "Off";
-  const darkOutBtn = document.getElementById("toggleDarkModeSignedOutBtn");
-  if (darkOutBtn) darkOutBtn.textContent = appState.darkMode ? "On" : "Off";
-  document.getElementById("toggleDefaultLangBtn").textContent = appState.defaultLang === "java" ? "Java" : "Python";
-  document.body.classList.toggle("dark", appState.darkMode);
 }
 
 // ============================================================================
@@ -895,7 +883,13 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("homeThemeBtn").addEventListener("click", () => {
-    appState.darkMode = !appState.darkMode; saveAppState(); renderProgressAndProfile();
+    if (typeof PBrainProfile !== "undefined" && PBrainProfile.cycleThemeMode) {
+      PBrainProfile.cycleThemeMode();
+    } else {
+      appState.darkMode = !appState.darkMode;
+      saveAppState();
+      document.body.classList.toggle("dark", !!appState.darkMode);
+    }
   });
 
   const notifModal = document.getElementById("notificationsModal");
@@ -919,12 +913,23 @@ window.addEventListener("DOMContentLoaded", () => {
     const res = await PBrainCompiler.execute(mapDsaLangKey(dsaLang), document.getElementById("dsaCodeBox").value, p ? (p.sampleInput || "") : "");
     const matched = res.success && p && p.expectedOutput && res.stdout.trim() === p.expectedOutput.trim();
     outTxt.textContent = `${PBrainCompiler.formatResult(res)}${matched ? "\n\n✓ Sample Test Case Passed!" : ""}`;
-    if (p) recordActivity(`Ran DSA #${p.number}: ${p.title}`);
+    if (p) {
+      recordActivity(`Ran DSA #${p.number}: ${p.title}`);
+      if (matched && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+        PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+      }
+    }
   });
   document.getElementById("dsaMarkSolvedBtn").addEventListener("click", () => {
     const problems = cachedDsaPractice || [];
     const p = problems.find(x => x.number === selectedDsaNum);
-    if (p && !appState.solvedDsaNumbers.includes(p.number)) { appState.solvedDsaNumbers.push(p.number); recordActivity(`Solved DSA #${p.number}: ${p.title}`); }
+    if (p && !appState.solvedDsaNumbers.includes(p.number)) {
+      appState.solvedDsaNumbers.push(p.number);
+      recordActivity(`Solved DSA #${p.number}: ${p.title}`);
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+        PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+      }
+    }
     renderDsaPage();
   });
 
@@ -973,105 +978,25 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Profile, Sign-In / Sign-Out, Storage Cache Clear & SHA-256 Verified Export / Import
-  document.getElementById("editProfileBtn").addEventListener("click", () => {
-    const n = prompt("Enter developer name:", appState.studentName);
-    if (n && n.trim()) appState.studentName = n.trim();
-    const em = prompt("Enter developer email:", appState.studentEmail || "student@pbrain.dev");
-    if (em && em.trim()) appState.studentEmail = em.trim();
-    saveAppState(); renderProgressAndProfile();
-  });
-  const signInBtn = document.getElementById("signInSubmitBtn");
-  if (signInBtn) {
-    signInBtn.addEventListener("click", () => {
-      const n = document.getElementById("signInNameInput")?.value.trim();
-      const em = document.getElementById("signInEmailInput")?.value.trim();
-      if (n) appState.studentName = n;
-      if (em) appState.studentEmail = em;
-      appState.isLoggedIn = true;
-      recordActivity(`Signed in as ${appState.studentName}`);
-      renderProgressAndProfile();
-    });
-  }
-  const guestBtn = document.getElementById("continueGuestBtn");
-  if (guestBtn) {
-    guestBtn.addEventListener("click", () => {
-      appState.isLoggedIn = true;
-      saveAppState();
-      renderProgressAndProfile();
-    });
-  }
-  const logoutBtn = document.getElementById("logoutProfileBtn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", () => {
-      appState.isLoggedIn = false;
-      const ni = document.getElementById("signInNameInput");
-      const ei = document.getElementById("signInEmailInput");
-      if (ni) ni.value = appState.studentName;
-      if (ei) ei.value = appState.studentEmail || "student@pbrain.dev";
-      saveAppState();
-      renderProgressAndProfile();
-    });
-  }
-  document.getElementById("toggleDarkModeBtn").addEventListener("click", () => { appState.darkMode = !appState.darkMode; saveAppState(); renderProgressAndProfile(); });
-  const darkOutBtn = document.getElementById("toggleDarkModeSignedOutBtn");
-  if (darkOutBtn) darkOutBtn.addEventListener("click", () => { appState.darkMode = !appState.darkMode; saveAppState(); renderProgressAndProfile(); });
-  document.getElementById("toggleDefaultLangBtn").addEventListener("click", () => { appState.defaultLang = appState.defaultLang === "java" ? "python" : "java"; saveAppState(); renderProgressAndProfile(); });
-  document.getElementById("clearCacheBtn").addEventListener("click", () => {
-    PBrainDataLoader.clearCache();
-    renderProgressAndProfile();
-    document.getElementById("backupStatusMsg").textContent = "Cleared in-memory dataset cache.";
-  });
-  document.getElementById("exportBackupBtn").addEventListener("click", async () => {
-    const payload = { ...appState, historyStack: [] };
-    const canonical = JSON.stringify(payload);
-    const sha256 = await sha256Hex(canonical);
-    const envelope = { format: "pbrain-backup-v1", exportedAt: new Date().toISOString(), sha256, payload };
-    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "pbrain-verified-backup.json";
-    a.click();
-    document.getElementById("backupStatusMsg").textContent = `✓ Exported SHA-256 verified backup (${sha256.slice(0, 12)}...).`;
-  });
-  document.getElementById("importBackupInput").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    const msg = document.getElementById("backupStatusMsg");
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      if (parsed.format !== "pbrain-backup-v1" || !parsed.payload || !parsed.sha256) {
-        msg.style.color = "#e11d48";
-        msg.textContent = "Rejected: File is not a valid SHA-256 signed pbrain-backup-v1 envelope.";
-        return;
+  // Central telemetry hook for every program executed via PBrainCompiler
+  if (typeof PBrainCompiler !== "undefined" && PBrainCompiler.onAfterExecute) {
+    PBrainCompiler.onAfterExecute((lang, code, res) => {
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordCodeExecution) {
+        PBrainProfile.recordCodeExecution(lang, code, res);
       }
-      const computed = await sha256Hex(JSON.stringify(parsed.payload));
-      if (computed !== parsed.sha256) {
-        msg.style.color = "#e11d48";
-        msg.textContent = "Rejected: SHA-256 checksum mismatch! Backup file was modified or corrupted.";
-        return;
-      }
-      appState = { ...defaultAppState, ...parsed.payload, historyStack: [] };
-      saveAppState();
-      renderHomePage(); renderLearnPage(); renderProgressAndProfile();
-      msg.style.color = "#059669";
-      msg.textContent = `✓ Verified SHA-256 (${computed.slice(0, 12)}...) and restored PBrain progress!`;
-    } catch (err) {
-      msg.style.color = "#e11d48";
-      msg.textContent = `Import error: ${err.message}`;
-    } finally { e.target.value = ""; }
-  });
-  document.getElementById("resetProgressBtn").addEventListener("click", () => {
-    appState = { ...defaultAppState, darkMode: appState.darkMode, studentName: appState.studentName };
-    saveAppState(); renderHomePage(); renderLearnPage(); renderProgressAndProfile();
-  });
+    });
+  }
 
   const closeModal = () => document.getElementById("exportModal").classList.remove("open");
   document.getElementById("closeModalBtn").addEventListener("click", closeModal);
   document.getElementById("closeModalFooterBtn").addEventListener("click", closeModal);
   document.getElementById("exportModal").addEventListener("click", e => { if (e.target.id === "exportModal") closeModal(); });
 
-  document.body.classList.toggle("dark", !!appState.darkMode);
+  // Initialize Profile state, theme engine (System/Light/Dark), and event bindings
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.init) {
+    PBrainProfile.init();
+  }
+  if (COMPILER_TEMPLATES[appState.defaultLang]) compilerLang = appState.defaultLang;
   renderHomePage(); renderLearnPage(); loadCompilerPreset(0); renderAlgoVisualLab(); renderProgressAndProfile();
   const hashPage = location.hash ? location.hash.slice(1) : "";
   navigateTo(PAGE_META[hashPage] ? hashPage : (appState.currentPage || "home"), false);

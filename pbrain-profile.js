@@ -1,0 +1,1522 @@
+// PBrain Complete Developer Profile, Avatar Persistence, Live Telemetry,
+// Achievements, Theme Engine (System/Light/Dark), Privacy/SHA-256 PIN & Sync
+const PBrainProfile = (() => {
+  const ACCOUNT_SNAPSHOTS_KEY = "pbrain_account_snapshots_v1";
+  const DEFAULT_USER_ID = "PB-6BB7-24D5";
+  const MAX_RECENT_ITEMS = 25;
+
+  let personalInfoExpanded = true;
+  let sessionPinUnlocked = false;
+  let sessionPinLockedManually = false;
+  let toastTimer = null;
+  let initialized = false;
+  let lastActiveInteractAt = Date.now();
+  let practiceTickerId = null;
+
+  // Compact pure-JS SHA-256 fallback (used only when WebCrypto crypto.subtle is unavailable on non-HTTPS origins)
+  function fallbackSha256Hex(ascii) {
+    const rightRotate = (v, a) => (v >>> a) | (v << (32 - a));
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let result = "";
+    const words = [];
+    const utf8 = unescape(encodeURIComponent(ascii));
+    const asciiBitLength = utf8.length * 8;
+    const hash = [];
+    const k = [];
+    let primeCounter = 0;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    const msg = utf8 + "\x80";
+    let padded = msg;
+    while ((padded.length % 64) - 56) padded += "\x00";
+    for (let i = 0; i < padded.length; i++) {
+      const j = padded.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength | 0;
+    for (let j = 0; j < words.length; j += 16) {
+      const w = words.slice(j, j + 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        if (i >= 16) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+          const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        const a = hash[0], e = hash[4];
+        const temp1 = (hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] + w[i]) | 0;
+        const temp2 = ((rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]))) | 0;
+        hash.unshift((temp1 + temp2) | 0);
+        hash.pop();
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j >= 0; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  async function computeSha256(text) {
+    try {
+      if (typeof crypto !== "undefined" && crypto.subtle && typeof TextEncoder !== "undefined") {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+    } catch (_) {}
+    return fallbackSha256Hex(String(text));
+  }
+
+  async function hashPin(pin) {
+    return computeSha256(`pbrain:${String(pin).trim()}`);
+  }
+
+  function createEmptyTelemetry() {
+    return {
+      totalProgramsExecuted: 0,
+      successfulPrograms: 0,
+      failedPrograms: 0,
+      totalPracticeSeconds: 0,
+      perLanguageTotalRuns: {},
+      perLanguageSuccessfulRuns: {},
+      activeDatesIso: [],
+      quizAttemptsCount: 0,
+      quizScoreSumPercent: 0,
+      solvedPracticeIds: [],
+      recentActivity: []
+    };
+  }
+
+  function ensureStateShape() {
+    if (typeof appState === "undefined") return null;
+    if (!appState.userId || !String(appState.userId).trim()) appState.userId = DEFAULT_USER_ID;
+    if (!appState.studentName || appState.studentName === "PBrain Student") {
+      if (!appState._migratedDefaultName) appState.studentName = appState.studentName || "Pbrain Developer";
+    }
+    if (appState.studentEmail == null) appState.studentEmail = "student@pbrain.dev";
+    if (appState.college == null) appState.college = "";
+    if (!appState.degree) appState.degree = "Computer Science & Engineering";
+    if (!appState.targetRole) appState.targetRole = "Software & AI Engineer";
+    if (!appState.bio) {
+      appState.bio = "Building problem-solving fluency across algorithms, systems, and data science.";
+    }
+    if (!appState.learningGoal) {
+      appState.learningGoal = "Learn, practice, and build rock-solid programming logic";
+    }
+    if (!appState.themeMode) {
+      appState.themeMode = appState.darkMode ? "dark" : "system";
+    }
+    if (!Array.isArray(appState.bookmarkedTrackIds)) appState.bookmarkedTrackIds = [];
+    if (!appState.accountSettings) {
+      appState.accountSettings = { autoSaveCodeHistory: true, dailyPracticeReminders: true };
+    } else {
+      if (typeof appState.accountSettings.autoSaveCodeHistory !== "boolean") appState.accountSettings.autoSaveCodeHistory = true;
+      if (typeof appState.accountSettings.dailyPracticeReminders !== "boolean") appState.accountSettings.dailyPracticeReminders = true;
+    }
+    if (!appState.privacySettings) {
+      appState.privacySettings = {
+        hideEmailInHeader: false,
+        privateActivityMode: false,
+        telemetryEnabled: true,
+        securityPinEnabled: false,
+        securityPinHash: ""
+      };
+    } else {
+      appState.privacySettings = {
+        hideEmailInHeader: !!appState.privacySettings.hideEmailInHeader,
+        privateActivityMode: !!appState.privacySettings.privateActivityMode,
+        telemetryEnabled: appState.privacySettings.telemetryEnabled !== false,
+        securityPinEnabled: !!appState.privacySettings.securityPinEnabled,
+        securityPinHash: appState.privacySettings.securityPinHash || ""
+      };
+    }
+    const emptyT = createEmptyTelemetry();
+    const curT = appState.telemetry || {};
+    appState.telemetry = {
+      ...emptyT,
+      ...curT,
+      perLanguageTotalRuns: { ...(curT.perLanguageTotalRuns || {}) },
+      perLanguageSuccessfulRuns: { ...(curT.perLanguageSuccessfulRuns || {}) },
+      activeDatesIso: Array.isArray(curT.activeDatesIso) ? curT.activeDatesIso : [],
+      solvedPracticeIds: Array.isArray(curT.solvedPracticeIds) ? curT.solvedPracticeIds : [],
+      recentActivity: Array.isArray(curT.recentActivity) ? curT.recentActivity : []
+    };
+    return appState;
+  }
+
+  function todayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDuration(secRaw) {
+    const sec = Math.max(0, Math.floor(Number(secRaw) || 0));
+    if (sec <= 0) return "0m";
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const rem = sec % 60;
+    if (hrs > 0) return `${hrs}h ${mins}m`;
+    if (mins > 0) return `${mins}m ${rem}s`;
+    return `${rem}s`;
+  }
+
+  function formatRelativeTime(ts) {
+    if (!ts) return "Just now";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "Just now";
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return `${Math.floor(diffSec / 86400)}d ago`;
+  }
+
+  function getInitials(name) {
+    const parts = String(name || "PBrain Developer").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "PD";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function maskEmailForPrivacy(email) {
+    const s = String(email || "").trim();
+    const at = s.indexOf("@");
+    if (at <= 1) {
+      const dom = at >= 0 ? s.slice(at) : "";
+      return `••••${dom}`;
+    }
+    return `${s.slice(0, 2)}••••${s.slice(at)}`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("profileToastBanner");
+    if (!el || !msg) return;
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+  }
+
+  // Persist account-keyed snapshots so logging out / switching accounts & logging back in
+  // with the same email/User ID preserves uploaded photo & personalized settings on this browser
+  function saveAccountSnapshot() {
+    ensureStateShape();
+    if (!appState) return;
+    try {
+      const emailKey = String(appState.studentEmail || "").trim().toLowerCase();
+      const idKey = String(appState.userId || "").trim().toUpperCase();
+      const raw = localStorage.getItem(ACCOUNT_SNAPSHOTS_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      const snap = {
+        userId: appState.userId,
+        studentName: appState.studentName,
+        studentEmail: appState.studentEmail,
+        college: appState.college,
+        degree: appState.degree,
+        targetRole: appState.targetRole,
+        bio: appState.bio,
+        learningGoal: appState.learningGoal,
+        avatarDataUrl: appState.avatarDataUrl || null,
+        updatedAt: Date.now()
+      };
+      if (emailKey) map[`email:${emailKey}`] = snap;
+      if (idKey) map[`id:${idKey}`] = snap;
+      localStorage.setItem(ACCOUNT_SNAPSHOTS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function restoreAccountSnapshotIfMatches(email, userId) {
+    try {
+      const raw = localStorage.getItem(ACCOUNT_SNAPSHOTS_KEY);
+      if (!raw) return false;
+      const map = JSON.parse(raw);
+      const eKey = email ? `email:${String(email).trim().toLowerCase()}` : "";
+      const iKey = userId ? `id:${String(userId).trim().toUpperCase()}` : "";
+      const snap = (eKey && map[eKey]) || (iKey && map[iKey]) || null;
+      if (!snap) return false;
+      if (snap.avatarDataUrl && !appState.avatarDataUrl) appState.avatarDataUrl = snap.avatarDataUrl;
+      if (snap.avatarDataUrl && eKey && map[eKey]) appState.avatarDataUrl = snap.avatarDataUrl;
+      if (snap.userId) appState.userId = snap.userId;
+      if (snap.college) appState.college = snap.college;
+      if (snap.degree) appState.degree = snap.degree;
+      if (snap.targetRole) appState.targetRole = snap.targetRole;
+      if (snap.bio) appState.bio = snap.bio;
+      if (snap.learningGoal) appState.learningGoal = snap.learningGoal;
+      return true;
+    } catch (_) { return false; }
+  }
+
+  // Theme management: system | light | dark
+  function resolveDarkTheme(mode) {
+    if (mode === "dark") return true;
+    if (mode === "light") return false;
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    } catch (_) { return false; }
+  }
+
+  function applyThemeMode(mode, shouldSave = true) {
+    ensureStateShape();
+    const valid = mode === "dark" || mode === "light" || mode === "system" ? mode : "system";
+    appState.themeMode = valid;
+    appState.darkMode = resolveDarkTheme(valid);
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("dark", !!appState.darkMode);
+    }
+    if (shouldSave && typeof saveAppState === "function") saveAppState();
+    renderThemeSelectors();
+  }
+
+  function cycleThemeMode() {
+    ensureStateShape();
+    const cur = appState.themeMode || "system";
+    const next = cur === "system" ? "light" : cur === "light" ? "dark" : "system";
+    applyThemeMode(next, true);
+    showToast(`Theme set to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+  }
+
+  function normalizeLangKey(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (!s) return "python";
+    if (s === "c++" || s === "cpp") return "cpp";
+    if (s === "c_programming" || s === "c") return "c";
+    if (s.includes("python") || s.includes("artificial_intelligence") || s.includes("machine_learning") || s.includes("data_science")) return "python";
+    if (s.includes("java") && !s.includes("script")) return "java";
+    if (s.includes("javascript") || s === "js") return "javascript";
+    if (s === "css") return "css";
+    if (s.includes("html")) return "html";
+    if (s === "r_programming" || s === "r") return "r";
+    if (s === "sql") return "sql";
+    if (s === "dbms") return "dbms";
+    if (s.includes("data_structures") || s === "dsa" || s.includes("computer_fundamentals")) return "dsa";
+    if (s.includes("kotlin")) return "kotlin";
+    if (s.includes("linux") || s.includes("bash") || s.includes("shell")) return "bash";
+    if (s.includes("csharp") || s === "c#") return "csharp";
+    if (s === "go") return "go";
+    if (s === "ruby") return "ruby";
+    if (s === "php") return "php";
+    return s;
+  }
+
+  function langDisplayName(id) {
+    const map = {
+      c: "C", cpp: "C++", java: "Java", python: "Python", html: "HTML", css: "CSS",
+      r: "R Programming", sql: "SQL", dbms: "DBMS", dsa: "DSA", javascript: "JavaScript",
+      kotlin: "Kotlin", bash: "Linux / Bash", csharp: "C#", go: "Go", ruby: "Ruby", php: "PHP", quiz: "Quiz"
+    };
+    return map[id] || id.toUpperCase();
+  }
+
+  function pushRecentActivity(entry) {
+    ensureStateShape();
+    const shouldSaveHistory = appState.accountSettings.autoSaveCodeHistory && !appState.privacySettings.privateActivityMode;
+    if (!shouldSaveHistory) return;
+    appState.telemetry.recentActivity = [entry, ...appState.telemetry.recentActivity].slice(0, MAX_RECENT_ITEMS);
+  }
+
+  // Real Telemetry Hooks
+  function recordCodeExecution(langId, code, res, titleOverride) {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return;
+
+    const resolvedLang = normalizeLangKey(langId || appState.defaultLang);
+    const t = appState.telemetry;
+    const today = todayIso();
+    const parsedTime = res && res.time ? parseFloat(String(res.time).replace(/[^\d.]/g, "")) : NaN;
+    const addedSec = (!isNaN(parsedTime) && parsedTime >= 1) ? Math.min(300, Math.round(parsedTime)) : 5;
+    const isSuccess = !!(res && res.success);
+
+    t.totalProgramsExecuted += 1;
+    if (isSuccess) t.successfulPrograms += 1;
+    else t.failedPrograms += 1;
+    t.totalPracticeSeconds += addedSec;
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+
+    t.perLanguageTotalRuns[resolvedLang] = (t.perLanguageTotalRuns[resolvedLang] || 0) + 1;
+    if (isSuccess) {
+      t.perLanguageSuccessfulRuns[resolvedLang] = (t.perLanguageSuccessfulRuns[resolvedLang] || 0) + 1;
+    }
+
+    // If HTML program contains CSS rules or <style>, credit CSS skill too
+    if (resolvedLang === "html" && /(<style\b|style=|@media|\{[^}]*:[^}]*\})/i.test(code || "")) {
+      t.perLanguageTotalRuns.css = (t.perLanguageTotalRuns.css || 0) + 1;
+      if (isSuccess) t.perLanguageSuccessfulRuns.css = (t.perLanguageSuccessfulRuns.css || 0) + 1;
+    }
+
+    const firstLine = String(code || "")
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .find(s => s && !s.startsWith("#") && !s.startsWith("//") && !s.startsWith("/*")) || `${langDisplayName(resolvedLang)} Program`;
+    const title = titleOverride || `${langDisplayName(resolvedLang)}: ${firstLine.slice(0, 42)}`;
+
+    pushRecentActivity({
+      id: `exec_${Date.now()}_${t.totalProgramsExecuted}`,
+      title,
+      languageId: resolvedLang,
+      languageLabel: langDisplayName(resolvedLang),
+      status: isSuccess ? "SUCCESS" : "FAILED",
+      durationSeconds: res && res.time ? res.time : `${addedSec}s`,
+      detail: isSuccess ? (res.provider || "Accepted") : ((res && (res.compileError || res.runtimeError)) ? "Error" : "Failed"),
+      timestampMillis: Date.now()
+    });
+
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+  }
+
+  function recordPracticeSolved(problemId, title, langId) {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return;
+    const t = appState.telemetry;
+    const today = todayIso();
+    const resolvedLang = normalizeLangKey(langId || "dsa");
+    if (!t.solvedPracticeIds.includes(problemId)) {
+      t.solvedPracticeIds.push(problemId);
+      t.perLanguageSuccessfulRuns[resolvedLang] = (t.perLanguageSuccessfulRuns[resolvedLang] || 0) + 1;
+      t.perLanguageTotalRuns[resolvedLang] = (t.perLanguageTotalRuns[resolvedLang] || 0) + 1;
+    }
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+    pushRecentActivity({
+      id: `solve_${problemId}_${Date.now()}`,
+      title: `Solved: ${title}`,
+      languageId: resolvedLang,
+      languageLabel: langDisplayName(resolvedLang),
+      status: "PRACTICED",
+      durationSeconds: null,
+      detail: "Practice challenge accepted",
+      timestampMillis: Date.now()
+    });
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+  }
+
+  function recordQuizCompleted(title, pct, subjectHint) {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return;
+    const t = appState.telemetry;
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    const today = todayIso();
+    t.quizAttemptsCount += 1;
+    t.quizScoreSumPercent += clamped;
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+
+    const hintKey = subjectHint && subjectHint !== "all" ? normalizeLangKey(subjectHint) : "";
+    if (hintKey) {
+      t.perLanguageTotalRuns[hintKey] = (t.perLanguageTotalRuns[hintKey] || 0) + 1;
+      if (clamped >= 50) {
+        t.perLanguageSuccessfulRuns[hintKey] = (t.perLanguageSuccessfulRuns[hintKey] || 0) + 1;
+      }
+    }
+
+    pushRecentActivity({
+      id: `quiz_${Date.now()}`,
+      title: `${title} (${clamped}%)`,
+      languageId: hintKey || "quiz",
+      languageLabel: hintKey ? langDisplayName(hintKey) : "Quiz",
+      status: "COMPLETED",
+      durationSeconds: null,
+      detail: "Quiz score recorded",
+      timestampMillis: Date.now()
+    });
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+  }
+
+  function recordTrackRunSkill(langId, title, status = "PRACTICED") {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return;
+    const t = appState.telemetry;
+    const key = normalizeLangKey(langId);
+    const today = todayIso();
+    t.totalProgramsExecuted += 1;
+    t.successfulPrograms += 1;
+    t.totalPracticeSeconds += 10;
+    t.perLanguageTotalRuns[key] = (t.perLanguageTotalRuns[key] || 0) + 1;
+    t.perLanguageSuccessfulRuns[key] = (t.perLanguageSuccessfulRuns[key] || 0) + 1;
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+    pushRecentActivity({
+      id: `act_${Date.now()}`,
+      title,
+      languageId: key,
+      languageLabel: langDisplayName(key),
+      status,
+      durationSeconds: "10s",
+      detail: "Visual Lab executed",
+      timestampMillis: Date.now()
+    });
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+  }
+
+  function toggleBookmark(trackId) {
+    ensureStateShape();
+    if (!trackId) return false;
+    const list = appState.bookmarkedTrackIds;
+    const idx = list.indexOf(trackId);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      showToast("Removed from Bookmarked Tracks");
+    } else {
+      list.push(trackId);
+      const tr = (typeof TRACKS !== "undefined" ? TRACKS : []).find(x => x.id === trackId);
+      showToast(`Bookmarked ${tr ? tr.title : trackId}`);
+    }
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+    return list.includes(trackId);
+  }
+
+  // Exact display stat resolution (Sample Preview only when ZERO live activity exists)
+  function resolveDisplayStats() {
+    ensureStateShape();
+    const t = appState.telemetry;
+    const cDone = (appState.completedTrackIds || []).length;
+    const dSolved = (appState.solvedDsaNumbers || []).length;
+    const gDone = (appState.ranAlgoIds || []).length;
+    const mDone = (appState.completedMissions || []).length;
+    const rDone = (appState.completedMilestones || []).length;
+    const totalSolved = new Set([...(t.solvedPracticeIds || []), ...(appState.solvedDsaNumbers || []).map(n => `dsa_${n}`)]).size;
+
+    const hasLive = t.totalProgramsExecuted > 0 ||
+      t.totalPracticeSeconds > 0 ||
+      totalSolved > 0 ||
+      t.quizAttemptsCount > 0 ||
+      cDone > 0 ||
+      gDone > 0 ||
+      mDone > 0 ||
+      rDone > 0;
+
+    if (!hasLive) {
+      return {
+        isSamplePreview: true,
+        programsExecuted: 18,
+        successfulPrograms: 16,
+        failedPrograms: 2,
+        practiceTimeLabel: "4h 20m",
+        passRatePct: 89,
+        passRateLabel: "89% (16/18 Sample)",
+        activeDays: 7,
+        solvedCount: 14,
+        completedCoursesCount: 4,
+        quizAvgPercent: 88
+      };
+    }
+
+    const total = t.totalProgramsExecuted;
+    const succ = t.successfulPrograms;
+    const passRatePct = total > 0 ? Math.min(100, Math.round((succ / total) * 100)) : 0;
+    const passRateLabel = total > 0 ? `${passRatePct}% (${succ}/${total})` : "0% (No runs yet)";
+    const quizAvg = t.quizAttemptsCount > 0
+      ? Math.min(100, Math.round(t.quizScoreSumPercent / t.quizAttemptsCount))
+      : ((appState.quizHistory && appState.quizHistory.length)
+        ? Math.round(appState.quizHistory.reduce((s, x) => s + x.pct, 0) / appState.quizHistory.length)
+        : 0);
+
+    return {
+      isSamplePreview: false,
+      programsExecuted: total,
+      successfulPrograms: succ,
+      failedPrograms: t.failedPrograms,
+      practiceTimeLabel: formatDuration(t.totalPracticeSeconds),
+      passRatePct,
+      passRateLabel,
+      activeDays: Math.max(t.activeDatesIso.length, hasLive ? 1 : 0),
+      solvedCount: totalSolved,
+      completedCoursesCount: cDone,
+      quizAvgPercent: quizAvg
+    };
+  }
+
+  function computeLanguageSkills() {
+    ensureStateShape();
+    const t = appState.telemetry;
+    const doneSet = new Set(appState.completedTrackIds || []);
+    const dsaCount = (appState.solvedDsaNumbers || []).length + (appState.ranAlgoIds || []).length;
+
+    const skillDefs = [
+      { id: "c", name: "C", trackId: "lang_c", color: "#4f46e5", action: () => openTrackInLearn("lang_c") },
+      { id: "cpp", name: "C++", trackId: "lang_cpp", color: "#7c3aed", action: () => openTrackInLearn("lang_cpp") },
+      { id: "java", name: "Java", trackId: "lang_java", color: "#d97706", action: () => openTrackInLearn("lang_java") },
+      { id: "python", name: "Python", trackId: "lang_python", color: "#2563eb", action: () => openTrackInLearn("lang_python") },
+      { id: "html", name: "HTML", trackId: "lang_html_css", color: "#e11d48", action: () => openTrackInLearn("lang_html_css") },
+      { id: "css", name: "CSS", trackId: "lang_html_css", color: "#0284c7", action: () => openTrackInLearn("lang_html_css", null, "CSS") },
+      { id: "r", name: "R Programming", trackId: "r_programming", color: "#059669", action: () => openTrackInLearn("r_programming") },
+      { id: "sql", name: "SQL", trackId: "data_science", color: "#0f766e", action: () => openQuizSubject("sql", "All") },
+      { id: "dbms", name: "DBMS", trackId: null, color: "#6366f1", action: () => openQuizSubject("dbms", "All") },
+      { id: "dsa", name: "DSA", trackId: "dsa", color: "#0d9488", action: () => navigateTo("dsa") },
+      { id: "javascript", name: "JavaScript", trackId: null, color: "#eab308", action: () => openCompilerWithCode("javascript", COMPILER_TEMPLATES.javascript.presets[0].code) },
+      { id: "bash", name: "Linux / Bash", trackId: "linux", color: "#334155", action: () => navigateTo("linux-terminal") }
+    ];
+
+    return skillDefs.map(def => {
+      const baseRuns = t.perLanguageTotalRuns[def.id] || 0;
+      const baseSucc = t.perLanguageSuccessfulRuns[def.id] || 0;
+      const extraSolved = def.id === "dsa" ? dsaCount : def.id === "bash" ? (appState.completedMissions || []).length : 0;
+      const runs = baseRuns + extraSolved;
+      const succ = baseSucc + extraSolved;
+      const completedCourse = def.trackId && doneSet.has(def.trackId) ? 1 : 0;
+      const fraction = Math.max(0, Math.min(1, (succ * 0.10) + (runs * 0.02) + (completedCourse * 0.25)));
+      const level = fraction >= 0.8 ? "Proficient" : fraction >= 0.45 ? "Intermediate" : (runs > 0 || completedCourse > 0) ? "Practicing" : "Not started";
+      return {
+        ...def,
+        runsCount: runs,
+        successfulRuns: succ,
+        pct: Math.round(fraction * 100),
+        level
+      };
+    });
+  }
+
+  function computeAchievements(skills) {
+    ensureStateShape();
+    const t = appState.telemetry;
+    const stats = resolveDisplayStats();
+    const activeLanguages = skills.filter(s => s.successfulRuns > 0).length;
+    const cDone = (appState.completedTrackIds || []).length;
+    const solvedTotal = stats.isSamplePreview ? 0 : stats.solvedCount;
+    const missionsDone = (appState.completedMissions || []).length;
+
+    return [
+      { id: "first_run", title: "First Execution", desc: "Run your first program cleanly", unlocked: t.successfulPrograms >= 1, progress: `${Math.min(1, t.successfulPrograms)}/1` },
+      { id: "code_runner_10", title: "Compiler Veteran", desc: "Execute 10 programs across tracks", unlocked: t.totalProgramsExecuted >= 10, progress: `${Math.min(10, t.totalProgramsExecuted)}/10` },
+      { id: "polyglot_3", title: "Polyglot Coder", desc: "Succeed in 3+ programming tracks", unlocked: activeLanguages >= 3, progress: `${Math.min(3, activeLanguages)}/3` },
+      { id: "problem_solver_5", title: "Problem Solver", desc: "Solve 5 DSA or coding challenges", unlocked: solvedTotal >= 5, progress: `${Math.min(5, solvedTotal)}/5` },
+      { id: "quiz_master", title: "Quiz Explorer", desc: "Complete 1+ technical quiz", unlocked: t.quizAttemptsCount >= 1, progress: `${Math.min(1, t.quizAttemptsCount)}/1` },
+      { id: "course_finisher", title: "Track Finisher", desc: "Complete a structured course", unlocked: cDone >= 1, progress: `${Math.min(1, cDone)}/1` },
+      { id: "linux_operator", title: "Shell Operator", desc: "Complete 3+ Linux CLI missions", unlocked: missionsDone >= 3, progress: `${Math.min(3, missionsDone)}/3` },
+      { id: "milestone_builder", title: "Roadmap Builder", desc: "Complete 2+ Career Roadmap milestones", unlocked: (appState.completedMilestones || []).length >= 2, progress: `${Math.min(2, (appState.completedMilestones || []).length)}/2` }
+    ];
+  }
+
+  // Avatar Upload & Compression (Max 256x256 JPEG data URL so it survives refresh & JSON transfer cleanly)
+  function processAvatarFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = reader.result;
+      if (typeof rawUrl !== "string") return;
+      if (typeof Image === "undefined" || typeof document === "undefined") {
+        saveAvatarDataUrl(rawUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const size = Math.max(1, Math.min(img.width, img.height));
+          const sx = Math.max(0, Math.floor((img.width - size) / 2));
+          const sy = Math.max(0, Math.floor((img.height - size) / 2));
+          const target = 256;
+          canvas.width = target;
+          canvas.height = target;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, size, size, 0, 0, target, target);
+          const compressed = canvas.toDataURL("image/jpeg", 0.84);
+          saveAvatarDataUrl(compressed || rawUrl);
+        } catch (_) {
+          saveAvatarDataUrl(rawUrl);
+        }
+      };
+      img.onerror = () => showToast("Could not load selected image.");
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveAvatarDataUrl(dataUrl) {
+    ensureStateShape();
+    appState.avatarDataUrl = dataUrl || null;
+    if (typeof saveAppState === "function") saveAppState();
+    saveAccountSnapshot();
+    render();
+    syncEditModalAvatarPreview();
+    showToast(dataUrl ? "Profile photo updated and saved" : "Profile photo removed");
+  }
+
+  function syncEditModalAvatarPreview() {
+    const img = document.getElementById("editModalAvatarImg");
+    const ini = document.getElementById("editModalAvatarInitials");
+    const remBtn = document.getElementById("editModalRemovePhotoBtn");
+    if (!img || !ini) return;
+    const hasPhoto = !!appState.avatarDataUrl;
+    img.style.display = hasPhoto ? "block" : "none";
+    if (hasPhoto) img.src = appState.avatarDataUrl;
+    ini.style.display = hasPhoto ? "none" : "block";
+    ini.textContent = getInitials(appState.studentName);
+    if (remBtn) remBtn.style.display = hasPhoto ? "inline-flex" : "none";
+  }
+
+  function renderThemeSelectors() {
+    ensureStateShape();
+    const cur = appState.themeMode || "system";
+    const opts = [
+      { id: "system", label: "System", icon: "🌗" },
+      { id: "light", label: "Light", icon: "☀️" },
+      { id: "dark", label: "Dark", icon: "🌙" }
+    ];
+    const html = opts.map(o =>
+      `<button class="theme-mode-btn ${cur === o.id ? "active" : ""}" onclick="PBrainProfile.setThemeMode('${o.id}')" type="button">
+        <span style="font-size:1.1rem;">${o.icon}</span><span>${o.label}</span>
+      </button>`
+    ).join("");
+    ["profileThemeSelector", "signedOutThemeSelector"].forEach(id => {
+      const host = document.getElementById(id);
+      if (host) host.innerHTML = html;
+    });
+  }
+
+  function render() {
+    ensureStateShape();
+    const loggedIn = appState.isLoggedIn !== false;
+    const pinLocked = loggedIn && appState.privacySettings.securityPinEnabled && sessionPinLockedManually && !sessionPinUnlocked;
+
+    const pinGate = document.getElementById("profilePinLockCard");
+    const signedOutCard = document.getElementById("profileSignedOutCard");
+    const signedInWrap = document.getElementById("profileSignedInWrap");
+    if (pinGate) pinGate.style.display = pinLocked ? "flex" : "none";
+    if (signedOutCard) signedOutCard.style.display = !loggedIn ? "flex" : "none";
+    if (signedInWrap) signedInWrap.style.display = (loggedIn && !pinLocked) ? "flex" : "none";
+
+    // Top bar subtitle sync if currently viewing profile
+    if (appState.currentPage === "profile") {
+      const subEl = document.getElementById("topBarSubtitle");
+      if (subEl) subEl.textContent = loggedIn ? `${appState.userId} • Achievements, Appearance & Sync` : "Signed out";
+    }
+
+    // Signed-out avatar preview
+    const soAvatar = document.getElementById("signedOutAvatarPreview");
+    if (soAvatar) {
+      soAvatar.innerHTML = appState.avatarDataUrl
+        ? `<img src="${appState.avatarDataUrl}" alt="Saved profile photo" />`
+        : `<img src="./pbrain-logo.png" alt="PBrain Logo" />`;
+    }
+    const signName = document.getElementById("signInNameInput");
+    const signEmail = document.getElementById("signInEmailInput");
+    if (signName && !signName.value) signName.value = appState.studentName || "";
+    if (signEmail && !signEmail.value) signEmail.value = appState.studentEmail || "";
+
+    renderThemeSelectors();
+    if (!loggedIn || pinLocked) return;
+
+    const skills = computeLanguageSkills();
+    const badges = computeAchievements(skills);
+    const unlockedCount = badges.filter(b => b.unlocked).length;
+    const stats = resolveDisplayStats();
+
+    // 1. Hero Header
+    const avatarImg = document.getElementById("profileAvatarImg");
+    const avatarIni = document.getElementById("profileAvatarInitials");
+    if (avatarImg && avatarIni) {
+      if (appState.avatarDataUrl) {
+        avatarImg.src = appState.avatarDataUrl;
+        avatarImg.style.display = "block";
+        avatarIni.style.display = "none";
+      } else {
+        avatarImg.style.display = "none";
+        avatarIni.style.display = "block";
+        avatarIni.textContent = getInitials(appState.studentName);
+      }
+    }
+    const nameEl = document.getElementById("profileStudentName");
+    if (nameEl) nameEl.textContent = appState.studentName || "Pbrain Developer";
+    const emailEl = document.getElementById("profileStudentEmail");
+    if (emailEl) {
+      const em = (appState.studentEmail || "").trim();
+      emailEl.textContent = !em ? "Add email in Edit Profile" : (appState.privacySettings.hideEmailInHeader ? maskEmailForPrivacy(em) : em);
+    }
+    const uidEl = document.getElementById("profileUserIdText");
+    if (uidEl) uidEl.textContent = `ID: ${appState.userId}`;
+    const roleEl = document.getElementById("profileRolePill");
+    if (roleEl) roleEl.textContent = appState.targetRole || "Software & AI Engineer";
+    const badgesPill = document.getElementById("profileBadgesCountPill");
+    if (badgesPill) badgesPill.textContent = `${unlockedCount} Badges`;
+    const streakPill = document.getElementById("profileStreakPill");
+    if (streakPill) streakPill.textContent = `${stats.activeDays} Active Days`;
+    const eduEl = document.getElementById("profileEducationLine");
+    if (eduEl) eduEl.textContent = appState.college ? `${appState.degree} • ${appState.college}` : appState.degree;
+
+    // 2. Programming Statistics
+    const statsSub = document.getElementById("profileStatsSubtitle");
+    const statsBadge = document.getElementById("profileStatsModeBadge");
+    if (statsSub) {
+      statsSub.textContent = stats.isSamplePreview
+        ? "Sample preview until your first code run or quiz"
+        : "Live metrics tracked from your actual runs & coding time";
+    }
+    if (statsBadge) {
+      statsBadge.textContent = stats.isSamplePreview ? "Sample Preview" : "Live Synced";
+      statsBadge.className = `profile-mode-badge ${stats.isSamplePreview ? "sample" : "live"}`;
+    }
+
+    const statCards = [
+      { label: "Programs Executed", val: String(stats.programsExecuted), icon: "&gt;_", bg: "var(--tint-blue)", fg: "#2563eb" },
+      { label: "Successful Runs", val: String(stats.successfulPrograms), icon: "✓", bg: "var(--tint-green)", fg: "#059669" },
+      { label: "Failed Runs", val: String(stats.failedPrograms), icon: "!", bg: "var(--tint-rose)", fg: "#e11d48" },
+      { label: "Practice Time", val: stats.practiceTimeLabel, icon: "⏱", bg: "var(--tint-purple)", fg: "#7c3aed" }
+    ];
+    const statsGridEl = document.getElementById("profileStatsGrid");
+    if (statsGridEl) {
+      statsGridEl.innerHTML = statCards.map(c =>
+        `<div class="profile-stat-card">
+          <div class="profile-stat-icon" style="background:${c.bg};color:${c.fg};">${c.icon}</div>
+          <div class="profile-stat-value">${escapeHtml(c.val)}</div>
+          <div class="profile-stat-label">${escapeHtml(c.label)}</div>
+        </div>`
+      ).join("");
+    }
+    const passLbl = document.getElementById("profilePassRateLabel");
+    const passBar = document.getElementById("profilePassRateBar");
+    if (passLbl) passLbl.textContent = stats.passRateLabel;
+    if (passBar) passBar.style.width = `${stats.passRatePct}%`;
+
+    const miniHost = document.getElementById("profileMiniMetricChips");
+    if (miniHost) {
+      const chips = [
+        { txt: `🔥 ${stats.activeDays} Active Days`, bg: "var(--tint-amber)", fg: "#d97706" },
+        { txt: `</> ${stats.solvedCount} Solved`, bg: "var(--tint-blue)", fg: "#2563eb" },
+        { txt: `🏆 ${stats.completedCoursesCount} Courses Done`, bg: "var(--tint-purple)", fg: "#7c3aed" },
+        { txt: `★ ${stats.quizAvgPercent}% Quiz Avg`, bg: "var(--tint-green)", fg: "#059669" }
+      ];
+      miniHost.innerHTML = chips.map(ch => `<span class="mini-metric-chip" style="background:${ch.bg};color:${ch.fg};">${ch.txt}</span>`).join("");
+    }
+
+    // 3. Completed Courses
+    const allTracks = typeof TRACKS !== "undefined" ? TRACKS : [];
+    const liveCompleted = allTracks.filter(t => (appState.completedTrackIds || []).includes(t.id));
+    const coursesIsSample = liveCompleted.length === 0;
+    const shownCourses = coursesIsSample
+      ? ["lang_python", "dsa", "lang_c", "cyber_security"].map(id => allTracks.find(t => t.id === id)).filter(Boolean)
+      : liveCompleted;
+
+    const ccTitle = document.getElementById("profileCompletedTitle");
+    const ccSub = document.getElementById("profileCompletedSubtitle");
+    const ccBadge = document.getElementById("profileCompletedModeBadge");
+    if (ccTitle) ccTitle.textContent = `Completed Courses (${shownCourses.length})`;
+    if (ccSub) {
+      ccSub.textContent = coursesIsSample
+        ? "Sample showcase — mark or complete any PBrain course to show real progress"
+        : `${liveCompleted.length} of ${allTracks.length} PBrain tracks mastered`;
+    }
+    if (ccBadge) {
+      ccBadge.textContent = coursesIsSample ? "Sample Preview" : "Live Synced";
+      ccBadge.className = `profile-mode-badge ${coursesIsSample ? "sample" : "live"}`;
+    }
+    const ccList = document.getElementById("profileCompletedCourses");
+    if (ccList) {
+      ccList.innerHTML = shownCourses.map(t => `
+        <button class="profile-course-item" onclick="openTrackInLearn('${t.id}')" type="button">
+          <div style="display:flex;align-items:center;gap:10px;width:100%;">
+            <span class="profile-icon-badge badge-emerald" style="width:34px;height:34px;font-size:0.9rem;">✓</span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:0.88rem;">${escapeHtml(t.title)}</div>
+              <div class="section-sub">${escapeHtml(t.category)} • ${t.lessons} lessons</div>
+            </div>
+            <span class="diff-badge done">100%</span>
+          </div>
+          <div class="progress-track" style="height:6px;"><div class="progress-fill" style="width:100%;background:var(--emerald);"></div></div>
+        </button>`).join("");
+    }
+
+    // 4. Programming Language Skills
+    const skillsHost = document.getElementById("profileSkillsList");
+    if (skillsHost) {
+      window._pbrainSkillActions = skills.map(s => s.action);
+      skillsHost.innerHTML = skills.map((s, idx) => `
+        <button class="profile-skill-row" onclick="PBrainProfile.openSkill(${idx})" type="button">
+          <div class="profile-skill-top">
+            <span style="font-weight:800;">${escapeHtml(s.name)}</span>
+            <span class="section-sub">${s.pct}% • ${s.runsCount} runs (${escapeHtml(s.level)})</span>
+          </div>
+          <div class="progress-track" style="height:7px;"><div class="progress-fill" style="width:${s.pct}%;background:${s.color};"></div></div>
+        </button>`).join("");
+    }
+
+    // 5. Achievements & Milestones
+    const achSub = document.getElementById("profileAchievementsSubtitle");
+    if (achSub) achSub.textContent = `${unlockedCount} of ${badges.length} developer milestones unlocked`;
+    const badgesHost = document.getElementById("profileBadgesGrid");
+    if (badgesHost) {
+      badgesHost.innerHTML = badges.map(b => `
+        <div class="profile-badge-tile ${b.unlocked ? "unlocked" : ""}">
+          <span style="font-size:1.15rem;">${b.unlocked ? "🏆" : "🔒"}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;font-size:0.82rem;color:${b.unlocked ? "var(--indigo)" : "var(--text-secondary)"};">${escapeHtml(b.title)} (${escapeHtml(b.progress)})</div>
+            <div class="section-sub">${escapeHtml(b.desc)}</div>
+          </div>
+        </div>`).join("");
+    }
+
+    // 6. Recent Coding Activity
+    const acts = appState.telemetry.recentActivity || [];
+    const actSub = document.getElementById("profileRecentActivitySub");
+    const clearBtn = document.getElementById("clearRecentActivityBtn");
+    const actHost = document.getElementById("profileRecentActivityList");
+    if (actSub) {
+      actSub.textContent = appState.privacySettings.privateActivityMode
+        ? "Private mode active — logging paused"
+        : "Latest runs, quizzes & challenges";
+    }
+    if (clearBtn) clearBtn.style.display = acts.length ? "inline-flex" : "none";
+    if (actHost) {
+      if (!acts.length) {
+        actHost.innerHTML = `
+          <div class="sample-box" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;">
+            <div style="font-weight:800;font-size:0.88rem;">No coding sessions recorded yet.</div>
+            <div class="section-sub">Execute code in Python, C, C++, Java, R or HTML/CSS to build your live coding timeline.</div>
+            <button class="profile-gradient-cta" style="max-width:240px;min-height:42px;" onclick="navigateTo('compiler')" type="button">▶ Open Code Runner</button>
+          </div>`;
+      } else {
+        const dotMap = { SUCCESS: "#059669", FAILED: "#e11d48", PRACTICED: "#2563eb", COMPLETED: "#7c3aed" };
+        actHost.innerHTML = `<div class="profile-activity-list">${acts.slice(0, 6).map(a => {
+          const c = dotMap[a.status] || "#2563eb";
+          const meta = [a.languageLabel, a.detail, a.durationSeconds, formatRelativeTime(a.timestampMillis)].filter(Boolean).join(" • ");
+          return `<div class="profile-activity-item">
+            <span class="profile-activity-dot" style="background:${c};"></span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.title)}</div>
+              <div class="section-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(meta)}</div>
+            </div>
+            <span class="profile-activity-badge" style="background:${c}20;color:${c};">${escapeHtml(a.status || "DONE")}</span>
+          </div>`;
+        }).join("")}</div>`;
+      }
+    }
+
+    // 7. Personal Information (Collapsible)
+    const infoBody = document.getElementById("personalInfoBody");
+    const chevron = document.getElementById("personalInfoChevron");
+    if (chevron) chevron.style.transform = personalInfoExpanded ? "rotate(0deg)" : "rotate(-90deg)";
+    if (infoBody) {
+      infoBody.style.display = personalInfoExpanded ? "flex" : "none";
+      infoBody.innerHTML = `
+        <div class="profile-info-row"><span class="profile-info-k">Email</span><span class="profile-info-v">${escapeHtml(appState.studentEmail || "Not set")}</span></div>
+        <div class="profile-info-row"><span class="profile-info-k">College / Organization</span><span class="profile-info-v">${escapeHtml(appState.college || "Add college or company")}</span></div>
+        <div class="profile-info-row"><span class="profile-info-k">Program &amp; Role Target</span><span class="profile-info-v">${escapeHtml(`${appState.degree} • ${appState.targetRole}`)}</span></div>
+        <div class="profile-info-row"><span class="profile-info-k">Developer Bio</span><span class="profile-info-v">${escapeHtml(appState.bio)}</span></div>
+        <div class="profile-info-row"><span class="profile-info-k">Learning Goal</span><span class="profile-info-v">${escapeHtml(appState.learningGoal)}</span></div>
+        <button class="btn btn-outline" onclick="PBrainProfile.openEditModal()" type="button" style="align-self:flex-start;">Edit Personal Information</button>`;
+    }
+
+    // 9. Account Settings
+    const langChipsHost = document.getElementById("accountDefaultLangChips");
+    if (langChipsHost) {
+      const langs = [
+        { id: "python", label: "Python" }, { id: "c", label: "C" }, { id: "cpp", label: "C++" },
+        { id: "java", label: "Java" }, { id: "r", label: "R" }, { id: "html", label: "HTML/CSS" },
+        { id: "javascript", label: "JS" }
+      ];
+      const curLang = normalizeLangKey(appState.defaultLang);
+      langChipsHost.innerHTML = langs.map(l =>
+        `<button class="chip ${curLang === l.id ? "active" : ""}" onclick="PBrainProfile.setDefaultLang('${l.id}')" type="button">${l.label}</button>`
+      ).join("");
+    }
+    const autoSaveEl = document.getElementById("toggleAutoSaveHistory");
+    if (autoSaveEl) autoSaveEl.checked = !!appState.accountSettings.autoSaveCodeHistory;
+    const remEl = document.getElementById("toggleDailyReminders");
+    if (remEl) remEl.checked = !!appState.accountSettings.dailyPracticeReminders;
+
+    // 10. Privacy & Security
+    const hideEmailEl = document.getElementById("toggleHideEmail");
+    if (hideEmailEl) hideEmailEl.checked = !!appState.privacySettings.hideEmailInHeader;
+    const privModeEl = document.getElementById("togglePrivateMode");
+    if (privModeEl) privModeEl.checked = !!appState.privacySettings.privateActivityMode;
+    const telEl = document.getElementById("toggleTelemetry");
+    if (telEl) telEl.checked = !!appState.privacySettings.telemetryEnabled;
+
+    const pinOn = !!appState.privacySettings.securityPinEnabled;
+    const pinTxt = document.getElementById("securityPinStatusText");
+    const pinBtn = document.getElementById("openPinModalBtn");
+    const lockBtn = document.getElementById("lockProfileNowBtn");
+    if (pinTxt) pinTxt.textContent = pinOn ? "4-digit PIN Lock active (SHA-256 protected)" : "Add a 4-digit local lock PIN";
+    if (pinBtn) pinBtn.textContent = pinOn ? "Manage PIN" : "Enable PIN";
+    if (lockBtn) lockBtn.style.display = pinOn ? "inline-flex" : "none";
+
+    // 11. Storage Breakdown
+    const storageEl = document.getElementById("profileStorageInfo");
+    if (storageEl && typeof measureLocalStorageKb === "function") {
+      const loaderStats = typeof PBrainDataLoader !== "undefined" ? PBrainDataLoader.getStats() : { loadedCount: 0 };
+      const avatarKb = appState.avatarDataUrl ? (appState.avatarDataUrl.length * 2 / 1024).toFixed(1) : "0.0";
+      storageEl.textContent = `localStorage used: ${measureLocalStorageKb()} KB (Photo: ${avatarKb} KB) • Datasets cached: ${loaderStats.loadedCount} files`;
+    }
+
+    // 12. Bookmarked Tracks
+    const bmIds = appState.bookmarkedTrackIds || [];
+    const bmTracks = allTracks.filter(t => bmIds.includes(t.id));
+    const bmTitle = document.getElementById("profileBookmarksTitle");
+    const bmList = document.getElementById("profileBookmarksList");
+    if (bmTitle) bmTitle.textContent = `Bookmarked Tracks (${bmTracks.length})`;
+    if (bmList) {
+      bmList.innerHTML = bmTracks.length
+        ? `<div class="profile-completed-list">${bmTracks.map(t => `
+            <button class="profile-course-item" onclick="openTrackInLearn('${t.id}')" type="button">
+              <div style="display:flex;align-items:center;gap:10px;width:100%;">
+                <span style="font-size:1.1rem;">🔖</span>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:800;font-size:0.86rem;">${escapeHtml(t.title)}</div>
+                  <div class="section-sub">${escapeHtml(t.summary || "")}</div>
+                </div>
+                <span style="font-weight:900;color:var(--blue);">→</span>
+              </div>
+            </button>`).join("")}</div>`
+        : `<div class="section-sub">No tracks bookmarked yet. Open any course on the Learn tab and tap Bookmark.</div>`;
+    }
+  }
+
+  function refreshIfVisible() {
+    if (typeof appState !== "undefined" && (appState.currentPage === "profile" || appState.currentPage === "progress")) {
+      if (typeof renderProgressAndProfile === "function") renderProgressAndProfile();
+      else render();
+    }
+  }
+
+  // Modal Open/Save Controllers
+  function openEditModal() {
+    ensureStateShape();
+    document.getElementById("editNameInput").value = appState.studentName || "";
+    document.getElementById("editEmailInput").value = appState.studentEmail || "";
+    document.getElementById("editUserIdInput").value = appState.userId || DEFAULT_USER_ID;
+    document.getElementById("editCollegeInput").value = appState.college || "";
+    document.getElementById("editDegreeInput").value = appState.degree || "";
+    document.getElementById("editTargetRoleInput").value = appState.targetRole || "";
+    document.getElementById("editBioInput").value = appState.bio || "";
+    document.getElementById("editGoalInput").value = appState.learningGoal || "";
+    syncEditModalAvatarPreview();
+    document.getElementById("editProfileModal").classList.add("open");
+  }
+
+  function saveEditModal() {
+    ensureStateShape();
+    const n = document.getElementById("editNameInput").value.trim();
+    const em = document.getElementById("editEmailInput").value.trim();
+    const uid = document.getElementById("editUserIdInput").value.trim().toUpperCase();
+    const col = document.getElementById("editCollegeInput").value.trim();
+    const deg = document.getElementById("editDegreeInput").value.trim();
+    const role = document.getElementById("editTargetRoleInput").value.trim();
+    const bio = document.getElementById("editBioInput").value.trim();
+    const goal = document.getElementById("editGoalInput").value.trim();
+
+    appState.studentName = n || "Pbrain Developer";
+    appState.studentEmail = em;
+    if (uid) appState.userId = uid;
+    appState.college = col;
+    appState.degree = deg || "Computer Science & Engineering";
+    appState.targetRole = role || "Software & AI Engineer";
+    appState.bio = bio;
+    appState.learningGoal = goal;
+
+    if (typeof saveAppState === "function") saveAppState();
+    saveAccountSnapshot();
+    document.getElementById("editProfileModal").classList.remove("open");
+    render();
+    showToast("Profile updated");
+  }
+
+  function openPinModal() {
+    ensureStateShape();
+    const pinOn = !!appState.privacySettings.securityPinEnabled;
+    document.getElementById("pinCurrentWrap").style.display = pinOn ? "block" : "none";
+    document.getElementById("disablePinBtn").style.display = pinOn ? "inline-flex" : "none";
+    document.getElementById("pinNewLabel").textContent = pinOn ? "New 4-Digit PIN" : "Set 4-Digit PIN";
+    document.getElementById("pinCurrentInput").value = "";
+    document.getElementById("pinNewInput").value = "";
+    document.getElementById("pinConfirmInput").value = "";
+    const errEl = document.getElementById("pinModalError");
+    errEl.style.display = "none";
+    document.getElementById("securityPinModal").classList.add("open");
+  }
+
+  async function handleSavePin() {
+    ensureStateShape();
+    const errEl = document.getElementById("pinModalError");
+    const curPin = document.getElementById("pinCurrentInput").value.trim();
+    const newPin = document.getElementById("pinNewInput").value.trim();
+    const confPin = document.getElementById("pinConfirmInput").value.trim();
+
+    if (appState.privacySettings.securityPinEnabled) {
+      if (!/^\d{4}$/.test(curPin) || (await hashPin(curPin)) !== appState.privacySettings.securityPinHash) {
+        errEl.textContent = "Current 4-digit PIN is incorrect.";
+        errEl.style.display = "block";
+        return;
+      }
+    }
+    if (!/^\d{4}$/.test(newPin)) {
+      errEl.textContent = "Please enter an exact 4-digit numeric PIN.";
+      errEl.style.display = "block";
+      return;
+    }
+    if (newPin !== confPin) {
+      errEl.textContent = "PINs do not match.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    appState.privacySettings.securityPinEnabled = true;
+    appState.privacySettings.securityPinHash = await hashPin(newPin);
+    sessionPinUnlocked = true;
+    sessionPinLockedManually = false;
+    document.getElementById("pinCurrentInput").value = "";
+    document.getElementById("pinNewInput").value = "";
+    document.getElementById("pinConfirmInput").value = "";
+    if (typeof saveAppState === "function") saveAppState();
+    document.getElementById("securityPinModal").classList.remove("open");
+    render();
+    showToast("4-digit Security PIN saved (SHA-256 protected)");
+  }
+
+  async function handleDisablePin() {
+    ensureStateShape();
+    const errEl = document.getElementById("pinModalError");
+    const curPin = document.getElementById("pinCurrentInput").value.trim();
+    if (!/^\d{4}$/.test(curPin) || (await hashPin(curPin)) !== appState.privacySettings.securityPinHash) {
+      errEl.textContent = "Enter your current 4-digit PIN above to disable PIN lock.";
+      errEl.style.display = "block";
+      return;
+    }
+    appState.privacySettings.securityPinEnabled = false;
+    appState.privacySettings.securityPinHash = "";
+    sessionPinUnlocked = false;
+    sessionPinLockedManually = false;
+    document.getElementById("pinCurrentInput").value = "";
+    if (typeof saveAppState === "function") saveAppState();
+    document.getElementById("securityPinModal").classList.remove("open");
+    render();
+    showToast("Security PIN removed");
+  }
+
+  async function verifyAndUnlockProfile() {
+    ensureStateShape();
+    const inp = document.getElementById("profileUnlockPinInput");
+    const errEl = document.getElementById("profileUnlockPinError");
+    const pin = (inp ? inp.value : "").trim();
+    if (!/^\d{4}$/.test(pin) || (await hashPin(pin)) !== appState.privacySettings.securityPinHash) {
+      if (errEl) {
+        errEl.textContent = "Incorrect 4-digit PIN.";
+        errEl.style.display = "block";
+      }
+      return false;
+    }
+    if (inp) inp.value = "";
+    if (errEl) errEl.style.display = "none";
+    sessionPinUnlocked = true;
+    sessionPinLockedManually = false;
+    render();
+    showToast("Profile unlocked");
+    return true;
+  }
+
+  // SHA-256 Verified Export Envelope & Sync Bundle (excludes raw/sensitive PIN fields)
+  function buildPortablePayload() {
+    ensureStateShape();
+    const safePrivacy = {
+      hideEmailInHeader: !!appState.privacySettings.hideEmailInHeader,
+      privateActivityMode: !!appState.privacySettings.privateActivityMode,
+      telemetryEnabled: !!appState.privacySettings.telemetryEnabled
+    };
+    return {
+      ...appState,
+      historyStack: [],
+      privacySettings: safePrivacy
+    };
+  }
+
+  async function buildSignedBackupEnvelope() {
+    const payload = buildPortablePayload();
+    const sha256 = await computeSha256(JSON.stringify(payload));
+    return {
+      format: "pbrain-backup-v1",
+      exportedAt: new Date().toISOString(),
+      sha256,
+      payload
+    };
+  }
+
+  async function applyVerifiedEnvelope(parsed) {
+    if (!parsed || parsed.format !== "pbrain-backup-v1" || !parsed.payload || !parsed.sha256) {
+      return { ok: false, message: "Rejected: Invalid pbrain-backup-v1 envelope." };
+    }
+    const computed = await computeSha256(JSON.stringify(parsed.payload));
+    if (computed !== parsed.sha256) {
+      return { ok: false, message: "Rejected: SHA-256 checksum mismatch! Payload may be corrupted." };
+    }
+    const incoming = parsed.payload;
+    const prevPin = {
+      securityPinEnabled: !!appState.privacySettings.securityPinEnabled,
+      securityPinHash: appState.privacySettings.securityPinHash || ""
+    };
+    Object.assign(appState, defaultAppState, incoming, { historyStack: [] });
+    ensureStateShape();
+    appState.privacySettings.securityPinEnabled = prevPin.securityPinEnabled;
+    appState.privacySettings.securityPinHash = prevPin.securityPinHash;
+
+    applyThemeMode(appState.themeMode || "system", false);
+    if (typeof saveAppState === "function") saveAppState();
+    saveAccountSnapshot();
+    if (typeof renderHomePage === "function") renderHomePage();
+    if (typeof renderLearnPage === "function") renderLearnPage();
+    render();
+    return { ok: true, checksum: computed };
+  }
+
+  function buildPlaintextSummary() {
+    ensureStateShape();
+    const stats = resolveDisplayStats();
+    const skills = computeLanguageSkills().filter(s => s.runsCount > 0 || s.pct > 0);
+    const lines = [
+      "PBrain Developer Profile Summary",
+      `Developer ID: ${appState.userId}`,
+      `Name: ${appState.studentName}`,
+      (!appState.privacySettings.hideEmailInHeader && appState.studentEmail) ? `Email: ${appState.studentEmail}` : null,
+      appState.college ? `Organization: ${appState.college}` : null,
+      `Role Target: ${appState.targetRole}`,
+      `Programs Executed: ${stats.programsExecuted} (${stats.successfulPrograms} Passed / ${stats.failedPrograms} Failed • ${stats.passRateLabel})`,
+      `Coding Practice Time: ${stats.practiceTimeLabel}`,
+      `Completed Courses: ${(appState.completedTrackIds || []).length} | Solved Problems: ${stats.solvedCount}`,
+      skills.length ? `Active Skills: ${skills.map(s => `${s.name} ${s.pct}%`).join(", ")}` : null
+    ].filter(Boolean);
+    return lines.join("\n");
+  }
+
+  function bindEventsOnce() {
+    if (initialized) return;
+    initialized = true;
+    ensureStateShape();
+    applyThemeMode(appState.themeMode || "system", false);
+
+    // Follow OS theme changes when themeMode === "system"
+    try {
+      if (window.matchMedia) {
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const onSysChange = () => { if (appState.themeMode === "system") applyThemeMode("system", false); };
+        if (mq.addEventListener) mq.addEventListener("change", onSysChange);
+        else if (mq.addListener) mq.addListener(onSysChange);
+      }
+    } catch (_) {}
+
+    // Track real active study time every 15s on interactive coding/learning pages
+    const markInteract = () => { lastActiveInteractAt = Date.now(); };
+    if (typeof window !== "undefined") {
+      ["pointerdown", "keydown", "input"].forEach(ev => window.addEventListener(ev, markInteract, { passive: true }));
+      if (!practiceTickerId) {
+        practiceTickerId = setInterval(() => {
+          if (typeof document !== "undefined" && document.hidden) return;
+          if (!appState || !appState.privacySettings || !appState.privacySettings.telemetryEnabled) return;
+          const activeScreens = ["learn", "practice", "dsa", "compiler", "java-algorithms", "quiz-zone", "cyber-security", "linux-terminal", "interview-prep"];
+          if (!activeScreens.includes(appState.currentPage)) return;
+          if ((Date.now() - lastActiveInteractAt) > 90000) return;
+          const today = todayIso();
+          appState.telemetry.totalPracticeSeconds += 15;
+          if (!appState.telemetry.activeDatesIso.includes(today)) appState.telemetry.activeDatesIso.push(today);
+          if (typeof saveAppState === "function") saveAppState();
+        }, 15000);
+      }
+    }
+
+    const bind = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+
+    // Avatar triggers
+    const openPicker = () => document.getElementById("profileAvatarFileInput")?.click();
+    bind("profileAvatarTrigger", "click", openPicker);
+    bind("profileCameraFab", "click", openPicker);
+    bind("editModalUploadPhotoBtn", "click", openPicker);
+    bind("editModalRemovePhotoBtn", "click", () => saveAvatarDataUrl(null));
+    bind("profileAvatarFileInput", "change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (f) processAvatarFile(f);
+      e.target.value = "";
+    });
+
+    // Copy Developer ID
+    bind("copyUserIdBtn", "click", () => {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        navigator.clipboard.writeText(appState.userId).catch(() => {});
+      }
+      showToast(`Copied Developer ID: ${appState.userId}`);
+    });
+
+    // Edit Profile Modal
+    bind("editProfileBtn", "click", openEditModal);
+    bind("closeEditProfileModalBtn", "click", () => document.getElementById("editProfileModal").classList.remove("open"));
+    bind("cancelEditProfileBtn", "click", () => document.getElementById("editProfileModal").classList.remove("open"));
+    bind("saveEditProfileBtn", "click", saveEditModal);
+    bind("editProfileModal", "click", e => { if (e.target.id === "editProfileModal") e.target.classList.remove("open"); });
+
+    // Collapsible Personal Info
+    bind("personalInfoToggleBtn", "click", () => {
+      personalInfoExpanded = !personalInfoExpanded;
+      const btn = document.getElementById("personalInfoToggleBtn");
+      if (btn) btn.setAttribute("aria-expanded", String(personalInfoExpanded));
+      render();
+    });
+
+    // Recent Activity Clear
+    bind("clearRecentActivityBtn", "click", () => {
+      appState.telemetry.recentActivity = [];
+      appState.activities = [];
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+      showToast("Recent coding activity cleared");
+    });
+
+    // Account Switches & Summary
+    bind("toggleAutoSaveHistory", "change", e => {
+      appState.accountSettings.autoSaveCodeHistory = !!e.target.checked;
+      if (typeof saveAppState === "function") saveAppState();
+    });
+    bind("toggleDailyReminders", "change", e => {
+      appState.accountSettings.dailyPracticeReminders = !!e.target.checked;
+      if (typeof saveAppState === "function") saveAppState();
+      showToast(e.target.checked ? "Daily practice nudges enabled" : "Daily practice nudges paused");
+    });
+    bind("copyProfileSummaryBtn", "click", () => {
+      const sum = buildPlaintextSummary();
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        navigator.clipboard.writeText(sum).catch(() => {});
+      }
+      showToast("Profile summary copied to clipboard");
+    });
+
+    // Privacy & PIN Controls
+    bind("toggleHideEmail", "change", e => {
+      appState.privacySettings.hideEmailInHeader = !!e.target.checked;
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    });
+    bind("togglePrivateMode", "change", e => {
+      appState.privacySettings.privateActivityMode = !!e.target.checked;
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+      showToast(e.target.checked ? "Private Coding Mode active: timeline paused" : "Activity logging resumed");
+    });
+    bind("toggleTelemetry", "change", e => {
+      appState.privacySettings.telemetryEnabled = !!e.target.checked;
+      if (typeof saveAppState === "function") saveAppState();
+      showToast(e.target.checked ? "Real-time skill telemetry enabled" : "Skill telemetry paused");
+    });
+    bind("openPinModalBtn", "click", openPinModal);
+    bind("lockProfileNowBtn", "click", () => {
+      sessionPinLockedManually = true;
+      sessionPinUnlocked = false;
+      render();
+    });
+    bind("profileUnlockPinBtn", "click", verifyAndUnlockProfile);
+    bind("closePinModalBtn", "click", () => document.getElementById("securityPinModal").classList.remove("open"));
+    bind("cancelPinModalBtn", "click", () => document.getElementById("securityPinModal").classList.remove("open"));
+    bind("savePinModalBtn", "click", handleSavePin);
+    bind("disablePinBtn", "click", handleDisablePin);
+    bind("securityPinModal", "click", e => { if (e.target.id === "securityPinModal") e.target.classList.remove("open"); });
+
+    // Logout Confirmation Modal (never deletes local courses, history or photo unless checkbox checked)
+    bind("logoutProfileBtn", "click", () => {
+      const cb = document.getElementById("logoutClearActivityCheckbox");
+      if (cb) cb.checked = false;
+      document.getElementById("logoutConfirmModal").classList.add("open");
+    });
+    const closeLogout = () => document.getElementById("logoutConfirmModal").classList.remove("open");
+    bind("closeLogoutModalBtn", "click", closeLogout);
+    bind("cancelLogoutBtn", "click", closeLogout);
+    bind("logoutConfirmModal", "click", e => { if (e.target.id === "logoutConfirmModal") closeLogout(); });
+    bind("confirmLogoutBtn", "click", () => {
+      const clearAct = !!document.getElementById("logoutClearActivityCheckbox")?.checked;
+      saveAccountSnapshot();
+      if (clearAct) {
+        appState.telemetry.recentActivity = [];
+        appState.activities = [];
+      }
+      appState.isLoggedIn = false;
+      const ni = document.getElementById("signInNameInput");
+      const ei = document.getElementById("signInEmailInput");
+      if (ni) ni.value = appState.studentName || "";
+      if (ei) ei.value = appState.studentEmail || "";
+      if (typeof saveAppState === "function") saveAppState();
+      closeLogout();
+      render();
+    });
+
+    // Sign In / Continue Guest
+    bind("signInSubmitBtn", "click", () => {
+      const n = document.getElementById("signInNameInput")?.value.trim();
+      const em = document.getElementById("signInEmailInput")?.value.trim();
+      if (n) appState.studentName = n;
+      if (em != null) appState.studentEmail = em;
+      restoreAccountSnapshotIfMatches(em, appState.userId);
+      appState.isLoggedIn = true;
+      sessionPinLockedManually = false;
+      if (typeof saveAppState === "function") saveAppState();
+      saveAccountSnapshot();
+      if (typeof recordActivity === "function") recordActivity(`Signed in as ${appState.studentName}`);
+      render();
+      showToast(`Welcome back, ${appState.studentName}`);
+    });
+    bind("continueGuestBtn", "click", () => {
+      appState.isLoggedIn = true;
+      sessionPinLockedManually = false;
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    });
+
+    // Reset Stats Confirmation Modal
+    bind("resetProgressBtn", "click", () => document.getElementById("resetStatsConfirmModal").classList.add("open"));
+    const closeReset = () => document.getElementById("resetStatsConfirmModal").classList.remove("open");
+    bind("closeResetModalBtn", "click", closeReset);
+    bind("cancelResetStatsBtn", "click", closeReset);
+    bind("resetStatsConfirmModal", "click", e => { if (e.target.id === "resetStatsConfirmModal") closeReset(); });
+    bind("confirmResetStatsBtn", "click", () => {
+      appState.completedTrackIds = [];
+      appState.completedMilestones = [];
+      appState.solvedDsaNumbers = [];
+      appState.ranAlgoIds = [];
+      appState.completedMissions = [];
+      appState.quizScore = 0;
+      appState.quizHistory = [];
+      appState.activities = [];
+      appState.telemetry = createEmptyTelemetry();
+      if (typeof saveAppState === "function") saveAppState();
+      closeReset();
+      if (typeof renderHomePage === "function") renderHomePage();
+      if (typeof renderLearnPage === "function") renderLearnPage();
+      render();
+      showToast("Coding statistics reset");
+    });
+
+    // Backup & Sync Bundle Modal
+    bind("clearCacheBtn", "click", () => {
+      if (typeof PBrainDataLoader !== "undefined") PBrainDataLoader.clearCache();
+      render();
+      const msg = document.getElementById("backupStatusMsg");
+      if (msg) msg.textContent = "Cleared in-memory dataset cache.";
+    });
+    bind("exportBackupBtn", "click", async () => {
+      const envelope = await buildSignedBackupEnvelope();
+      const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pbrain-verified-backup.json";
+      a.click();
+      const msg = document.getElementById("backupStatusMsg");
+      if (msg) {
+        msg.style.color = "var(--emerald)";
+        msg.textContent = `✓ Exported SHA-256 verified backup (${envelope.sha256.slice(0, 12)}...).`;
+      }
+    });
+    bind("importBackupInput", "change", async e => {
+      const file = e.target.files && e.target.files[0];
+      const msg = document.getElementById("backupStatusMsg");
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const res = await applyVerifiedEnvelope(parsed);
+        if (msg) {
+          msg.style.color = res.ok ? "#059669" : "#e11d48";
+          msg.textContent = res.ok ? `✓ Verified SHA-256 (${res.checksum.slice(0, 12)}...) and restored PBrain profile & photo!` : res.message;
+        }
+      } catch (err) {
+        if (msg) {
+          msg.style.color = "#e11d48";
+          msg.textContent = `Import error: ${err.message}`;
+        }
+      } finally { e.target.value = ""; }
+    });
+
+    // Sync Bundle Modal
+    const syncModal = document.getElementById("syncBundleModal");
+    const closeSync = () => syncModal && syncModal.classList.remove("open");
+    bind("openSyncBundleBtn", "click", () => {
+      document.getElementById("syncBundleInput").value = "";
+      document.getElementById("syncBundleStatusMsg").textContent = "";
+      syncModal.classList.add("open");
+    });
+    bind("closeSyncModalBtn", "click", closeSync);
+    bind("closeSyncFooterBtn", "click", closeSync);
+    bind("syncBundleModal", "click", e => { if (e.target.id === "syncBundleModal") closeSync(); });
+    bind("copySyncBundleBtn", "click", async () => {
+      const env = await buildSignedBackupEnvelope();
+      const raw = JSON.stringify(env);
+      const inp = document.getElementById("syncBundleInput");
+      if (inp) inp.value = raw;
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+      const st = document.getElementById("syncBundleStatusMsg");
+      if (st) {
+        st.style.color = "#059669";
+        st.textContent = `✓ Sync Bundle copied (${(raw.length / 1024).toFixed(1)} KB, SHA-256 ${env.sha256.slice(0, 10)}...). Paste on GitHub Pages or AI Studio to sync photo & stats!`;
+      }
+    });
+    bind("applySyncBundleBtn", "click", async () => {
+      const raw = (document.getElementById("syncBundleInput")?.value || "").trim();
+      const st = document.getElementById("syncBundleStatusMsg");
+      if (!raw) {
+        if (st) { st.style.color = "#e11d48"; st.textContent = "Paste a PBrain Sync Bundle first."; }
+        return;
+      }
+      try {
+        const res = await applyVerifiedEnvelope(JSON.parse(raw));
+        if (st) {
+          st.style.color = res.ok ? "#059669" : "#e11d48";
+          st.textContent = res.ok ? `✓ Verified & applied! Uploaded photo, ID (${appState.userId}) and progress synced.` : res.message;
+        }
+      } catch (err) {
+        if (st) { st.style.color = "#e11d48"; st.textContent = `Invalid Sync Bundle: ${err.message}`; }
+      }
+    });
+  }
+
+  return {
+    init() {
+      ensureStateShape();
+      bindEventsOnce();
+      render();
+    },
+    render,
+    ensureStateShape,
+    setThemeMode(mode) { applyThemeMode(mode, true); },
+    cycleThemeMode,
+    setDefaultLang(langId) {
+      ensureStateShape();
+      appState.defaultLang = normalizeLangKey(langId);
+      if (typeof compilerLang !== "undefined") compilerLang = appState.defaultLang;
+      if (typeof saveAppState === "function") saveAppState();
+      if (typeof renderCompilerControls === "function") renderCompilerControls();
+      render();
+      showToast(`Default sandbox language: ${langDisplayName(appState.defaultLang)}`);
+    },
+    openEditModal,
+    openSkill(idx) {
+      const fn = (window._pbrainSkillActions || [])[idx];
+      if (typeof fn === "function") fn();
+    },
+    toggleBookmark,
+    recordCodeExecution,
+    recordPracticeSolved,
+    recordQuizCompleted,
+    recordTrackRunSkill,
+    resolveDisplayStats,
+    computeLanguageSkills,
+    computeAchievements,
+    processAvatarFile,
+    saveAvatarDataUrl,
+    buildSignedBackupEnvelope,
+    applyVerifiedEnvelope,
+    buildPlaintextSummary,
+    hashPin,
+    maskEmailForPrivacy
+  };
+})();
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { PBrainProfile };
+}

@@ -304,6 +304,18 @@ const PBrainCourseHub = (() => {
       markBtn.textContent = done ? "Completed ✓" : "✓ Mark Completed";
       markBtn.onclick = () => toggleTrackComplete(trackMeta.id);
     }
+    const bmBtn = document.getElementById("bookmarkTrackBtn");
+    if (bmBtn) {
+      const isBm = (appState.bookmarkedTrackIds || []).includes(trackMeta.id);
+      bmBtn.textContent = isBm ? "★ Bookmarked" : "☆ Bookmark";
+      bmBtn.className = isBm ? "btn btn-indigo" : "btn btn-outline";
+      bmBtn.onclick = () => {
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.toggleBookmark) {
+          PBrainProfile.toggleBookmark(trackMeta.id);
+        }
+        render();
+      };
+    }
     const compBtn = document.getElementById("tryTrackCompilerBtn");
     if (compBtn) compBtn.onclick = () => openCompilerWithCode(trackMeta.langKey || "java", trackMeta.sampleCode);
 
@@ -576,14 +588,39 @@ const PBrainCourseHub = (() => {
     runCodeDirect(lang, code, stdin) { openCompilerWithCode(lang, code, stdin || ""); },
     checkLessonMcq(fbKey, oi) {
       lessonMcqFeedback[fbKey] = oi;
+      const cur = currentFilteredLessons[selectedLessonIdx];
+      const mcqs = cur ? collectLessonMcqs(cur) : [];
+      const mi = Number(String(fbKey).split("__")[1] || 0);
+      const mcq = mcqs[mi];
+      const corr = mcq ? Number(mcq.correctIndex ?? mcq.correctOptionIndex ?? 0) : -1;
       recordActivity("Checked course lesson MCQ");
+      if (oi === corr && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+        PBrainProfile.recordPracticeSolved(
+          `lmcq_${trackMeta?.id || "course"}_${fbKey}`,
+          cur?.topicName || cur?.title || "Lesson Check",
+          trackMeta?.langKey || trackMeta?.id || "python"
+        );
+      }
       render();
     },
     checkTest(idx, picked, correctIdx) {
       const msg = document.getElementById(`ct-msg-${idx}`);
       if (!msg) return;
-      if (picked === correctIdx) { msg.style.color = "#059669"; msg.textContent = "✓ Correct!"; recordActivity("Passed course test question"); }
-      else { msg.style.color = "#e11d48"; msg.textContent = "Incorrect — try another option."; }
+      if (picked === correctIdx) {
+        msg.style.color = "#059669";
+        msg.textContent = "✓ Correct!";
+        recordActivity("Passed course test question");
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(
+            `ctest_${trackMeta?.id || "course"}_${idx}`,
+            `${trackMeta?.short || "Course"} Test #${idx + 1}`,
+            trackMeta?.langKey || trackMeta?.id || "c"
+          );
+        }
+      } else {
+        msg.style.color = "#e11d48";
+        msg.textContent = "Incorrect — try another option.";
+      }
     },
     checkFillTest(idx) {
       const t = (courseData && courseData.tests && courseData.tests[idx]) || null;
@@ -596,7 +633,16 @@ const PBrainCourseHub = (() => {
         ok,
         text: ok ? `✓ Correct! ${t.explanation || ""}` : `Not quite — expected "${t.fillBlankAnswer}". ${t.explanation || ""}`
       };
-      if (ok) recordActivity("Completed fill-in-the-blank test");
+      if (ok) {
+        recordActivity("Completed fill-in-the-blank test");
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(
+            `cfill_${trackMeta?.id || "course"}_${idx}`,
+            `${trackMeta?.short || "Course"} Fill Test #${idx + 1}`,
+            trackMeta?.langKey || trackMeta?.id || "c"
+          );
+        }
+      }
       render();
     },
     runTestStarter(idx) {
@@ -605,7 +651,17 @@ const PBrainCourseHub = (() => {
     },
     answerQuiz(qid, oi, correctIdx) {
       quizFeedback[qid] = oi;
-      if (oi === correctIdx) { appState.quizScore += 5; recordActivity("Answered course quiz correctly"); }
+      if (oi === correctIdx) {
+        appState.quizScore += 5;
+        recordActivity("Answered course quiz correctly");
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(
+            `cquiz_${trackMeta?.id || "course"}_${qid}`,
+            `${trackMeta?.short || "Course"} Quiz #${qid}`,
+            trackMeta?.langKey || trackMeta?.id || "python"
+          );
+        }
+      }
       render();
     },
     refresh() { render(); }
