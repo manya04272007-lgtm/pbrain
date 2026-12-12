@@ -650,6 +650,7 @@ const PBrainCourseHub = (() => {
       if (t && t.starterCode) openCompilerWithCode(trackMeta?.langKey || "c", t.starterCode, "");
     },
     answerQuiz(qid, oi, correctIdx) {
+      const hadSession = Object.keys(quizFeedback).length > 0;
       quizFeedback[qid] = oi;
       if (oi === correctIdx) {
         appState.quizScore += 5;
@@ -660,6 +661,31 @@ const PBrainCourseHub = (() => {
             `${trackMeta?.short || "Course"} Quiz #${qid}`,
             trackMeta?.langKey || trackMeta?.id || "python"
           );
+        }
+      }
+      if (trackMeta && courseData && typeof PBrainProfile !== "undefined" && PBrainProfile.recordSavedQuizAttempt) {
+        const allQ = normalizeQuizzes(courseData.quizzes);
+        let answered = 0;
+        let correct = 0;
+        allQ.forEach(q => {
+          if (quizFeedback[q.id] !== undefined) {
+            answered++;
+            if (quizFeedback[q.id] === q.correctIndex) correct++;
+          }
+        });
+        if (answered > 0) {
+          const pct = Math.round((correct / answered) * 100);
+          const map = PBrainProfile.resolveQuizMappings ? PBrainProfile.resolveQuizMappings(trackMeta.id) : { targetType: "COURSE", targetId: trackMeta.id, roadmapPathId: null };
+          PBrainProfile.recordSavedQuizAttempt({
+            targetType: "COURSE",
+            targetId: trackMeta.id,
+            roadmapPathId: map.roadmapPathId,
+            title: `${trackMeta.title} Quiz`,
+            correctAnswers: correct,
+            totalQuestions: answered,
+            scorePercent: pct,
+            incrementAttempt: !hadSession
+          });
         }
       }
       render();

@@ -467,8 +467,23 @@ const QuizZoneModule = (() => {
       appState.quizScore += score * 10;
       appState.quizHistory = [{ subject: subjName, score, total: questions.length, pct }, ...appState.quizHistory].slice(0, 25);
       recordActivity(`Quiz Zone (${subjName}): ${score}/${questions.length} (${pct}%)`);
-      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordQuizCompleted) {
-        PBrainProfile.recordQuizCompleted(subjName, pct, selectedSubject);
+      if (typeof PBrainProfile !== "undefined") {
+        if (PBrainProfile.recordSavedQuizAttempt && PBrainProfile.resolveQuizMappings) {
+          const map = PBrainProfile.resolveQuizMappings(selectedSubject === "all" ? subjName : selectedSubject);
+          PBrainProfile.recordSavedQuizAttempt({
+            targetType: map.targetType,
+            targetId: map.targetId,
+            roadmapPathId: map.roadmapPathId,
+            title: subjName,
+            correctAnswers: score,
+            totalQuestions: questions.length,
+            scorePercent: pct,
+            incrementAttempt: true
+          });
+        }
+        if (PBrainProfile.recordQuizCompleted) {
+          PBrainProfile.recordQuizCompleted(subjName, pct, selectedSubject);
+        }
       }
       render();
     },
@@ -1001,7 +1016,16 @@ const CareerRoadmapModule = (() => {
         saveAppState();
       } else {
         appState.completedMilestones.push(id);
-        recordActivity(`Completed roadmap milestone (${id})`);
+        const roadmaps = loadedPaths || CAREER_ROADMAPS;
+        const mObj = roadmaps.flatMap(p => (p.stages || []).flatMap(s => s.milestones || [])).find(m => m.id === id);
+        recordActivity(`Completed roadmap milestone (${id})`, {
+          id: `ms_${id}_${Date.now()}`,
+          title: `Milestone: ${(mObj && mObj.title) || id}`,
+          languageId: "roadmap",
+          languageLabel: "Roadmap",
+          status: "COMPLETED",
+          detail: "Career Roadmap milestone"
+        });
       }
       render();
       renderProgressAndProfile();

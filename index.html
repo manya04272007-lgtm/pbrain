@@ -861,21 +861,9 @@
           </div>
         </section>
 
-        <!-- 15. PROGRESS SCREEN -->
+        <!-- 15. PROGRESS SCREEN (Exact Parity with Android ProgressScreen.kt) -->
         <section class="page" id="page-progress" aria-label="Progress Page">
-          <div class="page-inner">
-            <div class="hero-card" style="background:linear-gradient(135deg,#0f766e,#059669);min-height:auto;">
-              <div class="hero-copy"><div class="hero-brand" style="color:#fff;font-size:1.45rem;">Your Learning Progress</div><div class="hero-sub">Track completed courses, Career Roadmaps, DSA #1–#37, Java Graph Labs, 10 Linux missions &amp; Quiz Zone XP.</div></div>
-            </div>
-            <div class="grid-3">
-              <div class="card"><div class="section-sub">Courses</div><div style="font-size:1.45rem;font-weight:900;color:var(--blue);" id="progCoursesVal">0 / 13</div></div>
-              <div class="card"><div class="section-sub">DSA Solved</div><div style="font-size:1.45rem;font-weight:900;color:var(--emerald);" id="progDsaVal">0 / 37</div></div>
-              <div class="card"><div class="section-sub">Graph Labs</div><div style="font-size:1.45rem;font-weight:900;color:var(--amber);" id="progGraphVal">0 / 5</div></div>
-              <div class="card"><div class="section-sub">Total XP</div><div style="font-size:1.45rem;font-weight:900;color:var(--purple);" id="progXpVal">0 XP</div></div>
-            </div>
-            <div class="card"><div class="section-title">Mastery Breakdown</div><div id="progressBarsList" style="display:flex;flex-direction:column;gap:12px;"></div></div>
-            <div class="card"><div class="section-title">Recent Activity</div><div id="progressActivityList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
-          </div>
+          <div class="page-inner progress-container" id="progressScreenContent"></div>
         </section>
 
         <!-- 16. PROFILE SCREEN (Matches ProfileScreen.kt + ProfileManagementSections.kt) -->
@@ -1364,6 +1352,7 @@
   <script src="./pbrain-course-hub.js"></script>
   <script src="./pbrain-modules.js"></script>
   <script src="./pbrain-profile.js"></script>
+  <script src="./pbrain-progress.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>
 </html>

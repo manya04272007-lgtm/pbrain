@@ -27,6 +27,7 @@ const defaultAppState = {
   completedMissions: [],
   quizScore: 0,
   quizHistory: [],
+  quizScoresByKey: {},
   aiChats: [],
   activities: []
 };
@@ -45,8 +46,30 @@ function saveAppState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, historyStack: [] })); } catch (_) {}
 }
 
-function recordActivity(text) {
+function recordActivity(text, structuredMeta) {
   appState.activities = [{ text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }, ...appState.activities].slice(0, 20);
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.ensureStateShape) {
+    PBrainProfile.ensureStateShape();
+  }
+  if (appState.telemetry && (!appState.privacySettings || appState.privacySettings.telemetryEnabled !== false)) {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (Array.isArray(appState.telemetry.activeDatesIso) && !appState.telemetry.activeDatesIso.includes(today)) {
+      appState.telemetry.activeDatesIso.push(today);
+    }
+    if (structuredMeta && (!appState.accountSettings || appState.accountSettings.autoSaveCodeHistory !== false) && (!appState.privacySettings || !appState.privacySettings.privateActivityMode)) {
+      appState.telemetry.recentActivity = [{
+        id: structuredMeta.id || `act_${Date.now()}`,
+        title: structuredMeta.title || text,
+        languageId: structuredMeta.languageId || "core",
+        languageLabel: structuredMeta.languageLabel || "PBrain",
+        status: structuredMeta.status || "COMPLETED",
+        durationSeconds: null,
+        detail: structuredMeta.detail || "",
+        timestampMillis: Date.now()
+      }, ...(appState.telemetry.recentActivity || [])].slice(0, 25);
+    }
+  }
   saveAppState();
   renderProgressAndProfile();
   renderHomeStats();
@@ -75,7 +98,7 @@ const PAGE_META = {
   "interview-prep": { title: "Campus Interview Prep", sub: "Technical FAQs, HR, Aptitude & Coding Challenges", tab: "learn" },
   "mind-fresh": { title: "Mind Fresh Zone", sub: "15 Categories (1,530+ Qs), Memory Grid & Dev Memes", tab: "practice" },
   "roadmap": { title: "Career Learning Roadmaps", sub: "Full Stack, AI Engineer, Systems & Data Science", tab: "learn" },
-  "progress": { title: "Learning Progress", sub: "Live Mastery Breakdown & XP", tab: "progress" },
+  "progress": { title: "Your Progress", sub: "Mastery, Analytics, Badges & Coding History", tab: "progress" },
   "profile": { title: "Developer Profile", sub: "Achievements, Appearance & SHA-256 Backup", tab: "profile" }
 };
 
@@ -322,7 +345,16 @@ function toggleTrackComplete(trackId) {
   const t = TRACKS.find(x => x.id === trackId);
   if (!appState.completedTrackIds.includes(trackId)) {
     appState.completedTrackIds.push(trackId);
-    if (t) recordActivity(`Completed course: ${t.title}`);
+    if (t) {
+      recordActivity(`Completed course: ${t.title}`, {
+        id: `course_${t.id}_${Date.now()}`,
+        title: `Completed ${t.title}`,
+        languageId: t.langKey || t.id,
+        languageLabel: t.short || t.title,
+        status: "COMPLETED",
+        detail: `${t.lessons} lessons`
+      });
+    }
   } else {
     appState.completedTrackIds = appState.completedTrackIds.filter(x => x !== trackId);
     saveAppState();
@@ -824,29 +856,9 @@ function measureLocalStorageKb() {
 }
 
 function renderProgressAndProfile() {
-  const cDone = appState.completedTrackIds.length, dDone = appState.solvedDsaNumbers.length, gDone = appState.ranAlgoIds.length, mDone = appState.completedMissions.length, rDone = (appState.completedMilestones || []).length;
-  const totalRoadmaps = CAREER_ROADMAPS.reduce((s, p) => s + p.stages.reduce((ss, st) => ss + st.milestones.length, 0), 0);
-  const xp = cDone * 50 + dDone * 25 + gDone * 30 + mDone * 20 + rDone * 35 + appState.quizScore;
-  document.getElementById("progCoursesVal").textContent = `${cDone} / ${TRACKS.length}`;
-  document.getElementById("progDsaVal").textContent = `${dDone} / 37`;
-  document.getElementById("progGraphVal").textContent = `${gDone} / 5`;
-  document.getElementById("progXpVal").textContent = `${xp} XP`;
-
-  document.getElementById("progressBarsList").innerHTML = [
-    { label: "Programming Languages & Core Tracks", val: cDone, max: TRACKS.length, color: "#2563EB" },
-    { label: "Career Roadmap Milestones", val: rDone, max: totalRoadmaps, color: "#4F46E5" },
-    { label: "DSA Practice Problems (#1 – #37)", val: dDone, max: 37, color: "#059669" },
-    { label: "Java Graph Algorithms Visual Lab", val: gDone, max: 5, color: "#D97706" },
-    { label: "Linux CLI Simulator Missions", val: mDone, max: PBrainLinux.MISSIONS.length, color: "#0F766E" }
-  ].map(g => {
-    const pct = Math.min(100, Math.round((g.val / Math.max(1, g.max)) * 100));
-    return `<div><div class="section-head" style="margin-bottom:4px;"><span style="font-size:0.82rem;font-weight:700;">${g.label}</span><span class="section-sub">${g.val}/${g.max} (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${g.color};"></div></div></div>`;
-  }).join("");
-
-  document.getElementById("progressActivityList").innerHTML = appState.activities.length
-    ? appState.activities.map(a => `<div class="dsa-list-item"><span>${escapeHtml(a.text)}</span><span class="diff-badge">${a.time}</span></div>`).join("")
-    : `<div class="section-sub">No activity recorded yet. Complete a lesson, run a Graph Lab, or finish a quiz!</div>`;
-
+  if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) {
+    PBrainProgress.render();
+  }
   if (typeof PBrainProfile !== "undefined" && PBrainProfile.render) {
     PBrainProfile.render();
   }

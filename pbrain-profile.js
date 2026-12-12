@@ -154,7 +154,141 @@ const PBrainProfile = (() => {
       solvedPracticeIds: Array.isArray(curT.solvedPracticeIds) ? curT.solvedPracticeIds : [],
       recentActivity: Array.isArray(curT.recentActivity) ? curT.recentActivity : []
     };
+
+    if (!appState.quizScoresByKey || typeof appState.quizScoresByKey !== "object" || Array.isArray(appState.quizScoresByKey)) {
+      appState.quizScoresByKey = {};
+    }
+    // Preserve prior user quizHistory by migrating unmapped historical entries once without wiping existing data
+    if (Array.isArray(appState.quizHistory) && appState.quizHistory.length > 0 && Object.keys(appState.quizScoresByKey).length === 0) {
+      for (let i = appState.quizHistory.length - 1; i >= 0; i--) {
+        const h = appState.quizHistory[i];
+        if (!h || !h.subject) continue;
+        const map = resolveQuizMappings(h.subject);
+        const key = `${map.targetType}_${map.targetId}`;
+        const prev = appState.quizScoresByKey[key];
+        const pct = Math.max(0, Math.min(100, Math.round(Number(h.pct) || 0)));
+        const corr = Math.max(0, Number(h.score) || 0);
+        const tot = Math.max(1, Number(h.total) || 1);
+        appState.quizScoresByKey[key] = {
+          quizKey: key,
+          targetType: map.targetType,
+          targetId: map.targetId,
+          roadmapPathId: map.roadmapPathId || null,
+          title: h.subject,
+          correctAnswers: corr,
+          totalQuestions: tot,
+          latestScorePercent: pct,
+          bestScorePercent: Math.max(prev ? prev.bestScorePercent : 0, pct),
+          attemptsCount: (prev ? prev.attemptsCount : 0) + 1,
+          lastAttemptAtMillis: prev ? prev.lastAttemptAtMillis : Date.now()
+        };
+      }
+    }
     return appState;
+  }
+
+  function formatIsoFromDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function computeStreakDays(activeDatesIso) {
+    const valid = Array.isArray(activeDatesIso)
+      ? Array.from(new Set(activeDatesIso.filter(s => /^\d{4}-\d{2}-\d{2}$/.test(String(s)))))
+      : [];
+    if (!valid.length) return 0;
+    const dateSet = new Set(valid);
+    const cursor = new Date();
+    cursor.setHours(12, 0, 0, 0);
+    const todayStr = formatIsoFromDate(cursor);
+    if (!dateSet.has(todayStr)) {
+      cursor.setDate(cursor.getDate() - 1);
+      if (!dateSet.has(formatIsoFromDate(cursor))) {
+        return 0;
+      }
+    }
+    let streak = 0;
+    while (dateSet.has(formatIsoFromDate(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function resolveQuizMappings(subjectRaw) {
+    const s = String(subjectRaw || "").trim().toLowerCase();
+    let courseId = "";
+    let roadmapPathId = "";
+
+    if (s === "c" || s === "c_programming" || s.includes("c programming")) {
+      courseId = "lang_c"; roadmapPathId = "systems_dsa";
+    } else if (s === "cpp" || s === "c++" || s.includes("c++")) {
+      courseId = "lang_cpp"; roadmapPathId = "systems_dsa";
+    } else if (s === "java" || s.includes("java")) {
+      courseId = "lang_java"; roadmapPathId = "systems_dsa";
+    } else if (s === "python" || s.includes("python")) {
+      courseId = "lang_python"; roadmapPathId = "ai_engineer";
+    } else if (s === "html" || s === "css" || s === "javascript" || s === "js" || s.includes("html") || s.includes("javascript")) {
+      courseId = "lang_html_css"; roadmapPathId = "full_stack";
+    } else if (s === "r" || s === "r_programming" || s.includes("r programming")) {
+      courseId = "r_programming"; roadmapPathId = "data_scientist";
+    } else if (s === "dsa" || s === "data_structures" || s.includes("data structures")) {
+      courseId = "dsa"; roadmapPathId = "systems_dsa";
+    } else if (s === "linux" || s.includes("linux")) {
+      courseId = "linux"; roadmapPathId = "systems_dsa";
+    } else if (s === "ds" || s === "data_science" || s.includes("data science") || s === "sql" || s === "dbms") {
+      courseId = "data_science"; roadmapPathId = "data_scientist";
+    } else if (s === "ml" || s === "machine_learning" || s.includes("machine learning")) {
+      courseId = "machine_learning"; roadmapPathId = "ai_engineer";
+    } else if (s === "ai" || s === "artificial_intelligence" || s.includes("artificial intelligence")) {
+      courseId = "ai"; roadmapPathId = "ai_engineer";
+    } else if (s.includes("cyber")) {
+      courseId = "cyber_security"; roadmapPathId = "systems_dsa";
+    } else if (s.includes("full") && s.includes("stack")) {
+      roadmapPathId = "full_stack";
+    }
+
+    if (courseId) {
+      return { targetType: "COURSE", targetId: courseId, roadmapPathId: roadmapPathId || null };
+    }
+    if (roadmapPathId) {
+      return { targetType: "ROADMAP", targetId: roadmapPathId, roadmapPathId };
+    }
+    const slug = s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "all";
+    return { targetType: "QUIZ_ZONE", targetId: slug, roadmapPathId: null };
+  }
+
+  function recordSavedQuizAttempt({ targetType, targetId, roadmapPathId, title, correctAnswers, totalQuestions, scorePercent, incrementAttempt = true }) {
+    ensureStateShape();
+    const t = appState.telemetry;
+    const today = todayIso();
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+
+    const safeTotal = Math.max(1, Math.round(Number(totalQuestions) || 1));
+    const safeCorrect = Math.max(0, Math.min(safeTotal, Math.round(Number(correctAnswers) || 0)));
+    const safePct = Math.max(0, Math.min(100, Math.round(Number(scorePercent) || Math.round((safeCorrect / safeTotal) * 100))));
+    const key = `${targetType || "QUIZ_ZONE"}_${targetId || "all"}`;
+    const prev = appState.quizScoresByKey[key];
+
+    appState.quizScoresByKey[key] = {
+      quizKey: key,
+      targetType: targetType || (prev ? prev.targetType : "QUIZ_ZONE"),
+      targetId: targetId || (prev ? prev.targetId : "all"),
+      roadmapPathId: roadmapPathId || (prev ? prev.roadmapPathId : null),
+      title: title || (prev ? prev.title : "Quiz"),
+      correctAnswers: safeCorrect,
+      totalQuestions: safeTotal,
+      latestScorePercent: safePct,
+      bestScorePercent: Math.max(prev ? (prev.bestScorePercent || 0) : 0, safePct),
+      attemptsCount: incrementAttempt ? ((prev ? prev.attemptsCount : 0) + 1) : Math.max(1, prev ? prev.attemptsCount : 1),
+      lastAttemptAtMillis: Date.now()
+    };
+
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+    if (typeof renderHomeStats === "function") renderHomeStats();
   }
 
   function todayIso() {
@@ -1168,6 +1302,7 @@ const PBrainProfile = (() => {
     if (typeof renderHomePage === "function") renderHomePage();
     if (typeof renderLearnPage === "function") renderLearnPage();
     render();
+    if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
     return { ok: true, checksum: computed };
   }
 
@@ -1268,6 +1403,7 @@ const PBrainProfile = (() => {
       appState.activities = [];
       if (typeof saveAppState === "function") saveAppState();
       render();
+      if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
       showToast("Recent coding activity cleared");
     });
 
@@ -1382,6 +1518,7 @@ const PBrainProfile = (() => {
       appState.completedMissions = [];
       appState.quizScore = 0;
       appState.quizHistory = [];
+      appState.quizScoresByKey = {};
       appState.activities = [];
       appState.telemetry = createEmptyTelemetry();
       if (typeof saveAppState === "function") saveAppState();
@@ -1389,6 +1526,7 @@ const PBrainProfile = (() => {
       if (typeof renderHomePage === "function") renderHomePage();
       if (typeof renderLearnPage === "function") renderLearnPage();
       render();
+      if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
       showToast("Coding statistics reset");
     });
 
@@ -1503,10 +1641,16 @@ const PBrainProfile = (() => {
     recordCodeExecution,
     recordPracticeSolved,
     recordQuizCompleted,
+    recordSavedQuizAttempt,
+    resolveQuizMappings,
     recordTrackRunSkill,
     resolveDisplayStats,
+    computeStreakDays,
     computeLanguageSkills,
     computeAchievements,
+    formatRelativeTime,
+    langDisplayName,
+    normalizeLangKey,
     processAvatarFile,
     saveAvatarDataUrl,
     buildSignedBackupEnvelope,
