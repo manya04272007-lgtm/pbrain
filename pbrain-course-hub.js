@@ -23,6 +23,30 @@ const PBrainCourseHub = (() => {
     return u || "CORE";
   }
 
+  function getLessonKey(trackId, l, fallbackIdx) {
+    const rawId = l && (l.id || l.number || fallbackIdx + 1);
+    return `${trackId}::${rawId}`;
+  }
+
+  function isLessonDone(trackId, l, fallbackIdx) {
+    if (typeof appState === "undefined") return false;
+    if ((appState.completedTrackIds || []).includes(trackId)) return true;
+    const key = getLessonKey(trackId, l, fallbackIdx);
+    return (appState.completedLessonIds || []).includes(key);
+  }
+
+  function getCourseDoneLessonCount(trackId, lessonsArr) {
+    if (typeof appState === "undefined") return 0;
+    const arr = Array.isArray(lessonsArr) ? lessonsArr : [];
+    if ((appState.completedTrackIds || []).includes(trackId)) return arr.length || (trackMeta ? trackMeta.lessons : 0);
+    const doneSet = new Set(appState.completedLessonIds || []);
+    if (arr.length) {
+      return arr.filter((l, i) => doneSet.has(getLessonKey(trackId, l, i))).length;
+    }
+    const prefix = `${trackId}::`;
+    return (appState.completedLessonIds || []).filter(k => String(k).startsWith(prefix)).length;
+  }
+
   function mapProgramLang(rawLang, fallback) {
     const s = String(rawLang || "").toLowerCase();
     if (!s) return fallback || "java";
@@ -250,14 +274,17 @@ const PBrainCourseHub = (() => {
       </div>`;
     }).join("");
 
+    const isDone = trackMeta ? isLessonDone(trackMeta.id, l, selectedLessonIdx) : false;
+
     return `
       <div class="card">
-        <div class="section-head">
+        <div class="section-head" style="flex-wrap:wrap;gap:8px;">
           <div>
             <div class="section-title">#${l.number || selectedLessonIdx + 1} ${escapeHtml(title)}</div>
             <div class="section-sub">${escapeHtml(level)}${sec ? " • " + escapeHtml(sec) : ""}</div>
           </div>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" style="min-height:36px;" onclick="PBrainCourseHub.toggleCurrentLessonComplete()" type="button">${isDone ? "✓ Lesson Done" : "✓ Complete Lesson"}</button>
             <button class="btn btn-outline" style="min-height:36px;" ${selectedLessonIdx <= 0 ? "disabled" : ""} onclick="PBrainCourseHub.stepLesson(-1)" type="button">← Prev</button>
             <button class="btn btn-outline" style="min-height:36px;" ${selectedLessonIdx >= filteredLen - 1 ? "disabled" : ""} onclick="PBrainCourseHub.stepLesson(1)" type="button">Next →</button>
           </div>
@@ -350,7 +377,26 @@ const PBrainCourseHub = (() => {
 
     if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
 
-    let bodyHtml = `<div class="chip-row" style="margin-bottom:8px;">${tabs.map(t =>
+    const totalLessonsCount = lessons.length || trackMeta.lessons || 1;
+    const doneLessonsCount = getCourseDoneLessonCount(trackMeta.id, lessons);
+    const coursePct = Math.min(100, Math.round((doneLessonsCount / Math.max(1, totalLessonsCount)) * 100));
+
+    let bodyHtml = `
+      <div class="learn-hub-progress-strip">
+        <div class="learn-hub-progress-top">
+          <span><strong>Course Progress:</strong> ${doneLessonsCount} / ${totalLessonsCount} Lessons Completed</span>
+          <span class="learn-hub-pct">${coursePct}%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:${escapeHtml(trackMeta.color || "var(--blue)")};"></div></div>
+        <div class="learn-hub-stats-row">
+          ${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
+          ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}
+          ${projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
+          ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
+          ${interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}
+        </div>
+      </div>
+      <div class="chip-row" style="margin-bottom:8px;">${tabs.map(t =>
       `<button class="chip ${activeSubTab === t.id ? "active" : ""}" onclick="PBrainCourseHub.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
     ).join("")}</div>`;
 
@@ -397,11 +443,14 @@ const PBrainCourseHub = (() => {
         <div class="grid-2">
           <div class="card" style="max-height:580px;overflow-y:auto;">
             <div class="section-head"><span class="section-title">Topics (${filtered.length})</span><span class="diff-badge">${escapeHtml(trackMeta.short)}</span></div>
-            ${filtered.map((l, idx) => `<div class="dsa-list-item ${idx === selectedLessonIdx ? "selected" : ""}" onclick="PBrainCourseHub.selectLesson(${idx})">
+            ${filtered.map((l, idx) => {
+              const rowDone = trackMeta ? isLessonDone(trackMeta.id, l, idx) : false;
+              return `<div class="dsa-list-item ${idx === selectedLessonIdx ? "selected" : ""}" onclick="PBrainCourseHub.selectLesson(${idx})">
               <div><div style="font-weight:700;font-size:0.8rem;">#${l.number || idx + 1} ${escapeHtml(l.topicName || l.title || "Topic")}</div>
               <div class="section-sub">${escapeHtml(normalizeLevel(l.level))}${l.tech ? " • " + escapeHtml(l.tech) : ""}${l.sectionTag || l.module ? " • " + escapeHtml(l.sectionTag || l.module) : ""}</div></div>
-              <span class="diff-badge">Read</span>
-            </div>`).join("")}
+              <span class="diff-badge ${rowDone ? "done" : ""}">${rowDone ? "✓ Done" : "Read"}</span>
+            </div>`;
+            }).join("")}
           </div>
           <div>${renderLessonDetail(cur, filtered.length, trackMeta.langKey)}</div>
         </div>`;
@@ -555,7 +604,46 @@ const PBrainCourseHub = (() => {
     setLessonLevel(lv) { lessonLevelFilter = lv; selectedLessonIdx = 0; render(); },
     setProgramSearch(v) { programSearch = v; render(); },
     selectLesson(idx) { selectedLessonIdx = idx; selectedDsLang = "primary"; render(); },
-    stepLesson(delta) { selectedLessonIdx = Math.max(0, selectedLessonIdx + delta); selectedDsLang = "primary"; render(); },
+    stepLesson(delta) { selectedLessonIdx = Math.max(0, Math.min(Math.max(0, currentFilteredLessons.length - 1), selectedLessonIdx + delta)); selectedDsLang = "primary"; render(); },
+    toggleCurrentLessonComplete() {
+      if (!trackMeta) return;
+      const cur = currentFilteredLessons[selectedLessonIdx];
+      if (!cur) return;
+      if (!Array.isArray(appState.completedLessonIds)) appState.completedLessonIds = [];
+      const key = getLessonKey(trackMeta.id, cur, selectedLessonIdx);
+      const exists = appState.completedLessonIds.includes(key);
+      if (exists) {
+        appState.completedLessonIds = appState.completedLessonIds.filter(k => k !== key);
+        if ((appState.completedTrackIds || []).includes(trackMeta.id)) {
+          appState.completedTrackIds = appState.completedTrackIds.filter(id => id !== trackMeta.id);
+        }
+        saveAppState();
+      } else {
+        appState.completedLessonIds.push(key);
+        const lessons = (courseData && courseData.lessons) || [];
+        const doneNow = getCourseDoneLessonCount(trackMeta.id, lessons);
+        if (lessons.length && doneNow >= lessons.length && !(appState.completedTrackIds || []).includes(trackMeta.id)) {
+          appState.completedTrackIds.push(trackMeta.id);
+        }
+        recordActivity(`Completed lesson: ${cur.topicName || cur.title || trackMeta.title}`, {
+          id: `lesson_${trackMeta.id}_${Date.now()}`,
+          title: `${trackMeta.short}: ${cur.topicName || cur.title || "Lesson"}`,
+          languageId: trackMeta.langKey || trackMeta.id,
+          languageLabel: trackMeta.short || trackMeta.title,
+          status: "COMPLETED",
+          detail: trackMeta.title
+        });
+      }
+      render();
+      if (typeof renderLearnPage === "function") renderLearnPage();
+      if (typeof renderProgressAndProfile === "function") renderProgressAndProfile();
+      if (typeof renderHomeStats === "function") renderHomeStats();
+    },
+    close() {
+      trackMeta = null;
+      const host = document.getElementById("lessonReaderCard");
+      if (host) host.style.display = "none";
+    },
     setDsLang(which) { selectedDsLang = which; render(); },
     runCurrentLessonCode(explicitLang) {
       const l = currentFilteredLessons[selectedLessonIdx];

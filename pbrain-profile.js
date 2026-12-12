@@ -120,6 +120,7 @@ const PBrainProfile = (() => {
       appState.themeMode = appState.darkMode ? "dark" : "system";
     }
     if (!Array.isArray(appState.bookmarkedTrackIds)) appState.bookmarkedTrackIds = [];
+    if (!Array.isArray(appState.completedLessonIds)) appState.completedLessonIds = [];
     if (!appState.accountSettings) {
       appState.accountSettings = { autoSaveCodeHistory: true, dailyPracticeReminders: true };
     } else {
@@ -611,6 +612,7 @@ const PBrainProfile = (() => {
     }
     if (typeof saveAppState === "function") saveAppState();
     refreshIfVisible();
+    if (typeof renderLearnPage === "function") renderLearnPage();
     return list.includes(trackId);
   }
 
@@ -630,6 +632,7 @@ const PBrainProfile = (() => {
       totalSolved > 0 ||
       t.quizAttemptsCount > 0 ||
       cDone > 0 ||
+      (appState.completedLessonIds || []).length > 0 ||
       gDone > 0 ||
       mDone > 0 ||
       rDone > 0;
@@ -1512,6 +1515,7 @@ const PBrainProfile = (() => {
     bind("resetStatsConfirmModal", "click", e => { if (e.target.id === "resetStatsConfirmModal") closeReset(); });
     bind("confirmResetStatsBtn", "click", () => {
       appState.completedTrackIds = [];
+      appState.completedLessonIds = [];
       appState.completedMilestones = [];
       appState.solvedDsaNumbers = [];
       appState.ranAlgoIds = [];

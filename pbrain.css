@@ -1211,5 +1211,256 @@ body.dark .practice-lang-badge.output { color: #34d399; }
 .practice-explanation-box.bug { background: var(--tint-blue); border: 1px solid var(--tint-blue-border); }
 .practice-explanation-box.output { background: rgba(5, 150, 105, 0.14); border: 1px solid var(--tint-green-border); }
 
+/* ============================================================================
+   Learn Zone & Curriculum (1:1 Android LearnScreen.kt + TopicCard Parity)
+   ============================================================================ */
+.learn-page-inner { max-width: 1200px; width: 100%; margin: 0 auto; gap: 14px; }
+
+/* 1. Structured Learning Tracks Hero Card */
+.learn-hero-card {
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 11px;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06);
+}
+body.dark .learn-hero-card {
+  background: linear-gradient(135deg, #1e293b 0%, #172554 100%);
+  box-shadow: none;
+}
+.learn-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.learn-hero-title { font-size: 1.04rem; font-weight: 800; color: var(--text-primary); }
+.learn-hero-stats { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; font-weight: 500; }
+.learn-hero-pct-badge {
+  background: var(--tint-blue);
+  color: var(--blue);
+  border: 1px solid var(--tint-blue-border);
+  font-size: 0.84rem; font-weight: 800;
+  padding: 5px 11px; border-radius: 12px; white-space: nowrap;
+}
+body.dark .learn-hero-pct-badge { color: #93c5fd; }
+.learn-hero-progress-track {
+  width: 100%; height: 6px; border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25); overflow: hidden;
+}
+.learn-hero-progress-fill {
+  height: 100%; border-radius: 999px;
+  background: var(--blue);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.learn-tier-row {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px 0;
+  scrollbar-width: none;
+}
+.learn-tier-row::-webkit-scrollbar { display: none; }
+.learn-tier-pill {
+  min-height: 40px; padding: 8px 13px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: var(--bg-surface);
+  color: var(--text-primary); font-size: 0.77rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  cursor: pointer; transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.learn-tier-pill:hover { transform: translateY(-1px); }
+.learn-tier-icon { display: inline-flex; align-items: center; justify-content: center; }
+.learn-tier-subtitle {
+  font-size: 0.78rem; color: var(--text-secondary); font-weight: 500;
+  padding-top: 2px;
+}
+
+/* 2. Responsive TopicCard Grid (1 col mobile, 2 cols >=660px, 3 cols >=1060px) */
+.learn-topics-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 660px) {
+  .learn-topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1060px) {
+  .learn-topics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.learn-topic-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  display: flex; flex-direction: column;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.learn-topic-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+.learn-topic-card.is-completed {
+  border-color: rgba(5, 150, 105, 0.4);
+}
+.learn-topic-top { display: flex; align-items: flex-start; gap: 14px; }
+.learn-topic-emblem, .learn-topic-icon-box {
+  width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.92rem; color: #ffffff;
+  letter-spacing: -0.02em;
+}
+.learn-topic-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.learn-topic-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.learn-topic-title {
+  font-size: 0.98rem; font-weight: 700; color: var(--text-primary);
+  margin: 0; line-height: 1.25;
+}
+.learn-bookmark-btn {
+  width: 34px; height: 34px; min-width: 34px; border-radius: 10px;
+  border: none; background: transparent; color: var(--text-muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+}
+.learn-bookmark-btn:hover { background: var(--bg-muted); }
+.learn-bookmark-btn.active { color: #d97706; }
+body.dark .learn-bookmark-btn.active { color: #fbbf24; }
+.learn-topic-sub {
+  font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 2.18em;
+}
+.learn-topic-pills {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 2px;
+}
+.learn-tag-pill {
+  font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 8px;
+}
+.learn-lessons-pill {
+  font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 8px;
+  background: var(--bg-muted); color: var(--text-secondary);
+}
+.learn-level-mini {
+  font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 8px;
+  background: var(--bg-muted); color: var(--text-muted);
+}
+.learn-completed-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 0.72rem; font-weight: 800; color: var(--emerald);
+}
+.learn-inprog-badge {
+  font-size: 0.7rem; font-weight: 700; color: var(--blue);
+}
+.learn-card-progress-track {
+  width: 100%; height: 4px; border-radius: 999px; background: var(--bg-muted); overflow: hidden; margin-top: 2px;
+}
+.learn-card-progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.learn-topic-actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.learn-open-btn {
+  flex: 1; min-height: 36px; border-radius: 10px; border: none;
+  background: var(--tint-blue); color: var(--blue);
+  font-size: 0.76rem; font-weight: 800; padding: 6px 12px; cursor: pointer;
+  transition: filter 0.12s ease;
+}
+body.dark .learn-open-btn { color: #93c5fd; }
+.learn-open-btn:hover { filter: brightness(0.96); }
+.learn-done-btn {
+  min-height: 36px; border-radius: 10px; border: 1px solid var(--border-strong);
+  background: var(--bg-surface); color: var(--text-secondary);
+  font-size: 0.74rem; font-weight: 700; padding: 6px 11px; cursor: pointer;
+}
+.learn-done-btn.done {
+  background: rgba(5, 150, 105, 0.14); border-color: rgba(5, 150, 105, 0.45);
+  color: var(--emerald); font-weight: 800;
+}
+
+/* Empty Filter Card */
+.learn-empty-host { width: 100%; }
+.learn-empty-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+}
+.learn-empty-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+
+/* 3. Organized Skill Tiers Section */
+.learn-tiers-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.learn-tiers-heading { font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+.learn-tiers-grid {
+  display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch;
+}
+@media (min-width: 760px) {
+  .learn-tiers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.learn-tier-breakdown-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 14px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 9px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.learn-tier-card-head { display: flex; align-items: center; gap: 10px; }
+.learn-tier-card-icon {
+  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.learn-tier-card-title { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+.learn-tier-card-count { font-size: 0.72rem; font-weight: 700; }
+.learn-tier-card-sub { font-size: 0.76rem; color: var(--text-secondary); line-height: 1.4; }
+.learn-tier-topic-list { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.learn-tier-topic-item {
+  width: 100%; border: none; border-radius: 10px;
+  background: var(--bg-muted); color: var(--text-primary);
+  padding: 9px 11px; min-height: 38px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  cursor: pointer; text-align: left;
+  transition: background 0.12s ease;
+}
+.learn-tier-topic-item:hover { background: var(--border); }
+.learn-tier-topic-name {
+  font-size: 0.79rem; font-weight: 700; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.learn-tier-lessons-tag { font-size: 0.72rem; font-weight: 800; flex-shrink: 0; }
+.learn-tier-check { color: var(--emerald); display: inline-flex; flex-shrink: 0; }
+
+/* 4. Learn Information Zone Card */
+.learn-info-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.learn-info-head { display: flex; align-items: center; gap: 8px; }
+.learn-info-bulb { color: var(--blue); display: inline-flex; }
+.learn-info-title { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+.learn-info-body { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+.learn-info-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.learn-workflow-btn {
+  flex: 1; min-width: 140px; min-height: 48px; border: none; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 0.82rem; font-weight: 800; cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.learn-workflow-btn:hover { filter: brightness(0.96); }
+.learn-workflow-btn.primary { background: var(--tint-blue); color: var(--blue); }
+.learn-workflow-btn.secondary { background: var(--tint-purple); color: var(--purple); }
+body.dark .learn-workflow-btn.primary { color: #93c5fd; }
+body.dark .learn-workflow-btn.secondary { color: #c4b5fd; }
+
+/* Course Hub Progress Strip */
+.learn-hub-progress-strip {
+  background: var(--bg-muted); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.learn-hub-progress-top {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.8rem; color: var(--text-primary);
+}
+.learn-hub-pct { font-weight: 800; color: var(--blue); }
+.learn-hub-stats-row {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  font-size: 0.74rem; font-weight: 600; color: var(--text-secondary);
+}
+
+
 
 

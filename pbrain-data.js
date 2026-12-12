@@ -3,80 +3,93 @@
 
 const TRACKS = [
   {
-    id: "lang_c", title: "C Programming", short: "C", category: "Languages", level: "Basic",
+    id: "lang_c", title: "C Programming", short: "C", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "Systems",
     lessons: 138, color: "#2563EB", langKey: "c", dataFile: "c",
+    subtitle: "Basics, Data Structures & System Programming",
     summary: "138 verbatim lessons, 22 history briefs, 13 structured modules, 120 programs, 10 mini-projects, 25 tests, 45 quizzes & 100 interviews.",
     sampleCode: '#include <stdio.h>\nint main() {\n    printf("Hello from C in PBrain!\\n");\n    return 0;\n}'
   },
   {
-    id: "lang_cpp", title: "C++ Programming", short: "C++", category: "Languages", level: "Intermediate",
+    id: "lang_cpp", title: "C++ Programming", short: "C++", category: "Languages", androidCategory: "Languages", level: "Intermediate", tag: "OOP & CP",
     lessons: 82, color: "#7C3AED", langKey: "cpp", dataFile: "cpp",
+    subtitle: "Object-Oriented, Competitive Programming & Applications",
     summary: "82 lessons, OOP & STL mastery, 100 C++ programs, 45 quizzes & 100 technical interviews.",
     sampleCode: '#include <iostream>\nusing namespace std;\nint main() {\n    cout << "Hello from C++ STL!" << endl;\n    return 0;\n}'
   },
   {
-    id: "lang_python", title: "Python Programming", short: "Py", category: "Languages", level: "Basic",
+    id: "lang_python", title: "Python Programming", short: "Py", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "AI & Data",
     lessons: 106, color: "#059669", langKey: "python", dataFile: "python",
+    subtitle: "Easy to Learn, Data Science, Automation & AI",
     summary: "106 lessons from Basics to Async/OOP, 100 Python programs, 10 projects, 45 quizzes & 100 interviews.",
     sampleCode: 'nums = [1, 2, 3, 4, 5]\nprint("Squares:", [x * x for x in nums])'
   },
   {
-    id: "lang_java", title: "Java Programming", short: "Java", category: "Languages", level: "Intermediate",
+    id: "lang_java", title: "Java Programming", short: "Java", category: "Languages", androidCategory: "Languages", level: "Intermediate", tag: "Enterprise",
     lessons: 188, color: "#D97706", langKey: "java", dataFile: "java",
+    subtitle: "Enterprise OOP, Android Development & Backend APIs",
     summary: "188 lessons, JVM & Collections, 100 Java programs, 10 projects, 12 Java Frameworks, 45 quizzes & 110 interviews.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Java Visual Lab Ready!");\n    }\n}'
   },
   {
-    id: "lang_html_css", title: "HTML & CSS", short: "Web", category: "Languages", level: "Basic",
+    id: "lang_html_css", title: "HTML & CSS", short: "Web", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "Frontend",
     lessons: 106, color: "#E11D48", langKey: "html", dataFile: "html_css",
+    subtitle: "Semantic Web Pages, Flexbox, Grid & Responsive Design",
     summary: "106 HTML5 & CSS3 lessons with live browser previews, 125 programs, 10 projects, 211 quizzes & 201 interviews.",
     sampleCode: '<div style="padding:16px;border-radius:14px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;font-family:sans-serif;">\n  <h2 style="margin:0 0 6px;">Welcome to PBrain!</h2>\n  <p style="margin:0;">Edit HTML/CSS in the Compiler for live rendering.</p>\n</div>'
   },
   {
-    id: "r_programming", title: "R Programming", short: "R", category: "Data & AI", level: "Intermediate",
+    id: "r_programming", title: "R Programming", short: "R", category: "Data & AI", androidCategory: "Data & AI", level: "Intermediate", tag: "Statistics & R",
     lessons: 94, color: "#0284C7", langKey: "r", dataFile: "r",
+    subtitle: "Complete Beginner to Advanced R, Statistics, Graphics & Data Frames",
     summary: "94 R statistical computing lessons, 60 R programs, 60 quizzes & 50 interviews.",
     sampleCode: 'x <- c(10, 20, 30, 40)\ncat("Mean:", mean(x), "Max:", max(x), "\\n")'
   },
   {
-    id: "dsa", title: "Data Structures & Algorithms", short: "DSA", category: "DSA", level: "Intermediate",
-    lessons: 37, color: "#0D9488", langKey: "java", dataFile: "dsa",
+    id: "dsa", title: "Data Structures & Algorithms", short: "DSA", category: "DSA", androidCategory: "DSA", level: "Intermediate", tag: "Visual DSA",
+    lessons: 44, color: "#4F46E5", langKey: "java", dataFile: "dsa", routeOverride: "dsa",
+    subtitle: "15 Visual Topics, Interactive Animations & 37 Multi-Language Coding Exercises",
     summary: "15 animated DSA topic visualizers, 13 deep DSA notes + Blind-75 sheet (123 Qs), 37 coding problems & 5 Graph Labs.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("DSA 37 Problems Ready!");\n    }\n}'
   },
   {
-    id: "linux", title: "Linux & Shell Commands", short: "CLI", category: "Systems & Career", level: "Basic",
-    lessons: 358, color: "#334155", langKey: "bash", dataFile: "linux",
+    id: "linux", title: "Linux & Shell Commands", short: "CLI", category: "Systems & Career", androidCategory: "Systems & Career", level: "Basic", tag: "System & OS",
+    lessons: 358, color: "#0284C7", langKey: "bash", dataFile: "linux",
+    subtitle: "Complete Linux, Bash Scripting, SysAdmin & POSIX C Programming (16 Modules)",
     summary: "358 Linux lessons (M1–M16), 60 command guides, 35 shell scripts, 15 projects, 10 CLI missions & 30 interviews.",
     sampleCode: 'echo "Shell script running on $(uname -s)"\nfor i in 1 2 3; do echo "Step $i"; done'
   },
   {
-    id: "data_science", title: "Data Science", short: "DS", category: "Data & AI", level: "Intermediate",
-    lessons: 50, color: "#7C3AED", langKey: "python", dataFile: "ds",
+    id: "data_science", title: "Data Science", short: "DS", category: "Data & AI", androidCategory: "Data & AI", level: "Intermediate", tag: "Analytics",
+    lessons: 50, color: "#059669", langKey: "python", dataFile: "ds",
+    subtitle: "EDA, Data Wrangling, Pandas, NumPy & Storytelling",
     summary: "50 dual-code (Python/R/SQL) lessons, 12 DS programs, 4 projects, 6 practice drills, 150 quizzes & 24 interviews.",
     sampleCode: 'data = [12, 18, 25, 31, 44]\nprint("Mean:", sum(data)/len(data))'
   },
   {
-    id: "machine_learning", title: "Machine Learning", short: "ML", category: "Data & AI", level: "Advanced",
-    lessons: 100, color: "#9333EA", langKey: "python", dataFile: "ml",
+    id: "machine_learning", title: "Machine Learning", short: "ML", category: "Data & AI", androidCategory: "Data & AI", level: "Advanced", tag: "ML Course",
+    lessons: 100, color: "#E11D48", langKey: "python", dataFile: "ml",
+    subtitle: "11 Modules, 100 Topics, Supervised/Unsupervised & 10 Projects",
     summary: "100 ML lessons (Regression, Trees, Ensembles, CV), 30 programs, 10 projects, 12 drills, 45 quizzes & 26 interviews.",
     sampleCode: 'w = 0.0; lr = 0.1\nfor _ in range(5): w = w - lr * (2 * (w - 3))\nprint("Converged w:", round(w, 3))'
   },
   {
-    id: "ai", title: "Artificial Intelligence", short: "AI", category: "Data & AI", level: "Advanced",
-    lessons: 222, color: "#4F46E5", langKey: "python", dataFile: "ai",
+    id: "ai", title: "Artificial Intelligence", short: "AI", category: "Data & AI", androidCategory: "Data & AI", level: "Advanced", tag: "AI Course",
+    lessons: 222, color: "#D97706", langKey: "python", dataFile: "ai",
+    subtitle: "15 Modules, 222 Topics, GenAI, Vision, Robotics & 15 Projects",
     summary: "222 AI lessons (Search, A*, Neural Nets, Transformers, LLMs), 30 programs, 15 projects, 45 quizzes & 30 interviews.",
     sampleCode: 'scores = [0.2, 0.7, 0.1]\nprint("Predicted class:", scores.index(max(scores)))'
   },
   {
-    id: "cyber_security", title: "Cyber Security", short: "Sec", category: "Systems & Career", level: "Advanced",
-    lessons: 39, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
+    id: "cyber_security", title: "Cyber Security", short: "Sec", category: "Languages", androidCategory: "Languages", level: "Advanced", tag: "Security",
+    lessons: 66, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
+    subtitle: "Defensive Security, Linux Hardening, Cryptography, Python Labs & Incident Drills",
     summary: "16 info topics, 11 security concepts, 20 Python security labs, 23 code samples, 15 domains, 24 quizzes & 33 interviews.",
     sampleCode: 'import hashlib\nprint(hashlib.sha256(b"pbrain").hexdigest())'
   },
   {
-    id: "campus_prep", title: "Campus Interview Prep", short: "Job", category: "Systems & Career", level: "Intermediate",
-    lessons: 52, color: "#EA580C", langKey: "java", routeOverride: "interview-prep",
+    id: "campus_prep", title: "Campus Interview Prep", short: "Job", category: "Systems & Career", androidCategory: "Systems & Career", level: "Intermediate", tag: "Placement Ready",
+    lessons: 40, color: "#EA580C", langKey: "java", routeOverride: "interview-prep",
+    subtitle: "Aptitude Formulas, Technical Round FAQs & HR STAR Method",
     summary: "Technical CS FAQs, HR Behavioral, Timed Aptitude Speed Drills & Multi-Language Coding Challenges.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Campus Prep Ready!");\n    }\n}'
   }

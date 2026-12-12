@@ -62,8 +62,9 @@
           </div>
         </div>
         <div class="top-actions">
-          <button class="top-pill-btn accent" data-nav="java-algorithms" type="button">Graph Lab</button>
-          <button class="top-pill-btn" data-nav="ai-studio" type="button">AI Studio</button>
+          <button class="top-pill-btn accent" id="learnHeaderCompilerBtn" data-nav="compiler" type="button" style="display:none;">⌨ Compiler</button>
+          <button class="top-pill-btn accent non-learn-action" data-nav="java-algorithms" type="button">Graph Lab</button>
+          <button class="top-pill-btn non-learn-action" data-nav="ai-studio" type="button">AI Studio</button>
         </div>
       </header>
 
@@ -503,18 +504,11 @@
           </div>
         </section>
 
-        <!-- 2. LEARN SCREEN -->
+        <!-- 2. LEARN SCREEN (1:1 Android LearnScreen.kt Parity) -->
         <section class="page" id="page-learn" aria-label="Learn Page">
-          <div class="page-inner">
-            <div class="card">
-              <div class="section-head">
-                <div><div class="section-title">PBrain Structured Curriculum (13 Tracks)</div><div class="section-sub" id="learnProgressSummary">0 of 13 tracks completed</div></div>
-                <span class="diff-badge done" id="learnPctBadge">0%</span>
-              </div>
-              <div class="progress-track"><div class="progress-fill" id="learnProgressBar" style="width:0%;"></div></div>
-              <div class="chip-row" id="learnFilterChips"></div>
-              <div class="chip-row" id="learnTierChips"></div>
-            </div>
+          <div class="page-inner learn-page-inner">
+            <div id="learnHeroHost"></div>
+            <div class="h-scroll-chips" id="learnFilterChips" role="tablist" aria-label="Course Categories"></div>
             <div class="card" id="lessonReaderCard" style="display:none;">
               <div class="section-head">
                 <div><div class="section-title" id="readerTitle">Course Title</div><div class="section-sub" id="readerCategory">Category • Level</div></div>
@@ -528,7 +522,9 @@
                 <button class="btn btn-outline" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
               </div>
             </div>
-            <div class="grid-2" id="learnTracksGrid"></div>
+            <div class="learn-topics-grid" id="learnTracksGrid"></div>
+            <div id="learnSkillTiersHost"></div>
+            <div id="learnInfoZoneHost"></div>
           </div>
         </section>
 
@@ -1347,6 +1343,7 @@
   <script src="./pbrain-profile.js"></script>
   <script src="./pbrain-progress.js"></script>
   <script src="./pbrain-practice.js"></script>
+  <script src="./pbrain-learn.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>
 </html>

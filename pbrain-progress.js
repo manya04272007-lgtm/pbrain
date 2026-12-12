@@ -497,8 +497,13 @@ const PBrainProgress = (() => {
         <div class="progress-cards-stack">
           ${snap.tracks.map(t => {
             const done = snap.completedTrackIds.includes(t.id);
+            const lessonIds = (typeof appState !== "undefined" && Array.isArray(appState.completedLessonIds)) ? appState.completedLessonIds : [];
+            const prefix = `${t.id}::`;
+            const doneInTrack = done ? t.lessons : lessonIds.filter(k => String(k).startsWith(prefix)).length;
+            const coursePct = t.lessons > 0 ? Math.min(100, Math.round((doneInTrack / t.lessons) * 100)) : 0;
             const courseQuiz = snap.quizScoresByCourseId[t.id] || null;
             const quizPart = courseQuiz ? ` • Best Quiz: ${courseQuiz.bestScorePercent}%` : "";
+            const statusText = done ? "✓ Completed" : (doneInTrack > 0 ? `${doneInTrack}/${t.lessons} (${coursePct}%)` : "In Progress");
             return `
               <button class="progress-course-card" onclick="openTrackInLearn('${getEscaped(t.id)}')" type="button">
                 <div class="progress-course-left">
@@ -508,7 +513,7 @@ const PBrainProgress = (() => {
                     <div class="progress-course-sub">${t.lessons} lessons • ${getEscaped(t.level)}${getEscaped(quizPart)}</div>
                   </div>
                 </div>
-                <span class="progress-course-status ${done ? "done" : ""}">${done ? "✓ Completed" : "In Progress"}</span>
+                <span class="progress-course-status ${done ? "done" : ""}">${statusText}</span>
               </button>`;
           }).join("")}
         </div>

@@ -20,6 +20,7 @@ const defaultAppState = {
   avatarDataUrl: null,
   studentTrack: "Computer Science & Full-Stack Learner",
   completedTrackIds: [],
+  completedLessonIds: [],
   bookmarkedTrackIds: [],
   completedMilestones: [],
   solvedDsaNumbers: [],
@@ -85,7 +86,7 @@ function escapeHtml(str) {
 // ============================================================================
 const PAGE_META = {
   "home": { title: "PBrain", sub: "Learn • Code • Practice • Grow", tab: "home" },
-  "learn": { title: "Learn & Curriculum", sub: "13 Full Tracks • Verbatim Lessons, Programs & Quizzes", tab: "learn" },
+  "learn": { title: "Learn & Curriculum", sub: "Basic • Intermediate • Advanced", tab: "learn" },
   "practice": { title: "Practice Zone", sub: "Coding Challenges • Find the Bug • Guess the Output", tab: "practice" },
   "dsa": { title: "DSA Hub", sub: "15 Visualizers • 37 Practice Problems • 13 Notes & Blind-75", tab: "practice" },
   "compiler": { title: "Code Runner", sub: "13 Languages (Live Sandbox + Judge0 / Wandbox)", tab: "practice" },
@@ -122,6 +123,11 @@ function navigateTo(pageId, pushHistory = true) {
   document.getElementById("topBarTitle").textContent = meta.title;
   document.getElementById("topBarSubtitle").textContent = meta.sub;
   document.getElementById("appTopBar").classList.toggle("visible-bar", pageId !== "home");
+  const learnCompBtn = document.getElementById("learnHeaderCompilerBtn");
+  if (learnCompBtn) learnCompBtn.style.display = pageId === "learn" ? "inline-flex" : "none";
+  document.querySelectorAll(".non-learn-action").forEach(el => {
+    el.style.display = pageId === "learn" ? "none" : "";
+  });
 
   document.querySelectorAll(".nav-btn, .rail-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === meta.tab);
@@ -307,40 +313,12 @@ async function handleGlobalSearch(rawQuery) {
 }
 
 // ============================================================================
-// Learn Curriculum Page
+// Learn Curriculum Page (Delegated to PBrainLearn — LearnScreen.kt Parity)
 // ============================================================================
 function renderLearnPage() {
-  const filters = ["All", "Languages", "DSA", "Data & AI", "Systems & Career"];
-  const tiers = ["All", "Basic", "Intermediate", "Advanced"];
-  document.getElementById("learnFilterChips").innerHTML = filters.map(f =>
-    `<button class="chip ${activeLearnFilter === f ? "active" : ""}" onclick="setLearnFilter('${f}')" type="button">${f}</button>`
-  ).join("");
-  document.getElementById("learnTierChips").innerHTML = tiers.map(tr =>
-    `<button class="chip ${activeLearnTier === tr ? "active" : ""}" onclick="setLearnTier('${tr}')" type="button">${tr} Level</button>`
-  ).join("");
-
-  const completed = appState.completedTrackIds.length;
-  const pct = Math.round((completed / TRACKS.length) * 100);
-  document.getElementById("learnProgressSummary").textContent = `${completed} of ${TRACKS.length} tracks completed`;
-  document.getElementById("learnPctBadge").textContent = `${pct}%`;
-  document.getElementById("learnProgressBar").style.width = `${pct}%`;
-
-  const list = TRACKS.filter(t => (activeLearnFilter === "All" || t.category === activeLearnFilter) && (activeLearnTier === "All" || t.level === activeLearnTier));
-  document.getElementById("learnTracksGrid").innerHTML = list.map(t => {
-    const done = appState.completedTrackIds.includes(t.id);
-    return `<div class="card">
-      <div class="section-head">
-        <div><div style="font-weight:800;font-size:0.96rem;color:${t.color};">${escapeHtml(t.title)}</div>
-        <div class="section-sub">${t.category} • ${t.level} • ${t.lessons} Lessons</div></div>
-        <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Done" : "Ready"}</span>
-      </div>
-      <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(t.summary)}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="openLessonReader('${t.id}')" type="button">Open Course</button>
-        <button class="btn btn-outline" onclick="toggleTrackComplete('${t.id}')" type="button">${done ? "Completed ✓" : "Mark Done"}</button>
-      </div>
-    </div>`;
-  }).join("");
+  if (typeof PBrainLearn !== "undefined" && PBrainLearn.render) {
+    PBrainLearn.render();
+  }
 }
 
 function setLearnFilter(f) { activeLearnFilter = f; renderLearnPage(); }
@@ -784,7 +762,11 @@ window.addEventListener("DOMContentLoaded", () => {
   notifModal.addEventListener("click", e => { if (e.target.id === "notificationsModal") notifModal.classList.remove("open"); });
 
   document.getElementById("homeSearchInput").addEventListener("input", e => handleGlobalSearch(e.target.value));
-  document.getElementById("closeReaderBtn").addEventListener("click", () => { document.getElementById("lessonReaderCard").style.display = "none"; });
+  document.getElementById("closeReaderBtn").addEventListener("click", () => {
+    activeTrackId = null;
+    if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close();
+    else document.getElementById("lessonReaderCard").style.display = "none";
+  });
 
   // DSA 37 Runner
   document.getElementById("dsaRunBtn").addEventListener("click", async () => {
