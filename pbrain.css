@@ -1605,6 +1605,116 @@ body.dark .r-viz-meta-label { color: #93c5fd; }
   background-size: 32px 32px;
 }
 
+/* ============================================================================
+   Course-Specific Practice Zone (Dual HTML/CSS, Diagnostics & Test Cases)
+   ============================================================================ */
+.course-prac-scope-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.course-prac-chip {
+  min-height: 36px;
+}
+.hc-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.hc-textarea {
+  min-height: 170px !important;
+  border-radius: 0 0 12px 12px;
+}
+.prac-instructions-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+.prac-testcase-card {
+  margin-top: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prac-testcase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.prac-testcase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prac-testcase-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.76rem;
+}
+.prac-testcase-row.is-pass {
+  border-left: 4px solid var(--emerald);
+}
+.prac-testcase-row.is-fail {
+  border-left: 4px solid #e11d48;
+}
+.prac-testcase-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.prac-tc-io {
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+.prac-tc-err {
+  color: #e11d48;
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+.prac-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+}
+.prac-diag-item {
+  font-size: 0.75rem;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--bg-muted);
+}
+.prac-diag-item.error {
+  color: #e11d48;
+  border-left: 3px solid #e11d48;
+}
+.prac-diag-item.warn {
+  color: #b45309;
+  border-left: 3px solid #d97706;
+}
+body.dark .prac-diag-item.warn {
+  color: #fcd34d;
+}
+.prac-token-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 
 
 

@@ -501,6 +501,11 @@ const CyberModule = (() => {
   let selectedPyIdx = 0;
   let selectedTopicIdx = 0;
   let selectedDrillIdx = 0;
+  let pyRunOut = null;
+  let pyRunIsErr = false;
+  let pyRunning = false;
+  let pyResultRaw = null;
+  const sampleRunState = {};
 
   async function ensureLoaded() {
     if (cyberData) return cyberData;
@@ -552,7 +557,7 @@ const CyberModule = (() => {
     ];
     el.innerHTML = tabs.map(t =>
       `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="CyberModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
-    ).join("");
+    ).join("") + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('cyber_security')" type="button">⚡ Cyber Practice Zone (43) →</button>`;
   }
 
   function renderBody(data) {
@@ -624,25 +629,43 @@ const CyberModule = (() => {
               <span class="diff-badge">Lab</span>
             </div>`).join("")}
           </div>
-          <div class="card">
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;">
             ${lab ? `
               <div class="section-head"><div class="section-title">${escapeHtml(lab.title)}</div><span class="diff-badge">${escapeHtml(lab.level || "")}</span></div>
               <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(lab.defenseGoal || lab.aim || "")}</p>
               <div class="sample-box"><strong>Theory:</strong> ${escapeHtml(lab.theory || "")}</div>
               ${lab.algorithm ? `<div class="sample-box" style="font-size:0.78rem;"><strong>Algorithm:</strong> ${escapeHtml(lab.algorithm)}</div>` : ""}
               ${lab.sampleInputDescription ? `<div class="section-sub"><strong>Input Format:</strong> ${escapeHtml(lab.sampleInputDescription)}</div>` : ""}
-              <pre class="code-pre" style="max-height:300px;">${escapeHtml(lab.sourceCode || "")}</pre>
+              <textarea class="code-editor" id="cyberPyCodeEditor" style="min-height:220px;" spellcheck="false">${escapeHtml(lab.sourceCode || "")}</textarea>
+              <textarea class="practice-stdin-input" id="cyberPyStdinInput" rows="2" placeholder="Sample stdin..." spellcheck="false">${escapeHtml(lab.sampleStdin || "")}</textarea>
               ${lab.expectedOutput ? `<div class="result-box"><strong>Expected Console Output:</strong><pre style="white-space:pre-wrap;margin-top:2px;">${escapeHtml(lab.expectedOutput)}</pre></div>` : ""}
               ${lab.graphicalOutputSummary ? `<div class="sample-box" style="font-size:0.76rem;"><strong>Visual Output Note:</strong> ${escapeHtml(lab.graphicalOutputSummary)}</div>` : ""}
               ${Array.isArray(lab.securityTakeaways) && lab.securityTakeaways.length ? `<div class="sample-box" style="font-size:0.76rem;"><strong>Security Takeaways:</strong><ul style="padding-left:16px;margin-top:3px;">${lab.securityTakeaways.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul></div>` : ""}
-              <button class="btn btn-primary" onclick="openCompilerWithCode('python', CyberModule.getLabCode(${selectedPyIdx}), CyberModule.getLabStdin(${selectedPyIdx}))" type="button">▶ Open &amp; Run in Python Compiler →</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="CyberModule.runPyLabInline(${selectedPyIdx})" ${pyRunning ? "disabled" : ""} type="button">${pyRunning ? "⏳ Executing..." : "▶ Run Python Lab"}</button>
+                <button class="btn btn-outline" onclick="CyberModule.resetPyLabInline(${selectedPyIdx})" type="button">↺ Reset</button>
+                <button class="btn btn-outline" onclick="openCoursePractice('cyber_security', 'cyber_lab_${lab.number || selectedPyIdx + 1}')" type="button">Open in Practice Zone →</button>
+              </div>
+              ${pyRunOut !== null ? `
+                <div class="practice-console-card ${pyRunIsErr ? "is-error" : "is-success"}">
+                  <div class="practice-console-head">
+                    <span class="practice-status-pill ${pyRunIsErr ? "is-error" : "is-success"}">${pyRunIsErr ? "⚠ Execution Error" : "✓ Python Security Output"}</span>
+                    <span class="practice-console-lang">Python 3</span>
+                  </div>
+                  <pre class="practice-console-text ${pyRunIsErr ? "is-error" : ""}">${escapeHtml(pyRunOut)}</pre>
+                  <div id="cyberPyVisualHost" class="visual-host"></div>
+                </div>
+              ` : ""}
             ` : ""}
           </div>
         </div>
       `;
     } else if (activeTab === "code") {
-      body.innerHTML = `<div class="grid-2">${(data.codeSamples || []).map((cs, i) => `
-        <div class="card">
+      body.innerHTML = `<div class="grid-2">${(data.codeSamples || []).map((cs, i) => {
+        const mappedLang = typeof PBrainPracticeEngine !== "undefined" ? PBrainPracticeEngine.mapCyberLanguage(cs.language) : (cs.language || "python").toLowerCase();
+        const sState = sampleRunState[i] || null;
+        return `
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
           <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${escapeHtml(cs.title)}</div><span class="diff-badge">${escapeHtml(cs.language || "PYTHON")} • ${escapeHtml(cs.difficulty || "")}</span></div>
           <div class="section-sub">${escapeHtml(cs.domainCategory || "")}</div>
           ${cs.problemDescription ? `<p style="font-size:0.78rem;color:var(--text-primary);">${escapeHtml(cs.problemDescription)}</p>` : ""}
@@ -650,8 +673,17 @@ const CyberModule = (() => {
           <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(cs.explanation || cs.purpose || "")}</p>
           <pre class="code-pre">${escapeHtml(cs.code || cs.sourceCode || "")}</pre>
           ${cs.expectedOutput ? `<div class="sample-box" style="font-size:0.74rem;"><strong>Expected:</strong><pre>${escapeHtml(cs.expectedOutput)}</pre></div>` : ""}
-          <button class="btn btn-primary" onclick="openCompilerWithCode('${(cs.language || "python").toLowerCase()}', CyberModule.getSampleCode(${i}), CyberModule.getSampleStdin(${i}))" type="button">▶ Run in Compiler →</button>
-        </div>`).join("")}</div>`;
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="CyberModule.runCodeSampleInline(${i}, '${escapeHtml(mappedLang)}')" ${sState && sState.running ? "disabled" : ""} type="button">${sState && sState.running ? "⏳ Running..." : "▶ Run Inline"}</button>
+            <button class="btn btn-outline" onclick="openCoursePractice('cyber_security', 'cyber_sample_${i + 1}')" type="button">Practice Mode →</button>
+          </div>
+          ${sState && !sState.running && sState.out !== undefined ? `
+            <div class="practice-console-card ${sState.isErr ? "is-error" : "is-success"}">
+              <pre class="practice-console-text ${sState.isErr ? "is-error" : ""}">${escapeHtml(sState.out)}</pre>
+            </div>
+          ` : ""}
+        </div>`;
+      }).join("")}</div>`;
     } else if (activeTab === "drills") {
       const domains = data.practiceDomains || [];
       const curD = domains[selectedDrillIdx] || domains[0];
@@ -736,6 +768,10 @@ const CyberModule = (() => {
     }
     renderTabs(cyberData);
     renderBody(cyberData);
+    if (activeTab === "python" && pyResultRaw && !pyResultRaw.isHtmlPreview && typeof PBrainVisuals !== "undefined") {
+      const vh = document.getElementById("cyberPyVisualHost");
+      if (vh) PBrainVisuals.renderExecutionVisuals(vh, pyResultRaw);
+    }
   }
 
   return {
@@ -744,10 +780,57 @@ const CyberModule = (() => {
     checkPasswordEntropy,
     setTab(t) { activeTab = t; render(); },
     selectTopic(i) { selectedTopicIdx = i; render(); },
-    selectPyLab(i) { selectedPyIdx = i; render(); },
+    selectPyLab(i) { selectedPyIdx = i; pyRunOut = null; pyResultRaw = null; pyRunIsErr = false; render(); },
     selectDrill(i) { selectedDrillIdx = i; render(); },
     getLabCode(i) { return ((cyberData && cyberData.pythonLabs && cyberData.pythonLabs[i]) || {}).sourceCode || ""; },
     getLabStdin(i) { return ((cyberData && cyberData.pythonLabs && cyberData.pythonLabs[i]) || {}).sampleStdin || ""; },
+    resetPyLabInline(i) {
+      const ed = document.getElementById("cyberPyCodeEditor");
+      const st = document.getElementById("cyberPyStdinInput");
+      if (ed) ed.value = this.getLabCode(i);
+      if (st) st.value = this.getLabStdin(i);
+      pyRunOut = null; pyResultRaw = null; pyRunIsErr = false;
+      render();
+    },
+    async runPyLabInline(i) {
+      if (pyRunning) return;
+      const lab = (cyberData && cyberData.pythonLabs && cyberData.pythonLabs[i]) || null;
+      const ed = document.getElementById("cyberPyCodeEditor");
+      const st = document.getElementById("cyberPyStdinInput");
+      const code = ed ? ed.value : (lab ? lab.sourceCode : "");
+      const stdin = st ? st.value : (lab ? lab.sampleStdin || "" : "");
+      pyRunning = true; pyRunOut = "Executing Python Security Lab..."; pyRunIsErr = false; pyResultRaw = null;
+      render();
+      try {
+        const res = await PBrainCompiler.execute("python", code, stdin);
+        pyRunning = false;
+        pyResultRaw = res;
+        pyRunIsErr = !res.success;
+        pyRunOut = PBrainCompiler.formatResult(res);
+        if (res.success && lab && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`prac_cyber_security_cyber_lab_${lab.number || i + 1}`, lab.title, "python");
+        }
+      } catch (e) {
+        pyRunning = false; pyRunIsErr = true; pyRunOut = (e && e.message) || String(e);
+      }
+      render();
+    },
+    async runCodeSampleInline(i, langId) {
+      const code = this.getSampleCode(i);
+      const stdin = this.getSampleStdin(i);
+      sampleRunState[i] = { running: true };
+      render();
+      try {
+        const res = await PBrainCompiler.execute(langId || "python", code, stdin);
+        sampleRunState[i] = { running: false, isErr: !res.success, out: PBrainCompiler.formatResult(res) };
+        if (res.success && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`prac_cyber_security_cyber_sample_${i + 1}`, `Cyber Sample #${i + 1}`, langId || "python");
+        }
+      } catch (e) {
+        sampleRunState[i] = { running: false, isErr: true, out: (e && e.message) || String(e) };
+      }
+      render();
+    },
     getSampleCode(i) {
       const cs = (cyberData && cyberData.codeSamples && cyberData.codeSamples[i]) || {};
       return cs.code || cs.sourceCode || "";
@@ -846,7 +929,8 @@ const InterviewModule = (() => {
         { id: "hr", label: "HR Behavioral" },
         { id: "aptitude", label: `Aptitude (${(data.aptitude || []).length})` },
         { id: "coding", label: `Coding Challenges (${(data.codingChallenges || []).length})` }
-      ].map(t => `<button class="chip ${tab === t.id ? "active" : ""}" onclick="InterviewModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("");
+      ].map(t => `<button class="chip ${tab === t.id ? "active" : ""}" onclick="InterviewModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")
+      + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('campus_prep')" type="button">⚡ Campus Practice Zone →</button>`;
     }
 
     const body = document.getElementById("interviewBody");

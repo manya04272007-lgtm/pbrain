@@ -87,9 +87,9 @@ function escapeHtml(str) {
 const PAGE_META = {
   "home": { title: "PBrain", sub: "Learn • Code • Practice • Grow", tab: "home" },
   "learn": { title: "Learn & Curriculum", sub: "Basic • Intermediate • Advanced", tab: "learn" },
-  "practice": { title: "Practice Zone", sub: "Coding Challenges • Find the Bug • Guess the Output", tab: "practice" },
+  "practice": { title: "Practice Zone", sub: "14-Course Dedicated Practice • Find the Bug • Guess the Output", tab: "practice" },
   "dsa": { title: "DSA Hub", sub: "15 Visualizers • 37 Practice Problems • 13 Notes & Blind-75", tab: "practice" },
-  "compiler": { title: "Code Runner", sub: "13 Languages (Live Sandbox + Judge0 / Wandbox)", tab: "practice" },
+  "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Live Gemini Models • Code Mentor & Search Grounding", tab: "practice" },
   "quiz-zone": { title: "PBrain Quiz Zone", sub: "16 Subjects (480 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },

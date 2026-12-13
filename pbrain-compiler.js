@@ -38,10 +38,16 @@ const PBrainCompiler = (() => {
     { id: "ruby", name: "Ruby", version: "Ruby", judge0Id: 72, extraJudge0Id: null, fileName: "main.rb", codapi: "ruby" },
     { id: "php", name: "PHP", version: "PHP 8", judge0Id: 98, extraJudge0Id: null, fileName: "main.php", codapi: "php" },
     { id: "r", name: "R", version: "R (4.0.0 Stats & Graphics)", judge0Id: 80, extraJudge0Id: null, fileName: "main.R", codapi: "r" },
-    { id: "bash", name: "Bash", version: "Bash 5", judge0Id: 46, extraJudge0Id: null, fileName: "script.sh", codapi: "sh" }
+    { id: "bash", name: "Bash", version: "Bash 5", judge0Id: 46, extraJudge0Id: null, fileName: "script.sh", codapi: "sh" },
+    { id: "sql", name: "SQL", version: "SQLite 3", judge0Id: 82, extraJudge0Id: null, fileName: "query.sql", codapi: "sqlite" }
   ];
 
-  const SQL_SPEC = { id: "sql", name: "SQL (SQLite)", version: "SQLite 3", judge0Id: 82, extraJudge0Id: null, fileName: "query.sql", codapi: null };
+  const SQL_SPEC = LANGUAGES.find(l => l.id === "sql");
+
+  function getLanguageSpec(langId) {
+    const cleanId = String(langId || "java").toLowerCase();
+    return LANGUAGES.find(l => l.id === cleanId) || LANGUAGES[0];
+  }
 
   let wandboxCatalog = null;
   let wandboxFetchedAt = 0;
@@ -1728,6 +1734,34 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
 
     const cleanStdout = cleanLines.join("\n").replace(/^\n+|\n+$/g, (m, off) => (off === 0 ? "" : "\n"));
     const markdownTables = parseMarkdownTables(cleanStdout);
+    if (langId === "sql" && !markdownTables.length && !dataTables.length && cleanStdout) {
+      const pipeRows = cleanStdout.split(/\r?\n/).map(l => l.trim()).filter(l => l.includes("|"));
+      if (pipeRows.length) {
+        const parsedRows = pipeRows.map(r => {
+          const trimmed = r.replace(/^\|/, "").replace(/\|$/, "");
+          return trimmed.split("|").map(c => c.trim());
+        });
+        const colCount = parsedRows[0].length;
+        if (colCount >= 2 && parsedRows.every(r => r.length === colCount)) {
+          const looksHeader = parsedRows.length >= 2 && parsedRows[0].every(c => /^[A-Za-z_][A-Za-z0-9_ ]*$/.test(c));
+          const cols = looksHeader ? parsedRows[0] : Array.from({ length: colCount }, (_, i) => `Col ${i + 1}`);
+          const rows = looksHeader ? parsedRows.slice(1) : parsedRows;
+          if (rows.length) {
+            dataTables.push({
+              id: `sql_tbl_${rows.length}_${colCount}`,
+              index: 1,
+              title: "SQLite Query Result",
+              columns: cols,
+              headers: cols,
+              rows,
+              totalRows: rows.length,
+              totalCols: colCount,
+              truncated: false
+            });
+          }
+        }
+      }
+    }
 
     return {
       cleanStdout,
@@ -2317,6 +2351,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
 
   return {
     LANGUAGES,
+    getLanguageSpec,
     getConfig,
     saveConfig,
     onAfterExecute,

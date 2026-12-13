@@ -57,6 +57,7 @@ const PBrainDataLoader = (() => {
     loadQuizzes() { return loadJson("./data/quizzes.json"); },
     loadCareerInterview() { return loadJson("./data/career_interview.json"); },
     loadLinux() { return loadJson("./data/linux.json"); },
+    loadCoursePractice() { return loadJson("./data/course_practice.json"); },
     loadSearchIndex() { return loadJson("./data/search_index.json"); },
     clearCache() {
       cache.clear();

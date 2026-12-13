@@ -16,6 +16,24 @@ const PBrainCourseHub = (() => {
   let currentProjectsList = [];
   let rVizCatFilter = "ALL";
   const rVizRunState = {};
+  let coursePracticeList = [];
+  const prac = {
+    diffFilter: "ALL",
+    selectedId: "",
+    codeInput: "",
+    cssInput: "",
+    stdinInput: "",
+    showHint: false,
+    showSolution: false,
+    isRunning: false,
+    isGrading: false,
+    gradeStatusText: "",
+    runOutputMessage: null,
+    runOutputIsError: false,
+    runResultRaw: null,
+    testResults: null,
+    htmlCssEval: null
+  };
 
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
@@ -58,6 +76,7 @@ const PBrainCourseHub = (() => {
     if (s === "c") return "c";
     if (s.includes("java")) return "java";
     if (s.includes("html") || s.includes("css")) return "html";
+    if (s.includes("sql")) return "sql";
     if (s === "r" || s.startsWith("r ")) return "r";
     if (s.includes("javascript") || s === "js") return "javascript";
     return fallback || "python";
@@ -165,8 +184,274 @@ const PBrainCourseHub = (() => {
   function mapDsLang(raw) {
     const s = String(raw || "").toLowerCase();
     if (s === "r" || /\br\b/.test(s)) return "r";
-    if (s.includes("sql")) return "python";
+    if (s.includes("sql")) return "sql";
     return "python";
+  }
+
+  function getFilteredCoursePractice() {
+    const list = Array.isArray(coursePracticeList) ? coursePracticeList : [];
+    if (prac.diffFilter === "ALL") return list;
+    return list.filter(p => {
+      const d = String(p.difficulty || "").toUpperCase();
+      if (prac.diffFilter === "EASY") return d.includes("EASY") || d.includes("BEGINNER") || d.includes("BASIC");
+      if (prac.diffFilter === "MEDIUM") return d.includes("MEDIUM") || d.includes("INTERMEDIATE");
+      if (prac.diffFilter === "HARD") return d.includes("HARD") || d.includes("ADVANCED");
+      return true;
+    });
+  }
+
+  function getActiveCoursePracticeProblem() {
+    const filtered = getFilteredCoursePractice();
+    return filtered.find(p => String(p.id) === String(prac.selectedId)) || filtered[0] || null;
+  }
+
+  function clearHubPracticeOutputs() {
+    prac.runOutputMessage = null;
+    prac.runOutputIsError = false;
+    prac.runResultRaw = null;
+    prac.testResults = null;
+    prac.htmlCssEval = null;
+    prac.gradeStatusText = "";
+  }
+
+  function hydrateHubPracticeProblem(prob) {
+    if (!prob) {
+      prac.selectedId = "";
+      prac.codeInput = "";
+      prac.cssInput = "";
+      prac.stdinInput = "";
+      return;
+    }
+    prac.selectedId = prob.id;
+    prac.showHint = false;
+    prac.showSolution = false;
+    clearHubPracticeOutputs();
+    if (prob.isDualHtmlCss) {
+      prac.codeInput = prob.starterHtml || "";
+      prac.cssInput = prob.starterCss || "";
+      prac.stdinInput = "";
+    } else {
+      prac.codeInput = prob.starterCode || "";
+      prac.cssInput = "";
+      prac.stdinInput = prob.sampleInput || "";
+    }
+  }
+
+  function bindHubPracticeEditorEvents() {
+    const ed = document.getElementById("chPracCodeEditor");
+    if (ed) {
+      if (ed.value !== prac.codeInput) ed.value = prac.codeInput;
+      ed.addEventListener("input", () => {
+        prac.codeInput = ed.value;
+        const iframe = document.getElementById("chPracLiveIframe");
+        if (iframe && typeof PBrainHtmlCssEngine !== "undefined") {
+          iframe.srcdoc = PBrainHtmlCssEngine.buildCombinedDocument(prac.codeInput, prac.cssInput);
+        }
+      });
+    }
+    const cssEd = document.getElementById("chPracCssEditor");
+    if (cssEd) {
+      if (cssEd.value !== prac.cssInput) cssEd.value = prac.cssInput;
+      cssEd.addEventListener("input", () => {
+        prac.cssInput = cssEd.value;
+        const iframe = document.getElementById("chPracLiveIframe");
+        if (iframe && typeof PBrainHtmlCssEngine !== "undefined") {
+          iframe.srcdoc = PBrainHtmlCssEngine.buildCombinedDocument(prac.codeInput, prac.cssInput);
+        }
+      });
+    }
+    const stEd = document.getElementById("chPracStdinInput");
+    if (stEd) {
+      if (stEd.value !== prac.stdinInput) stEd.value = prac.stdinInput;
+      stEd.addEventListener("input", () => { prac.stdinInput = stEd.value; });
+    }
+  }
+
+  function renderCoursePracticeTab() {
+    const filtered = getFilteredCoursePractice();
+    const cur = getActiveCoursePracticeProblem();
+    if (!cur) {
+      return `
+        <div class="card">
+          <div class="section-title">No practice problems match difficulty "${escapeHtml(prac.diffFilter)}"</div>
+          <div class="chip-row" style="margin-top:8px;">
+            <button class="btn btn-outline" onclick="PBrainCourseHub.setPracticeDiff('ALL')" type="button">Show All Exercises</button>
+          </div>
+        </div>
+      `;
+    }
+    const trackId = trackMeta ? trackMeta.id : "";
+    const langId = cur.isDualHtmlCss ? "html" : (cur.language || (trackMeta && trackMeta.langKey) || "python");
+    const langSpec = typeof PBrainCompiler !== "undefined" && PBrainCompiler.getLanguageSpec
+      ? PBrainCompiler.getLanguageSpec(langId) : { id: langId, name: langId.toUpperCase() };
+    const solved = typeof PBrainPracticeEngine !== "undefined" && PBrainPracticeEngine.isCourseProblemSolved(trackId, cur.id);
+
+    const diffRow = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div class="chip-row">
+          ${["ALL", "EASY", "MEDIUM", "HARD"].map(df =>
+            `<button class="chip ${prac.diffFilter === df ? "active" : ""}" onclick="PBrainCourseHub.setPracticeDiff('${df}')" type="button">${df === "ALL" ? "All Levels" : df}</button>`
+          ).join("")}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${trackId === "r_programming" ? `<button class="chip" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 Open 12 R Graph Labs</button>` : ""}
+          <button class="chip" onclick="openCoursePractice('${escapeHtml(trackId)}', '${escapeHtml(cur.id)}')" type="button">⚡ Full Practice Zone (Incl. Bug &amp; Output Drills) →</button>
+        </div>
+      </div>
+    `;
+
+    const listHtml = `
+      <div class="card" style="max-height:560px;overflow-y:auto;">
+        <div class="section-head">
+          <span class="section-title">${escapeHtml(trackMeta.title)} Exercises (${filtered.length})</span>
+          <span class="diff-badge">${escapeHtml(langSpec.name)}</span>
+        </div>
+        ${filtered.map((p, idx) => {
+          const isSel = String(p.id) === String(cur.id);
+          const pSolved = typeof PBrainPracticeEngine !== "undefined" && PBrainPracticeEngine.isCourseProblemSolved(trackId, p.id);
+          return `<div class="dsa-list-item ${isSel ? "selected" : ""}" onclick="PBrainCourseHub.selectPracticeProblem('${escapeHtml(p.id)}')">
+            <div>
+              <div style="font-weight:700;font-size:0.8rem;">#${p.number || idx + 1} ${escapeHtml(p.title)}</div>
+              <div class="section-sub">${escapeHtml(p.difficulty || "CORE")} • ${escapeHtml((p.language || langId).toUpperCase())}${p.topicTag ? " • " + escapeHtml(p.topicTag) : ""}</div>
+            </div>
+            <span class="diff-badge ${pSolved ? "done" : ""}">${pSolved ? "✓ Solved" : "Solve"}</span>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+
+    const instructionsHtml = Array.isArray(cur.instructions) && cur.instructions.length
+      ? `<ul class="prac-instructions-list">${cur.instructions.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : "";
+
+    const ioSummary = (!cur.isDualHtmlCss && (cur.inputFormat || cur.outputFormat || cur.sampleInput || cur.sampleOutput || cur.expectedOutput)) ? `
+      <div class="sample-box" style="font-size:0.78rem;">
+        ${cur.inputFormat ? `<div><strong>Input Format:</strong> ${escapeHtml(cur.inputFormat)}</div>` : ""}
+        ${cur.outputFormat ? `<div><strong>Output Format:</strong> ${escapeHtml(cur.outputFormat)}</div>` : ""}
+        ${cur.sampleInput ? `<div style="margin-top:3px;"><strong>Sample Input:</strong> <code>${escapeHtml(cur.sampleInput)}</code></div>` : ""}
+        ${(cur.sampleOutput || cur.expectedOutput) ? `<div style="margin-top:3px;"><strong>Expected Output:</strong> <code>${escapeHtml(cur.sampleOutput || cur.expectedOutput)}</code></div>` : ""}
+      </div>
+    ` : "";
+
+    let workspaceHtml = "";
+    if (cur.isDualHtmlCss && typeof PBrainHtmlCssEngine !== "undefined") {
+      const previewDoc = PBrainHtmlCssEngine.buildCombinedDocument(prac.codeInput, prac.cssInput);
+      const ev = prac.htmlCssEval;
+      workspaceHtml = `
+        <div class="hc-dual-grid">
+          <div class="practice-editor-card">
+            <div class="practice-editor-topbar"><span class="practice-editor-title">index.html</span></div>
+            <textarea class="practice-code-textarea hc-textarea" id="chPracCodeEditor" spellcheck="false">${escapeHtml(prac.codeInput)}</textarea>
+          </div>
+          <div class="practice-editor-card">
+            <div class="practice-editor-topbar"><span class="practice-editor-title">styles.css</span></div>
+            <textarea class="practice-code-textarea hc-textarea" id="chPracCssEditor" spellcheck="false">${escapeHtml(prac.cssInput)}</textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="PBrainCourseHub.runPracticeExercise()" type="button">▶ Validate &amp; Check Requirements</button>
+          <button class="btn btn-outline" onclick="PBrainCourseHub.resetPracticeExercise()" type="button">↺ Reset</button>
+          <button class="btn btn-outline" onclick="PBrainCourseHub.loadPracticeSolution()" type="button">Load Solution</button>
+        </div>
+        <div class="sample-box">
+          <div style="font-weight:800;font-size:0.78rem;margin-bottom:4px;">Live Sandboxed Browser Preview</div>
+          <iframe class="html-preview-frame" id="chPracLiveIframe" style="height:190px;" sandbox="allow-scripts" srcdoc="${escapeHtml(previewDoc)}"></iframe>
+        </div>
+        ${ev ? `
+          <div class="practice-console-card ${ev.passed ? "is-success" : "is-error"}">
+            <div class="practice-console-head">
+              <span class="practice-status-pill ${ev.passed ? "is-success" : "is-error"}">${ev.passed ? "✓ Passed All Checks" : "⚠ Needs Fixes"}</span>
+              <span class="practice-console-lang">HtmlCssCodeEngine</span>
+            </div>
+            <div style="font-size:0.8rem;font-weight:700;padding:4px 0;">${escapeHtml(ev.summaryMessage)}</div>
+            <div class="prac-token-chips">
+              ${ev.matchedHtmlTokens.map(t => `<span class="diff-badge done">✓ HTML: ${escapeHtml(t)}</span>`).join("")}
+              ${ev.missingHtmlTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ HTML: ${escapeHtml(t)}</span>`).join("")}
+              ${ev.matchedCssTokens.map(t => `<span class="diff-badge done">✓ CSS: ${escapeHtml(t)}</span>`).join("")}
+              ${ev.missingCssTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    } else {
+      const hasTests = (Array.isArray(cur.testCases) && cur.testCases.length > 0) || !!(cur.sampleOutput || cur.expectedOutput) || cur.id === "ds_prac_07";
+      const tcHtml = (prac.testResults && Array.isArray(prac.testResults.results)) ? `
+        <div class="prac-testcase-card">
+          <div class="prac-testcase-head">
+            <strong>Test Case Results: ${prac.testResults.passedCount} / ${prac.testResults.totalCount} Passed</strong>
+            <span class="diff-badge ${prac.testResults.allPassed ? "done" : ""}">${prac.testResults.allPassed ? "✓ All Passed" : "Check Output"}</span>
+          </div>
+          <div class="prac-testcase-list">
+            ${prac.testResults.results.map(tc => `
+              <div class="prac-testcase-row ${tc.passed ? "is-pass" : "is-fail"}">
+                <div class="prac-testcase-row-top">
+                  <span style="font-weight:800;">${tc.passed ? "✓" : "✕"} ${escapeHtml(tc.label)}</span>
+                  <span class="diff-badge ${tc.passed ? "done" : ""}">${tc.passed ? "PASS" : "FAIL"}</span>
+                </div>
+                <div class="prac-tc-io"><strong>Expected:</strong> <code>${escapeHtml(tc.expectedOutput || "(none)")}</code> • <strong>Actual:</strong> <code>${escapeHtml(tc.actualOutput || "(empty)")}</code></div>
+                ${tc.error ? `<div class="prac-tc-err">${escapeHtml(tc.error)}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      workspaceHtml = `
+        <div class="practice-editor-card">
+          <div class="practice-editor-topbar">
+            <span class="practice-editor-title">${escapeHtml(langSpec.name)} • ${escapeHtml(langSpec.fileName || "main")} 🔒</span>
+            <span class="diff-badge" style="background:rgba(255,255,255,0.12);color:#e2e8f0;">Course-Locked</span>
+          </div>
+          <textarea class="practice-code-textarea" id="chPracCodeEditor" style="min-height:200px;" spellcheck="false" placeholder="Write ${escapeHtml(langSpec.name)} code here...">${escapeHtml(prac.codeInput)}</textarea>
+        </div>
+        <textarea class="practice-stdin-input" id="chPracStdinInput" rows="2" placeholder="Custom stdin..." spellcheck="false">${escapeHtml(prac.stdinInput)}</textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="PBrainCourseHub.runPracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">${prac.isRunning ? "⏳ Running..." : "▶ Run Code"}</button>
+          ${hasTests ? `<button class="btn btn-emerald" onclick="PBrainCourseHub.gradePracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">${prac.isGrading ? "⏳ Grading..." : `✓ Submit & Grade (${(cur.testCases && cur.testCases.length) || 1})`}</button>` : ""}
+          <button class="btn btn-outline" onclick="PBrainCourseHub.resetPracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">↺ Reset</button>
+          ${cur.solutionCode ? `<button class="btn btn-outline" onclick="PBrainCourseHub.togglePracticeSolution()" type="button">${prac.showSolution ? "Hide Solution" : "View Solution"}</button>` : ""}
+        </div>
+        ${prac.showSolution && cur.solutionCode ? `
+          <div class="sample-box">
+            <div class="section-head"><strong style="font-size:0.8rem;">Reference Solution</strong><button class="chip" onclick="PBrainCourseHub.loadPracticeSolution()" type="button">Copy into Editor</button></div>
+            <pre class="code-pre" style="margin-top:6px;">${escapeHtml(cur.solutionCode)}</pre>
+            ${cur.explanation ? `<div class="section-sub" style="margin-top:4px;">${escapeHtml(cur.explanation)}</div>` : ""}
+          </div>
+        ` : ""}
+        ${(prac.runOutputMessage !== null || prac.testResults) ? `
+          <div class="practice-console-card ${prac.runOutputIsError ? "is-error" : "is-success"}">
+            <div class="practice-console-head">
+              <span class="practice-status-pill ${prac.runOutputIsError ? "is-error" : "is-success"}" id="chPracGradeStatusPill">${prac.isGrading ? escapeHtml(prac.gradeStatusText || "Grading...") : (prac.runOutputIsError ? "⚠ Needs Attention / Error" : "✓ Output")}</span>
+              <span class="practice-console-lang">${escapeHtml(langSpec.name)}</span>
+            </div>
+            <pre class="practice-console-text ${prac.runOutputIsError ? "is-error" : ""}">${escapeHtml(prac.runOutputMessage || "")}</pre>
+            ${tcHtml}
+            <div id="chPracVisualHost" class="visual-host"></div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    const detailHtml = `
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="section-head" style="flex-wrap:wrap;gap:6px;">
+          <div>
+            <div class="section-title">#${cur.number || ""} ${escapeHtml(cur.title)}</div>
+            <div class="section-sub">${escapeHtml(cur.difficulty || "CORE")} • ${escapeHtml(langSpec.name)}${cur.topicTag ? " • " + escapeHtml(cur.topicTag) : ""}</div>
+          </div>
+          ${solved ? `<span class="diff-badge done">✓ Solved</span>` : ""}
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">${escapeHtml(cur.problemDescription || cur.description || "")}</p>
+        ${instructionsHtml}
+        ${ioSummary}
+        ${cur.hint ? `
+          <div><button class="chip ${prac.showHint ? "active" : ""}" onclick="PBrainCourseHub.togglePracticeHint()" type="button">${prac.showHint ? "Hide Hint" : "💡 Show Hint"}</button></div>
+          ${prac.showHint ? `<div class="explain-box"><span>💡</span><span>${escapeHtml(cur.hint)}</span></div>` : ""}
+        ` : ""}
+        ${workspaceHtml}
+      </div>
+    `;
+
+    return diffRow + `<div class="grid-2">${listHtml}<div>${detailHtml}</div></div>`;
   }
 
   function collectLessonMcqs(l) {
@@ -373,6 +658,7 @@ const PBrainCourseHub = (() => {
     const tabs = [];
     if (hasOverview) tabs.push({ id: "overview", label: "Overview & Modules" });
     if (lessons.length) tabs.push({ id: "lessons", label: `Lessons (${lessons.length})` });
+    if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice Zone (${coursePracticeList.length})` });
     if (rVizExamples.length) tabs.push({ id: "visuals", label: `Graphs & ggplot2 (${rVizExamples.length})` });
     if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
     if (projects.length || frameworks.length || tests.length || commands.length) {
@@ -397,6 +683,7 @@ const PBrainCourseHub = (() => {
         <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:${escapeHtml(trackMeta.color || "var(--blue)")};"></div></div>
         <div class="learn-hub-stats-row">
           ${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
+          ${coursePracticeList.length ? `<span>⚡ ${coursePracticeList.length} Practice Exercises</span>` : ""}
           ${rVizExamples.length ? `<span>📈 ${rVizExamples.length} Graph Labs</span>` : ""}
           ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}
           ${projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
@@ -406,7 +693,7 @@ const PBrainCourseHub = (() => {
       </div>
       <div class="chip-row" style="margin-bottom:8px;">${tabs.map(t =>
       `<button class="chip ${activeSubTab === t.id ? "active" : ""}" onclick="PBrainCourseHub.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
-    ).join("")}</div>`;
+    ).join("")}<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('${escapeHtml(trackMeta.id)}')" type="button">⚡ Full ${escapeHtml(trackMeta.short)} Practice →</button></div>`;
 
     if (activeSubTab === "overview") {
       if (courseData.overview) {
@@ -431,6 +718,8 @@ const PBrainCourseHub = (() => {
           </div>`).join("")}
         </div>`).join("");
       }
+    } else if (activeSubTab === "practice") {
+      bodyHtml += renderCoursePracticeTab();
     } else if (activeSubTab === "lessons") {
       const q = lessonSearch.trim().toLowerCase();
       const filtered = lessons.filter(l => {
@@ -640,6 +929,18 @@ const PBrainCourseHub = (() => {
 
     modHost.innerHTML = bodyHtml;
 
+    if (activeSubTab === "practice") {
+      bindHubPracticeEditorEvents();
+      const vHost = document.getElementById("chPracVisualHost");
+      if (vHost && typeof PBrainVisuals !== "undefined") {
+        if (prac.runResultRaw && !prac.runResultRaw.isHtmlPreview) {
+          PBrainVisuals.renderExecutionVisuals(vHost, prac.runResultRaw);
+        } else {
+          PBrainVisuals.clearVisualHost(vHost);
+        }
+      }
+    }
+
     if (activeSubTab === "visuals" && typeof PBrainVisuals !== "undefined") {
       rVizExamples.forEach(ex => {
         const rState = rVizRunState[ex.id];
@@ -658,10 +959,13 @@ const PBrainCourseHub = (() => {
       if (t.routeOverride) { navigateTo(t.routeOverride); return; }
       trackMeta = t;
       courseData = null;
-      activeSubTab = "lessons";
+      coursePracticeList = [];
+      prac.diffFilter = "ALL";
+      hydrateHubPracticeProblem(null);
+      activeSubTab = initialFilter === "__practice__" ? "practice" : "lessons";
       rVizCatFilter = "ALL";
       selectedLessonIdx = 0;
-      lessonSearch = initialFilter || "";
+      lessonSearch = initialFilter && initialFilter !== "__practice__" ? initialFilter : "";
       lessonLevelFilter = "ALL";
       programSearch = "";
       quizFeedback = {};
@@ -673,7 +977,15 @@ const PBrainCourseHub = (() => {
 
       if (t.dataFile) {
         try {
-          courseData = await PBrainDataLoader.loadCourse(t.id);
+          const [loadedCourse, loadedCp] = await Promise.all([
+            PBrainDataLoader.loadCourse(t.id),
+            PBrainDataLoader.loadCoursePractice ? PBrainDataLoader.loadCoursePractice().catch(() => null) : Promise.resolve(null)
+          ]);
+          courseData = loadedCourse;
+          if (loadedCp && loadedCp.courses && loadedCp.courses[t.id] && Array.isArray(loadedCp.courses[t.id].problems)) {
+            coursePracticeList = loadedCp.courses[t.id].problems;
+            if (coursePracticeList.length) hydrateHubPracticeProblem(coursePracticeList[0]);
+          }
           if (targetLessonId && Array.isArray(courseData.lessons)) {
             const foundIdx = courseData.lessons.findIndex(l => l.id === targetLessonId);
             if (foundIdx >= 0) selectedLessonIdx = foundIdx;
@@ -686,6 +998,137 @@ const PBrainCourseHub = (() => {
       }
     },
     setTab(t) { activeSubTab = t; render(); },
+    setPracticeDiff(df) {
+      prac.diffFilter = df || "ALL";
+      const list = getFilteredCoursePractice();
+      if (list.length && !list.some(p => String(p.id) === String(prac.selectedId))) {
+        hydrateHubPracticeProblem(list[0]);
+      }
+      render();
+    },
+    selectPracticeProblem(id) {
+      const list = getFilteredCoursePractice();
+      const found = list.find(p => String(p.id) === String(id));
+      if (!found) return;
+      hydrateHubPracticeProblem(found);
+      render();
+    },
+    togglePracticeHint() { prac.showHint = !prac.showHint; render(); },
+    togglePracticeSolution() { prac.showSolution = !prac.showSolution; render(); },
+    loadPracticeSolution() {
+      const cur = getActiveCoursePracticeProblem();
+      if (!cur) return;
+      if (cur.isDualHtmlCss) {
+        prac.codeInput = cur.solutionHtml || "";
+        prac.cssInput = cur.solutionCss || "";
+      } else if (cur.solutionCode) {
+        prac.codeInput = cur.solutionCode;
+      }
+      clearHubPracticeOutputs();
+      render();
+    },
+    resetPracticeExercise() {
+      const cur = getActiveCoursePracticeProblem();
+      if (cur) hydrateHubPracticeProblem(cur);
+      render();
+    },
+    async runPracticeExercise() {
+      if (prac.isRunning || prac.isGrading) return;
+      const ed = document.getElementById("chPracCodeEditor");
+      if (ed) prac.codeInput = ed.value;
+      const cssEd = document.getElementById("chPracCssEditor");
+      if (cssEd) prac.cssInput = cssEd.value;
+      const stEd = document.getElementById("chPracStdinInput");
+      if (stEd) prac.stdinInput = stEd.value;
+
+      const cur = getActiveCoursePracticeProblem();
+      if (!cur || !trackMeta) return;
+      if (cur.isDualHtmlCss && typeof PBrainHtmlCssEngine !== "undefined") {
+        const ev = PBrainHtmlCssEngine.evaluateExercise(cur, prac.codeInput, prac.cssInput);
+        prac.htmlCssEval = ev;
+        if (ev.passed && typeof PBrainPracticeEngine !== "undefined") {
+          PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, "html");
+        }
+        render();
+        return;
+      }
+
+      const langId = cur.language || trackMeta.langKey || "python";
+      prac.isRunning = true;
+      clearHubPracticeOutputs();
+      prac.runOutputMessage = `Executing ${langId.toUpperCase()} via PBrainCompiler...`;
+      render();
+
+      try {
+        const res = await PBrainCompiler.execute(langId, prac.codeInput, prac.stdinInput || "");
+        const evalRes = typeof PBrainPracticeEngine !== "undefined"
+          ? PBrainPracticeEngine.evaluateSingleRun(cur, prac.codeInput, res)
+          : { passed: res.success, missingTokens: [] };
+        const msg = [PBrainCompiler.formatResult(res)];
+        if (evalRes.missingTokens && evalRes.missingTokens.length) {
+          msg.push(`\n⚠ Missing required constructs: ${evalRes.missingTokens.join(", ")}`);
+        }
+        if (evalRes.passed) {
+          msg.push("\n✓ Output verified!");
+          if (typeof PBrainPracticeEngine !== "undefined") {
+            PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
+          }
+        }
+        prac.isRunning = false;
+        prac.runResultRaw = res;
+        prac.runOutputIsError = !res.success || (evalRes.missingTokens && evalRes.missingTokens.length > 0);
+        prac.runOutputMessage = msg.join("\n");
+      } catch (err) {
+        prac.isRunning = false;
+        prac.runOutputIsError = true;
+        prac.runOutputMessage = `Execution Error: ${(err && err.message) || String(err)}`;
+      }
+      render();
+    },
+    async gradePracticeExercise() {
+      if (prac.isRunning || prac.isGrading || typeof PBrainPracticeEngine === "undefined") return;
+      const ed = document.getElementById("chPracCodeEditor");
+      if (ed) prac.codeInput = ed.value;
+      const stEd = document.getElementById("chPracStdinInput");
+      if (stEd) prac.stdinInput = stEd.value;
+      const cur = getActiveCoursePracticeProblem();
+      if (!cur || !trackMeta) return;
+      const langId = cur.language || trackMeta.langKey || "python";
+
+      prac.isGrading = true;
+      clearHubPracticeOutputs();
+      prac.gradeStatusText = `Grading ${cur.title}...`;
+      prac.runOutputMessage = prac.gradeStatusText;
+      render();
+
+      try {
+        const graded = await PBrainPracticeEngine.gradeTestCasesSequentially(
+          cur, langId, prac.codeInput, prac.stdinInput || "",
+          (_i, _tot, lbl) => {
+            prac.gradeStatusText = lbl;
+            const pill = document.getElementById("chPracGradeStatusPill");
+            if (pill) pill.textContent = lbl;
+          }
+        );
+        prac.isGrading = false;
+        prac.gradeStatusText = "";
+        prac.testResults = graded;
+        prac.runResultRaw = graded.lastRawRes;
+        prac.runOutputIsError = !graded.allPassed;
+        prac.runOutputMessage = graded.allPassed
+          ? `✓ All ${graded.passedCount}/${graded.totalCount} test cases passed!`
+          : `${graded.passedCount}/${graded.totalCount} test cases passed.`;
+        if (graded.allPassed) {
+          PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
+        }
+      } catch (err) {
+        prac.isGrading = false;
+        prac.gradeStatusText = "";
+        prac.runOutputIsError = true;
+        prac.runOutputMessage = `Grading Error: ${(err && err.message) || String(err)}`;
+      }
+      render();
+    },
     setRVizCategory(cat) { rVizCatFilter = cat || "ALL"; render(); },
     openRVizInCompiler(id) {
       if (typeof PBrainVisuals === "undefined" || !Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)) return;

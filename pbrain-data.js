@@ -324,7 +324,20 @@ const COMPILER_TEMPLATES = {
         : [])
     ]
   },
-  bash: { label: "Bash", presets: [{ name: "Loop Demo", code: '#!/bin/bash\nfor item in Java Python C C++ R; do\n  echo "Track: $item"\ndone' }] }
+  bash: { label: "Bash", presets: [{ name: "Loop Demo", code: '#!/bin/bash\nfor item in Java Python C C++ R; do\n  echo "Track: $item"\ndone' }] },
+  sql: {
+    label: "SQL (SQLite 3)",
+    presets: [
+      {
+        name: "Department Salary KPI",
+        code: ".headers on\n.mode markdown\nCREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, salary INTEGER);\nINSERT INTO employees VALUES (1,'Aarav','Engineering',120000),(2,'Diya','Engineering',130000),(3,'Meera','Design',95000);\nSELECT dept, COUNT(*) AS headcount, ROUND(AVG(salary), 2) AS avg_salary FROM employees GROUP BY dept ORDER BY avg_salary DESC;"
+      },
+      {
+        name: "Orders INNER JOIN",
+        code: ".headers on\n.mode markdown\nCREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount INTEGER);\nINSERT INTO customers VALUES (1,'Ananya'),(2,'Vikram');\nINSERT INTO orders VALUES (101,1,240),(102,1,160),(103,2,310);\nSELECT c.name, COUNT(o.id) AS orders, SUM(o.amount) AS total_spend FROM customers c INNER JOIN orders o ON o.customer_id = c.id GROUP BY c.id ORDER BY total_spend DESC;"
+      }
+    ]
+  }
 };
 
 const QUIZ_ZONE_SUBJECTS = [

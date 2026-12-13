@@ -528,9 +528,10 @@
           </div>
         </section>
 
-        <!-- 3. PRACTICE ZONE SCREEN (1:1 Android CodingPracticeScreen.kt Parity) -->
+        <!-- 3. PRACTICE ZONE SCREEN (14-Course Isolated Practice + Android CodingPracticeScreen.kt Parity) -->
         <section class="page" id="page-practice" aria-label="Practice Page">
           <div class="page-inner practice-page-inner">
+            <div id="practiceCourseSwitcher"></div>
             <div class="h-scroll-chips" id="practiceModeChips"></div>
             <div id="practiceDsaBanner"></div>
             <div id="practiceModeContent" class="practice-mode-stack"></div>
@@ -543,7 +544,10 @@
             <div class="card">
               <div class="section-head">
                 <div><div class="section-title">DSA Visual &amp; Practice Studio</div><div class="section-sub">15 Animated Topic Visualizers • 37 Practice Problems • 13 Notes &amp; Blind-75 (123 Qs)</div></div>
-                <button class="btn btn-primary" data-nav="java-algorithms" type="button">Visual Graph Lab (5) →</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-outline" onclick="openCoursePractice('dsa')" type="button">DSA Practice Zone (37) →</button>
+                  <button class="btn btn-primary" data-nav="java-algorithms" type="button">Visual Graph Lab (5) →</button>
+                </div>
               </div>
               <div class="chip-row" id="dsaHubTabs"></div>
             </div>
@@ -597,7 +601,7 @@
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">PBrain 13-Language Code Runner</div><div class="section-sub">Browser Worker (JS), Live HTML/CSS Preview &amp; Real Compilers (Judge0 CE / Wandbox / Codapi)</div></div>
+                <div><div class="section-title">PBrain 14-Language Code Runner</div><div class="section-sub">Browser Worker (JS), Live HTML/CSS Preview &amp; Real Compilers (Judge0 CE incl. SQLite / Wandbox / Codapi)</div></div>
                 <button class="top-pill-btn" id="compilerSettingsToggleBtn" type="button">⚙ API Settings</button>
               </div>
               <div class="chip-row" id="compilerLangChips"></div>
@@ -774,7 +778,10 @@
             <div class="card">
               <div class="section-head">
                 <div><div class="section-title">Linux CLI Simulator &amp; 60 Command Guides</div><div class="section-sub">Supports pipes (|), redirects (&gt; / &gt;&gt;), &&amp; / || / ;, env vars, jobs, grep, find, sed, awk &amp; 10 missions</div></div>
-                <button class="top-pill-btn" onclick="PBrainLinux.reset()" type="button">Reset Sandbox FS</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="top-pill-btn accent" onclick="openCoursePractice('linux')" type="button">⚡ Linux Practice Zone (12) →</button>
+                  <button class="top-pill-btn" onclick="PBrainLinux.reset()" type="button">Reset Sandbox FS</button>
+                </div>
               </div>
               <div class="chip-row" id="linuxSubTabs"></div>
               <div id="linuxTermPanel" style="display:flex;flex-direction:column;gap:12px;">
@@ -1369,11 +1376,11 @@
   <script src="./pbrain-dsa-viz.js"></script>
   <script src="./pbrain-mindfresh.js"></script>
   <script src="./pbrain-linux.js"></script>
+  <script src="./pbrain-practice.js"></script>
   <script src="./pbrain-course-hub.js"></script>
   <script src="./pbrain-modules.js"></script>
   <script src="./pbrain-profile.js"></script>
   <script src="./pbrain-progress.js"></script>
-  <script src="./pbrain-practice.js"></script>
   <script src="./pbrain-learn.js"></script>
   <script src="./pbrain-app.js"></script>
 </body>
