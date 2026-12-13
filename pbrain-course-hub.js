@@ -14,6 +14,8 @@ const PBrainCourseHub = (() => {
   let currentFilteredLessons = [];
   let currentFilteredPrograms = [];
   let currentProjectsList = [];
+  let rVizCatFilter = "ALL";
+  const rVizRunState = {};
 
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
@@ -364,9 +366,14 @@ const PBrainCourseHub = (() => {
     const interviews = normalizeInterviews(courseData.interviews);
     const hasOverview = !!(courseData.overview || (courseData.history && courseData.history.length) || (courseData.modules && courseData.modules.length));
 
+    const rVizExamples = (trackMeta.id === "r_programming" && typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES))
+      ? PBrainVisuals.R_GRAPH_EXAMPLES
+      : [];
+
     const tabs = [];
     if (hasOverview) tabs.push({ id: "overview", label: "Overview & Modules" });
     if (lessons.length) tabs.push({ id: "lessons", label: `Lessons (${lessons.length})` });
+    if (rVizExamples.length) tabs.push({ id: "visuals", label: `Graphs & ggplot2 (${rVizExamples.length})` });
     if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
     if (projects.length || frameworks.length || tests.length || commands.length) {
       const cnt = projects.length + frameworks.length + tests.length + commands.length;
@@ -390,6 +397,7 @@ const PBrainCourseHub = (() => {
         <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:${escapeHtml(trackMeta.color || "var(--blue)")};"></div></div>
         <div class="learn-hub-stats-row">
           ${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
+          ${rVizExamples.length ? `<span>📈 ${rVizExamples.length} Graph Labs</span>` : ""}
           ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}
           ${projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
           ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
@@ -453,6 +461,73 @@ const PBrainCourseHub = (() => {
             }).join("")}
           </div>
           <div>${renderLessonDetail(cur, filtered.length, trackMeta.langKey)}</div>
+        </div>`;
+    } else if (activeSubTab === "visuals") {
+      const cats = ["ALL", ...new Set(rVizExamples.map(ex => ex.category).filter(Boolean))];
+      const filteredViz = rVizExamples.filter(ex => rVizCatFilter === "ALL" || ex.category === rVizCatFilter);
+      bodyHtml += `
+        <div class="r-viz-guide-card" style="margin-bottom:10px;">
+          <div class="r-viz-guide-head">
+            <div>
+              <strong>R Statistical Visualization &amp; ggplot2 Studio (${rVizExamples.length} Examples)</strong>
+              <div class="section-sub">Executes real R 4.0 scripts headlessly via Judge0 R engine with automatic Cairo PNG/SVG capture, interactive resize &amp; inspector controls, and PBrain's embedded ggplot2 compatibility runtime.</div>
+            </div>
+            <div class="chip-row">
+              ${cats.map(c => `<button class="chip ${rVizCatFilter === c ? "active" : ""}" onclick="PBrainCourseHub.setRVizCategory('${escapeHtml(c)}')" type="button">${escapeHtml(c)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          ${filteredViz.map(ex => {
+            const rState = rVizRunState[ex.id] || null;
+            const isRunning = !!(rState && rState.running);
+            const res = rState && !isRunning ? rState.res : null;
+            const outText = res ? PBrainCompiler.formatResult(res) : "";
+            return `
+              <article class="card" id="rviz-card-${escapeHtml(ex.id)}">
+                <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <div class="section-title">#${ex.order} ${escapeHtml(ex.title)}</div>
+                    <div class="section-sub">${escapeHtml(ex.category)} • Packages: ${escapeHtml((ex.packages || []).join(", "))}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" style="min-height:36px;" ${isRunning ? "disabled" : ""} onclick="PBrainCourseHub.runRVizExample('${escapeHtml(ex.id)}')" type="button">
+                      ${isRunning ? "⏳ Rendering..." : "▶ Execute &amp; Render Graph"}
+                    </button>
+                    <button class="btn btn-outline" style="min-height:36px;" onclick="PBrainCourseHub.openRVizInCompiler('${escapeHtml(ex.id)}')" type="button">
+                      Open in Compiler →
+                    </button>
+                  </div>
+                </div>
+                <div class="r-viz-meta-grid">
+                  <div class="r-viz-meta-item">
+                    <div class="r-viz-meta-label">Sample Data</div>
+                    <div class="r-viz-meta-val"><code>${escapeHtml(ex.sampleData)}</code></div>
+                  </div>
+                  <div class="r-viz-meta-item">
+                    <div class="r-viz-meta-label">Explanation</div>
+                    <div class="r-viz-meta-val">${escapeHtml(ex.explanation)}</div>
+                  </div>
+                  <div class="r-viz-meta-item">
+                    <div class="r-viz-meta-label">Expected Learning Outcome</div>
+                    <div class="r-viz-meta-val">${escapeHtml(ex.learningOutcome)}</div>
+                  </div>
+                </div>
+                <pre class="code-pre" style="margin-top:8px;">${escapeHtml(ex.code)}</pre>
+                ${isRunning ? `<div class="sample-box" style="margin-top:8px;">⏳ Compiling &amp; rendering ${escapeHtml(ex.title)} in headless R...</div>` : ""}
+                ${res ? `
+                  <div class="practice-console-card ${res.success ? "is-success" : "is-error"}" style="margin-top:8px;">
+                    <div class="practice-console-head">
+                      <span class="practice-status-pill ${res.success ? "is-success" : "is-error"}">${res.success ? "✓ R Execution Complete" : "⚠ R Execution Error"}</span>
+                      <span class="practice-console-lang">R (${escapeHtml(ex.title)})</span>
+                    </div>
+                    <pre class="practice-console-text ${res.success ? "" : "is-error"}">${escapeHtml(outText)}</pre>
+                    <div id="rviz-host-${escapeHtml(ex.id)}" class="visual-host"></div>
+                  </div>
+                ` : ""}
+              </article>
+            `;
+          }).join("")}
         </div>`;
     } else if (activeSubTab === "programs") {
       const q = programSearch.trim().toLowerCase();
@@ -564,6 +639,16 @@ const PBrainCourseHub = (() => {
     }
 
     modHost.innerHTML = bodyHtml;
+
+    if (activeSubTab === "visuals" && typeof PBrainVisuals !== "undefined") {
+      rVizExamples.forEach(ex => {
+        const rState = rVizRunState[ex.id];
+        if (rState && !rState.running && rState.res) {
+          const vHost = document.getElementById(`rviz-host-${ex.id}`);
+          if (vHost) PBrainVisuals.renderExecutionVisuals(vHost, rState.res);
+        }
+      });
+    }
   }
 
   return {
@@ -574,6 +659,7 @@ const PBrainCourseHub = (() => {
       trackMeta = t;
       courseData = null;
       activeSubTab = "lessons";
+      rVizCatFilter = "ALL";
       selectedLessonIdx = 0;
       lessonSearch = initialFilter || "";
       lessonLevelFilter = "ALL";
@@ -600,6 +686,25 @@ const PBrainCourseHub = (() => {
       }
     },
     setTab(t) { activeSubTab = t; render(); },
+    setRVizCategory(cat) { rVizCatFilter = cat || "ALL"; render(); },
+    openRVizInCompiler(id) {
+      if (typeof PBrainVisuals === "undefined" || !Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)) return;
+      const ex = PBrainVisuals.R_GRAPH_EXAMPLES.find(x => x.id === id);
+      if (ex) openCompilerWithCode("r", ex.code, ex.stdin || "");
+    },
+    async runRVizExample(id) {
+      if (typeof PBrainVisuals === "undefined" || !Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)) return;
+      const ex = PBrainVisuals.R_GRAPH_EXAMPLES.find(x => x.id === id);
+      if (!ex) return;
+      rVizRunState[id] = { running: true, res: null };
+      render();
+      const res = await PBrainCompiler.execute("r", ex.code, ex.stdin || "");
+      rVizRunState[id] = { running: false, res };
+      render();
+      if (res.success && typeof recordActivity === "function") {
+        recordActivity(`Rendered R graph: ${ex.title}`);
+      }
+    },
     setLessonSearch(v) { lessonSearch = v; selectedLessonIdx = 0; render(); },
     setLessonLevel(lv) { lessonLevelFilter = lv; selectedLessonIdx = 0; render(); },
     setProgramSearch(v) { programSearch = v; render(); },

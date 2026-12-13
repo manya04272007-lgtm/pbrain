@@ -217,19 +217,114 @@ const ALGORITHMS = [
 ];
 
 const COMPILER_TEMPLATES = {
-  java: { label: "Java (OpenJDK 17)", presets: [{ name: "Hello PBrain", code: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Welcome to PBrain Java Compiler!");\n        System.out.println("Sum = " + (12 + 18));\n    }\n}' }, { name: "Bellman-Ford", code: ALGORITHMS[0].javaCode }] },
-  python: { label: "Python 3", presets: [{ name: "Squares", code: 'nums = [1, 2, 3, 4, 5]\nprint("Squares:", [x*x for x in nums])' }, { name: "Fibonacci", code: 'a, b = 0, 1\nseq = []\nfor _ in range(8):\n    seq.append(a)\n    a, b = b, a + b\nprint("Fibonacci:", seq)' }] },
-  c: { label: "C (GCC)", presets: [{ name: "Pointers Demo", code: '#include <stdio.h>\nint main() {\n    int x = 42, *p = &x;\n    printf("PBrain C Compiler Active!\\n");\n    printf("x via ptr = %d\\n", *p);\n    return 0;\n}' }] },
-  cpp: { label: "C++ (GCC 17)", presets: [{ name: "Vector STL", code: '#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\nint main() {\n    vector<int> v = {5, 1, 4, 2, 8};\n    sort(v.begin(), v.end());\n    for (int x : v) cout << x << " ";\n    cout << endl;\n    return 0;\n}' }] },
+  java: {
+    label: "Java (OpenJDK 17)",
+    presets: [
+      {
+        name: "Hello PBrain",
+        code: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Welcome to PBrain Java Compiler!");\n        System.out.println("Sum = " + (12 + 18));\n    }\n}'
+      },
+      { name: "Bellman-Ford", code: ALGORITHMS[0].javaCode },
+      {
+        name: "Graph BFS Table",
+        code: 'import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        String[] nodes = {"A", "B", "C", "D", "E"};\n        int[][] adj = {{1, 2}, {0, 3}, {0, 4}, {1, 4}, {2, 3}};\n        int[] dist = {-1, -1, -1, -1, -1};\n        Queue<Integer> q = new ArrayDeque<>();\n        dist[0] = 0; q.offer(0);\n        while (!q.isEmpty()) {\n            int u = q.poll();\n            for (int v : adj[u]) if (dist[v] == -1) { dist[v] = dist[u] + 1; q.offer(v); }\n        }\n        System.out.println("BFS Shortest Hop Distances from A");\n        System.out.println("| Node | Distance | Adjacency List |");\n        System.out.println("|------|----------|----------------|");\n        for (int i = 0; i < nodes.length; i++) {\n            System.out.println("| " + nodes[i] + " | " + dist[i] + " | " + Arrays.toString(adj[i]) + " |");\n        }\n    }\n}'
+      }
+    ]
+  },
+  python: {
+    label: "Python 3",
+    presets: [
+      { name: "Squares", code: 'nums = [1, 2, 3, 4, 5]\nprint("Squares:", [x*x for x in nums])' },
+      { name: "Fibonacci", code: 'a, b = 0, 1\nseq = []\nfor _ in range(8):\n    seq.append(a)\n    a, b = b, a + b\nprint("Fibonacci:", seq)' },
+      {
+        name: "Matplotlib Line & Trend",
+        code: 'import numpy as np\nimport matplotlib.pyplot as plt\n\nweeks = np.arange(1, 13)\nsignups = np.array([24, 31, 29, 38, 45, 52, 50, 61, 68, 74, 83, 95])\ntrend = np.poly1d(np.polyfit(weeks, signups, 1))(weeks)\n\nplt.figure(figsize=(7.5, 4.4))\nplt.plot(weeks, signups, marker="o", linewidth=2.5, color="#2563EB", label="Weekly Signups")\nplt.plot(weeks, trend, linestyle="--", linewidth=2, color="#DC2626", label="Linear Trend")\nplt.fill_between(weeks, signups, trend, alpha=0.14, color="#38BDF8")\nplt.title("Weekly Active Developer Growth")\nplt.xlabel("Week")\nplt.ylabel("Signups")\nplt.grid(True, linestyle=":", alpha=0.6)\nplt.legend()\nplt.tight_layout()\nplt.show()'
+      },
+      {
+        name: "Seaborn Multi-Plot",
+        code: 'import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt\n\ndf = pd.DataFrame({\n    "Track": ["AI", "AI", "DSA", "DSA", "Web", "Web", "Data", "Data"],\n    "Hours": [6, 9, 5, 8, 4, 7, 6, 10],\n    "Score": [78, 92, 74, 89, 71, 85, 80, 95]\n})\nprint("Student Analytics", df)\n\nfig, axes = plt.subplots(1, 2, figsize=(9.2, 4.0))\nsns.barplot(data=df, x="Track", y="Score", hue="Track", legend=False, ax=axes[0])\naxes[0].set_title("Mean Score by Track")\nsns.scatterplot(data=df, x="Hours", y="Score", hue="Track", s=90, ax=axes[1])\naxes[1].set_title("Study Hours vs Score")\nplt.tight_layout()\nplt.show()'
+      },
+      {
+        name: "Plotly Interactive",
+        code: 'import plotly.graph_objects as go\n\nquarters = ["Q1", "Q2", "Q3", "Q4"]\nfig = go.Figure([\n    go.Bar(name="Frontend", x=quarters, y=[42, 55, 64, 78]),\n    go.Bar(name="Backend & AI", x=quarters, y=[38, 60, 72, 91])\n])\nfig.update_layout(title="Quarterly Feature Velocity (Interactive)", barmode="group", yaxis_title="Releases")\nfig.show()'
+      },
+      {
+        name: "Pandas DataFrame",
+        code: 'import sqlite3\nimport pandas as pd\n\nconn = sqlite3.connect(":memory:")\nconn.execute("CREATE TABLE scores (student TEXT, track TEXT, marks INTEGER)")\nconn.executemany("INSERT INTO scores VALUES (?, ?, ?)", [\n    ("Aarav", "R Stats", 94), ("Diya", "Python ML", 91),\n    ("Kabir", "DSA", 88), ("Meera", "R Stats", 96), ("Rohan", "Python ML", 85)\n])\ndf = pd.read_sql_query("SELECT track, COUNT(*) AS learners, ROUND(AVG(marks), 1) AS avg_marks, MAX(marks) AS top_mark FROM scores GROUP BY track ORDER BY avg_marks DESC", conn)\nprint("SQLite + Pandas Track Summary", df)'
+      },
+      {
+        name: "Scikit-learn Iris",
+        code: 'import numpy as np\nimport matplotlib.pyplot as plt\nfrom sklearn.datasets import load_iris\nfrom sklearn.decomposition import PCA\n\niris = load_iris()\npca = PCA(n_components=2).fit_transform(iris.data)\nplt.figure(figsize=(6.8, 4.4))\nfor idx, name in enumerate(iris.target_names):\n    pts = pca[iris.target == idx]\n    plt.scatter(pts[:, 0], pts[:, 1], label=name, alpha=0.85, s=48)\nplt.title("Iris Dataset — 2D PCA Projection")\nplt.xlabel("Principal Component 1")\nplt.ylabel("Principal Component 2")\nplt.grid(True, linestyle=":", alpha=0.5)\nplt.legend()\nplt.tight_layout()\nplt.show()'
+      }
+    ]
+  },
+  c: {
+    label: "C (GCC)",
+    presets: [
+      { name: "Pointers Demo", code: '#include <stdio.h>\nint main() {\n    int x = 42, *p = &x;\n    printf("PBrain C Compiler Active!\\n");\n    printf("x via ptr = %d\\n", *p);\n    return 0;\n}' },
+      {
+        name: "Frequency Bar Table",
+        code: '#include <stdio.h>\nint main() {\n    const char* langs[] = {"C", "Python", "R", "Java", "JS"};\n    int scores[] = {84, 96, 89, 91, 88};\n    printf("Language Benchmark Table\\n");\n    printf("| Language | Score | Visual Bar |\\n");\n    printf("|----------|-------|------------|\\n");\n    for (int i = 0; i < 5; i++) {\n        int bars = scores[i] / 10;\n        printf("| %-8s | %5d | ", langs[i], scores[i]);\n        for (int b = 0; b < bars; b++) putchar(\'#\');\n        printf(" |\\n");\n    }\n    return 0;\n}'
+      }
+    ]
+  },
+  cpp: {
+    label: "C++ (GCC 17)",
+    presets: [
+      { name: "Vector STL", code: '#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\nint main() {\n    vector<int> v = {5, 1, 4, 2, 8};\n    sort(v.begin(), v.end());\n    for (int x : v) cout << x << " ";\n    cout << endl;\n    return 0;\n}' },
+      {
+        name: "Graph Adjacency Table",
+        code: '#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n    vector<vector<pair<char,int>>> adj = {\n        {{\'B\', 4}, {\'C\', 2}}, {{\'D\', 5}}, {{\'B\', 1}, {\'D\', 7}}, {}\n    };\n    cout << "Directed Graph Adjacency Table\\n";\n    cout << "| Vertex | Out-Degree | Weighted Edges |\\n";\n    cout << "|--------|------------|----------------|\\n";\n    for (size_t i = 0; i < adj.size(); i++) {\n        cout << "| " << char(\'A\' + i) << " | " << adj[i].size() << " | ";\n        for (auto &e : adj[i]) cout << e.first << "(" << e.second << ") ";\n        if (adj[i].empty()) cout << "(sink)";\n        cout << " |\\n";\n    }\n    return 0;\n}'
+      }
+    ]
+  },
   kotlin: { label: "Kotlin", presets: [{ name: "Collections Demo", code: 'fun main() {\n    val langs = listOf("C", "C++", "Java", "Kotlin", "Python")\n    println("PBrain tracks: ${langs.joinToString()}")\n}' }] },
-  javascript: { label: "JavaScript (Node / Worker)", presets: [{ name: "Live JS Runner", code: 'const arr = [10, 25, 4, 88, 17];\nconsole.log("Array:", arr.join(", "));\nconsole.log("Max element:", Math.max(...arr));' }] },
-  html: { label: "HTML & CSS", presets: [{ name: "Live Card Preview", code: '<div style="padding:18px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-family:sans-serif;">\n  <h2 style="margin:0 0 6px;">PBrain HTML &amp; CSS Studio</h2>\n  <p style="margin:0;opacity:.92;">Edit markup &amp; CSS rules for instant live browser rendering!</p>\n</div>' }] },
+  javascript: {
+    label: "JavaScript (Node / Worker)",
+    presets: [
+      { name: "Live JS Runner", code: 'const arr = [10, 25, 4, 88, 17];\nconsole.log("Array:", arr.join(", "));\nconsole.log("Max element:", Math.max(...arr));' },
+      {
+        name: "SVG Bar Chart (JS)",
+        code: 'const tracks = ["Python", "R Stats", "Java", "C++", "JS"];\nconst learners = [94, 82, 88, 76, 91];\nPBrainViz.barChart(tracks, learners, {\n  title: "Active Learners by Language (%)",\n  xLabel: "Language",\n  yLabel: "Completion %"\n});\nPBrainViz.table("Learner Breakdown", ["Language", "Score", "Tier"], tracks.map((t, i) => [t, learners[i] + "%", learners[i] >= 90 ? "Expert" : "Core"]));\nconsole.log("Rendered JS SVG bar chart & table!");'
+      },
+      {
+        name: "Line Growth Chart (JS)",
+        code: 'const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];\nPBrainViz.lineChart(months, [\n  { name: "Solved Problems", values: [14, 22, 31, 45, 58, 74], color: "#2563EB" },\n  { name: "Target Pace", values: [12, 20, 30, 40, 50, 62], color: "#059669" }\n], { title: "Monthly Coding Progress", xLabel: "Month", yLabel: "Problems" });\nconsole.log("Rendered multi-series JS line chart.");'
+      },
+      {
+        name: "Scatter Cluster Plot (JS)",
+        code: 'const points = [\n  { x: 1.5, y: 52, label: "A", group: "Cluster 1" },\n  { x: 2.1, y: 61, label: "B", group: "Cluster 1" },\n  { x: 3.4, y: 74, label: "C", group: "Cluster 2" },\n  { x: 4.2, y: 81, label: "D", group: "Cluster 2" },\n  { x: 5.1, y: 92, label: "E", group: "Cluster 3" }\n];\nPBrainViz.scatterPlot(points, { title: "Study Hours vs Mastery Score", xLabel: "Daily Hours", yLabel: "Score" });\nconsole.log("Scatter points plotted:", points.length);'
+      }
+    ]
+  },
+  html: {
+    label: "HTML & CSS",
+    presets: [
+      { name: "Live Card Preview", code: '<div style="padding:18px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-family:sans-serif;">\n  <h2 style="margin:0 0 6px;">PBrain HTML &amp; CSS Studio</h2>\n  <p style="margin:0;opacity:.92;">Edit markup &amp; CSS rules for instant live browser rendering!</p>\n</div>' },
+      {
+        name: "SVG Analytics Chart",
+        code: '<div style="font-family:system-ui,sans-serif;padding:14px;background:#f8fafc;border-radius:14px;">\n  <h3 style="margin:0 0 10px;color:#0f172a;">Interactive SVG &amp; CSS KPI Chart</h3>\n  <svg viewBox="0 0 360 120" style="width:100%;max-width:460px;background:#fff;border-radius:10px;border:1px solid #e2e8f0;">\n    <polyline fill="none" stroke="#2563eb" stroke-width="3" points="20,92 85,74 150,80 215,48 280,36 340,18"/>\n    <circle cx="20" cy="92" r="4" fill="#2563eb"/><circle cx="150" cy="80" r="4" fill="#2563eb"/><circle cx="280" cy="36" r="4" fill="#059669"/><circle cx="340" cy="18" r="5" fill="#059669"/>\n  </svg>\n</div>'
+      },
+      {
+        name: "Canvas Line Graph",
+        code: '<div style="font-family:system-ui,sans-serif;padding:12px;background:#fff;border-radius:12px;">\n  <strong style="display:block;margin-bottom:8px;color:#0f172a;">HTML5 Canvas Rendered Chart</strong>\n  <canvas id="c" width="380" height="140" style="max-width:100%;border:1px solid #e2e8f0;border-radius:8px;"></canvas>\n</div>\n<script>\nconst ctx = document.getElementById("c").getContext("2d");\nconst vals = [25, 48, 40, 72, 66, 95];\nctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 3; ctx.beginPath();\nvals.forEach((v, i) => { const x = 28 + i * 64, y = 122 - v; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });\nctx.stroke();\n</script>'
+      }
+    ]
+  },
   csharp: { label: "C# (Mono)", presets: [{ name: "LINQ Demo", code: 'using System;\nusing System.Linq;\nclass Program {\n    static void Main() {\n        var nums = new[] {1, 2, 3, 4, 5};\n        Console.WriteLine("Sum of squares: " + nums.Select(x => x * x).Sum());\n    }\n}' }] },
   go: { label: "Go", presets: [{ name: "Slices Demo", code: 'package main\nimport "fmt"\nfunc main() {\n    nums := []int{2, 4, 6, 8}\n    fmt.Println("PBrain Go:", nums)\n}' }] },
   ruby: { label: "Ruby", presets: [{ name: "Blocks Demo", code: 'puts [1, 2, 3, 4, 5].map { |n| n * n }.inspect' }] },
   php: { label: "PHP", presets: [{ name: "Array Filter", code: '<?php\n$nums = [10, 15, 22, 31, 40];\necho "Evens: " . implode(", ", array_filter($nums, fn($n) => $n % 2 === 0)) . "\\n";' }] },
-  r: { label: "R Language", presets: [{ name: "Mean & Vector", code: 'scores <- c(78, 85, 92, 88, 95)\ncat("Mean:", mean(scores), "SD:", round(sd(scores), 2), "\\n")' }] },
-  bash: { label: "Bash", presets: [{ name: "Loop Demo", code: '#!/bin/bash\nfor item in Java Python C C++ Rust; do\n  echo "Track: $item"\ndone' }] }
+  r: {
+    label: "R (Stats & Graphics)",
+    presets: [
+      { name: "Mean & Vector Stats", code: 'scores <- c(78, 85, 92, 88, 95)\ncat("Mean:", mean(scores), "SD:", round(sd(scores), 2), "\\n")' },
+      ...(typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)
+        ? PBrainVisuals.R_GRAPH_EXAMPLES.map(ex => ({ name: ex.presetName, code: ex.code, vizMeta: ex }))
+        : [])
+    ]
+  },
+  bash: { label: "Bash", presets: [{ name: "Loop Demo", code: '#!/bin/bash\nfor item in Java Python C C++ R; do\n  echo "Track: $item"\ndone' }] }
 };
 
 const QUIZ_ZONE_SUBJECTS = [

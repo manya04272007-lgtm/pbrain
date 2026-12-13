@@ -1,0 +1,1075 @@
+// PBrain Universal Graph Visualization Engine, R Statistical Gallery (12 Examples),
+// Resizable Plot Stage, Plotly + Pure-SVG Fallback Renderer, Data Table Cards & Fullscreen Inspector.
+const PBrainVisuals = (() => {
+  const DEFAULT_VIEW_PREFS = { scalePct: 100, fitWidth: true, canvasTheme: "white" };
+  let viewPrefs = { ...DEFAULT_VIEW_PREFS };
+  let plotlyPromise = null;
+
+  // Fullscreen Modal State
+  let modalState = {
+    plots: [],
+    activeIndex: 0,
+    zoom: 1,
+    rotation: 0,
+    showGrid: false,
+    bgMode: "white" // white | checker | slate
+  };
+
+  function escHtml(v) {
+    if (typeof escapeHtml === "function") return escapeHtml(v);
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // ============================================================================
+  // Complete 12 R Programming Visualizations (9 Required + 3 Advanced Android)
+  // ============================================================================
+  const R_GRAPH_EXAMPLES = [
+    {
+      id: "r_line_graph",
+      order: 1,
+      title: "Line Graph",
+      presetName: "1. Line Graph",
+      category: "Base R",
+      packages: ["graphics", "grDevices"],
+      sampleData: "months <- 1:12; rev <- c(18, 22, 25, 29, 34, 38, 42, 40, 47, 53, 58, 66); cost <- c(12, 14, 15, 16, 18, 20, 22, 21, 23, 25, 27, 30)",
+      explanation: "Uses plot(..., type='o') with custom month.abb x-axis ticks, lines() for a second cost series, polygon() shading between curves for profit margin, and legend() with clear color/line styles.",
+      learningOutcome: "Plot multi-series trends, customize tick labels with axis(), overlay secondary lines, and shade confidence/margin areas using polygon().",
+      code: `# 1. Line Graph: Multi-Series Revenue vs Cost with Margin Area
+months <- 1:12
+rev <- c(18, 22, 25, 29, 34, 38, 42, 40, 47, 53, 58, 66)
+cost <- c(12, 14, 15, 16, 18, 20, 22, 21, 23, 25, 27, 30)
+
+par(bg = "#F8FAFC", mar = c(4.5, 4.5, 3.5, 1.5))
+plot(
+  months, rev,
+  type = "o", pch = 19, lwd = 3, col = "#059669",
+  ylim = c(0, 75), xaxt = "n",
+  main = "Monthly Revenue vs Operating Cost",
+  xlab = "Month", ylab = "USD (Thousands)", las = 1
+)
+axis(1, at = months, labels = month.abb)
+grid(col = "#CBD5E1", lty = "dotted")
+polygon(
+  c(months, rev(months)), c(rev, rev(cost)),
+  col = adjustcolor("#10B981", alpha.f = 0.22), border = NA
+)
+lines(months, cost, type = "o", pch = 17, lwd = 2.5, lty = 2, col = "#DC2626")
+legend(
+  "topleft",
+  legend = c("Revenue", "Operating Cost", "Profit Margin"),
+  col = c("#059669", "#DC2626", adjustcolor("#10B981", 0.35)),
+  lty = c(1, 2, NA), lwd = c(3, 2.5, NA), pch = c(19, 17, 15),
+  bty = "o", bg = "#FFFFFF", cex = 0.85
+)
+cat("Annual Revenue:", sum(rev), "K | Total Profit:", sum(rev - cost), "K\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_bar_chart",
+      order: 2,
+      title: "Bar Chart",
+      presetName: "2. Bar Chart",
+      category: "Base R",
+      packages: ["graphics"],
+      sampleData: 'langs <- c("R", "Python", "Go", "Julia", "Scala"); users <- c(68, 92, 81, 34, 45)',
+      explanation: "Draws a vertical categorical barplot() with distinct colors, dotted horizontal grid lines, headroom ylim scaling, and direct numeric value labels positioned at bar centers returned by barplot().",
+      learningOutcome: "Build publication-ready categorical bar charts, compute bar midpoints, and annotate exact metrics above each bar.",
+      code: `# 2. Bar Chart: Customized Data Science Language Adoption
+langs <- c("R", "Python", "Go", "Julia", "Scala")
+users <- c(68, 92, 81, 34, 45)
+cols <- c("#7C3AED", "#2563EB", "#059669", "#D97706", "#DB2777")
+
+par(mar = c(4.5, 4.5, 3.5, 1.5))
+bp <- barplot(
+  users,
+  names.arg = langs,
+  col = cols,
+  border = NA,
+  ylim = c(0, 110),
+  main = "Data Science Language Adoption (%)",
+  xlab = "Language",
+  ylab = "Adoption Score (%)",
+  las = 1
+)
+grid(nx = NA, ny = NULL, col = "#CBD5E1", lty = "dotted")
+text(bp, users + 4.5, labels = paste0(users, "%"), font = 2, cex = 0.95, col = "#0F172A")
+legend("topright", legend = langs, fill = cols, bty = "n", cex = 0.85)
+cat("Rendered bar chart for", length(langs), "languages; peak:", langs[which.max(users)], max(users), "%\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_histogram",
+      order: 3,
+      title: "Histogram",
+      presetName: "3. Histogram",
+      category: "Distribution",
+      packages: ["graphics", "stats"],
+      sampleData: "set.seed(42); scores <- c(rnorm(140, mean = 72, sd = 8), rnorm(60, mean = 88, sd = 5))",
+      explanation: "Uses hist() on a bimodal score dataset (200 observations) with 16 bins, vertical mean and median reference lines via abline(), and a clear legend.",
+      learningOutcome: "Visualize frequency distributions, choose bin resolution with breaks, and compare mean vs median skewness on a histogram.",
+      code: `# 3. Histogram: Bimodal Exam Score Distribution
+set.seed(42)
+scores <- c(rnorm(140, mean = 72, sd = 8), rnorm(60, mean = 88, sd = 5))
+
+par(mar = c(4.5, 4.5, 3.5, 1.5))
+hist(
+  scores,
+  breaks = 16,
+  col = adjustcolor("#38BDF8", alpha.f = 0.72),
+  border = "#0284C7",
+  main = "Exam Score Frequency Histogram (n = 200)",
+  xlab = "Exam Score",
+  ylab = "Student Frequency",
+  las = 1
+)
+grid(nx = NA, ny = NULL, col = "#CBD5E1", lty = "dotted")
+abline(v = mean(scores), col = "#DC2626", lwd = 2.5, lty = 2)
+abline(v = median(scores), col = "#059669", lwd = 2.5, lty = 3)
+legend(
+  "topleft",
+  legend = c(
+    "Score Bins",
+    paste0("Mean (", round(mean(scores), 1), ")"),
+    paste0("Median (", round(median(scores), 1), ")")
+  ),
+  fill = c(adjustcolor("#38BDF8", 0.72), NA, NA),
+  border = c("#0284C7", NA, NA),
+  lty = c(NA, 2, 3), lwd = c(NA, 2.5, 2.5),
+  col = c(NA, "#DC2626", "#059669"),
+  bty = "n", cex = 0.85
+)
+cat("Mean:", round(mean(scores), 2), "| Median:", round(median(scores), 2), "| SD:", round(sd(scores), 2), "\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_scatter_plot",
+      order: 4,
+      title: "Scatter Plot",
+      presetName: "4. Scatter Plot",
+      category: "Base R",
+      packages: ["graphics", "stats", "datasets"],
+      sampleData: "Built-in mtcars dataset (32 cars): x = mtcars$wt (1000 lbs), y = mtcars$mpg, group = factor(mtcars$cyl)",
+      explanation: "Maps cylinder count (4, 6, 8) to distinct colors and point symbols (pch), overlays an ordinary least-squares trend line via abline(lm(mpg ~ wt)), and adds a boxed legend.",
+      learningOutcome: "Explore numeric correlations, encode categorical subgroups with color/shape, and fit linear regression trend lines.",
+      code: `# 4. Scatter Plot: Car Weight vs Fuel Efficiency with Linear Regression
+data(mtcars)
+cyl_factor <- factor(mtcars$cyl)
+cols <- c("#2563EB", "#10B981", "#EF4444")[cyl_factor]
+pchs <- c(16, 17, 15)[cyl_factor]
+
+par(mar = c(4.5, 4.5, 3.5, 1.5))
+plot(
+  mtcars$wt, mtcars$mpg,
+  col = cols,
+  pch = pchs,
+  cex = 1.45,
+  main = "Car Weight vs Fuel Efficiency (mtcars)",
+  xlab = "Weight (1000 lbs)",
+  ylab = "Miles Per Gallon (MPG)",
+  las = 1
+)
+grid(col = "#E2E8F0", lty = "dotted")
+fit <- lm(mpg ~ wt, data = mtcars)
+abline(fit, col = "#0F172A", lwd = 2.5, lty = 2)
+legend(
+  "topright",
+  legend = c("4 Cylinders", "6 Cylinders", "8 Cylinders", "Linear Trend"),
+  col = c("#2563EB", "#10B981", "#EF4444", "#0F172A"),
+  pch = c(16, 17, 15, NA), lty = c(NA, NA, NA, 2), lwd = c(NA, NA, NA, 2.5),
+  bty = "o", bg = "#F8FAFC", cex = 0.85
+)
+cat("Pearson correlation r =", round(cor(mtcars$wt, mtcars$mpg), 3), "| R-squared =", round(summary(fit)$r.squared, 3), "\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_pie_chart",
+      order: 5,
+      title: "Pie Chart",
+      presetName: "5. Pie Chart",
+      category: "Base R",
+      packages: ["graphics"],
+      sampleData: 'slices <- c(38, 27, 20, 15); labels <- c("ML Models", "ETL Pipelines", "Visualization", "Reporting")',
+      explanation: "Computes relative slice shares programmatically (round(100 * slices / sum(slices), 1)), renders a crisp pie() with white slice borders, percentage labels, and a color-coded legend.",
+      learningOutcome: "Calculate proportional percentages in R, format dynamic labels with paste0(), and pair pie slices with legends.",
+      code: `# 5. Pie Chart: Analytics Engineering Time Allocation
+slices <- c(38, 27, 20, 15)
+labels <- c("ML Models", "ETL Pipelines", "Visualization", "Reporting")
+pct <- round(100 * slices / sum(slices), 1)
+pal <- c("#2563EB", "#10B981", "#F59E0B", "#8B5CF6")
+
+par(mar = c(2, 2, 3.5, 2))
+pie(
+  slices,
+  labels = paste0(labels, "\\n(", pct, "%)"),
+  col = pal,
+  border = "white",
+  radius = 0.82,
+  main = "Data Science Team Time Allocation"
+)
+legend("bottomleft", legend = paste0(labels, ": ", pct, "%"), fill = pal, bty = "n", cex = 0.82)
+cat("Total hours:", sum(slices), "| Top allocation:", labels[1], pct[1], "%\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_box_plot",
+      order: 6,
+      title: "Box Plot",
+      presetName: "6. Box Plot",
+      category: "Distribution",
+      packages: ["graphics", "datasets"],
+      sampleData: "Built-in mtcars dataset grouped by cylinder count (4, 6, 8 cylinders)",
+      explanation: "Creates grouped box-and-whisker plots (boxplot(mpg ~ cyl)) showing median, interquartile range (IQR), whiskers, outliers, plus overlaid group mean diamonds using points().",
+      learningOutcome: "Compare distributions, spread (IQR), medians, and outliers across multiple groups using R formula syntax (y ~ group).",
+      code: `# 6. Box Plot: MPG Distribution by Engine Cylinders
+data(mtcars)
+cols <- c("#93C5FD", "#6EE7B7", "#FCA5A5")
+borders <- c("#1D4ED8", "#047857", "#B91C1C")
+
+par(mar = c(4.5, 4.5, 3.5, 1.5))
+boxplot(
+  mpg ~ cyl,
+  data = mtcars,
+  col = cols,
+  border = borders,
+  lwd = 1.8,
+  pch = 19,
+  main = "Fuel Efficiency Spread by Cylinders (mtcars)",
+  xlab = "Number of Cylinders",
+  ylab = "Miles Per Gallon (MPG)",
+  las = 1
+)
+grid(nx = NA, ny = NULL, col = "#E2E8F0", lty = "dotted")
+means <- tapply(mtcars$mpg, mtcars$cyl, mean)
+points(seq_along(means), means, pch = 18, cex = 1.8, col = "#0F172A")
+legend(
+  "topright",
+  legend = c("IQR Box (Q1–Q3)", "Median Line", "Group Mean"),
+  fill = c("#93C5FD", NA, NA), border = c("#1D4ED8", NA, NA),
+  lty = c(NA, 1, NA), lwd = c(NA, 3, NA), pch = c(NA, NA, 18),
+  col = c(NA, "#0F172A", "#0F172A"), bty = "n", cex = 0.85
+)
+print(round(means, 2))`,
+      stdin: ""
+    },
+    {
+      id: "r_density_plot",
+      order: 7,
+      title: "Density Plot",
+      presetName: "7. Density Plot",
+      category: "Distribution",
+      packages: ["stats", "graphics", "datasets"],
+      sampleData: "Built-in iris dataset: Sepal.Length kernel density estimates across Setosa, Versicolor, Virginica",
+      explanation: "Computes smooth kernel density curves with density() for three iris species, harmonizes shared x/y limits, fills each curve using translucent polygon() layers, and adds crisp outlines and a legend.",
+      learningOutcome: "Estimate smooth probability density curves with density() and compare overlapping multi-group distributions cleanly.",
+      code: `# 7. Density Plot: Multi-Species Kernel Density (iris Sepal.Length)
+data(iris)
+species <- levels(iris$Species)
+pal <- c("#2563EB", "#059669", "#D97706")
+dens_list <- lapply(species, function(sp) density(iris$Sepal.Length[iris$Species == sp]))
+
+xr <- range(unlist(lapply(dens_list, function(d) d$x)))
+yr <- c(0, max(unlist(lapply(dens_list, function(d) d$y))) * 1.12)
+
+par(mar = c(4.5, 4.5, 3.5, 1.5))
+plot(
+  xr, yr, type = "n",
+  main = "Kernel Density: Iris Sepal Length by Species",
+  xlab = "Sepal Length (cm)", ylab = "Probability Density", las = 1
+)
+grid(col = "#E2E8F0", lty = "dotted")
+for (i in seq_along(dens_list)) {
+  d <- dens_list[[i]]
+  polygon(c(d$x, rev(d$x)), c(d$y, rep(0, length(d$y))),
+          col = adjustcolor(pal[i], alpha.f = 0.30), border = NA)
+  lines(d, col = pal[i], lwd = 2.6)
+}
+legend("topright", legend = species, fill = adjustcolor(pal, 0.30),
+       border = pal, col = pal, lwd = 2.6, bty = "n", cex = 0.88)
+cat("Bandwidth (setosa):", round(dens_list[[1]]$bw, 3), "\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_heatmap",
+      order: 8,
+      title: "Heatmap",
+      presetName: "8. Heatmap",
+      category: "Correlation",
+      packages: ["graphics", "stats", "datasets"],
+      sampleData: "Correlation matrix of 6 numeric features from mtcars (mpg, cyl, disp, hp, drat, wt)",
+      explanation: "Builds an annotated correlation matrix heatmap using image() with a blue-white-red diverging color ramp, custom axis labels, numeric correlation coefficients printed inside every tile, and color scale reference.",
+      learningOutcome: "Compute feature correlation matrices with cor(), map numeric intensity to diverging color palettes, and annotate heatmap cells.",
+      code: `# 8. Heatmap: Annotated Correlation Matrix Heatmap (mtcars)
+data(mtcars)
+corr_mat <- round(cor(mtcars[, c("mpg", "cyl", "disp", "hp", "drat", "wt")]), 2)
+vars <- colnames(corr_mat)
+n <- ncol(corr_mat)
+pal <- colorRampPalette(c("#2563EB", "#F8FAFC", "#DC2626"))(64)
+
+par(mar = c(5, 5, 4, 2))
+image(
+  1:n, 1:n, t(corr_mat[n:1, ]),
+  col = pal, zlim = c(-1, 1),
+  axes = FALSE, xlab = "", ylab = "",
+  main = "mtcars Feature Correlation Heatmap"
+)
+axis(1, at = 1:n, labels = vars, las = 2, tick = FALSE)
+axis(2, at = 1:n, labels = rev(vars), las = 1, tick = FALSE)
+box(col = "#94A3B8")
+for (r in 1:n) {
+  for (c_idx in 1:n) {
+    val <- corr_mat[n - r + 1, c_idx]
+    txt_col <- if (abs(val) > 0.65) "#FFFFFF" else "#0F172A"
+    text(c_idx, r, labels = sprintf("%.2f", val), col = txt_col, font = 2, cex = 0.85)
+  }
+}
+cat("Strongest negative corr(mpg, wt):", corr_mat["mpg", "wt"], "\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_ggplot2_viz",
+      order: 9,
+      title: "ggplot2 Visualizations",
+      presetName: "9. ggplot2 Visualizations",
+      category: "ggplot2",
+      packages: ["ggplot2"],
+      sampleData: "Department benchmark scores (5 tracks) + mtcars weight vs MPG across cylinder facets",
+      explanation: "Demonstrates Grammar of Graphics layered syntax in R: ggplot(data, aes(...)) + geom_col()/geom_point() + geom_smooth(method='lm') + facet_wrap() + labs() + theme_minimal()/theme_bw(). Runs natively or via PBrain's pure-R ggplot2 Cairo engine.",
+      learningOutcome: "Construct multi-layered Grammar of Graphics plots with aesthetic mappings, smooth regression trends, themes, and faceting.",
+      code: `# 9. ggplot2 Visualizations: Bar Chart + Faceted Regression Scatter (2 Figures)
+library(ggplot2)
+
+dept_df <- data.frame(
+  dept = c("AI/ML", "Cloud", "Security", "Mobile", "Data"),
+  avg_score = c(91, 84, 88, 79, 86)
+)
+p1 <- ggplot(dept_df, aes(x = dept, y = avg_score, fill = dept)) +
+  geom_col(width = 0.65) +
+  labs(title = "ggplot2: Department Benchmark", x = "Track", y = "Score", fill = "Track") +
+  theme_minimal()
+print(p1)
+
+p2 <- ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~cyl) +
+  labs(title = "ggplot2: Faceted Weight vs MPG", x = "Weight (1000 lbs)", y = "MPG", color = "Cylinders") +
+  theme_bw()
+print(p2)
+cat("Rendered 2 ggplot2 figures cleanly\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_multiplot_dashboard",
+      order: 10,
+      title: "Multi-Plot Dashboard",
+      presetName: "10. Multi-Plot Dashboard",
+      category: "Multivariate & 3D",
+      packages: ["graphics", "datasets"],
+      sampleData: "Combined mtcars, iris, and AirPassengers datasets in a 2x2 grid + standalone heatmap",
+      explanation: "Arranges 4 distinct statistical graphics (boxplot, dotchart, jittered stripchart, and time-series line plot) inside a 2x2 par(mfrow=c(2,2)) dashboard, followed by a second standalone heatmap figure.",
+      learningOutcome: "Design multi-panel figure grids with par(mfrow) and emit multiple figures in one R execution.",
+      code: `# 10. Multi-Plot Dashboard (2 Figures: 2x2 Grid + Symmetric Heatmap)
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1), bg = "#FFFFFF")
+boxplot(mpg ~ cyl, data = mtcars, col = c("#93C5FD", "#6EE7B7", "#FCA5A5"),
+        main = "MPG by Cylinders", xlab = "Cylinders", ylab = "MPG")
+dotchart(head(mtcars$hp, 8), labels = head(rownames(mtcars), 8),
+         col = "#7C3AED", pch = 19, main = "Top Cars Horsepower")
+stripchart(Sepal.Length ~ Species, data = iris, vertical = TRUE, method = "jitter",
+           pch = 16, col = c("#2563EB", "#059669", "#D97706"),
+           main = "Iris Sepal Length")
+plot(AirPassengers, col = "#0284C7", lwd = 2, main = "Airline Time Series")
+
+par(mfrow = c(1, 1))
+heatmap(cor(mtcars[, 1:6]), symm = TRUE, main = "mtcars Correlation Heatmap")
+cat("Generated 2 figures (2x2 dashboard + heatmap)\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_contour_surface",
+      order: 11,
+      title: "Contour & 3D Surface",
+      presetName: "11. Contour & 3D Surface",
+      category: "Multivariate & 3D",
+      packages: ["graphics"],
+      sampleData: "36x36 grid evaluating f(x, y) = sin(r) / (r + 0.3) where r = sqrt(x^2 + y^2)",
+      explanation: "Generates a 2D outer-product surface matrix z and visualizes it twice: once as a topographic filled.contour() map with color key, and once as a shaded 3D perspective mesh using persp().",
+      learningOutcome: "Evaluate 3D mathematical surfaces with outer() and plot both filled contour maps and shaded 3D wireframes.",
+      code: `# 11. Contour & 3D Surface Visualization (2 Figures)
+x <- seq(-3, 3, length.out = 36)
+y <- seq(-3, 3, length.out = 36)
+z <- outer(x, y, function(a, b) sin(sqrt(a^2 + b^2)) / (sqrt(a^2 + b^2) + 0.3))
+
+filled.contour(
+  x, y, z,
+  color.palette = terrain.colors,
+  plot.title = title(main = "2D Wave Interference Contour", xlab = "X", ylab = "Y")
+)
+
+persp(
+  x, y, z,
+  theta = 35, phi = 28, expand = 0.65,
+  col = "#38BDF8", border = "#0F172A", shade = 0.45,
+  ticktype = "detailed",
+  main = "3D Sinc Wave Surface (persp)",
+  xlab = "X", ylab = "Y", zlab = "Amplitude"
+)
+cat("Rendered 2D filled contour + 3D surface mesh\\n")`,
+      stdin: ""
+    },
+    {
+      id: "r_lattice_cloud",
+      order: 12,
+      title: "Lattice 3D Cloud",
+      presetName: "12. Lattice 3D Cloud",
+      category: "Multivariate & 3D",
+      packages: ["lattice", "datasets"],
+      sampleData: "3D coordinates (wt, hp, mpg) conditioned by factor(cyl) in mtcars",
+      explanation: "Uses Trellis graphics via lattice::cloud() to inspect three continuous variables simultaneously across conditioned cylinder panels.",
+      learningOutcome: "Build conditioned multivariate 3D Trellis scatter plots using lattice::cloud() and formula conditioning (z ~ x * y | group).",
+      code: `# 12. Lattice 3D Cloud Plot (Native lattice package)
+library(lattice)
+p <- cloud(
+  mpg ~ wt * hp | factor(cyl),
+  data = mtcars,
+  pch = 19,
+  col = "#7C3AED",
+  main = "Lattice 3D Cloud: MPG ~ Weight * HP by Cylinders"
+)
+print(p)
+cat("Lattice 3D plot rendered\\n")`,
+      stdin: ""
+    }
+  ];
+
+  // ============================================================================
+  // Cross-Language Visual Presets Metadata (for Preset Guide Card)
+  // ============================================================================
+  const VISUAL_PRESET_GUIDES = {};
+  R_GRAPH_EXAMPLES.forEach(ex => {
+    VISUAL_PRESET_GUIDES[`r::${ex.presetName}`] = ex;
+    VISUAL_PRESET_GUIDES[`r::${ex.title}`] = ex;
+  });
+  Object.assign(VISUAL_PRESET_GUIDES, {
+    "python::Matplotlib Line & Trend": {
+      title: "Matplotlib Line & Moving Average",
+      category: "Matplotlib + NumPy",
+      packages: ["numpy", "matplotlib"],
+      sampleData: "Synthetic 12-week metric series with linear fit and 3-period moving average",
+      explanation: "Runs Matplotlib with headless Agg backend, renders multiple styled curves, shaded spread, grid, and legend, and captures high-DPI PNG automatically.",
+      learningOutcome: "Generate multi-series trend figures cleanly without X11 dependencies."
+    },
+    "python::Seaborn Multi-Plot": {
+      title: "Seaborn & Matplotlib Subplots",
+      category: "Seaborn + Pandas",
+      packages: ["pandas", "seaborn", "matplotlib"],
+      sampleData: "Department score distribution & study-hours vs output DataFrame",
+      explanation: "Combines Seaborn box/regression charts with Pandas DataFrame table inspection.",
+      learningOutcome: "Inspect both rendered Seaborn figures and structured DataFrames side-by-side."
+    },
+    "python::Plotly Interactive": {
+      title: "Plotly Interactive Bar & Trend",
+      category: "Plotly Interactive",
+      packages: ["plotly"],
+      sampleData: "Quarterly Revenue vs Engineering Velocity interactive series",
+      explanation: "Captures Plotly figure JSON and renders interactive hover/zoom charts (with built-in pure SVG fallback when offline).",
+      learningOutcome: "Build interactive Plotly charts directly inside PBrain."
+    },
+    "python::Pandas DataFrame": {
+      title: "Pandas Summary & SQLite Table",
+      category: "Pandas DataFrame",
+      packages: ["pandas", "sqlite3"],
+      sampleData: "In-memory SQLite student_scores table queried into Pandas DataFrame",
+      explanation: "Executes SQL inside Python sqlite3, aggregates with Pandas groupby(), and streams structured DataFrame tables to the visual table panel.",
+      learningOutcome: "Combine SQL queries and Pandas analytics with rich tabular rendering."
+    },
+    "javascript::SVG Bar Chart (JS)": {
+      title: "JavaScript PBrainViz Bar Chart",
+      category: "Browser Worker SVG",
+      packages: ["PBrainViz"],
+      sampleData: "Computed array metrics rendered cleanly to scalable SVG inside the Web Worker",
+      explanation: "Runs real JS algorithms in the Browser Web Worker and invokes PBrainViz.barChart() + PBrainViz.table().",
+      learningOutcome: "Visualize live JavaScript algorithm outputs cleanly with zero external network calls."
+    },
+    "html::SVG Analytics Chart": {
+      title: "HTML5 & Inline SVG Analytics",
+      category: "Live Browser Preview",
+      packages: ["HTML5", "SVG", "CSS3"],
+      sampleData: "Responsive KPI dashboard with gradient SVG sparkline & CSS bar gauges",
+      explanation: "Renders interactive HTML5, CSS3, and inline SVG inside a sandboxed live iframe preview.",
+      learningOutcome: "Build responsive web graphics and charts natively with SVG & CSS."
+    }
+  });
+
+  // ============================================================================
+  // Plotly CDN Loader + Android-Ported Pure SVG Fallback Renderer
+  // ============================================================================
+  function ensurePlotlyLoaded() {
+    if (typeof window !== "undefined" && typeof window.Plotly !== "undefined") {
+      return Promise.resolve(window.Plotly);
+    }
+    if (plotlyPromise) return plotlyPromise;
+    plotlyPromise = new Promise((resolve) => {
+      if (typeof document === "undefined") { resolve(null); return; }
+      const s = document.createElement("script");
+      s.src = "https://cdn.plot.ly/plotly-2.35.2.min.js";
+      s.async = true;
+      const done = () => resolve(typeof window.Plotly !== "undefined" ? window.Plotly : null);
+      s.onload = done;
+      s.onerror = () => resolve(null);
+      setTimeout(done, 2600);
+      document.head.appendChild(s);
+    });
+    return plotlyPromise;
+  }
+
+  function renderPlotlyFallbackSvg(container, fig) {
+    container.innerHTML = "";
+    const W = Math.max(320, container.clientWidth || 560);
+    const H = 310;
+    const padL = 54, padR = 20, padT = 38, padB = 40;
+    const pw = Math.max(60, W - padL - padR), ph = Math.max(60, H - padT - padB);
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", String(H));
+    svg.style.background = "#ffffff";
+    svg.style.borderRadius = "10px";
+
+    const titleTxt = (fig.layout && fig.layout.title && (fig.layout.title.text || fig.layout.title))
+      ? String(fig.layout.title.text || fig.layout.title).replace(/<[^>]+>/g, "")
+      : "Interactive Chart";
+    const tEl = document.createElementNS(ns, "text");
+    tEl.setAttribute("x", String(W / 2));
+    tEl.setAttribute("y", "22");
+    tEl.setAttribute("text-anchor", "middle");
+    tEl.setAttribute("font-size", "13");
+    tEl.setAttribute("font-weight", "bold");
+    tEl.setAttribute("fill", "#0f172a");
+    tEl.textContent = titleTxt;
+    svg.appendChild(tEl);
+
+    const traces = Array.isArray(fig.data) ? fig.data : [];
+    const palette = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"];
+
+    if (traces.length > 0 && traces[0].type === "pie") {
+      const vals = (traces[0].values || []).map(Number);
+      const lbls = traces[0].labels || vals.map((_, i) => `Item ${i + 1}`);
+      const sum = vals.reduce((a, b) => a + (isNaN(b) ? 0 : b), 0) || 1;
+      const cx = W / 2, cy = padT + ph / 2, r = Math.min(pw, ph) * 0.38;
+      let ang = -Math.PI / 2;
+      vals.forEach((v, i) => {
+        const da = (v / sum) * Math.PI * 2;
+        const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
+        const x2 = cx + r * Math.cos(ang + da), y2 = cy + r * Math.sin(ang + da);
+        const p = document.createElementNS(ns, "path");
+        p.setAttribute("d", `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${x2},${y2} Z`);
+        p.setAttribute("fill", palette[i % palette.length]);
+        p.setAttribute("stroke", "#ffffff");
+        const tit = document.createElementNS(ns, "title");
+        tit.textContent = `${lbls[i]}: ${v}`;
+        p.appendChild(tit);
+        svg.appendChild(p);
+        ang += da;
+      });
+      container.appendChild(svg);
+      return;
+    }
+
+    const allY = [];
+    let xLabels = [];
+    traces.forEach(tr => {
+      (tr.y || []).forEach(v => { const n = Number(v); if (!isNaN(n)) allY.push(n); });
+      if (!xLabels.length && Array.isArray(tr.x)) xLabels = tr.x;
+    });
+    const minY = allY.length ? Math.min(0, ...allY) : 0;
+    let maxY = allY.length ? Math.max(...allY) : 1;
+    if (maxY === minY) maxY = minY + 1;
+
+    for (let g = 0; g <= 4; g++) {
+      const gy = padT + ph - (g / 4) * ph;
+      const gl = document.createElementNS(ns, "line");
+      gl.setAttribute("x1", String(padL)); gl.setAttribute("y1", String(gy));
+      gl.setAttribute("x2", String(padL + pw)); gl.setAttribute("y2", String(gy));
+      gl.setAttribute("stroke", "#e2e8f0");
+      svg.appendChild(gl);
+      const yLbl = document.createElementNS(ns, "text");
+      yLbl.setAttribute("x", String(padL - 7)); yLbl.setAttribute("y", String(gy + 4));
+      yLbl.setAttribute("text-anchor", "end"); yLbl.setAttribute("font-size", "10"); yLbl.setAttribute("fill", "#64748b");
+      yLbl.textContent = (minY + (g / 4) * (maxY - minY)).toFixed(1).replace(/\.0$/, "");
+      svg.appendChild(yLbl);
+    }
+
+    traces.forEach((tr, tIdx) => {
+      const ys = tr.y || [];
+      const xs = tr.x || ys.map((_, i) => i);
+      const col = palette[tIdx % palette.length];
+      if (tr.type === "bar") {
+        const step = pw / Math.max(1, ys.length);
+        const bw = Math.max(8, (step * 0.68) / traces.length);
+        ys.forEach((v, i) => {
+          const num = Number(v);
+          if (isNaN(num)) return;
+          const bh = ((num - minY) / (maxY - minY)) * ph;
+          const bx = padL + i * step + step * 0.16 + tIdx * bw;
+          const by = padT + ph - bh;
+          const rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", String(bx)); rect.setAttribute("y", String(by));
+          rect.setAttribute("width", String(bw)); rect.setAttribute("height", String(Math.max(2, bh)));
+          rect.setAttribute("rx", "4"); rect.setAttribute("fill", col);
+          const tit = document.createElementNS(ns, "title");
+          tit.textContent = `${xs[i]}: ${num}`;
+          rect.appendChild(tit);
+          svg.appendChild(rect);
+        });
+      } else {
+        const pts = [];
+        ys.forEach((v, i) => {
+          const num = Number(v);
+          if (isNaN(num)) return;
+          const px = padL + (ys.length <= 1 ? pw / 2 : (i / (ys.length - 1)) * pw);
+          const py = padT + ph - ((num - minY) / (maxY - minY)) * ph;
+          pts.push(`${px},${py}`);
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", String(px)); c.setAttribute("cy", String(py));
+          c.setAttribute("r", "4.5"); c.setAttribute("fill", col);
+          const tit = document.createElementNS(ns, "title");
+          tit.textContent = `${xs[i]}: ${num}`;
+          c.appendChild(tit);
+          svg.appendChild(c);
+        });
+        if (pts.length > 1 && (!tr.mode || String(tr.mode).includes("lines") || tr.type === "scatter")) {
+          const poly = document.createElementNS(ns, "polyline");
+          poly.setAttribute("points", pts.join(" "));
+          poly.setAttribute("fill", "none"); poly.setAttribute("stroke", col); poly.setAttribute("stroke-width", "2.2");
+          svg.insertBefore(poly, svg.firstChild.nextSibling);
+        }
+      }
+    });
+
+    const maxXTick = Math.min(xLabels.length, 8);
+    for (let k = 0; k < maxXTick; k++) {
+      const idx = maxXTick === 1 ? 0 : Math.round((k * (xLabels.length - 1)) / (maxXTick - 1));
+      const tx = padL + (xLabels.length <= 1 ? pw / 2 : (idx / (xLabels.length - 1)) * pw);
+      const xl = document.createElementNS(ns, "text");
+      xl.setAttribute("x", String(tx)); xl.setAttribute("y", String(H - 12));
+      xl.setAttribute("text-anchor", "middle"); xl.setAttribute("font-size", "10"); xl.setAttribute("fill", "#475569");
+      xl.textContent = String(xLabels[idx]).slice(0, 12);
+      svg.appendChild(xl);
+    }
+
+    container.appendChild(svg);
+  }
+
+  function hydratePlotlyHosts(rootEl, charts) {
+    if (!rootEl || !charts || !charts.length) return;
+    charts.forEach((ch, idx) => {
+      const target = rootEl.querySelector(`[data-plotly-idx="${idx}"]`);
+      if (!target) return;
+      let parsed = null;
+      try { parsed = JSON.parse(ch.figureJson); } catch (_) { parsed = { data: [], layout: {} }; }
+      renderPlotlyFallbackSvg(target, parsed);
+      ensurePlotlyLoaded().then((PlotlyLib) => {
+        if (!PlotlyLib || !document.body.contains(target)) return;
+        try {
+          target.innerHTML = "";
+          const layout = Object.assign({
+            autosize: true,
+            height: 320,
+            margin: { l: 48, r: 20, t: 44, b: 42 },
+            paper_bgcolor: "#ffffff",
+            plot_bgcolor: "#ffffff"
+          }, parsed.layout || {});
+          PlotlyLib.newPlot(target, parsed.data || [], layout, { responsive: true, displaylogo: false });
+        } catch (_) {
+          renderPlotlyFallbackSvg(target, parsed);
+        }
+      });
+    });
+  }
+
+  // ============================================================================
+  // Download Helper & Fullscreen Plot Viewer Modal (MatplotlibPlotViewer parity)
+  // ============================================================================
+  function downloadPlot(plot) {
+    if (!plot || !plot.dataUrl) return;
+    const ext = plot.kind === "svg" ? "svg" : (plot.kind === "pdf" ? "pdf" : "png");
+    const safeTitle = String(plot.title || `pbrain_figure_${plot.index || 1}`)
+      .toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_|_$/g, "") || "pbrain_plot";
+    const a = document.createElement("a");
+    a.href = plot.dataUrl;
+    a.download = `${safeTitle}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function ensureModalWired() {
+    const modal = document.getElementById("plotViewerModal");
+    if (!modal || modal.dataset.wired === "1") return;
+    modal.dataset.wired = "1";
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closePlotModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) closePlotModal();
+    });
+  }
+
+  function renderPlotModal() {
+    const modal = document.getElementById("plotViewerModal");
+    if (!modal) return;
+    const list = modalState.plots;
+    const plot = list[modalState.activeIndex] || list[0];
+    if (!plot) return;
+
+    const titleEl = document.getElementById("pvModalTitle");
+    const metaEl = document.getElementById("pvModalMeta");
+    const figRow = document.getElementById("pvModalFigs");
+    const zoomLbl = document.getElementById("pvZoomPct");
+    const stage = document.getElementById("pvModalStage");
+    const coordEl = document.getElementById("pvCoordReadout");
+
+    if (titleEl) titleEl.textContent = plot.title || `Figure ${modalState.activeIndex + 1}`;
+    if (metaEl) metaEl.textContent = `${plot.widthPx || 720} × ${plot.heightPx || 540} px • ~${plot.sizeKb || 1} KB • ${(plot.kind || "png").toUpperCase()}`;
+    if (zoomLbl) zoomLbl.textContent = `${Math.round(modalState.zoom * 100)}%`;
+
+    if (figRow) {
+      figRow.style.display = list.length > 1 ? "flex" : "none";
+      figRow.innerHTML = list.map((p, idx) =>
+        `<button class="chip ${idx === modalState.activeIndex ? "active" : ""}" onclick="PBrainVisuals.setModalFig(${idx})" type="button">#${idx + 1} ${escHtml(p.title)}</button>`
+      ).join("");
+    }
+
+    if (stage) {
+      stage.className = `pv-stage bg-${modalState.bgMode}`;
+      const gridOverlay = modalState.showGrid ? `<div class="pv-grid-overlay"></div>` : "";
+      if (plot.kind === "pdf") {
+        stage.innerHTML = `<embed src="${plot.dataUrl}" type="application/pdf" class="pv-pdf-embed" style="transform:scale(${modalState.zoom});" />${gridOverlay}`;
+      } else {
+        stage.innerHTML = `<img id="pvModalImg" src="${plot.dataUrl}" alt="${escHtml(plot.title)}" class="pv-modal-img" style="transform:scale(${modalState.zoom}) rotate(${modalState.rotation}deg);" />${gridOverlay}`;
+        const img = document.getElementById("pvModalImg");
+        if (img && coordEl) {
+          img.addEventListener("click", (ev) => {
+            const rect = img.getBoundingClientRect();
+            const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+            const ny = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)));
+            const px = Math.round(nx * (plot.widthPx || 720));
+            const py = Math.round(ny * (plot.heightPx || 540));
+            coordEl.textContent = `Inspector: (${px}, ${py}) px • norm (${(nx * 100).toFixed(1)}%, ${(ny * 100).toFixed(1)}%)`;
+          });
+        }
+      }
+    }
+    const dlBtn = document.getElementById("pvDownloadBtn");
+    if (dlBtn) dlBtn.onclick = () => downloadPlot(plot);
+  }
+
+  function openPlotModal(plots, index = 0) {
+    if (!Array.isArray(plots) || !plots.length) return;
+    ensureModalWired();
+    modalState = {
+      plots,
+      activeIndex: Math.max(0, Math.min(plots.length - 1, index)),
+      zoom: 1,
+      rotation: 0,
+      showGrid: false,
+      bgMode: "white"
+    };
+    renderPlotModal();
+    const modal = document.getElementById("plotViewerModal");
+    if (modal) modal.classList.add("open");
+  }
+
+  function closePlotModal() {
+    const modal = document.getElementById("plotViewerModal");
+    if (modal) modal.classList.remove("open");
+  }
+
+  // ============================================================================
+  // Unified Visual Output Renderer (PNG / SVG / PDF / Plotly / DataTables / Resize)
+  // ============================================================================
+  const hostRegistry = new WeakMap();
+
+  function renderPlotsSection(state) {
+    const plots = state.plots || [];
+    if (!plots.length) return "";
+    const activeIdx = Math.max(0, Math.min(plots.length - 1, state.activePlotIdx || 0));
+    const active = plots[activeIdx];
+    const widthStyle = viewPrefs.fitWidth ? "width:100%;max-width:100%;" : `width:${viewPrefs.scalePct}%;max-width:none;`;
+
+    return `
+      <div class="visual-output-card" data-testid="generated_plots_preview_card">
+        <div class="visual-output-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="visual-badge-pill">📊 Generated Graph${plots.length > 1 ? ` (${activeIdx + 1}/${plots.length})` : ""}</span>
+            <strong class="visual-fig-title">${escHtml(active.title || `Figure ${activeIdx + 1}`)}</strong>
+            <span class="section-sub">${active.widthPx || 720} × ${active.heightPx || 540} px • ~${active.sizeKb || 1} KB • ${(active.kind || "png").toUpperCase()}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="practice-tool-pill" data-viz-action="download-plot" type="button">⬇ Download</button>
+            <button class="practice-tool-pill" data-viz-action="fullscreen-plot" type="button">⤢ Fullscreen</button>
+          </div>
+        </div>
+
+        ${plots.length > 1 ? `
+          <div class="chip-row" style="margin-top:2px;">
+            ${plots.map((p, i) => `<button class="chip ${i === activeIdx ? "active" : ""}" data-viz-fig="${i}" type="button">#${i + 1} ${escHtml(p.title)}</button>`).join("")}
+          </div>
+        ` : ""}
+
+        <div class="visual-resize-toolbar" aria-label="Graph Resize and Contrast Controls">
+          <span class="visual-toolbar-label">Resize Graph:</span>
+          <button class="chip ${viewPrefs.fitWidth ? "active" : ""}" data-viz-fit="1" type="button">Fit Width</button>
+          ${[75, 100, 125, 150, 200].map(pct =>
+            `<button class="chip ${!viewPrefs.fitWidth && viewPrefs.scalePct === pct ? "active" : ""}" data-viz-scale="${pct}" type="button">${pct}%</button>`
+          ).join("")}
+          <input type="range" class="visual-zoom-slider" min="50" max="220" step="5" value="${viewPrefs.fitWidth ? 100 : viewPrefs.scalePct}" aria-label="Resize plot percentage slider" />
+          <span class="visual-zoom-val">${viewPrefs.fitWidth ? "Auto Fit" : viewPrefs.scalePct + "%"}</span>
+          <button class="chip" data-viz-bg="toggle" type="button" title="Toggle canvas contrast">${viewPrefs.canvasTheme === "slate" ? "Canvas: Slate" : "Canvas: White"}</button>
+        </div>
+
+        <div class="visual-stage bg-${viewPrefs.canvasTheme}">
+          ${active.kind === "pdf"
+            ? `<div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+                 <embed src="${active.dataUrl}" type="application/pdf" class="visual-pdf-embed" style="${widthStyle}" />
+                 <div class="section-sub">Rendered via headless R PDF fallback. Use Download for vector PDF copy.</div>
+               </div>`
+            : `<img src="${active.dataUrl}" alt="${escHtml(active.title)}" class="visual-plot-img" style="${widthStyle}" data-viz-action="fullscreen-plot" title="Click for Fullscreen & Pixel Inspector" />`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPlotlySection(charts) {
+    if (!charts || !charts.length) return "";
+    return charts.map((ch, idx) => `
+      <div class="visual-output-card" data-testid="plotly_chart_card_${idx}">
+        <div class="visual-output-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="visual-badge-pill plotly">✨ Interactive Chart #${idx + 1}</span>
+            <strong class="visual-fig-title">${escHtml(ch.title)}</strong>
+          </div>
+          <span class="section-sub">Plotly JSON (~${ch.sizeKb || 1} KB)</span>
+        </div>
+        <div class="plotly-stage" data-plotly-idx="${idx}">Loading interactive chart...</div>
+      </div>
+    `).join("");
+  }
+
+  function renderTablesSection(tables) {
+    if (!tables || !tables.length) return "";
+    return tables.map((tbl, idx) => {
+      const cols = tbl.columns || tbl.headers || [];
+      const rows = tbl.rows || [];
+      return `
+        <div class="practice-data-table-card" data-testid="generated_data_tables_card_${idx}">
+          <div class="practice-data-table-head">
+            <strong>📋 ${escHtml(tbl.title || `Table ${idx + 1}`)}</strong>
+            <span class="diff-badge">${tbl.totalRows ?? rows.length} rows × ${tbl.totalCols ?? cols.length} cols${tbl.truncated ? " (showing top rows)" : ""}</span>
+          </div>
+          <div class="practice-table-scroll">
+            <table class="practice-data-table">
+              <thead><tr>${cols.map(c => `<th>${escHtml(c)}</th>`).join("")}</tr></thead>
+              <tbody>${rows.map(r => `<tr>${r.map(cell => `<td>${escHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function paintHost(hostEl) {
+    const state = hostRegistry.get(hostEl);
+    if (!state) return;
+    const res = state.res;
+    if (!res) {
+      hostEl.innerHTML = "";
+      hostEl.style.display = "none";
+      return;
+    }
+
+    const plots = Array.isArray(res.plots) ? res.plots : [];
+    const plotlyCharts = Array.isArray(res.plotlyCharts) ? res.plotlyCharts : [];
+    const allTables = [
+      ...(Array.isArray(res.dataTables) ? res.dataTables : []),
+      ...(Array.isArray(res.markdownTables) ? res.markdownTables : [])
+    ];
+    const hasVisuals = plots.length || plotlyCharts.length || allTables.length || res.diagnosticHint || res.plotErrorMessage;
+
+    if (!hasVisuals) {
+      hostEl.innerHTML = "";
+      hostEl.style.display = "none";
+      return;
+    }
+
+    hostEl.style.display = "flex";
+    const parts = [];
+    if (res.diagnosticHint) {
+      parts.push(`<div class="visual-diagnostic-banner warn"><strong>Graph Diagnostic:</strong> ${escHtml(res.diagnosticHint)}</div>`);
+    }
+    if (res.plotErrorMessage) {
+      parts.push(`<div class="visual-diagnostic-banner err"><strong>Graphics Pipeline Error:</strong> ${escHtml(res.plotErrorMessage)}</div>`);
+    }
+    parts.push(renderPlotsSection({ ...state, plots }));
+    parts.push(renderPlotlySection(plotlyCharts));
+    parts.push(renderTablesSection(allTables));
+
+    hostEl.innerHTML = parts.filter(Boolean).join("");
+
+    // Bind figure switchers, resize controls, download, fullscreen
+    hostEl.querySelectorAll("[data-viz-fig]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activePlotIdx = Number(btn.dataset.vizFig) || 0;
+        paintHost(hostEl);
+      });
+    });
+    hostEl.querySelectorAll("[data-viz-fit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        viewPrefs.fitWidth = true;
+        paintHost(hostEl);
+      });
+    });
+    hostEl.querySelectorAll("[data-viz-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        viewPrefs.fitWidth = false;
+        viewPrefs.scalePct = Number(btn.dataset.vizScale) || 100;
+        paintHost(hostEl);
+      });
+    });
+    const slider = hostEl.querySelector(".visual-zoom-slider");
+    if (slider) {
+      slider.addEventListener("input", () => {
+        viewPrefs.fitWidth = false;
+        viewPrefs.scalePct = Number(slider.value) || 100;
+        const img = hostEl.querySelector(".visual-plot-img, .visual-pdf-embed");
+        const valEl = hostEl.querySelector(".visual-zoom-val");
+        if (img) {
+          img.style.width = `${viewPrefs.scalePct}%`;
+          img.style.maxWidth = "none";
+        }
+        if (valEl) valEl.textContent = `${viewPrefs.scalePct}%`;
+        hostEl.querySelectorAll("[data-viz-fit], [data-viz-scale]").forEach(c => c.classList.remove("active"));
+      });
+    }
+    hostEl.querySelectorAll("[data-viz-bg]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        viewPrefs.canvasTheme = viewPrefs.canvasTheme === "white" ? "slate" : "white";
+        paintHost(hostEl);
+      });
+    });
+    hostEl.querySelectorAll("[data-viz-action='download-plot']").forEach(btn => {
+      btn.addEventListener("click", () => downloadPlot(plots[state.activePlotIdx || 0]));
+    });
+    hostEl.querySelectorAll("[data-viz-action='fullscreen-plot']").forEach(el => {
+      el.addEventListener("click", () => openPlotModal(plots, state.activePlotIdx || 0));
+    });
+
+    if (plotlyCharts.length) {
+      hydratePlotlyHosts(hostEl, plotlyCharts);
+    }
+  }
+
+  function renderExecutionVisuals(hostEl, res) {
+    if (!hostEl) return;
+    hostRegistry.set(hostEl, { res, activePlotIdx: 0 });
+    paintHost(hostEl);
+  }
+
+  function clearVisualHost(hostEl) {
+    if (!hostEl) return;
+    hostRegistry.delete(hostEl);
+    hostEl.innerHTML = "";
+    hostEl.style.display = "none";
+  }
+
+  function getPresetGuide(langId, presetName) {
+    if (!langId || !presetName) return null;
+    return VISUAL_PRESET_GUIDES[`${String(langId).toLowerCase()}::${presetName}`] || null;
+  }
+
+  function renderPresetGuideCard(hostEl, langId, presetName) {
+    if (!hostEl) return;
+    const guide = getPresetGuide(langId, presetName);
+    if (!guide) {
+      hostEl.innerHTML = "";
+      hostEl.style.display = "none";
+      return;
+    }
+    hostEl.style.display = "block";
+    hostEl.innerHTML = `
+      <div class="r-viz-guide-card">
+        <div class="r-viz-guide-head">
+          <div>
+            <strong>${escHtml(guide.title)}</strong>
+            <span class="diff-badge" style="margin-left:6px;">${escHtml(guide.category || "")}</span>
+          </div>
+          <div class="chip-row">
+            ${(guide.packages || []).map(p => `<span class="diff-badge done">${escHtml(p)}</span>`).join("")}
+          </div>
+        </div>
+        <div class="r-viz-meta-grid">
+          <div class="r-viz-meta-item">
+            <div class="r-viz-meta-label">Sample Data</div>
+            <div class="r-viz-meta-val"><code>${escHtml(guide.sampleData)}</code></div>
+          </div>
+          <div class="r-viz-meta-item">
+            <div class="r-viz-meta-label">How It Works</div>
+            <div class="r-viz-meta-val">${escHtml(guide.explanation)}</div>
+          </div>
+          <div class="r-viz-meta-item">
+            <div class="r-viz-meta-label">Expected Learning Outcome</div>
+            <div class="r-viz-meta-val">${escHtml(guide.learningOutcome)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return {
+    R_GRAPH_EXAMPLES,
+    renderExecutionVisuals,
+    clearVisualHost,
+    renderPresetGuideCard,
+    getPresetGuide,
+    openPlotModal,
+    closePlotModal,
+    downloadPlot,
+    renderPlotlyFallbackSvg,
+    setModalFig(idx) {
+      modalState.activeIndex = Math.max(0, Math.min(modalState.plots.length - 1, idx));
+      modalState.zoom = 1;
+      modalState.rotation = 0;
+      renderPlotModal();
+    },
+    zoomModal(delta) {
+      modalState.zoom = Math.max(0.5, Math.min(3.5, Number((modalState.zoom + delta).toFixed(2))));
+      renderPlotModal();
+    },
+    rotateModal() {
+      modalState.rotation = (modalState.rotation + 90) % 360;
+      renderPlotModal();
+    },
+    resetModal() {
+      modalState.zoom = 1;
+      modalState.rotation = 0;
+      modalState.showGrid = false;
+      renderPlotModal();
+    },
+    toggleModalGrid() {
+      modalState.showGrid = !modalState.showGrid;
+      renderPlotModal();
+    },
+    cycleModalBg() {
+      const order = ["white", "checker", "slate"];
+      modalState.bgMode = order[(order.indexOf(modalState.bgMode) + 1) % order.length];
+      renderPlotModal();
+    }
+  };
+})();

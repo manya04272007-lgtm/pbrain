@@ -446,11 +446,29 @@ let compilerLang = "java", compilerPresetIdx = 0;
 
 function openCompilerWithCode(lang, code, stdin = "") {
   compilerLang = COMPILER_TEMPLATES[lang] ? lang : "java";
+  const tpl = COMPILER_TEMPLATES[compilerLang] || COMPILER_TEMPLATES.java;
+  const trimmed = String(code || "").trim();
+  const matchIdx = tpl && Array.isArray(tpl.presets)
+    ? tpl.presets.findIndex(pr => String(pr.code || "").trim() === trimmed)
+    : -1;
+  compilerPresetIdx = matchIdx >= 0 ? matchIdx : 0;
+
   navigateTo("compiler");
   renderCompilerControls();
   document.getElementById("compilerCodeEditor").value = code;
   document.getElementById("compilerStdinInput").value = stdin || "";
   updateCompilerHtmlPreview(compilerLang === "html" ? code : null);
+
+  if (typeof PBrainVisuals !== "undefined") {
+    PBrainVisuals.clearVisualHost(document.getElementById("compilerVisualHost"));
+    const guideHost = document.getElementById("compilerPresetGuideCard");
+    if (matchIdx >= 0) {
+      PBrainVisuals.renderPresetGuideCard(guideHost, compilerLang, tpl.presets[matchIdx].name);
+    } else if (guideHost) {
+      guideHost.innerHTML = "";
+      guideHost.style.display = "none";
+    }
+  }
 }
 
 function updateCompilerHtmlPreview(htmlCode) {
@@ -490,23 +508,40 @@ function selectCompilerLang(langId) {
 function loadCompilerPreset(idx) {
   compilerPresetIdx = idx;
   const tpl = COMPILER_TEMPLATES[compilerLang] || COMPILER_TEMPLATES.java;
-  const code = (tpl.presets[idx] || tpl.presets[0]).code;
+  const preset = tpl.presets[idx] || tpl.presets[0];
+  const code = preset.code;
   document.getElementById("compilerCodeEditor").value = code;
   renderCompilerControls();
   updateCompilerHtmlPreview(compilerLang === "html" ? code : null);
+  if (typeof PBrainVisuals !== "undefined") {
+    PBrainVisuals.clearVisualHost(document.getElementById("compilerVisualHost"));
+    PBrainVisuals.renderPresetGuideCard(
+      document.getElementById("compilerPresetGuideCard"),
+      compilerLang,
+      preset.name
+    );
+  }
 }
 
 async function runCompilerCode() {
   const btn = document.getElementById("compilerRunBtn");
   const out = document.getElementById("compilerOutputText");
+  const visualHost = document.getElementById("compilerVisualHost");
   const code = document.getElementById("compilerCodeEditor").value;
   const stdin = document.getElementById("compilerStdinInput").value;
   if (btn) { btn.disabled = true; btn.textContent = "Running..."; }
   out.textContent = `Running ${compilerLang.toUpperCase()}...`;
+  if (typeof PBrainVisuals !== "undefined") PBrainVisuals.clearVisualHost(visualHost);
 
   const res = await PBrainCompiler.execute(compilerLang, code, stdin);
-  if (res.isHtmlPreview) updateCompilerHtmlPreview(res.htmlContent);
-  else updateCompilerHtmlPreview(null);
+  if (res.isHtmlPreview) {
+    updateCompilerHtmlPreview(res.htmlContent);
+  } else {
+    updateCompilerHtmlPreview(null);
+    if (typeof PBrainVisuals !== "undefined") {
+      PBrainVisuals.renderExecutionVisuals(visualHost, res);
+    }
+  }
 
   out.textContent = PBrainCompiler.formatResult(res);
   if (btn) { btn.disabled = false; btn.textContent = "▶ Compile & Run"; }
@@ -776,9 +811,21 @@ window.addEventListener("DOMContentLoaded", () => {
     const outTxt = document.getElementById("dsaOutputText");
     outBox.style.display = "block";
     outTxt.textContent = `Executing ${dsaLang} via PBrainCompiler...`;
+    let dsaVisualHost = document.getElementById("dsaVisualHost");
+    if (!dsaVisualHost) {
+      dsaVisualHost = document.createElement("div");
+      dsaVisualHost.id = "dsaVisualHost";
+      dsaVisualHost.className = "visual-host";
+      outBox.appendChild(dsaVisualHost);
+    }
+    if (typeof PBrainVisuals !== "undefined") PBrainVisuals.clearVisualHost(dsaVisualHost);
+
     const res = await PBrainCompiler.execute(mapDsaLangKey(dsaLang), document.getElementById("dsaCodeBox").value, p ? (p.sampleInput || "") : "");
     const matched = res.success && p && p.expectedOutput && res.stdout.trim() === p.expectedOutput.trim();
     outTxt.textContent = `${PBrainCompiler.formatResult(res)}${matched ? "\n\n✓ Sample Test Case Passed!" : ""}`;
+    if (typeof PBrainVisuals !== "undefined" && !res.isHtmlPreview) {
+      PBrainVisuals.renderExecutionVisuals(dsaVisualHost, res);
+    }
     if (p) {
       recordActivity(`Ran DSA #${p.number}: ${p.title}`);
       if (matched && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {

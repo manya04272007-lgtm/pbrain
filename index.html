@@ -605,6 +605,7 @@
                 <div class="chip-row" id="compilerTemplateChips"></div>
                 <button class="chip" id="compilerNodeToggleBtn" style="display:none;" type="button">JS Runtime: Browser Worker</button>
               </div>
+              <div id="compilerPresetGuideCard" style="display:none;"></div>
               <div class="sample-box" id="compilerSettingsPanel" style="display:none;flex-direction:column;gap:8px;">
                 <div style="font-weight:800;font-size:0.8rem;">Optional Custom Compiler Endpoint / API Keys (Saved Locally)</div>
                 <input class="search-input" id="cfgJudgeUrl" placeholder="Custom Judge0 URL (blank = https://ce.judge0.com)" />
@@ -628,6 +629,7 @@
                 <div class="section-sub" style="margin-bottom:4px;font-weight:700;">Live HTML &amp; CSS Rendered Preview:</div>
                 <iframe class="html-preview-frame" id="compilerHtmlFrame" sandbox="allow-scripts"></iframe>
               </div>
+              <div id="compilerVisualHost" class="visual-host" style="display:none;"></div>
               <div class="output-box"><div class="output-label">Real Execution Output</div><div id="compilerOutputText">Ready. Click "Compile &amp; Run" to execute cleanly without fabricated outputs.</div></div>
             </div>
           </div>
@@ -1331,9 +1333,38 @@
     </div>
   </div>
 
+  <!-- Fullscreen Interactive Plot Viewer & Pixel Inspector Modal -->
+  <div class="modal-backdrop" id="plotViewerModal" role="dialog" aria-modal="true" aria-labelledby="pvModalTitle">
+    <div class="modal-card pv-modal-card">
+      <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <div class="section-title" id="pvModalTitle">Generated Graph Viewer</div>
+          <div class="section-sub" id="pvModalMeta"></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-emerald" id="pvDownloadBtn" type="button">⬇ Save Image</button>
+          <button class="top-pill-btn" onclick="PBrainVisuals.closePlotModal()" type="button">Close</button>
+        </div>
+      </div>
+      <div class="chip-row" id="pvModalFigs" style="display:none;"></div>
+      <div class="pv-toolbar">
+        <button class="chip" onclick="PBrainVisuals.zoomModal(-0.25)" type="button">− Zoom Out</button>
+        <span class="pv-zoom-badge" id="pvZoomPct">100%</span>
+        <button class="chip" onclick="PBrainVisuals.zoomModal(0.25)" type="button">+ Zoom In</button>
+        <button class="chip" onclick="PBrainVisuals.rotateModal()" type="button">⟳ Rotate 90°</button>
+        <button class="chip" onclick="PBrainVisuals.toggleModalGrid()" type="button"># Grid</button>
+        <button class="chip" onclick="PBrainVisuals.cycleModalBg()" type="button">◐ Backdrop</button>
+        <button class="chip" onclick="PBrainVisuals.resetModal()" type="button">↺ Reset</button>
+        <span class="section-sub" id="pvCoordReadout" style="margin-left:auto;">Click graph to inspect pixel coordinates</span>
+      </div>
+      <div class="pv-stage bg-white" id="pvModalStage"></div>
+    </div>
+  </div>
+
   <script src="./pbrain-data-loader.js"></script>
-  <script src="./pbrain-data.js"></script>
   <script src="./pbrain-compiler.js"></script>
+  <script src="./pbrain-visuals.js"></script>
+  <script src="./pbrain-data.js"></script>
   <script src="./pbrain-3d.js"></script>
   <script src="./pbrain-dsa-viz.js"></script>
   <script src="./pbrain-mindfresh.js"></script>

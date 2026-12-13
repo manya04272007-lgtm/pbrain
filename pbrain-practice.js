@@ -610,25 +610,29 @@ const PBrainPractice = (() => {
         const htmlPreviewBlock = raw && raw.isHtmlPreview
           ? `<div class="practice-html-preview-wrap"><iframe class="html-preview-frame" sandbox="allow-scripts" srcdoc="${escapeHtml(raw.htmlContent || "")}"></iframe></div>`
           : "";
-        const tables = raw && raw.stdout ? parseMarkdownTables(raw.stdout) : [];
-        const tablesHtml = tables.map(tbl => `
-          <div class="practice-data-table-card" data-testid="generated_data_tables_card">
-            <div class="practice-data-table-head">
-              <strong>📊 ${escapeHtml(tbl.title)}</strong>
-              <span class="diff-badge">${tbl.rows.length} rows × ${tbl.headers.length} cols</span>
+        let fallbackVisualHtml = "";
+        if (typeof PBrainVisuals === "undefined" && raw && !raw.isHtmlPreview) {
+          const tables = raw.stdout ? parseMarkdownTables(raw.stdout) : [];
+          const tablesHtml = tables.map(tbl => `
+            <div class="practice-data-table-card" data-testid="generated_data_tables_card">
+              <div class="practice-data-table-head">
+                <strong>📊 ${escapeHtml(tbl.title)}</strong>
+                <span class="diff-badge">${tbl.rows.length} rows × ${tbl.headers.length} cols</span>
+              </div>
+              <div class="practice-table-scroll">
+                <table class="practice-data-table">
+                  <thead><tr>${tbl.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+                  <tbody>${tbl.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+                </table>
+              </div>
             </div>
-            <div class="practice-table-scroll">
-              <table class="practice-data-table">
-                <thead><tr>${tbl.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
-                <tbody>${tbl.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
-              </table>
-            </div>
-          </div>
-        `).join("");
-        const images = raw && raw.stdout ? extractInlineImages(raw.stdout) : [];
-        const imagesHtml = images.length
-          ? `<div class="practice-plots-card" data-testid="generated_plots_preview_card">${images.map((src, i) => `<img src="${src}" alt="Generated Plot #${i + 1}" class="practice-plot-img" />`).join("")}</div>`
-          : "";
+          `).join("");
+          const images = raw.stdout ? extractInlineImages(raw.stdout) : [];
+          const imagesHtml = images.length
+            ? `<div class="practice-plots-card" data-testid="generated_plots_preview_card">${images.map((src, i) => `<img src="${src}" alt="Generated Plot #${i + 1}" class="practice-plot-img" />`).join("")}</div>`
+            : "";
+          fallbackVisualHtml = imagesHtml + tablesHtml;
+        }
 
         consoleCardHtml = `
           <div class="practice-console-card ${isErr ? "is-error" : "is-success"}" data-testid="console_output_card">
@@ -646,8 +650,8 @@ const PBrainPractice = (() => {
             </div>
             <pre class="practice-console-text ${isErr ? "is-error" : ""}">${escapeHtml(state.runOutputMessage)}</pre>
             ${htmlPreviewBlock}
-            ${imagesHtml}
-            ${tablesHtml}
+            <div id="practiceVisualHost" class="visual-host" data-testid="practice_visual_host"></div>
+            ${fallbackVisualHtml}
           </div>
         `;
       }
@@ -788,6 +792,14 @@ const PBrainPractice = (() => {
     if (state.mode === "coding_problems") {
       container.innerHTML = renderCodingProblemsMode();
       bindCodeEditorEvents();
+      const vHost = document.getElementById("practiceVisualHost");
+      if (vHost && typeof PBrainVisuals !== "undefined") {
+        if (state.runResultRaw && !state.runResultRaw.isHtmlPreview) {
+          PBrainVisuals.renderExecutionVisuals(vHost, state.runResultRaw);
+        } else {
+          PBrainVisuals.clearVisualHost(vHost);
+        }
+      }
     } else if (state.mode === "find_the_bug") {
       container.innerHTML = renderBugChallengesMode();
     } else {

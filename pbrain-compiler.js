@@ -1,6 +1,7 @@
-// PBrain Real Multi-Language Code Runner
-// Supports HTML/CSS live iframe, Browser Web Worker JS, Judge0 CE/Extra-CE, Wandbox & Codapi failover.
-// ZERO fake regex/template output simulation.
+// PBrain Real Multi-Language Code Runner & Universal Visual Extraction Engine
+// Supports HTML/CSS live iframe, Browser Web Worker JS (with PBrainViz), Judge0 CE/Extra-CE (base64),
+// Wandbox & Codapi failover, Headless Python Matplotlib/Seaborn/Plotly/Pandas & Headless R Cairo/ggplot2/Lattice.
+// ZERO fake outputs or fabricated graph images.
 const PBrainCompiler = (() => {
   const CONFIG_KEY = "pbrain_compiler_config_v1";
   const DEFAULT_JUDGE0_URL = "https://ce.judge0.com";
@@ -8,9 +9,25 @@ const PBrainCompiler = (() => {
   const WANDBOX_BASE_URL = "https://wandbox.org";
   const CODAPI_EXEC_URL = "https://api.codapi.org/v1/exec";
 
+  const PYTHON_ML_DS_ID = 31; // Python for ML (3.12.5) on extra-ce.judge0.com
+  const PYTHON_ML_DL_ID = 25; // Python for ML (3.11.2 - TF/PyTorch) on extra-ce.judge0.com
+
+  const PLOT_MARKER_PREFIX = "__PBRAIN_PLOT_PNG__:";
+  const PLOT_SVG_MARKER_PREFIX = "__PBRAIN_PLOT_SVG__:";
+  const PLOT_PDF_MARKER_PREFIX = "__PBRAIN_PLOT_PDF__:";
+  const PLOT_ERROR_MARKER_PREFIX = "__PBRAIN_PLOT_ERR__:";
+  const PLOTLY_MARKER_PREFIX = "__PBRAIN_PLOTLY_JSON__:";
+  const TABLE_MARKER_PREFIX = "__PBRAIN_TABLE_JSON__:";
+
+  const MAX_CAPTURED_PLOTS = 8;
+  const MAX_CAPTURED_PLOTLY_CHARTS = 8;
+  const MAX_CAPTURED_TABLES = 8;
+  const MAX_PLOTLY_JSON_CHARS = 1500000;
+  const MAX_CLEAN_STDOUT_CHARS = 32000;
+
   const LANGUAGES = [
     { id: "java", name: "Java", version: "Java (JDK 17)", judge0Id: 91, extraJudge0Id: 4, fileName: "Main.java", codapi: "java" },
-    { id: "python", name: "Python", version: "Python 3", judge0Id: 113, extraJudge0Id: 31, fileName: "main.py", codapi: "python" },
+    { id: "python", name: "Python", version: "Python 3", judge0Id: 113, extraJudge0Id: PYTHON_ML_DS_ID, fileName: "main.py", codapi: "python" },
     { id: "c", name: "C", version: "C (GCC)", judge0Id: 103, extraJudge0Id: 1, fileName: "main.c", codapi: "c" },
     { id: "cpp", name: "C++", version: "C++ 17/20", judge0Id: 105, extraJudge0Id: 2, fileName: "main.cpp", codapi: "cpp" },
     { id: "kotlin", name: "Kotlin", version: "Kotlin 2.x", judge0Id: 111, extraJudge0Id: null, fileName: "Main.kt", codapi: "kotlin" },
@@ -20,13 +37,57 @@ const PBrainCompiler = (() => {
     { id: "go", name: "Go", version: "Go 1.23", judge0Id: 107, extraJudge0Id: null, fileName: "main.go", codapi: "go" },
     { id: "ruby", name: "Ruby", version: "Ruby", judge0Id: 72, extraJudge0Id: null, fileName: "main.rb", codapi: "ruby" },
     { id: "php", name: "PHP", version: "PHP 8", judge0Id: 98, extraJudge0Id: null, fileName: "main.php", codapi: "php" },
-    { id: "r", name: "R", version: "R Stats", judge0Id: 80, extraJudge0Id: 25, fileName: "main.R", codapi: "r" },
+    { id: "r", name: "R", version: "R (4.0.0 Stats & Graphics)", judge0Id: 80, extraJudge0Id: null, fileName: "main.R", codapi: "r" },
     { id: "bash", name: "Bash", version: "Bash 5", judge0Id: 46, extraJudge0Id: null, fileName: "script.sh", codapi: "sh" }
   ];
+
+  const SQL_SPEC = { id: "sql", name: "SQL (SQLite)", version: "SQLite 3", judge0Id: 82, extraJudge0Id: null, fileName: "query.sql", codapi: null };
 
   let wandboxCatalog = null;
   let wandboxFetchedAt = 0;
   const listeners = [];
+
+  // ============================================================================
+  // UTF-8 Safe Chunked Base64 Helpers
+  // ============================================================================
+  function utf8ToBase64(str) {
+    const text = String(str ?? "");
+    if (typeof TextEncoder !== "undefined") {
+      const bytes = new TextEncoder().encode(text);
+      const chunks = [];
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+      }
+      return btoa(chunks.join(""));
+    }
+    return btoa(unescape(encodeURIComponent(text)));
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = String(b64 ?? "").replace(/[\r\n\s]/g, "");
+    if (!clean) return "";
+    try {
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (typeof TextDecoder !== "undefined") {
+        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      }
+      let out = "";
+      for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+      return decodeURIComponent(escape(out));
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function decodeBase64BytesLength(b64) {
+    const s = String(b64 || "").replace(/[\r\n\s]/g, "");
+    if (!s) return 0;
+    const pad = s.endsWith("==") ? 2 : (s.endsWith("=") ? 1 : 0);
+    return Math.max(0, Math.floor((s.length * 3) / 4) - pad);
+  }
 
   function onAfterExecute(fn) {
     if (typeof fn === "function" && !listeners.includes(fn)) listeners.push(fn);
@@ -41,7 +102,9 @@ const PBrainCompiler = (() => {
   function getConfig() {
     try {
       const raw = localStorage.getItem(CONFIG_KEY);
-      return raw ? { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false, ...JSON.parse(raw) } : { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false };
+      return raw
+        ? { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false, ...JSON.parse(raw) }
+        : { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false };
     } catch (_) {
       return { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false };
     }
@@ -51,29 +114,1816 @@ const PBrainCompiler = (() => {
     try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (_) {}
   }
 
-  function needsExtraCeRuntime(langId, code) {
-    if (langId === "python") {
-      return /\b(numpy|pandas|matplotlib|sklearn|scikit-learn|scipy|seaborn|torch|tensorflow|cv2|PIL)\b/.test(code);
+  // ============================================================================
+  // Language Detection & Runtime Routing (Python ML/DL vs R Stats vs Java)
+  // ============================================================================
+  function stripPythonComments(code) {
+    const src = String(code || "");
+    let out = "";
+    let i = 0;
+    const n = src.length;
+    while (i < n) {
+      const ch = src[i];
+      if (ch === "#") {
+        while (i < n && src[i] !== "\n") { out += " "; i++; }
+      } else if ((ch === '"' || ch === "'") && i + 2 < n && src[i + 1] === ch && src[i + 2] === ch) {
+        const q = ch;
+        out += q + q + q;
+        i += 3;
+        while (i < n) {
+          if (src[i] === "\\" && i + 1 < n) { out += src[i] + src[i + 1]; i += 2; continue; }
+          if (src[i] === q && i + 2 < n && src[i + 1] === q && src[i + 2] === q) { out += q + q + q; i += 3; break; }
+          out += src[i];
+          i++;
+        }
+      } else if (ch === '"' || ch === "'") {
+        const q = ch;
+        out += q;
+        i++;
+        while (i < n) {
+          if (src[i] === "\\" && i + 1 < n) { out += src[i] + src[i + 1]; i += 2; continue; }
+          const c = src[i];
+          out += c;
+          i++;
+          if (c === q || c === "\n") break;
+        }
+      } else {
+        out += ch;
+        i++;
+      }
     }
-    if (langId === "r") {
-      return /\b(ggplot2|dplyr|tidyr|plot\(|hist\(|boxplot\(|barplot\()\b/.test(code);
+    return out;
+  }
+
+  function extractImportedRootModules(code) {
+    const found = new Set();
+    if (!code || !code.trim()) return found;
+    const lines = stripPythonComments(code).split("\n");
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) continue;
+      for (const rawStmt of trimmed.split(";")) {
+        const stmt = rawStmt.trim();
+        const fromMatch = stmt.match(/^\s*from\s+([A-Za-z_][A-Za-z0-9_]*)(?:\.[A-Za-z0-9_]+)*\s+import\b/);
+        if (fromMatch) {
+          found.add(fromMatch[1].toLowerCase());
+          continue;
+        }
+        const impMatch = stmt.match(/^\s*import\s+(.+)$/);
+        if (impMatch) {
+          impMatch[1].split(",").forEach(part => {
+            const pkg = part.trim().split(/\s+as\s+/)[0].split(".")[0].trim().toLowerCase();
+            if (pkg && /^[a-z_]/.test(pkg)) found.add(pkg);
+          });
+        }
+      }
     }
+    return found;
+  }
+
+  const PYTHON_DL_MODULES = new Set(["torch", "tensorflow", "keras"]);
+  const PYTHON_DS_MODULES = new Set([
+    "numpy", "pandas", "scipy", "matplotlib", "seaborn", "plotly",
+    "sklearn", "scikit_learn", "openpyxl", "pylab", "mpl_toolkits", "cv2", "pil", "statsmodels"
+  ]);
+
+  function analyzePythonCode(code) {
+    const mods = extractImportedRootModules(code);
+    let hasDl = false;
+    let hasDs = false;
+    for (const m of mods) {
+      if (PYTHON_DL_MODULES.has(m)) hasDl = true;
+      if (PYTHON_DS_MODULES.has(m)) hasDs = true;
+    }
+    return {
+      modules: Array.from(mods),
+      requiresMlRuntime: hasDl || hasDs,
+      extraJudge0Id: hasDl ? PYTHON_ML_DL_ID : (hasDs ? PYTHON_ML_DS_ID : null),
+      runtimeLabel: hasDl ? "Python for ML 3.11 (DL)" : (hasDs ? "Python for ML 3.12 (DS)" : "Python 3")
+    };
+  }
+
+  function usesMatplotlibPlotting(code) {
+    const mods = extractImportedRootModules(code);
+    if (mods.has("matplotlib") || mods.has("seaborn") || mods.has("pylab") || mods.has("mpl_toolkits")) return true;
+    return mods.has("pandas") && /(\.\s*(?:plot|hist|boxplot|pie)\s*\(|\bscatter_matrix\s*\()/.test(stripPythonComments(code));
+  }
+
+  function usesPlotlyPlotting(code) {
+    return extractImportedRootModules(code).has("plotly");
+  }
+
+  function usesPandasDataFrames(code) {
+    return extractImportedRootModules(code).has("pandas");
+  }
+
+  function stripRCommentsAndStrings(code) {
+    const src = String(code || "");
+    let out = "";
+    let i = 0;
+    const n = src.length;
+    while (i < n) {
+      const ch = src[i];
+      if (ch === "#") {
+        while (i < n && src[i] !== "\n") { out += " "; i++; }
+      } else if (ch === '"' || ch === "'") {
+        const q = ch;
+        out += " ";
+        i++;
+        while (i < n) {
+          if (src[i] === "\\" && i + 1 < n) { out += "  "; i += 2; continue; }
+          const c = src[i];
+          out += (c === "\n" ? "\n" : " ");
+          i++;
+          if (c === q) break;
+        }
+      } else {
+        out += ch;
+        i++;
+      }
+    }
+    return out;
+  }
+
+  const R_PLOTTING_CALL_RE = /\b(?:plot|plot\.default|plot\.ts|ts\.plot|barplot|pie|hist|boxplot|dotchart|stripchart|matplot|curve|coplot|pairs|mosaicplot|assocplot|sunflowerplot|symbols|contour|filled\.contour|image|heatmap|persp|stars|qqnorm|qqplot|acf|pacf|interaction\.plot|spineplot|cdplot|fourfoldplot|biplot|screeplot|abline|lines|points|polygon|legend|par|layout|png|jpeg|bmp|tiff|svg|X11|x11|windows|quartz|dev\.new|ggplot|qplot|ggsave|xyplot|barchart|bwplot|densityplot|histogram|levelplot|contourplot|wireframe|cloud|splom|parallelplot|dotplot|stripplot|grid\.newpage|grid\.draw|corrplot|plot_ly)\s*\(/i;
+  const R_PLOTTING_LIB_RE = /\b(?:library|require|requireNamespace)\s*\(\s*["']?(?:ggplot2|lattice|graphics|grDevices|grid|corrplot|plotly)["']?/i;
+  const R_PLOTTING_NS_RE = /\b(?:ggplot2|lattice|graphics|grDevices|grid|corrplot|plotly)::[A-Za-z0-9_.]+/;
+
+  function usesRPlotting(code) {
+    if (!code || !String(code).trim()) return false;
+    const stripped = stripRCommentsAndStrings(code);
+    return R_PLOTTING_CALL_RE.test(stripped) || R_PLOTTING_LIB_RE.test(stripped) || R_PLOTTING_NS_RE.test(stripped);
+  }
+
+  function usesGgplot2(code) {
+    const stripped = stripRCommentsAndStrings(code);
+    return /\b(?:ggplot|qplot|ggsave)\s*\(/.test(stripped) ||
+      /\b(?:library|require)\s*\(\s*["']?ggplot2["']?/.test(stripped) ||
+      stripped.includes("ggplot2::");
+  }
+
+  function usesJsVisuals(code) {
+    return /\bPBrainViz\s*\./.test(String(code || ""));
+  }
+
+  function expectingGraphOutput(langId, code) {
+    if (langId === "python") return usesMatplotlibPlotting(code) || usesPlotlyPlotting(code);
+    if (langId === "r") return usesRPlotting(code);
+    if (langId === "javascript") return usesJsVisuals(code);
     return false;
+  }
+
+  function needsExtraCeRuntime(langId, code) {
+    if (langId === "python") return analyzePythonCode(code).requiresMlRuntime;
+    return false; // R always executes on Judge0 CE (ID 80 - R 4.0.0) or Wandbox/Codapi
   }
 
   function needsRemoteNodeJs(code, cfg) {
     return !!(cfg.forceRemoteJs || /\b(require\s*\(|process\.|fs\.|import\s+.*\s+from\s+['"]fs['"])/.test(code));
   }
 
+  // ============================================================================
+  // Java Main-Class Normalization for Judge0/Wandbox (Main.java)
+  // ============================================================================
+  function prepareJavaSourceForJudge0(code) {
+    const src = String(code || "");
+    if (!src.trim()) return src;
+    const hasMainClass = /\bclass\s+Main\b/.test(src);
+    if (hasMainClass) {
+      return src.replace(/\bpublic\s+(?=(?:(?:final|abstract|sealed|non-sealed)\s+)?(class|interface|enum)\s+(?!Main\b)[A-Za-z_])/g, "");
+    }
+    const pubClsMatch = src.match(/\bpublic\s+(?:(?:final|abstract|sealed|non-sealed)\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)\b/);
+    const anyMainOwnerMatch = !pubClsMatch ? src.match(/\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\b[\s\S]*?\bpublic\s+static\s+void\s+main\s*\(/) : null;
+    const targetCls = (pubClsMatch && pubClsMatch[1]) || (anyMainOwnerMatch && anyMainOwnerMatch[1]);
+    if (!targetCls || targetCls === "Main") return src;
+    let normalized = src.replace(/\bpublic\s+(?=(?:(?:final|abstract|sealed|non-sealed)\s+)?(class|interface|enum)\s+[A-Za-z_])/g, "");
+    if (/\bpublic\s+static\s+void\s+main\s*\(/.test(normalized)) {
+      normalized += `\n\npublic class Main { public static void main(String[] _pbArgs) throws Exception { ${targetCls}.main(_pbArgs); } }\n`;
+    }
+    return normalized;
+  }
+
+  // ============================================================================
+  // Headless Python Wrapper (Matplotlib + Plotly + Pandas)
+  // ============================================================================
+  function preparePythonSourceForExecution(code) {
+    const wrapMpl = usesMatplotlibPlotting(code);
+    const wrapPlotly = usesPlotlyPlotting(code);
+    const wrapPandas = usesPandasDataFrames(code);
+    if (!wrapMpl && !wrapPlotly && !wrapPandas) return code;
+
+    const userCodeBase64 = utf8ToBase64(code);
+    const lines = [];
+    lines.push("import io as _pb_io, base64 as _pb_b64, sys as _pb_sys, builtins as _pb_builtins, os as _pb_os, glob as _pb_glob, tempfile as _pb_tempfile");
+    if (wrapMpl) {
+      lines.push('_pb_os.environ["MPLBACKEND"] = "Agg"');
+      lines.push('_pb_os.environ.pop("DISPLAY", None)');
+    }
+    lines.push("_pb_orig_print = _pb_builtins.print");
+    lines.push("_pb_orig_displayhook = _pb_sys.displayhook");
+    lines.push("_pb_plots_emitted = 0");
+    lines.push(`_PB_MAX_PLOTS = ${MAX_CAPTURED_PLOTS}`);
+    lines.push("_pb_mpl_seen = set()");
+    lines.push("_pb_plot_errors = []");
+    lines.push("_pb_plotly_emitted = 0");
+    lines.push(`_PB_MAX_PLOTLY = ${MAX_CAPTURED_PLOTLY_CHARTS}`);
+    lines.push("_pb_plotly_seen = set()");
+    lines.push("_pb_tables_emitted = 0");
+    lines.push(`_PB_MAX_TABLES = ${MAX_CAPTURED_TABLES}`);
+    lines.push("_pb_plt = None");
+    lines.push("_pb_go = None");
+    lines.push("_pb_pd = None");
+
+    if (wrapMpl) {
+      lines.push('_pb_wd_pngs_before = set(_pb_glob.glob("*.png"))');
+      lines.push('_pb_tmp_pngs_before = set(_pb_glob.glob(_pb_os.path.join(_pb_tempfile.gettempdir(), "*.png")))');
+      lines.push(`try:
+    import matplotlib as _pb_mpl
+    _pb_mpl.use("Agg", force=True)
+    import matplotlib.pyplot as _pb_plt
+    import matplotlib.figure as _pb_mpl_fig_mod
+    try:
+        _pb_plt.ioff()
+    except Exception:
+        pass
+    _pb_orig_mpl_use = _pb_mpl.use
+    _pb_orig_switch_backend = getattr(_pb_plt, "switch_backend", None)
+    _pb_gui_backends = {"tkagg", "qt5agg", "qtagg", "wxagg", "macosx", "gtk3agg", "gtk4agg", "webagg", "nbagg"}
+    def _pb_safe_use(backend, *args, **kwargs):
+        if isinstance(backend, str) and backend.lower().strip() in _pb_gui_backends:
+            return _pb_orig_mpl_use("Agg")
+        return _pb_orig_mpl_use(backend, *args, **kwargs)
+    def _pb_safe_switch_backend(newbackend):
+        if isinstance(newbackend, str) and newbackend.lower().strip() in _pb_gui_backends:
+            return _pb_orig_switch_backend("Agg") if _pb_orig_switch_backend is not None else None
+        return _pb_orig_switch_backend(newbackend) if _pb_orig_switch_backend is not None else None
+    _pb_mpl.use = _pb_safe_use
+    if _pb_orig_switch_backend is not None:
+        _pb_plt.switch_backend = _pb_safe_switch_backend
+    def _pb_fig_has_content(fig):
+        return bool(fig.axes or fig.images or fig.lines or fig.patches or fig.texts)
+    def _pb_emit_png_bytes(_pb_png, _pb_title="", _pb_w_hint=640, _pb_h_hint=480):
+        global _pb_plots_emitted
+        if not _pb_png or _pb_plots_emitted >= _PB_MAX_PLOTS:
+            return
+        if len(_pb_png) < 24 or _pb_png[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+            _pb_plot_errors.append("Generated Matplotlib output was not a valid PNG image.")
+            return
+        _pb_plots_emitted += 1
+        _pb_w = _pb_w_hint
+        _pb_h = _pb_h_hint
+        try:
+            _pb_w = int.from_bytes(_pb_png[16:20], "big") or _pb_w_hint
+            _pb_h = int.from_bytes(_pb_png[20:24], "big") or _pb_h_hint
+        except Exception:
+            pass
+        _pb_t_b64 = _pb_b64.b64encode((_pb_title or f"Figure {_pb_plots_emitted}").encode("utf-8")).decode("ascii")
+        _pb_p_b64 = _pb_b64.b64encode(_pb_png).decode("ascii")
+        _pb_sys.stdout.flush()
+        _pb_orig_print(f"${PLOT_MARKER_PREFIX}{_pb_plots_emitted}:{_pb_w}x{_pb_h}:{_pb_t_b64}:{_pb_p_b64}", flush=True)
+    def _pb_emit_png_file(_pb_path):
+        try:
+            with open(_pb_path, "rb") as _pb_fp:
+                _pb_raw = _pb_fp.read()
+            _pb_name = _pb_os.path.splitext(_pb_os.path.basename(_pb_path))[0]
+            _pb_emit_png_bytes(_pb_raw, _pb_title=_pb_name)
+        except Exception as _pb_file_err:
+            _pb_plot_errors.append(f"Failed reading saved plot '{_pb_path}': {_pb_file_err}")
+    def _pb_emit_fig(fig):
+        if fig is None or id(fig) in _pb_mpl_seen or _pb_plots_emitted >= _PB_MAX_PLOTS or not _pb_fig_has_content(fig):
+            return
+        _pb_mpl_seen.add(id(fig))
+        try:
+            fig.patch.set_facecolor("white")
+            for _pb_ax in fig.axes:
+                _pb_fc = _pb_ax.patch.get_facecolor()
+                if _pb_fc is None or (len(_pb_fc) == 4 and _pb_fc[3] == 0):
+                    _pb_ax.set_facecolor("white")
+        except Exception:
+            pass
+        try:
+            fig.canvas.draw()
+        except Exception:
+            pass
+        _pb_title = ""
+        try:
+            if getattr(fig, "_suptitle", None) is not None:
+                _pb_title = fig._suptitle.get_text().strip()
+            if not _pb_title and fig.axes:
+                for _pb_ax in fig.axes:
+                    _pb_t = _pb_ax.get_title().strip()
+                    if _pb_t:
+                        _pb_title = _pb_t
+                        break
+        except Exception:
+            _pb_title = ""
+        _pb_png = b""
+        try:
+            _pb_buf = _pb_io.BytesIO()
+            fig.savefig(_pb_buf, format="png", dpi=110, bbox_inches="tight", facecolor="white")
+            _pb_png = _pb_buf.getvalue()
+            _pb_buf.close()
+        except Exception as _pb_save_err:
+            try:
+                _pb_buf_fb = _pb_io.BytesIO()
+                fig.savefig(_pb_buf_fb, format="png", dpi=100, facecolor="white")
+                _pb_png = _pb_buf_fb.getvalue()
+                _pb_buf_fb.close()
+            except Exception as _pb_fb_err:
+                _pb_plot_errors.append(f"Matplotlib figure render error: {_pb_fb_err or _pb_save_err}")
+                _pb_png = b""
+        if len(_pb_png) > 900000:
+            try:
+                _pb_buf2 = _pb_io.BytesIO()
+                fig.savefig(_pb_buf2, format="png", dpi=72, bbox_inches="tight", facecolor="white")
+                _pb_png = _pb_buf2.getvalue()
+                _pb_buf2.close()
+            except Exception:
+                pass
+        if _pb_png:
+            _pb_w = int(round(fig.get_figwidth() * fig.dpi))
+            _pb_h = int(round(fig.get_figheight() * fig.dpi))
+            _pb_emit_png_bytes(_pb_png, _pb_title=_pb_title, _pb_w_hint=_pb_w, _pb_h_hint=_pb_h)
+    _pb_orig_plt_close = _pb_plt.close
+    def _pb_wrapped_close(fig=None):
+        try:
+            if fig is None:
+                if _pb_plt.get_fignums():
+                    _pb_emit_fig(_pb_plt.gcf())
+            elif fig == "all":
+                for _pb_num in list(_pb_plt.get_fignums()):
+                    _pb_emit_fig(_pb_plt.figure(_pb_num))
+            elif isinstance(fig, int):
+                if fig in _pb_plt.get_fignums():
+                    _pb_emit_fig(_pb_plt.figure(fig))
+            elif isinstance(fig, _pb_mpl_fig_mod.Figure):
+                _pb_emit_fig(fig)
+        except Exception as _pb_close_err:
+            _pb_plot_errors.append(f"Matplotlib close/capture error: {_pb_close_err}")
+        return _pb_orig_plt_close(fig)
+    def _pb_show(*args, **kwargs):
+        for _pb_num in list(_pb_plt.get_fignums()):
+            _pb_fig = _pb_plt.figure(_pb_num)
+            _pb_emit_fig(_pb_fig)
+            _pb_orig_plt_close(_pb_fig)
+    def _pb_fig_show(self, *args, **kwargs):
+        _pb_emit_fig(self)
+    _pb_plt.close = _pb_wrapped_close
+    _pb_plt.show = _pb_show
+    _pb_mpl_fig_mod.Figure.show = _pb_fig_show
+except Exception as _pb_init_err:
+    _pb_plt = None
+    def _pb_emit_png_file(_pb_path):
+        pass
+    _pb_plot_errors.append(f"Matplotlib initialization error: {_pb_init_err}")`);
+    }
+
+    if (wrapPlotly) {
+      lines.push(`try:
+    import re as _pb_re
+    import plotly.graph_objects as _pb_go
+    import plotly.io as _pb_pio
+    try:
+        _pb_pio.renderers.default = "json"
+    except Exception:
+        pass
+    def _pb_emit_plotly(fig):
+        global _pb_plotly_emitted
+        if _pb_plotly_emitted >= _PB_MAX_PLOTLY or fig is None or not isinstance(fig, _pb_go.Figure):
+            return
+        _pb_plotly_seen.add(id(fig))
+        _pb_raw_title = ""
+        try:
+            _pb_raw_title = str(getattr(getattr(fig.layout, "title", None), "text", None) or "")
+            _pb_raw_title = _pb_re.sub(r"<[^>]+>", "", _pb_raw_title).strip()
+        except Exception:
+            _pb_raw_title = ""
+        try:
+            _pb_fig_json = fig.to_json(validate=False)
+        except Exception:
+            _pb_fig_json = fig.to_json()
+        if not _pb_fig_json or len(_pb_fig_json) > ${MAX_PLOTLY_JSON_CHARS}:
+            return
+        _pb_plotly_emitted += 1
+        _pb_t_b64 = _pb_b64.b64encode((_pb_raw_title or f"Interactive Chart {_pb_plotly_emitted}").encode("utf-8")).decode("ascii")
+        _pb_j_b64 = _pb_b64.b64encode(_pb_fig_json.encode("utf-8")).decode("ascii")
+        _pb_sys.stdout.flush()
+        _pb_orig_print(f"${PLOTLY_MARKER_PREFIX}{_pb_plotly_emitted}:{_pb_t_b64}:{_pb_j_b64}", flush=True)
+    def _pb_plotly_fig_show(self, *args, **kwargs):
+        _pb_emit_plotly(self)
+    def _pb_plotly_pio_show(fig, *args, **kwargs):
+        _pb_emit_plotly(fig)
+    _pb_go.Figure.show = _pb_plotly_fig_show
+    _pb_pio.show = _pb_plotly_pio_show
+except Exception:
+    _pb_go = None`);
+    }
+
+    if (wrapPandas) {
+      lines.push(`try:
+    import json as _pb_json_mod
+    import pandas as _pb_pd
+    def _pb_cell_str(val):
+        try:
+            if val is None or (isinstance(val, float) and _pb_pd.isna(val)):
+                return "NaN"
+            if isinstance(val, float):
+                return f"{val:.4g}"
+            s = str(val)
+            return s if len(s) <= 60 else (s[:57] + "...")
+        except Exception:
+            return str(val)[:60]
+    def _pb_emit_table(df, title=""):
+        global _pb_tables_emitted
+        if _pb_tables_emitted >= _PB_MAX_TABLES or df is None or not isinstance(df, _pb_pd.DataFrame):
+            return
+        _pb_total_r, _pb_total_c = df.shape
+        _pb_max_r, _pb_max_c = 50, 15
+        _pb_sub = df.iloc[:_pb_max_r, :_pb_max_c]
+        _pb_include_idx = (not isinstance(df.index, _pb_pd.RangeIndex)) or (df.index.name is not None) or (df.index.start != 0) or (df.index.step != 1)
+        _pb_cols = []
+        if _pb_include_idx:
+            _pb_cols.append(str(df.index.name) if df.index.name is not None else "index")
+        _pb_cols.extend([str(c) for c in _pb_sub.columns.tolist()])
+        _pb_rows = []
+        for _pb_idx_val, (_, _pb_row) in zip(_pb_sub.index.tolist(), _pb_sub.iterrows()):
+            _pb_r = [_pb_cell_str(_pb_idx_val)] if _pb_include_idx else []
+            for _pb_cell in _pb_row.tolist():
+                _pb_r.append(_pb_cell_str(_pb_cell))
+            _pb_rows.append(_pb_r)
+        _pb_tables_emitted += 1
+        _pb_payload = {
+            "title": (title or f"DataFrame {_pb_tables_emitted}").strip(),
+            "columns": _pb_cols,
+            "rows": _pb_rows,
+            "totalRows": int(_pb_total_r),
+            "totalCols": int(_pb_total_c),
+            "truncated": bool(_pb_total_r > _pb_max_r or _pb_total_c > _pb_max_c),
+        }
+        _pb_j_b64 = _pb_b64.b64encode(_pb_json_mod.dumps(_pb_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
+        _pb_sys.stdout.flush()
+        _pb_orig_print(f"${TABLE_MARKER_PREFIX}{_pb_tables_emitted}:{_pb_j_b64}", flush=True)
+    def _pb_wrapped_print(*args, **kwargs):
+        _pb_pending_label = ""
+        for _pb_arg in args:
+            if isinstance(_pb_arg, str):
+                _pb_s = _pb_arg.strip()
+                if _pb_s and "\\n" not in _pb_s and len(_pb_s) <= 64:
+                    _pb_pending_label = _pb_s.rstrip(":")
+            elif isinstance(_pb_arg, _pb_pd.DataFrame):
+                try:
+                    _pb_emit_table(_pb_arg, _pb_pending_label)
+                except Exception:
+                    pass
+                _pb_pending_label = ""
+        return _pb_orig_print(*args, **kwargs)
+    def _pb_wrapped_displayhook(val):
+        if isinstance(val, _pb_pd.DataFrame):
+            try:
+                _pb_emit_table(val)
+            except Exception:
+                pass
+        return _pb_orig_displayhook(val)
+    _pb_builtins.print = _pb_wrapped_print
+    _pb_sys.displayhook = _pb_wrapped_displayhook
+except Exception:
+    _pb_pd = None`);
+    }
+
+    lines.push(`_pb_user_src = _pb_b64.b64decode("${userCodeBase64}").decode("utf-8")`);
+    lines.push('_pb_globs = {"__name__": "__main__", "__file__": "main.py"}');
+    if (wrapPandas || wrapPlotly) {
+      lines.push(`def _pb_display(*_pb_objs):
+    for _pb_o in _pb_objs:
+        if _pb_go is not None and isinstance(_pb_o, _pb_go.Figure):
+            _pb_emit_plotly(_pb_o)
+        elif _pb_pd is not None and isinstance(_pb_o, _pb_pd.DataFrame):
+            _pb_emit_table(_pb_o)
+            _pb_orig_print(_pb_o)
+        else:
+            _pb_orig_print(_pb_o)
+_pb_globs["display"] = _pb_display`);
+    }
+
+    lines.push("try:");
+    lines.push('    _pb_code_obj = compile(_pb_user_src, "main.py", "exec")');
+    lines.push("    exec(_pb_code_obj, _pb_globs, _pb_globs)");
+    lines.push("finally:");
+    lines.push("    _pb_builtins.print = _pb_orig_print");
+    lines.push("    _pb_sys.displayhook = _pb_orig_displayhook");
+
+    if (wrapMpl) {
+      lines.push(`    if _pb_plt is not None:
+        try:
+            for _pb_num in list(_pb_plt.get_fignums()):
+                _pb_fig = _pb_plt.figure(_pb_num)
+                _pb_emit_fig(_pb_fig)
+                _pb_orig_plt_close(_pb_fig)
+        except Exception as _pb_fin_err:
+            _pb_plot_errors.append(f"Matplotlib finalize error: {_pb_fin_err}")
+    try:
+        _pb_wd_pngs_after = sorted(set(_pb_glob.glob("*.png")) - _pb_wd_pngs_before)
+        _pb_tmp_pngs_after = sorted(set(_pb_glob.glob(_pb_os.path.join(_pb_tempfile.gettempdir(), "*.png"))) - _pb_tmp_pngs_before)
+        if _pb_plots_emitted == 0:
+            for _pb_png_path in (_pb_wd_pngs_after + _pb_tmp_pngs_after):
+                if _pb_plots_emitted >= _PB_MAX_PLOTS:
+                    break
+                _pb_emit_png_file(_pb_png_path)
+        for _pb_tmp_png in _pb_tmp_pngs_after:
+            try:
+                _pb_os.remove(_pb_tmp_png)
+            except Exception:
+                pass
+    except Exception:
+        pass`);
+    }
+
+    if (wrapPlotly) {
+      lines.push(`    if _pb_go is not None:
+        try:
+            for _pb_k, _pb_v in list(_pb_globs.items()):
+                if isinstance(_pb_k, str) and _pb_k.startswith('_'):
+                    continue
+                if isinstance(_pb_v, _pb_go.Figure) and id(_pb_v) not in _pb_plotly_seen:
+                    _pb_emit_plotly(_pb_v)
+        except Exception:
+            pass`);
+    }
+
+    if (wrapPandas) {
+      lines.push(`    if _pb_pd is not None and _pb_tables_emitted == 0 and _pb_plots_emitted == 0 and _pb_plotly_emitted == 0:
+        try:
+            _pb_fallback_dfs = [(k, v) for k, v in _pb_globs.items() if isinstance(k, str) and not k.startswith('_') and isinstance(v, _pb_pd.DataFrame) and not v.empty]
+            for _pb_name, _pb_df in _pb_fallback_dfs[-2:]:
+                _pb_emit_table(_pb_df, title=_pb_name)
+        except Exception:
+            pass`);
+    }
+
+    if (wrapMpl) {
+      lines.push(`    if _pb_plot_errors and _pb_plots_emitted == 0:
+        for _pb_err in _pb_plot_errors[:3]:
+            _pb_e_b64 = _pb_b64.b64encode(_pb_err.encode('utf-8')).decode('ascii')
+            _pb_sys.stdout.flush()
+            _pb_orig_print(f"${PLOT_ERROR_MARKER_PREFIX}{_pb_e_b64}", flush=True)`);
+    }
+
+    return lines.join("\n");
+  }
+
+  // ============================================================================
+  // Pure-R ggplot2 Compatibility Layer + Headless R Graphics Pipeline
+  // ============================================================================
+  const GGPLOT2_COMPAT_R_CODE = `
+if (!requireNamespace("ggplot2", quietly = TRUE)) {
+  .pb_orig_library <- base::library
+  .pb_orig_require <- base::require
+
+  .pb_gg_env <- new.env(parent = globalenv())
+  .pb_gg_state <- new.env(parent = emptyenv())
+  .pb_gg_state$last_plot <- NULL
+
+  .pb_gg_palette <- c(
+    "#2563EB", "#10B981", "#F59E0B", "#EF4444",
+    "#8B5CF6", "#06B6D4", "#EC4899", "#84CC16"
+  )
+
+  .pb_gg_brewer_palettes <- list(
+    Set1 = c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", "#A65628", "#F781BF"),
+    Set2 = c("#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#FFD92F", "#E5C494"),
+    Dark2 = c("#1B9E77", "#D95F02", "#7570B3", "#E7298A", "#66A61E", "#E6AB02", "#A6761D"),
+    Paired = c("#A6CEE3", "#1F78B4", "#B2DF8A", "#33A02C", "#FB9A99", "#E31A1C", "#FDBF6F")
+  )
+
+  .pb_gg_eval_aes <- function(mapping, df) {
+    out <- list()
+    if (is.null(mapping) || length(mapping) == 0L) return(out)
+    for (nm in names(mapping)) {
+      expr <- mapping[[nm]]
+      out[[nm]] <- tryCatch(
+        eval(expr, envir = df, enclos = .GlobalEnv),
+        error = function(e) stop(paste0("ggplot2 aes(", nm, ") error: ", conditionMessage(e)))
+      )
+    }
+    out
+  }
+
+  .pb_gg_aes_label <- function(mapping, nm) {
+    if (is.null(mapping) || is.null(mapping[[nm]])) return(NULL)
+    paste(deparse(mapping[[nm]]), collapse = " ")
+  }
+
+  .pb_gg_merge_mapping <- function(base_map, layer_map) {
+    res <- if (is.null(base_map)) list() else base_map
+    if (!is.null(layer_map)) {
+      for (nm in names(layer_map)) res[[nm]] <- layer_map[[nm]]
+    }
+    structure(res, class = "pb_aes")
+  }
+
+  .pb_gg_assign_colors <- function(vals, manual_vals = NULL, pal_name = NULL) {
+    f <- factor(vals)
+    lvls <- levels(f)
+    n <- length(lvls)
+    pal <- if (!is.null(manual_vals)) {
+      if (!is.null(names(manual_vals)) && all(lvls %in% names(manual_vals))) {
+        unname(manual_vals[lvls])
+      } else {
+        rep(manual_vals, length.out = n)
+      }
+    } else if (!is.null(pal_name) && pal_name %in% names(.pb_gg_brewer_palettes)) {
+      rep(.pb_gg_brewer_palettes[[pal_name]], length.out = n)
+    } else {
+      rep(.pb_gg_palette, length.out = n)
+    }
+    list(cols = pal[as.integer(f)], levels = lvls, palette = pal)
+  }
+
+  .pb_gg_theme_spec <- function(name = "minimal") {
+    switch(name,
+      dark = list(name = "dark", plot_bg = "#0F172A", panel_bg = "#1E293B", text_col = "#F8FAFC", axis_col = "#94A3B8", grid_col = "#334155", show_grid = TRUE, box_border = TRUE),
+      bw = list(name = "bw", plot_bg = "#FFFFFF", panel_bg = "#FFFFFF", text_col = "#0F172A", axis_col = "#334155", grid_col = "#CBD5E1", show_grid = TRUE, box_border = TRUE),
+      classic = list(name = "classic", plot_bg = "#FFFFFF", panel_bg = "#FFFFFF", text_col = "#0F172A", axis_col = "#0F172A", grid_col = NA, show_grid = FALSE, box_border = FALSE),
+      light = list(name = "light", plot_bg = "#FFFFFF", panel_bg = "#F8FAFC", text_col = "#0F172A", axis_col = "#475569", grid_col = "#E2E8F0", show_grid = TRUE, box_border = TRUE),
+      gray = , grey = list(name = "gray", plot_bg = "#FFFFFF", panel_bg = "#EBEBEB", text_col = "#0F172A", axis_col = "#334155", grid_col = "#FFFFFF", show_grid = TRUE, box_border = FALSE),
+      void = list(name = "void", plot_bg = "#FFFFFF", panel_bg = "#FFFFFF", text_col = "#0F172A", axis_col = NA, grid_col = NA, show_grid = FALSE, box_border = FALSE),
+      list(name = "minimal", plot_bg = "#FFFFFF", panel_bg = "#FFFFFF", text_col = "#0F172A", axis_col = "#475569", grid_col = "#E2E8F0", show_grid = TRUE, box_border = FALSE)
+    )
+  }
+
+  \`%||%\` <- function(a, b) if (!is.null(a)) a else b
+
+  .pb_gg_render_panel <- function(p, panel_df, panel_title = NULL, xlim_ov = NULL, ylim_ov = NULL) {
+    th <- p$theme
+    layers <- p$layers
+    if (length(layers) == 0L) { plot.new(); return(invisible(NULL)) }
+    first_layer <- layers[[1L]]
+    df0 <- if (!is.null(first_layer$data)) first_layer$data else panel_df
+    if (is.null(df0)) df0 <- data.frame(row.names = 1L)
+    map0 <- .pb_gg_merge_mapping(p$mapping, first_layer$mapping)
+    aes0 <- .pb_gg_eval_aes(map0, df0)
+
+    x_title <- p$labels$x %||% .pb_gg_aes_label(map0, "x") %||% ""
+    y_title <- p$labels$y %||% .pb_gg_aes_label(map0, "y") %||% ""
+    main_title <- panel_title %||% p$labels$title %||% ""
+
+    col_key <- aes0$colour %||% aes0$color
+    fill_key <- aes0$fill
+    legend_title <- p$labels$colour %||% p$labels$color %||% p$labels$fill %||%
+      .pb_gg_aes_label(map0, "colour") %||% .pb_gg_aes_label(map0, "color") %||% .pb_gg_aes_label(map0, "fill")
+
+    legend_info <- NULL
+    if (!is.null(col_key)) {
+      legend_info <- .pb_gg_assign_colors(col_key, p$scales$color_manual, p$scales$color_brewer)
+    } else if (!is.null(fill_key)) {
+      legend_info <- .pb_gg_assign_colors(fill_key, p$scales$fill_manual, p$scales$fill_brewer)
+    }
+    draw_legend_inside <- !is.null(legend_info) && !identical(p$theme_mods$legend.position, "none")
+    g_type <- first_layer$geom
+
+    if (g_type %in% c("bar", "col")) {
+      xv <- aes0$x
+      if (is.null(xv)) stop(paste0("geom_", g_type, "() requires x aesthetic."))
+      if (g_type == "col" || identical(first_layer$params$stat, "identity")) {
+        yv <- as.numeric(aes0$y)
+        if (is.null(yv)) stop("geom_col() requires y aesthetic.")
+        if (!is.null(fill_key) && !identical(as.character(fill_key), as.character(xv))) {
+          tab <- tapply(yv, list(factor(fill_key), factor(xv)), sum, default = 0)
+          beside_flag <- identical(first_layer$params$position, "dodge")
+          bar_cols <- .pb_gg_assign_colors(rownames(tab), p$scales$fill_manual, p$scales$fill_brewer)$palette
+          ylim_use <- ylim_ov %||% c(0, max(if (beside_flag) tab else colSums(tab), na.rm = TRUE) * 1.15)
+          barplot(
+            tab, beside = beside_flag, col = adjustcolor(bar_cols, alpha.f = first_layer$params$alpha %||% 0.9),
+            border = first_layer$params$color %||% NA,
+            main = main_title, xlab = if (p$coord_flip) y_title else x_title,
+            ylab = if (p$coord_flip) x_title else y_title,
+            horiz = isTRUE(p$coord_flip),
+            ylim = if (!p$coord_flip) ylim_use else NULL,
+            xlim = if (p$coord_flip) ylim_use else NULL,
+            col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1
+          )
+          if (th$show_grid) grid(nx = NA, ny = NULL, col = th$grid_col, lty = "dotted")
+          if (draw_legend_inside) legend("topright", legend = rownames(tab), fill = bar_cols, bty = "n", cex = 0.8, text.col = th$text_col)
+        } else {
+          agg <- aggregate(yv ~ factor(xv, levels = unique(as.character(xv))), FUN = sum)
+          bar_cols <- if (!is.null(fill_key)) .pb_gg_assign_colors(agg[[1L]], p$scales$fill_manual, p$scales$fill_brewer)$cols else rep(first_layer$params$fill %||% "#2563EB", nrow(agg))
+          ylim_use <- ylim_ov %||% c(0, max(agg[[2L]], na.rm = TRUE) * 1.15)
+          barplot(
+            agg[[2L]], names.arg = as.character(agg[[1L]]),
+            col = adjustcolor(bar_cols, alpha.f = first_layer$params$alpha %||% 0.9),
+            border = first_layer$params$color %||% NA,
+            main = main_title, xlab = if (p$coord_flip) y_title else x_title,
+            ylab = if (p$coord_flip) x_title else y_title,
+            horiz = isTRUE(p$coord_flip),
+            ylim = if (!p$coord_flip) ylim_use else NULL,
+            xlim = if (p$coord_flip) ylim_use else NULL,
+            col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1
+          )
+          if (th$show_grid) grid(nx = NA, ny = NULL, col = th$grid_col, lty = "dotted")
+        }
+      } else {
+        if (!is.null(fill_key) && !identical(as.character(fill_key), as.character(xv))) {
+          tab <- table(factor(fill_key), factor(xv))
+          beside_flag <- identical(first_layer$params$position, "dodge")
+          bar_cols <- .pb_gg_assign_colors(rownames(tab), p$scales$fill_manual, p$scales$fill_brewer)$palette
+          barplot(tab, beside = beside_flag, col = adjustcolor(bar_cols, alpha.f = first_layer$params$alpha %||% 0.9),
+            border = first_layer$params$color %||% NA, main = main_title,
+            xlab = if (p$coord_flip) "Count" else x_title, ylab = if (p$coord_flip) x_title else "Count",
+            horiz = isTRUE(p$coord_flip), col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+          if (draw_legend_inside) legend("topright", legend = rownames(tab), fill = bar_cols, bty = "n", cex = 0.8, text.col = th$text_col)
+        } else {
+          tab <- table(factor(xv))
+          bar_cols <- if (!is.null(fill_key)) .pb_gg_assign_colors(names(tab), p$scales$fill_manual, p$scales$fill_brewer)$cols else rep(first_layer$params$fill %||% "#2563EB", length(tab))
+          barplot(tab, col = adjustcolor(bar_cols, alpha.f = first_layer$params$alpha %||% 0.9),
+            border = first_layer$params$color %||% NA, main = main_title,
+            xlab = if (p$coord_flip) "Count" else x_title, ylab = if (p$coord_flip) x_title else "Count",
+            horiz = isTRUE(p$coord_flip), ylim = if (!p$coord_flip) (ylim_ov %||% c(0, max(tab) * 1.15)) else NULL,
+            col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+          if (th$show_grid) grid(nx = NA, ny = NULL, col = th$grid_col, lty = "dotted")
+        }
+      }
+      return(invisible(NULL))
+    }
+
+    if (g_type == "histogram") {
+      xv <- as.numeric(aes0$x); xv <- xv[is.finite(xv)]
+      if (length(xv) == 0L) stop("geom_histogram() requires finite x values.")
+      bins <- first_layer$params$bins %||% 15L
+      bw <- first_layer$params$binwidth
+      brks <- if (!is.null(bw) && is.numeric(bw) && bw > 0) seq(floor(min(xv)), ceiling(max(xv)) + bw, by = bw) else bins
+      hist(xv, breaks = brks, col = adjustcolor(first_layer$params$fill %||% "#2563EB", alpha.f = first_layer$params$alpha %||% 0.8),
+        border = first_layer$params$color %||% "#FFFFFF", main = main_title, xlab = x_title,
+        ylab = if (nzchar(y_title)) y_title else "Count", xlim = xlim_ov, ylim = ylim_ov,
+        col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+      if (th$show_grid) grid(col = th$grid_col, lty = "dotted")
+      return(invisible(NULL))
+    }
+
+    if (g_type == "density") {
+      xv <- as.numeric(aes0$x)
+      grp <- col_key %||% fill_key
+      adj <- first_layer$params$adjust %||% 1
+      alp <- first_layer$params$alpha %||% 0.35
+      if (!is.null(grp)) {
+        lvls <- levels(factor(grp))
+        pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual %||% p$scales$fill_manual, p$scales$color_brewer)$palette
+        dens_list <- lapply(lvls, function(lv) { sub_x <- xv[as.character(grp) == lv]; sub_x <- sub_x[is.finite(sub_x)]; if (length(sub_x) >= 2L) density(sub_x, adjust = adj) else NULL })
+        dens_valid <- Filter(Negate(is.null), dens_list)
+        xr <- xlim_ov %||% range(unlist(lapply(dens_valid, function(d) d$x)))
+        yr <- ylim_ov %||% c(0, max(unlist(lapply(dens_valid, function(d) d$y))) * 1.12)
+        plot(xr, yr, type = "n", main = main_title, xlab = x_title, ylab = if (nzchar(y_title)) y_title else "Density",
+          col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+        if (th$show_grid) grid(col = th$grid_col, lty = "dotted")
+        for (i in seq_along(dens_list)) {
+          d <- dens_list[[i]]
+          if (!is.null(d)) {
+            polygon(c(d$x, rev(d$x)), c(d$y, rep(0, length(d$y))), col = adjustcolor(pal[i], alpha.f = alp), border = NA)
+            lines(d, col = pal[i], lwd = first_layer$params$linewidth %||% 2.2)
+          }
+        }
+        if (draw_legend_inside) legend("topright", legend = lvls, fill = adjustcolor(pal, alpha.f = alp), border = pal, title = legend_title, bty = "n", cex = 0.8, text.col = th$text_col)
+      } else {
+        xv <- xv[is.finite(xv)]; d <- density(xv, adjust = adj)
+        fcol <- first_layer$params$fill %||% "#2563EB"; ccol <- first_layer$params$color %||% "#1D4ED8"
+        plot(d, main = main_title, xlab = x_title, ylab = if (nzchar(y_title)) y_title else "Density",
+          xlim = xlim_ov, ylim = ylim_ov, col = ccol, lwd = first_layer$params$linewidth %||% 2.4,
+          col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+        if (th$show_grid) grid(col = th$grid_col, lty = "dotted")
+        polygon(c(d$x, rev(d$x)), c(d$y, rep(0, length(d$y))), col = adjustcolor(fcol, alpha.f = alp), border = ccol)
+      }
+      return(invisible(NULL))
+    }
+
+    if (g_type == "boxplot") {
+      yv <- as.numeric(aes0$y %||% aes0$x)
+      xv <- if (!is.null(aes0$y) && !is.null(aes0$x)) factor(aes0$x) else NULL
+      alp <- first_layer$params$alpha %||% 0.8
+      if (!is.null(xv)) {
+        bcols <- if (!is.null(fill_key)) .pb_gg_assign_colors(levels(xv), p$scales$fill_manual, p$scales$fill_brewer)$palette else rep(first_layer$params$fill %||% "#60A5FA", length(levels(xv)))
+        boxplot(yv ~ xv, col = adjustcolor(bcols, alpha.f = alp), border = first_layer$params$color %||% th$text_col,
+          main = main_title, xlab = x_title, ylab = y_title, ylim = ylim_ov, horizontal = isTRUE(p$coord_flip),
+          col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+      } else {
+        boxplot(yv, col = adjustcolor(first_layer$params$fill %||% "#60A5FA", alpha.f = alp), border = first_layer$params$color %||% th$text_col,
+          main = main_title, ylab = y_title, ylim = ylim_ov, horizontal = isTRUE(p$coord_flip),
+          col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+      }
+      if (th$show_grid) grid(nx = NA, ny = NULL, col = th$grid_col, lty = "dotted")
+      return(invisible(NULL))
+    }
+
+    all_x <- numeric(0); all_y <- numeric(0); x_levels <- NULL
+    for (ly in layers) {
+      dfl <- if (!is.null(ly$data)) ly$data else panel_df
+      if (is.null(dfl)) next
+      mpl <- .pb_gg_merge_mapping(p$mapping, ly$mapping)
+      ael <- .pb_gg_eval_aes(mpl, dfl)
+      if (!is.null(ael$x)) {
+        if (is.factor(ael$x) || is.character(ael$x)) {
+          x_levels <- unique(c(x_levels, as.character(ael$x)))
+          all_x <- c(all_x, seq_along(x_levels))
+        } else {
+          all_x <- c(all_x, as.numeric(ael$x))
+        }
+      }
+      if (!is.null(ael$y)) all_y <- c(all_y, as.numeric(ael$y))
+    }
+    all_x <- all_x[is.finite(all_x)]; all_y <- all_y[is.finite(all_y)]
+    xr <- xlim_ov %||% if (length(all_x)) range(all_x) else c(0, 1)
+    yr <- ylim_ov %||% if (length(all_y)) range(all_y) else c(0, 1)
+    if (diff(xr) == 0) xr <- xr + c(-0.5, 0.5)
+    if (diff(yr) == 0) yr <- yr + c(-0.5, 0.5)
+
+    plot(xr, yr, type = "n", main = main_title, xlab = x_title, ylab = y_title,
+      xaxt = if (!is.null(x_levels)) "n" else "s", bty = if (th$box_border) "o" else "l",
+      col.main = th$text_col, col.lab = th$text_col, col.axis = th$axis_col, las = 1)
+    rect(par("usr")[1], par("usr")[3], par("usr")[2], par("usr")[4], col = th$panel_bg, border = NA)
+    if (th$box_border) box(col = th$axis_col)
+    if (!is.null(x_levels)) axis(1, at = seq_along(x_levels), labels = x_levels, col.axis = th$axis_col)
+    if (th$show_grid) grid(col = th$grid_col, lty = "dotted")
+
+    for (ly in layers) {
+      dfl <- if (!is.null(ly$data)) ly$data else panel_df
+      mpl <- .pb_gg_merge_mapping(p$mapping, ly$mapping)
+      ael <- if (!is.null(dfl)) .pb_gg_eval_aes(mpl, dfl) else list()
+      xv_raw <- ael$x
+      xv <- if (!is.null(x_levels) && !is.null(xv_raw)) match(as.character(xv_raw), x_levels) else as.numeric(xv_raw)
+      yv <- as.numeric(ael$y)
+      ck <- ael$colour %||% ael$color %||% ael$fill
+      cols <- if (!is.null(ck)) .pb_gg_assign_colors(ck, p$scales$color_manual %||% p$scales$fill_manual, p$scales$color_brewer)$cols else rep(ly$params$color %||% ly$params$colour %||% ly$params$fill %||% "#2563EB", length(xv))
+      alp <- ly$params$alpha %||% 0.9
+
+      if (ly$geom == "point") {
+        points(xv, yv, col = adjustcolor(cols, alpha.f = alp), pch = ly$params$shape %||% 19, cex = (ly$params$size %||% 2.5) * 0.55)
+      } else if (ly$geom == "line") {
+        grp <- ael$group %||% ck
+        lwd_val <- ly$params$linewidth %||% ly$params$size %||% 2.2
+        lty_val <- ly$params$linetype %||% 1
+        if (!is.null(grp)) {
+          lvls <- levels(factor(grp))
+          pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual, p$scales$color_brewer)$palette
+          for (i in seq_along(lvls)) {
+            idx <- which(as.character(grp) == lvls[i]); ord <- idx[order(xv[idx])]
+            lines(xv[ord], yv[ord], col = adjustcolor(pal[i], alpha.f = alp), lwd = lwd_val, lty = lty_val)
+          }
+        } else {
+          ord <- order(xv)
+          lines(xv[ord], yv[ord], col = adjustcolor(cols[1L], alpha.f = alp), lwd = lwd_val, lty = lty_val)
+        }
+      } else if (ly$geom == "area") {
+        ord <- order(xv); xo <- xv[ord]; yo <- yv[ord]
+        fcol <- ly$params$fill %||% cols[1L]; ccol <- ly$params$color %||% fcol
+        polygon(c(xo, rev(xo)), c(yo, rep(0, length(yo))), col = adjustcolor(fcol, alpha.f = ly$params$alpha %||% 0.4), border = NA)
+        lines(xo, yo, col = ccol, lwd = 2)
+      } else if (ly$geom == "smooth") {
+        ok <- is.finite(xv) & is.finite(yv)
+        if (sum(ok) >= 2L) {
+          xs <- xv[ok]; ys <- yv[ok]; grp <- ck
+          if (!is.null(grp)) {
+            lvls <- levels(factor(grp[ok]))
+            pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual, p$scales$color_brewer)$palette
+            for (i in seq_along(lvls)) {
+              sel <- as.character(grp[ok]) == lvls[i]
+              if (sum(sel) >= 2L) {
+                fit <- lm(ys[sel] ~ xs[sel]); xseq <- seq(min(xs[sel]), max(xs[sel]), length.out = 50)
+                lines(xseq, predict(fit, newdata = list(xs = xseq)), col = pal[i], lwd = 2.2)
+              }
+            }
+          } else {
+            fit <- lm(ys ~ xs); xseq <- seq(min(xs), max(xs), length.out = 60)
+            lines(xseq, coef(fit)[1] + coef(fit)[2] * xseq, col = ly$params$color %||% "#DC2626", lwd = 2.4)
+          }
+        }
+      } else if (ly$geom == "hline") {
+        abline(h = ly$params$yintercept, col = ly$params$color %||% "#475569", lty = ly$params$linetype %||% 2, lwd = ly$params$linewidth %||% 1.5)
+      } else if (ly$geom == "vline") {
+        abline(v = ly$params$xintercept, col = ly$params$color %||% "#475569", lty = ly$params$linetype %||% 2, lwd = ly$params$linewidth %||% 1.5)
+      } else if (ly$geom == "abline") {
+        abline(a = ly$params$intercept %||% 0, b = ly$params$slope %||% 1, col = ly$params$color %||% "#475569", lty = ly$params$linetype %||% 2, lwd = ly$params$linewidth %||% 1.5)
+      } else if (ly$geom == "text") {
+        lbls <- as.character(ael$label)
+        if (!is.null(lbls)) text(xv, yv, labels = lbls, col = cols, cex = (ly$params$size %||% 3.5) / 3.5)
+      }
+    }
+
+    if (draw_legend_inside) {
+      legend("topright", legend = legend_info$levels, col = legend_info$palette, pch = 19, title = legend_title, bty = "n", cex = 0.85, text.col = th$text_col)
+    }
+  }
+
+  .pb_gg_env$ggplot <- function(data = NULL, mapping = NULL) {
+    obj <- list(
+      data = data, mapping = mapping, layers = list(),
+      labels = list(title = NULL, subtitle = NULL, x = NULL, y = NULL, color = NULL, colour = NULL, fill = NULL),
+      facet = NULL, theme = .pb_gg_theme_spec("minimal"), theme_mods = list(),
+      scales = list(color_manual = NULL, fill_manual = NULL, color_brewer = NULL, fill_brewer = NULL),
+      coord_flip = FALSE, xlim = NULL, ylim = NULL
+    )
+    class(obj) <- c("pb_gg", "ggplot")
+    .pb_gg_state$last_plot <- obj
+    obj
+  }
+
+  .pb_gg_env$qplot <- function(x, y = NULL, data = NULL, geom = NULL, main = NULL, xlab = NULL, ylab = NULL, ...) {
+    df <- if (!is.null(data)) data else if (!is.null(y)) data.frame(x = x, y = y) else data.frame(x = x)
+    p <- if (!is.null(y) || (!is.null(data) && "y" %in% names(df))) .pb_gg_env$ggplot(df, .pb_gg_env$aes(x = x, y = y)) else .pb_gg_env$ggplot(df, .pb_gg_env$aes(x = x))
+    g <- if (!is.null(geom)) geom[1L] else if (!is.null(y)) "point" else "histogram"
+    p <- p + switch(g, line = .pb_gg_env$geom_line(), bar = .pb_gg_env$geom_bar(), histogram = .pb_gg_env$geom_histogram(), .pb_gg_env$geom_point())
+    if (!is.null(main) || !is.null(xlab) || !is.null(ylab)) p <- p + .pb_gg_env$labs(title = main, x = xlab, y = ylab)
+    p
+  }
+
+  .pb_gg_env$aes <- function(...) {
+    mc <- as.list(match.call())[-1L]
+    nms <- names(mc); if (is.null(nms)) nms <- rep("", length(mc))
+    pos_idx <- 1L
+    for (i in seq_along(mc)) {
+      if (!nzchar(nms[i])) {
+        if (pos_idx == 1L && !("x" %in% nms)) nms[i] <- "x"
+        else if (pos_idx == 2L && !("y" %in% nms)) nms[i] <- "y"
+        pos_idx <- pos_idx + 1L
+      }
+    }
+    names(mc) <- nms
+    structure(mc, class = "pb_aes")
+  }
+
+  .pb_gg_env$vars <- function(...) { mc <- as.list(match.call())[-1L]; vapply(mc, deparse, character(1L)) }
+  .pb_gg_make_layer <- function(geom_name, mapping = NULL, data = NULL, params = list()) structure(list(geom = geom_name, mapping = mapping, data = data, params = params), class = "pb_gg_component")
+
+  .pb_gg_env$geom_bar <- function(mapping = NULL, data = NULL, stat = "count", position = "stack", fill = NULL, color = NULL, colour = NULL, width = 0.75, alpha = 0.9, ...) .pb_gg_make_layer("bar", mapping, data, list(stat = stat, position = position, fill = fill, color = color %||% colour, width = width, alpha = alpha))
+  .pb_gg_env$geom_col <- function(mapping = NULL, data = NULL, position = "stack", fill = NULL, color = NULL, colour = NULL, width = 0.75, alpha = 0.9, ...) .pb_gg_make_layer("col", mapping, data, list(stat = "identity", position = position, fill = fill, color = color %||% colour, width = width, alpha = alpha))
+  .pb_gg_env$geom_point <- function(mapping = NULL, data = NULL, color = NULL, colour = NULL, fill = NULL, size = 2.5, shape = 19, alpha = 0.85, ...) .pb_gg_make_layer("point", mapping, data, list(color = color %||% colour, fill = fill, size = size, shape = shape, alpha = alpha))
+  .pb_gg_env$geom_line <- function(mapping = NULL, data = NULL, color = NULL, colour = NULL, linetype = 1, linewidth = 2.2, size = NULL, alpha = 1, ...) .pb_gg_make_layer("line", mapping, data, list(color = color %||% colour, linetype = linetype, linewidth = linewidth, size = size, alpha = alpha))
+  .pb_gg_env$geom_area <- function(mapping = NULL, data = NULL, fill = NULL, color = NULL, colour = NULL, alpha = 0.4, ...) .pb_gg_make_layer("area", mapping, data, list(fill = fill, color = color %||% colour, alpha = alpha))
+  .pb_gg_env$geom_histogram <- function(mapping = NULL, data = NULL, bins = 15, binwidth = NULL, fill = NULL, color = NULL, colour = NULL, alpha = 0.85, ...) .pb_gg_make_layer("histogram", mapping, data, list(bins = bins, binwidth = binwidth, fill = fill, color = color %||% colour, alpha = alpha))
+  .pb_gg_env$geom_boxplot <- function(mapping = NULL, data = NULL, fill = NULL, color = NULL, colour = NULL, alpha = 0.8, ...) .pb_gg_make_layer("boxplot", mapping, data, list(fill = fill, color = color %||% colour, alpha = alpha))
+  .pb_gg_env$geom_density <- function(mapping = NULL, data = NULL, fill = NULL, color = NULL, colour = NULL, adjust = 1, alpha = 0.35, linewidth = 2.2, ...) .pb_gg_make_layer("density", mapping, data, list(fill = fill, color = color %||% colour, adjust = adjust, alpha = alpha, linewidth = linewidth))
+  .pb_gg_env$geom_smooth <- function(mapping = NULL, data = NULL, method = "lm", se = TRUE, color = NULL, colour = NULL, fill = NULL, ...) .pb_gg_make_layer("smooth", mapping, data, list(method = method, se = se, color = color %||% colour, fill = fill))
+  .pb_gg_env$geom_hline <- function(yintercept, color = NULL, colour = NULL, linetype = 2, linewidth = 1.5, ...) .pb_gg_make_layer("hline", NULL, NULL, list(yintercept = yintercept, color = color %||% colour, linetype = linetype, linewidth = linewidth))
+  .pb_gg_env$geom_vline <- function(xintercept, color = NULL, colour = NULL, linetype = 2, linewidth = 1.5, ...) .pb_gg_make_layer("vline", NULL, NULL, list(xintercept = xintercept, color = color %||% colour, linetype = linetype, linewidth = linewidth))
+  .pb_gg_env$geom_abline <- function(slope = 1, intercept = 0, color = NULL, colour = NULL, linetype = 2, linewidth = 1.5, ...) .pb_gg_make_layer("abline", NULL, NULL, list(slope = slope, intercept = intercept, color = color %||% colour, linetype = linetype, linewidth = linewidth))
+  .pb_gg_env$geom_text <- function(mapping = NULL, data = NULL, size = 3.5, color = NULL, colour = NULL, ...) .pb_gg_make_layer("text", mapping, data, list(size = size, color = color %||% colour))
+
+  .pb_gg_env$labs <- function(...) structure(list(type = "labs", values = list(...)), class = "pb_gg_component")
+  .pb_gg_env$ggtitle <- function(label, subtitle = NULL) .pb_gg_env$labs(title = label, subtitle = subtitle)
+  .pb_gg_env$xlab <- function(label) .pb_gg_env$labs(x = label)
+  .pb_gg_env$ylab <- function(label) .pb_gg_env$labs(y = label)
+  .pb_gg_env$facet_wrap <- function(facets, nrow = NULL, ncol = NULL, scales = "fixed") {
+    vars_chr <- if (inherits(facets, "formula")) all.vars(facets) else as.character(facets)
+    structure(list(type = "facet_wrap", vars = vars_chr, nrow = nrow, ncol = ncol, scales = scales), class = "pb_gg_component")
+  }
+  .pb_gg_env$facet_grid <- function(rows = NULL, cols = NULL, scales = "fixed") {
+    vars_chr <- if (inherits(rows, "formula")) all.vars(rows) else c(as.character(rows), as.character(cols))
+    vars_chr <- vars_chr[vars_chr != "."]
+    structure(list(type = "facet_grid", vars = vars_chr, scales = scales), class = "pb_gg_component")
+  }
+
+  .pb_gg_env$theme_minimal <- function(...) structure(list(type = "theme_preset", name = "minimal"), class = "pb_gg_component")
+  .pb_gg_env$theme_bw <- function(...) structure(list(type = "theme_preset", name = "bw"), class = "pb_gg_component")
+  .pb_gg_env$theme_classic <- function(...) structure(list(type = "theme_preset", name = "classic"), class = "pb_gg_component")
+  .pb_gg_env$theme_dark <- function(...) structure(list(type = "theme_preset", name = "dark"), class = "pb_gg_component")
+  .pb_gg_env$theme_light <- function(...) structure(list(type = "theme_preset", name = "light"), class = "pb_gg_component")
+  .pb_gg_env$theme_gray <- function(...) structure(list(type = "theme_preset", name = "gray"), class = "pb_gg_component")
+  .pb_gg_env$theme_grey <- .pb_gg_env$theme_gray
+  .pb_gg_env$theme_void <- function(...) structure(list(type = "theme_preset", name = "void"), class = "pb_gg_component")
+  .pb_gg_env$theme <- function(...) structure(list(type = "theme_mod", mods = list(...)), class = "pb_gg_component")
+  .pb_gg_env$element_text <- function(...) list(...)
+  .pb_gg_env$element_rect <- function(...) list(...)
+  .pb_gg_env$element_line <- function(...) list(...)
+  .pb_gg_env$element_blank <- function() "blank"
+
+  .pb_gg_env$scale_color_manual <- function(values, ...) structure(list(type = "scale", target = "color_manual", values = values), class = "pb_gg_component")
+  .pb_gg_env$scale_colour_manual <- .pb_gg_env$scale_color_manual
+  .pb_gg_env$scale_fill_manual <- function(values, ...) structure(list(type = "scale", target = "fill_manual", values = values), class = "pb_gg_component")
+  .pb_gg_env$scale_color_brewer <- function(palette = "Set1", ...) structure(list(type = "scale", target = "color_brewer", values = palette), class = "pb_gg_component")
+  .pb_gg_env$scale_colour_brewer <- .pb_gg_env$scale_color_brewer
+  .pb_gg_env$scale_fill_brewer <- function(palette = "Set1", ...) structure(list(type = "scale", target = "fill_brewer", values = palette), class = "pb_gg_component")
+  .pb_gg_env$scale_color_discrete <- function(...) structure(list(type = "noop"), class = "pb_gg_component")
+  .pb_gg_env$scale_fill_discrete <- function(...) structure(list(type = "noop"), class = "pb_gg_component")
+  .pb_gg_env$coord_flip <- function() structure(list(type = "coord_flip"), class = "pb_gg_component")
+  .pb_gg_env$coord_cartesian <- function(xlim = NULL, ylim = NULL) structure(list(type = "coord_lim", xlim = xlim, ylim = ylim), class = "pb_gg_component")
+  .pb_gg_env$xlim <- function(...) structure(list(type = "coord_lim", xlim = c(...), ylim = NULL), class = "pb_gg_component")
+  .pb_gg_env$ylim <- function(...) structure(list(type = "coord_lim", xlim = NULL, ylim = c(...)), class = "pb_gg_component")
+  .pb_gg_env$guides <- function(...) structure(list(type = "noop"), class = "pb_gg_component")
+  .pb_gg_env$last_plot <- function() .pb_gg_state$last_plot
+
+  .pb_gg_env$ggsave <- function(filename, plot = .pb_gg_state$last_plot, width = 7, height = 5, dpi = 144, ...) {
+    w_px <- max(360L, min(2000L, as.integer(round(width * dpi))))
+    h_px <- max(280L, min(1600L, as.integer(round(height * dpi))))
+    if (exists(".pb_open_png_device", mode = "function")) {
+      .pb_open_png_device(filename, w_px, h_px, dpi = dpi)
+    } else if (isTRUE(capabilities("cairo"))) {
+      ok_c <- tryCatch({ grDevices::png(filename = filename, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)
+      if (!isTRUE(ok_c)) grDevices::png(filename = filename, width = w_px, height = h_px, res = dpi)
+    } else {
+      grDevices::png(filename = filename, width = w_px, height = h_px, res = dpi)
+    }
+    on.exit(grDevices::dev.off(), add = TRUE)
+    print(plot)
+    invisible(filename)
+  }
+
+  \`+.pb_gg\` <- function(e1, e2) {
+    if (is.null(e2)) return(e1)
+    if (!is.null(e2$geom)) {
+      e1$layers <- c(e1$layers, list(e2))
+    } else if (identical(e2$type, "labs")) {
+      for (nm in names(e2$values)) e1$labels[[nm]] <- e2$values[[nm]]
+    } else if (identical(e2$type, "theme_preset")) {
+      e1$theme <- .pb_gg_theme_spec(e2$name)
+    } else if (identical(e2$type, "theme_mod")) {
+      for (nm in names(e2$mods)) e1$theme_mods[[nm]] <- e2$mods[[nm]]
+    } else if (identical(e2$type, "scale")) {
+      e1$scales[[e2$target]] <- e2$values
+    } else if (identical(e2$type, "coord_flip")) {
+      e1$coord_flip <- TRUE
+    } else if (identical(e2$type, "coord_lim")) {
+      if (!is.null(e2$xlim)) e1$xlim <- e2$xlim
+      if (!is.null(e2$ylim)) e1$ylim <- e2$ylim
+    } else if (identical(e2$type, "facet_wrap") || identical(e2$type, "facet_grid")) {
+      e1$facet <- e2
+    }
+    .pb_gg_state$last_plot <- e1
+    e1
+  }
+
+  print.pb_gg <- function(x, ...) {
+    .pb_gg_state$last_plot <- x
+    op <- par(no.readonly = TRUE)
+    on.exit(par(op), add = TRUE)
+    par(bg = x$theme$plot_bg, mar = c(4.2, 4.2, 3.2, 1.5))
+    if (!is.null(x$facet) && length(x$facet$vars) > 0L && !is.null(x$data)) {
+      fvar <- x$facet$vars[1L]
+      if (!fvar %in% names(x$data)) stop(paste0("Facet variable '", fvar, "' not found in data."))
+      f_col <- factor(x$data[[fvar]])
+      lvls <- levels(f_col)
+      n_pan <- length(lvls)
+      nc <- x$facet$ncol %||% ceiling(sqrt(n_pan))
+      nr <- x$facet$nrow %||% ceiling(n_pan / nc)
+      par(mfrow = c(nr, nc), oma = c(0, 0, if (!is.null(x$labels$title)) 2.2 else 0, 0))
+      for (lv in lvls) {
+        sub_df <- x$data[as.character(f_col) == lv, , drop = FALSE]
+        .pb_gg_render_panel(x, sub_df, panel_title = paste0(fvar, ": ", lv), xlim_ov = x$xlim, ylim_ov = x$ylim)
+      }
+      if (!is.null(x$labels$title)) mtext(x$labels$title, outer = TRUE, cex = 1.15, font = 2, col = x$theme$text_col)
+    } else {
+      .pb_gg_render_panel(x, x$data, panel_title = x$labels$title, xlim_ov = x$xlim, ylim_ov = x$ylim)
+    }
+    invisible(x)
+  }
+
+  plot.pb_gg <- print.pb_gg
+  registerS3method("+", "pb_gg", \`+.pb_gg\`, envir = .GlobalEnv)
+  registerS3method("print", "pb_gg", print.pb_gg, envir = .GlobalEnv)
+  registerS3method("plot", "pb_gg", plot.pb_gg, envir = .GlobalEnv)
+
+  library <- function(package, help, pos = 2, lib.loc = NULL, character.only = FALSE, ...) {
+    pkg_name <- if (character.only) as.character(package) else as.character(substitute(package))
+    if (identical(pkg_name, "ggplot2")) {
+      if (!("pbrain:ggplot2" %in% search())) attach(.pb_gg_env, name = "pbrain:ggplot2", warn.conflicts = FALSE)
+      return(invisible(search()))
+    }
+    do.call(.pb_orig_library, list(package = pkg_name, character.only = TRUE, lib.loc = lib.loc, ...))
+  }
+
+  require <- function(package, lib.loc = NULL, quietly = FALSE, warn.conflicts = TRUE, character.only = FALSE, ...) {
+    pkg_name <- if (character.only) as.character(package) else as.character(substitute(package))
+    if (identical(pkg_name, "ggplot2")) {
+      if (!("pbrain:ggplot2" %in% search())) attach(.pb_gg_env, name = "pbrain:ggplot2", warn.conflicts = FALSE)
+      return(invisible(TRUE))
+    }
+    do.call(.pb_orig_require, list(package = pkg_name, character.only = TRUE, lib.loc = lib.loc, quietly = quietly, warn.conflicts = warn.conflicts, ...))
+  }
+
+  if (!("pbrain:ggplot2" %in% search())) attach(.pb_gg_env, name = "pbrain:ggplot2", warn.conflicts = FALSE)
+} else {
+  suppressPackageStartupMessages(library(ggplot2))
+}
+`;
+
+  function prepareRSourceForExecution(code) {
+    if (!usesRPlotting(code)) return code;
+    const userCodeBase64 = utf8ToBase64(code);
+    const includeGgplotCompat = usesGgplot2(code);
+    const lines = [
+      'suppressWarnings(try({ if (isTRUE(capabilities("cairo"))) options(bitmapType = "cairo") }, silent = TRUE))',
+      "options(warn = 1)",
+      '.pb_b64_chars <- c(LETTERS, letters, as.character(0:9), "+", "/")',
+      ".pb_b64_decode <- function(s) {",
+      '  s <- gsub("[^A-Za-z0-9+/=]", "", as.character(s)[1L])',
+      '  n <- nchar(s, type = "bytes")',
+      "  if (n == 0L || (n %% 4L) != 0L) return(raw(0))",
+      "  pad <- 0L",
+      '  if (n >= 1L && substr(s, n, n) == "=") pad <- pad + 1L',
+      '  if (n >= 2L && substr(s, n - 1L, n - 1L) == "=") pad <- pad + 1L',
+      '  idx <- match(strsplit(s, "", fixed = TRUE)[[1L]], .pb_b64_chars) - 1L',
+      "  idx[is.na(idx)] <- 0L",
+      "  m <- matrix(as.integer(idx), nrow = 4L)",
+      "  b1 <- bitwOr(bitwShiftL(m[1L, ], 2L), bitwShiftR(m[2L, ], 4L))",
+      "  b2 <- bitwOr(bitwShiftL(bitwAnd(m[2L, ], 15L), 4L), bitwShiftR(m[3L, ], 2L))",
+      "  b3 <- bitwOr(bitwShiftL(bitwAnd(m[3L, ], 3L), 6L), m[4L, ])",
+      "  out <- as.raw(as.vector(rbind(b1, b2, b3)))",
+      "  if (pad > 0L) out <- out[seq_len(length(out) - pad)]",
+      "  out",
+      "}",
+      ".pb_b64_encode <- function(r) {",
+      "  r <- as.raw(r)",
+      "  n <- length(r)",
+      '  if (n == 0L) return("")',
+      "  vals <- as.integer(r)",
+      "  rem <- n %% 3L",
+      "  pad <- if (rem == 0L) 0L else 3L - rem",
+      "  if (pad > 0L) vals <- c(vals, rep(0L, pad))",
+      "  m <- matrix(vals, nrow = 3L)",
+      "  i1 <- bitwShiftR(m[1L, ], 2L)",
+      "  i2 <- bitwOr(bitwShiftL(bitwAnd(m[1L, ], 3L), 4L), bitwShiftR(m[2L, ], 4L))",
+      "  i3 <- bitwOr(bitwShiftL(bitwAnd(m[2L, ], 15L), 2L), bitwShiftR(m[3L, ], 6L))",
+      "  i4 <- bitwAnd(m[3L, ], 63L)",
+      "  enc <- .pb_b64_chars[as.vector(rbind(i1, i2, i3, i4)) + 1L]",
+      '  if (pad > 0L) { len_e <- length(enc); enc[(len_e - pad + 1L):len_e] <- "=" }',
+      '  paste0(enc, collapse = "")',
+      "}",
+      ".pb_svg_fallback_seq <- 0L",
+      ".pb_pdf_fallback_seq <- 0L",
+      ".pb_open_png_device <- function(pat, w_px, h_px, dpi = 144) {",
+      '  if (isTRUE(capabilities("cairo"))) {',
+      '    ok_cairo <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)',
+      "    if (isTRUE(ok_cairo)) return(invisible(TRUE))",
+      "  }",
+      '  if (isTRUE(capabilities("png"))) {',
+      "    ok_png <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi); TRUE }, error = function(e) FALSE)",
+      "    if (isTRUE(ok_png)) return(invisible(TRUE))",
+      "  }",
+      '  if (isTRUE(capabilities("cairo"))) {',
+      "    .pb_svg_fallback_seq <<- .pb_svg_fallback_seq + 1L",
+      '    svg_path <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%dx%d.svg", .pb_svg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      "    ok_svg <- tryCatch({ grDevices::svg(filename = svg_path, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = TRUE); TRUE }, error = function(e) FALSE)",
+      "    if (isTRUE(ok_svg)) return(invisible(TRUE))",
+      "  }",
+      "  .pb_pdf_fallback_seq <<- .pb_pdf_fallback_seq + 1L",
+      '  pdf_path <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%dx%d.pdf", .pb_pdf_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      "  tryCatch({",
+      '    grDevices::pdf(file = pdf_path, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = TRUE, paper = "special")',
+      "    invisible(TRUE)",
+      "  }, error = function(e) {",
+      '    stop(paste0("Failed to initialize headless R graphics device: ", conditionMessage(e)))',
+      "  })",
+      "}",
+      '.pb_plot_dir <- tempfile("pb_r_plots_")',
+      "dir.create(.pb_plot_dir, recursive = TRUE, showWarnings = FALSE)",
+      ".pb_plot_titles <- character(0)",
+      ".pb_push_title <- function(t) {",
+      "  if (!is.null(t) && length(t) > 0L) {",
+      "    s <- trimws(as.character(t[[1L]]))",
+      "    if (nzchar(s)) .pb_plot_titles <<- c(.pb_plot_titles, s)",
+      "  }",
+      "}",
+      '.pb_wd_pngs_before <- list.files(getwd(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE)',
+      '.pb_tmp_pngs_before <- list.files(tempdir(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE)',
+      ".pb_custom_dev_seq <- 0L",
+      ".pb_dev_env <- new.env(parent = emptyenv())",
+      ".pb_dev_env$X11 <- function(...) grDevices::dev.new(...)",
+      ".pb_dev_env$x11 <- function(...) grDevices::dev.new(...)",
+      ".pb_dev_env$windows <- function(...) grDevices::dev.new(...)",
+      ".pb_dev_env$quartz <- function(...) grDevices::dev.new(...)",
+      '.pb_dev_env$png <- function(filename = "Rplot%03d.png", width = 480, height = 480, units = "px", res = 144, ...) {',
+      '  w_px <- if (identical(units, "in")) as.integer(round(width * res)) else as.integer(round(width))',
+      '  h_px <- if (identical(units, "in")) as.integer(round(height * res)) else as.integer(round(height))',
+      "  w_px <- max(360L, min(2000L, if (is.na(w_px) || w_px <= 0L) 720L else w_px))",
+      "  h_px <- max(280L, min(1600L, if (is.na(h_px) || h_px <= 0L) 540L else h_px))",
+      "  args <- list(...)",
+      '  if (isTRUE(capabilities("cairo")) && is.null(args$type)) {',
+      '    ok_c <- tryCatch({ do.call(grDevices::png, c(list(filename = filename, width = width, height = height, units = units, res = res, type = "cairo"), args)); TRUE }, error = function(e) FALSE)',
+      "    if (isTRUE(ok_c)) return(invisible(NULL))",
+      "  }",
+      "  .pb_open_png_device(filename, w_px, h_px, dpi = if (is.na(res)) 144 else res)",
+      "}",
+      'if (!("pbrain:headless_devices" %in% search())) attach(.pb_dev_env, name = "pbrain:headless_devices", warn.conflicts = FALSE)',
+      "options(device = function(width = 7, height = 5, ...) {",
+      "  .pb_custom_dev_seq <<- .pb_custom_dev_seq + 1L",
+      "  w_in <- suppressWarnings(as.numeric(width)); if (is.na(w_in) || w_in <= 0) w_in <- 7",
+      "  h_in <- suppressWarnings(as.numeric(height)); if (is.na(h_in) || h_in <= 0) h_in <- 5",
+      "  w_px <- max(360L, min(2000L, as.integer(round(w_in * 144))))",
+      "  h_px <- max(280L, min(1600L, as.integer(round(h_in * 144))))",
+      '  pat <- file.path(.pb_plot_dir, sprintf("pb_dev_%03d_%%03d.png", .pb_custom_dev_seq))',
+      "  .pb_open_png_device(pat, w_px, h_px, dpi = 144)",
+      "})"
+    ];
+
+    if (includeGgplotCompat) {
+      lines.push(GGPLOT2_COMPAT_R_CODE);
+    }
+
+    lines.push(
+      `.pb_user_b64 <- "${userCodeBase64}"`,
+      ".pb_user_src <- rawToChar(.pb_b64_decode(.pb_user_b64))",
+      'Encoding(.pb_user_src) <- "UTF-8"',
+      ".pb_eval_err <- NULL",
+      "tryCatch({",
+      "  .pb_exprs <- parse(text = .pb_user_src, keep.source = TRUE)",
+      "  for (.pb_i in seq_along(.pb_exprs)) {",
+      "    .pb_res <- withVisible(eval(.pb_exprs[[.pb_i]], envir = .GlobalEnv))",
+      "    if (isTRUE(.pb_res$visible)) {",
+      "      .pb_val <- .pb_res$value",
+      '      if (inherits(.pb_val, c("ggplot", "gg", "pb_gg", "trellis", "gtable", "grob"))) {',
+      '        if (inherits(.pb_val, "trellis")) .pb_push_title(.pb_val$main)',
+      '        if (inherits(.pb_val, c("ggplot", "gg", "pb_gg")) && !is.null(.pb_val$labels$title)) .pb_push_title(.pb_val$labels$title)',
+      "        print(.pb_val)",
+      "      } else {",
+      "        print(.pb_val)",
+      "      }",
+      "    }",
+      "  }",
+      "}, error = function(e) {",
+      "  .pb_eval_err <<- e",
+      "})",
+      "while (grDevices::dev.cur() > 1L) { try(grDevices::dev.off(), silent = TRUE) }",
+      'if ("pbrain:headless_devices" %in% search()) try(detach("pbrain:headless_devices"), silent = TRUE)',
+      '.pb_internal_pngs <- sort(list.files(.pb_plot_dir, pattern = "\\\\.png$", full.names = TRUE))',
+      '.pb_wd_pngs_after <- setdiff(list.files(getwd(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE), .pb_wd_pngs_before)',
+      '.pb_tmp_pngs_after <- setdiff(list.files(tempdir(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE), .pb_tmp_pngs_before)',
+      ".pb_all_pngs <- unique(c(.pb_internal_pngs, sort(.pb_wd_pngs_after), sort(.pb_tmp_pngs_after)))",
+      ".pb_all_pngs <- .pb_all_pngs[file.exists(.pb_all_pngs)]",
+      ".pb_emitted <- 0L",
+      ".pb_png_sig <- as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))",
+      ".pb_read_uint32_be <- function(raw4) { vals <- as.numeric(raw4); as.integer(((vals[1] * 256 + vals[2]) * 256 + vals[3]) * 256 + vals[4]) }",
+      "for (.pb_f in .pb_all_pngs) {",
+      `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
+      "  .pb_sz <- file.info(.pb_f)$size",
+      "  if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 1400000) next",
+      '  .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "  if (length(.pb_raw) < 24L || !identical(.pb_raw[1:8], .pb_png_sig)) next",
+      "  .pb_w <- .pb_read_uint32_be(.pb_raw[17:20])",
+      "  .pb_h <- .pb_read_uint32_be(.pb_raw[21:24])",
+      "  .pb_emitted <- .pb_emitted + 1L",
+      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "  flush(stdout())",
+      `  cat(sprintf("${PLOT_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "  flush(stdout())",
+      "}",
+      '.pb_fallback_svgs <- sort(list.files(.pb_plot_dir, pattern = "^pb_fallback_.*\\\\.svg$", full.names = TRUE))',
+      "for (.pb_sf in .pb_fallback_svgs) {",
+      `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
+      "  .pb_sz <- file.info(.pb_sf)$size",
+      "  if (is.na(.pb_sz) || .pb_sz < 32 || .pb_sz > 1800000) next",
+      '  .pb_raw <- tryCatch(readBin(.pb_sf, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "  if (length(.pb_raw) < 16L) next",
+      "  .pb_emitted <- .pb_emitted + 1L",
+      '  .pb_m <- regmatches(basename(.pb_sf), regexec("pb_fallback_[0-9]+_([0-9]+)x([0-9]+)\\\\.svg$", basename(.pb_sf)))[[1L]]',
+      "  .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "  .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "  flush(stdout())",
+      `  cat(sprintf("${PLOT_SVG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "  flush(stdout())",
+      "}",
+      '.pb_fallback_pdfs <- sort(list.files(.pb_plot_dir, pattern = "^pb_fallback_.*\\\\.pdf$", full.names = TRUE))',
+      "for (.pb_pf in .pb_fallback_pdfs) {",
+      `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
+      "  .pb_sz <- file.info(.pb_pf)$size",
+      "  if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 2000000) next",
+      '  .pb_raw <- tryCatch(readBin(.pb_pf, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "  if (length(.pb_raw) < 16L) next",
+      "  .pb_emitted <- .pb_emitted + 1L",
+      '  .pb_m <- regmatches(basename(.pb_pf), regexec("pb_fallback_[0-9]+_([0-9]+)x([0-9]+)\\\\.pdf$", basename(.pb_pf)))[[1L]]',
+      "  .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "  .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "  flush(stdout())",
+      `  cat(sprintf("${PLOT_PDF_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "  flush(stdout())",
+      "}",
+      "unlink(.pb_plot_dir, recursive = TRUE, force = TRUE)",
+      "if (!is.null(.pb_eval_err)) {",
+      '  message("Error: ", conditionMessage(.pb_eval_err))',
+      '  quit(save = "no", status = 1)',
+      "}"
+    );
+    return lines.join("\n");
+  }
+
+  // ============================================================================
+  // Error Formatting Diagnostics (Matching RGraphExecutionSupport & PythonMlExecutionSupport)
+  // ============================================================================
+  function formatRError(rawError, code, statusDescription = "") {
+    const trimmed = String(rawError || "").trim();
+    const hints = [];
+    const missingPkgMatch = trimmed.match(/there is no package called ['"]([A-Za-z0-9_.]+)['"]/);
+    if (missingPkgMatch) {
+      const pkg = missingPkgMatch[1];
+      const low = pkg.toLowerCase();
+      if (low === "plotly") {
+        hints.push("Package Unavailable: 'plotly' is not installed in the Judge0 CE R 4.0.0 sandbox. Use Base R persp(), filled.contour(), or lattice::wireframe() / lattice::cloud().");
+      } else if (low === "corrplot") {
+        hints.push("Package Unavailable: 'corrplot' is not installed in the Judge0 CE R 4.0.0 sandbox. Use Base R heatmap(cor(df)), image(), or lattice::levelplot(cor(df)).");
+      } else if (low === "tidyverse" || low === "dplyr" || low === "tidyr") {
+        hints.push(`Package Unavailable: '${pkg}' is not installed in Judge0 CE R 4.0.0. Use Base R helpers: subset(), aggregate(), merge(), tapply(), order().`);
+      } else {
+        hints.push(`Missing R Package: '${pkg}' is not installed in the Judge0 CE R 4.0.0 sandbox. Available packages include graphics, grDevices, lattice, MASS, KernSmooth, mgcv, stats, and PBrain's ggplot2 layer.`);
+      }
+    } else if (/unable to open connection to X11|unable to start device PNG/i.test(trimmed)) {
+      hints.push('Graphics Device Hint: Headless Linux sandboxes have no X11 display. Pass type = "cairo" in png() or omit png() so PBrain captures figures automatically.');
+    } else if (/figure margins too large/i.test(trimmed)) {
+      hints.push("Layout Hint: Plot margins exceeded canvas size. Reduce par(mar = c(4, 4, 2, 1)) or use fewer panels in par(mfrow = ...).");
+    } else if (/lengths differ/i.test(trimmed)) {
+      hints.push("Data Dimension Hint: X and Y vectors must have identical lengths before calling plot(), lines(), or barplot().");
+    } else if (/need finite 'xlim'|need finite 'ylim'/i.test(trimmed)) {
+      hints.push("Data Range Hint: Input vector contains only NA/NaN/Inf or is empty. Filter NAs with na.omit(x) before plotting.");
+    } else if (/time limit exceeded/i.test(statusDescription) || /time limit exceeded/i.test(trimmed)) {
+      hints.push("Execution Timeout Hint: Reduce dataset size or grid resolution (e.g., length.out = 35 for contour/3D) to fit the sandbox CPU limit.");
+    }
+    if (!hints.length) return trimmed;
+    return trimmed ? `${trimmed}\n\n${hints.join("\n")}` : hints.join("\n");
+  }
+
+  function formatMlPythonError(rawError, code, statusDescription = "") {
+    const trimmed = String(rawError || "").trim();
+    const analysis = analyzePythonCode(code);
+    const hints = [];
+    const missingMatch = trimmed.match(/(?:No module named|Missing optional dependency)\s+['"]([A-Za-z0-9_.-]+)['"]/);
+    if (missingMatch) {
+      const root = missingMatch[1].split(".")[0].trim();
+      const map = { sklearn: "scikit-learn", cv2: "opencv-python", pil: "pillow", yaml: "pyyaml", bs4: "beautifulsoup4" };
+      const pipPkg = map[root.toLowerCase()] || root;
+      if (root.toLowerCase() === "statsmodels") {
+        hints.push("Missing Library Note: 'statsmodels' is not pre-installed on Extra-CE. Use scipy.stats or sklearn.linear_model.");
+      } else {
+        hints.push(`Missing Library Hint: '${root}' is not installed in this cloud sandbox (pip install ${pipPkg}).`);
+      }
+      hints.push("Verified Cloud Stack: NumPy, Pandas, SciPy, Matplotlib, Seaborn, Plotly, Scikit-learn, OpenPyXL, CSV, JSON (plus PyTorch & TensorFlow).");
+    } else if (/URLError|NameResolutionError|Temporary failure in name resolution|fetch_openml/i.test(trimmed)) {
+      hints.push("Dataset Network Restriction: External internet downloads are disabled in the cloud sandbox. Embed CSV/JSON with io.StringIO or sklearn.datasets.");
+    } else if (/FileNotFoundError/i.test(trimmed)) {
+      hints.push("Dataset File Hint: Local files are not mounted in the sandbox. Use pd.read_csv(io.StringIO(...)) or write temp files to /tmp/.");
+    } else if (/X11|no display name|cannot connect to X server|unable to open display|_tkinter|tkinter|\bDISPLAY\b/i.test(trimmed)) {
+      hints.push("Headless Graphics Hint: Matplotlib runs with the non-interactive 'Agg' backend (no X11 GUI). Call plt.show() or fig.savefig('out.png').");
+    } else if (analysis.requiresMlRuntime && (/status 137|MemoryError|Killed/i.test(trimmed) || /time limit exceeded/i.test(statusDescription))) {
+      hints.push("ML Sandbox Resource Limit: Try smaller arrays or fewer epochs to stay within the 256 MB memory / CPU time limit.");
+    }
+    if (!hints.length) return trimmed;
+    return trimmed ? `${trimmed}\n\n${hints.join("\n")}` : hints.join("\n");
+  }
+
+  // ============================================================================
+  // Markdown Table & Universal Visual Output Extractor
+  // ============================================================================
+  function parseMarkdownTables(stdout) {
+    const lines = String(stdout || "").split(/\r?\n/);
+    const tables = [];
+    let i = 0;
+    while (i < lines.length - 1) {
+      const h = lines[i].trim();
+      const s = lines[i + 1].trim();
+      if (h.startsWith("|") && h.endsWith("|") && s.startsWith("|") && /^[\s|:-]+$/.test(s)) {
+        const headers = h.slice(1, -1).split("|").map(x => x.trim()).filter(Boolean);
+        const rows = [];
+        let j = i + 2;
+        while (j < lines.length) {
+          const r = lines[j].trim();
+          if (!r.startsWith("|") || !r.endsWith("|")) break;
+          rows.push(r.slice(1, -1).split("|").map(x => x.trim()));
+          j++;
+        }
+        if (headers.length && rows.length) {
+          const prevTitle = (i > 0 && lines[i - 1].trim() && !lines[i - 1].trim().startsWith("|"))
+            ? lines[i - 1].trim().replace(/^[-*#:\s]+|:$/g, "").slice(0, 64)
+            : "";
+          tables.push({
+            id: `md_tbl_${tables.length + 1}`,
+            index: tables.length + 1,
+            title: prevTitle || `Table ${tables.length + 1}`,
+            columns: headers,
+            headers,
+            rows,
+            totalRows: rows.length,
+            totalCols: headers.length,
+            truncated: false
+          });
+        }
+        i = j;
+        continue;
+      }
+      i++;
+    }
+    return tables;
+  }
+
+  function readPngDimsFromBase64(b64) {
+    try {
+      const prefixB64 = String(b64 || "").slice(0, 40);
+      const bin = atob(prefixB64);
+      if (bin.length < 24) return null;
+      if (bin.charCodeAt(0) !== 0x89 || bin.charCodeAt(1) !== 0x50 || bin.charCodeAt(2) !== 0x4E || bin.charCodeAt(3) !== 0x47) return null;
+      const w = ((bin.charCodeAt(16) & 0xff) << 24) | ((bin.charCodeAt(17) & 0xff) << 16) | ((bin.charCodeAt(18) & 0xff) << 8) | (bin.charCodeAt(19) & 0xff);
+      const h = ((bin.charCodeAt(20) & 0xff) << 24) | ((bin.charCodeAt(21) & 0xff) << 16) | ((bin.charCodeAt(22) & 0xff) << 8) | (bin.charCodeAt(23) & 0xff);
+      return (w > 0 && h > 0) ? { w, h } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function extractVisualOutput(langId, rawStdout) {
+    const src = String(rawStdout || "");
+    const plots = [];
+    const plotlyCharts = [];
+    const dataTables = [];
+    const plotErrors = [];
+    const cleanLines = [];
+    let cleanLen = 0;
+    let truncatedClean = false;
+
+    const lines = src.split(/\r?\n/);
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      if (line.startsWith(PLOT_MARKER_PREFIX)) {
+        if (plots.length < MAX_CAPTURED_PLOTS) {
+          const rest = line.slice(PLOT_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+          if (p1 >= 0 && p2 > p1 && p3 > p2) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
+            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim() || `Figure ${idx}`;
+            const pngB64 = rest.slice(p3 + 1).trim();
+            const ihdr = readPngDimsFromBase64(pngB64);
+            if (ihdr) {
+              const byteLen = decodeBase64BytesLength(pngB64);
+              plots.push({
+                id: `plot_${idx}_${pngB64.length}`,
+                index: idx,
+                kind: "png",
+                mimeType: "image/png",
+                title,
+                widthPx: ihdr.w || parseInt(dims[0], 10) || 720,
+                heightPx: ihdr.h || parseInt(dims[1], 10) || 540,
+                pngBase64: pngB64,
+                dataUrl: `data:image/png;base64,${pngB64}`,
+                sizeKb: Math.max(1, Math.round(byteLen / 1024))
+              });
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(PLOT_SVG_MARKER_PREFIX)) {
+        if (plots.length < MAX_CAPTURED_PLOTS) {
+          const rest = line.slice(PLOT_SVG_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+          if (p1 >= 0 && p2 > p1 && p3 > p2) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
+            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim() || `Figure ${idx}`;
+            const svgB64 = rest.slice(p3 + 1).trim();
+            const svgText = base64ToUtf8(svgB64);
+            if (svgText && svgText.includes("<svg")) {
+              plots.push({
+                id: `plot_svg_${idx}_${svgB64.length}`,
+                index: idx,
+                kind: "svg",
+                mimeType: "image/svg+xml",
+                title,
+                widthPx: parseInt(dims[0], 10) || 760,
+                heightPx: parseInt(dims[1], 10) || 460,
+                svgText,
+                dataUrl: `data:image/svg+xml;base64,${svgB64}`,
+                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(svgB64) / 1024))
+              });
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(PLOT_PDF_MARKER_PREFIX)) {
+        if (plots.length < MAX_CAPTURED_PLOTS) {
+          const rest = line.slice(PLOT_PDF_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+          if (p1 >= 0 && p2 > p1 && p3 > p2) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
+            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim() || `R Figure ${idx}`;
+            const pdfB64 = rest.slice(p3 + 1).trim();
+            if (pdfB64) {
+              plots.push({
+                id: `plot_pdf_${idx}_${pdfB64.length}`,
+                index: idx,
+                kind: "pdf",
+                mimeType: "application/pdf",
+                title,
+                widthPx: parseInt(dims[0], 10) || 960,
+                heightPx: parseInt(dims[1], 10) || 720,
+                pdfBase64: pdfB64,
+                dataUrl: `data:application/pdf;base64,${pdfB64}`,
+                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(pdfB64) / 1024))
+              });
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(PLOT_ERROR_MARKER_PREFIX)) {
+        const msg = base64ToUtf8(line.slice(PLOT_ERROR_MARKER_PREFIX.length)).trim();
+        if (msg && !plotErrors.includes(msg)) plotErrors.push(msg);
+        continue;
+      }
+
+      if (line.startsWith(PLOTLY_MARKER_PREFIX)) {
+        if (plotlyCharts.length < MAX_CAPTURED_PLOTLY_CHARTS) {
+          const rest = line.slice(PLOTLY_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          if (p1 >= 0 && p2 > p1) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plotlyCharts.length + 1);
+            const title = base64ToUtf8(rest.slice(p1 + 1, p2)).trim() || `Interactive Chart ${idx}`;
+            const figureJson = base64ToUtf8(rest.slice(p2 + 1).trim()).trim();
+            if (figureJson.startsWith("{") && figureJson.length <= MAX_PLOTLY_JSON_CHARS) {
+              plotlyCharts.push({
+                id: `plotly_${idx}_${figureJson.length}`,
+                index: idx,
+                title,
+                figureJson,
+                sizeKb: Math.max(1, Math.round(figureJson.length / 1024))
+              });
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(TABLE_MARKER_PREFIX)) {
+        if (dataTables.length < MAX_CAPTURED_TABLES) {
+          const rest = line.slice(TABLE_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          if (p1 >= 0) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (dataTables.length + 1);
+            const jsonStr = base64ToUtf8(rest.slice(p1 + 1).trim()).trim();
+            if (jsonStr.startsWith("{")) {
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const cols = Array.isArray(parsed.columns) ? parsed.columns : [];
+                const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+                if (cols.length || rows.length) {
+                  dataTables.push({
+                    id: `table_${idx}_${jsonStr.length}`,
+                    index: idx,
+                    title: String(parsed.title || `Data Table ${idx}`).trim(),
+                    columns: cols,
+                    headers: cols,
+                    rows,
+                    totalRows: Number(parsed.totalRows ?? rows.length),
+                    totalCols: Number(parsed.totalCols ?? cols.length),
+                    truncated: !!parsed.truncated
+                  });
+                }
+              } catch (_) {}
+            }
+          }
+        }
+        continue;
+      }
+
+      const inlineDataUriMatch = line.match(/^(data:image\/(png|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+)$/);
+      if (inlineDataUriMatch && plots.length < MAX_CAPTURED_PLOTS) {
+        const uri = inlineDataUriMatch[1];
+        const mime = `image/${inlineDataUriMatch[2]}`;
+        const kind = inlineDataUriMatch[2] === "svg+xml" ? "svg" : "png";
+        plots.push({
+          id: `inline_plot_${plots.length + 1}_${uri.length}`,
+          index: plots.length + 1,
+          kind,
+          mimeType: mime,
+          title: `Generated Figure ${plots.length + 1}`,
+          widthPx: 720,
+          heightPx: 480,
+          dataUrl: uri,
+          sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(uri.split(",")[1]) / 1024))
+        });
+        continue;
+      }
+
+      if (!truncatedClean) {
+        if (cleanLen + line.length + 1 <= MAX_CLEAN_STDOUT_CHARS) {
+          cleanLines.push(line);
+          cleanLen += line.length + 1;
+        } else {
+          cleanLines.push("... (output truncated for responsiveness)");
+          truncatedClean = true;
+        }
+      }
+    }
+
+    const cleanStdout = cleanLines.join("\n").replace(/^\n+|\n+$/g, (m, off) => (off === 0 ? "" : "\n"));
+    const markdownTables = parseMarkdownTables(cleanStdout);
+
+    return {
+      cleanStdout,
+      plots,
+      plotlyCharts,
+      dataTables,
+      markdownTables,
+      plotErrorMessage: plotErrors.join("\n")
+    };
+  }
+
+  // ============================================================================
+  // Browser Web Worker JavaScript Runner (with PBrainViz SVG/Table Engine)
+  // ============================================================================
   async function executeJavaScriptWorker(code, stdin) {
     return new Promise((resolve) => {
       const workerBody = `
         self.onmessage = function(ev) {
           const logs = [];
+          let figCount = 0;
+          let tblCount = 0;
           const fmt = (a) => {
             if (typeof a === "string") return a;
             try { return JSON.stringify(a); } catch (_) { return String(a); }
           };
+          const toB64 = (str) => {
+            const bytes = new TextEncoder().encode(String(str ?? ""));
+            const chunks = [];
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+              chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+            }
+            return btoa(chunks.join(""));
+          };
+          const escXml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          const PALETTE = ["#2563EB", "#7C3AED", "#059669", "#D97706", "#E11D48", "#0891B2", "#4F46E5", "#0F766E"];
+
+          const PBrainViz = {
+            svg: function(svgMarkup, title, width, height) {
+              const s = String(svgMarkup || "").trim();
+              if (!s.includes("<svg")) return;
+              figCount += 1;
+              const w = Math.max(240, Number(width) || 720);
+              const h = Math.max(180, Number(height) || 420);
+              logs.push("${PLOT_SVG_MARKER_PREFIX}" + figCount + ":" + w + "x" + h + ":" + toB64(title || ("JS Figure " + figCount)) + ":" + toB64(s));
+            },
+            table: function(title, columns, rows) {
+              tblCount += 1;
+              const cols = Array.isArray(columns) ? columns.map(String) : [];
+              const rws = Array.isArray(rows) ? rows.slice(0, 60).map(r => Array.isArray(r) ? r.map(c => String(c ?? "")) : [String(r ?? "")]) : [];
+              const payload = { title: String(title || ("JS Table " + tblCount)), columns: cols, rows: rws, totalRows: rws.length, totalCols: cols.length, truncated: Array.isArray(rows) && rows.length > 60 };
+              logs.push("${TABLE_MARKER_PREFIX}" + tblCount + ":" + toB64(JSON.stringify(payload)));
+            },
+            barChart: function(labels, values, opts) {
+              const o = opts || {};
+              const W = Number(o.width) || 740, H = Number(o.height) || 420;
+              const padL = 62, padR = 24, padT = 48, padB = 56;
+              const pw = W - padL - padR, ph = H - padT - padB;
+              const lbls = Array.isArray(labels) ? labels.map(String) : [];
+              const vals = (Array.isArray(values) ? values : []).map(Number);
+              if (!vals.length) return;
+              const maxV = Math.max(0, ...vals.filter(Number.isFinite)) || 1;
+              const minV = Math.min(0, ...vals.filter(Number.isFinite));
+              const span = (maxV - minV) || 1;
+              const step = pw / vals.length;
+              const bw = Math.max(14, Math.min(64, step * 0.64));
+              const title = o.title || "Bar Chart";
+              let out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="background:#ffffff;font-family:system-ui,sans-serif;">'];
+              out.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff" rx="12"/>');
+              out.push('<text x="' + (W / 2) + '" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">' + escXml(title) + '</text>');
+              for (let g = 0; g <= 4; g++) {
+                const v = minV + (g / 4) * span;
+                const y = padT + ph - ((v - minV) / span) * ph;
+                out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0" stroke-dasharray="3,3"/>');
+                out.push('<text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#64748b">' + Number(v.toFixed(1)) + '</text>');
+              }
+              const zeroY = padT + ph - ((0 - minV) / span) * ph;
+              out.push('<line x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '" stroke="#94a3b8" stroke-width="1.5"/>');
+              vals.forEach((v, i) => {
+                if (!Number.isFinite(v)) return;
+                const bx = padL + i * step + (step - bw) / 2;
+                const valY = padT + ph - ((v - minV) / span) * ph;
+                const by = Math.min(valY, zeroY);
+                const bh = Math.max(2, Math.abs(zeroY - valY));
+                const col = Array.isArray(o.colors) ? (o.colors[i % o.colors.length]) : (o.color || PALETTE[i % PALETTE.length]);
+                out.push('<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="5" fill="' + escXml(col) + '"/>');
+                out.push('<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (by - 6).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">' + Number(v.toFixed(2)) + '</text>');
+                out.push('<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="11" fill="#334155">' + escXml((lbls[i] || ("Item " + (i + 1))).slice(0, 14)) + '</text>');
+              });
+              if (o.xLabel) out.push('<text x="' + (padL + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">' + escXml(o.xLabel) + '</text>');
+              if (o.yLabel) out.push('<text x="16" y="' + (padT + ph / 2) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569" transform="rotate(-90 16 ' + (padT + ph / 2) + ')">' + escXml(o.yLabel) + '</text>');
+              out.push("</svg>");
+              PBrainViz.svg(out.join(""), title, W, H);
+            },
+            lineChart: function(labels, seriesOrValues, opts) {
+              const o = opts || {};
+              const W = Number(o.width) || 740, H = Number(o.height) || 420;
+              const padL = 62, padR = 24, padT = 54, padB = 56;
+              const pw = W - padL - padR, ph = H - padT - padB;
+              const lbls = Array.isArray(labels) ? labels.map(String) : [];
+              const series = (Array.isArray(seriesOrValues) && seriesOrValues.length && typeof seriesOrValues[0] === "object" && seriesOrValues[0] !== null)
+                ? seriesOrValues
+                : [{ name: o.seriesName || "Series 1", values: Array.isArray(seriesOrValues) ? seriesOrValues : [], color: o.color || PALETTE[0] }];
+              const allNums = [];
+              series.forEach(s => (s.values || []).forEach(v => { const n = Number(v); if (Number.isFinite(n)) allNums.push(n); }));
+              if (!allNums.length) return;
+              let minV = Math.min(...allNums), maxV = Math.max(...allNums);
+              if (maxV === minV) { maxV += 1; minV -= 1; }
+              const span = maxV - minV;
+              const title = o.title || "Line Chart";
+              let out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="background:#ffffff;font-family:system-ui,sans-serif;">'];
+              out.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff" rx="12"/>');
+              out.push('<text x="' + (W / 2) + '" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">' + escXml(title) + '</text>');
+              for (let g = 0; g <= 4; g++) {
+                const v = minV + (g / 4) * span;
+                const y = padT + ph - (g / 4) * ph;
+                out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0" stroke-dasharray="3,3"/>');
+                out.push('<text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#64748b">' + Number(v.toFixed(1)) + '</text>');
+              }
+              const maxLen = Math.max(lbls.length, ...series.map(s => (s.values || []).length), 1);
+              for (let i = 0; i < maxLen; i++) {
+                if (maxLen > 10 && i % Math.ceil(maxLen / 8) !== 0 && i !== maxLen - 1) continue;
+                const x = padL + (maxLen <= 1 ? pw / 2 : (i / (maxLen - 1)) * pw);
+                out.push('<text x="' + x.toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="11" fill="#475569">' + escXml(lbls[i] || String(i + 1)) + '</text>');
+              }
+              series.forEach((s, si) => {
+                const vals = (s.values || []).map(Number);
+                const col = s.color || PALETTE[si % PALETTE.length];
+                const pts = [];
+                vals.forEach((v, i) => {
+                  if (!Number.isFinite(v)) return;
+                  const x = padL + (vals.length <= 1 ? pw / 2 : (i / (vals.length - 1)) * pw);
+                  const y = padT + ph - ((v - minV) / span) * ph;
+                  pts.push(x.toFixed(1) + "," + y.toFixed(1));
+                });
+                if (pts.length > 1) out.push('<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + escXml(col) + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>');
+                vals.forEach((v, i) => {
+                  if (!Number.isFinite(v)) return;
+                  const x = padL + (vals.length <= 1 ? pw / 2 : (i / (vals.length - 1)) * pw);
+                  const y = padT + ph - ((v - minV) / span) * ph;
+                  out.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5" fill="#ffffff" stroke="' + escXml(col) + '" stroke-width="2.5"/>');
+                });
+              });
+              if (series.length > 1) {
+                let lx = padL;
+                series.forEach((s, si) => {
+                  const col = s.color || PALETTE[si % PALETTE.length];
+                  out.push('<rect x="' + lx + '" y="35" width="12" height="12" rx="3" fill="' + escXml(col) + '"/>');
+                  out.push('<text x="' + (lx + 16) + '" y="45" font-size="11" font-weight="600" fill="#334155">' + escXml(s.name || ("Series " + (si + 1))) + '</text>');
+                  lx += Math.max(85, String(s.name || "").length * 7 + 30);
+                });
+              }
+              if (o.xLabel) out.push('<text x="' + (padL + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">' + escXml(o.xLabel) + '</text>');
+              if (o.yLabel) out.push('<text x="16" y="' + (padT + ph / 2) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569" transform="rotate(-90 16 ' + (padT + ph / 2) + ')">' + escXml(o.yLabel) + '</text>');
+              out.push("</svg>");
+              PBrainViz.svg(out.join(""), title, W, H);
+            },
+            scatterPlot: function(points, opts) {
+              const o = opts || {};
+              const W = Number(o.width) || 740, H = Number(o.height) || 420;
+              const padL = 62, padR = 24, padT = 48, padB = 56;
+              const pw = W - padL - padR, ph = H - padT - padB;
+              const pts = (Array.isArray(points) ? points : []).map(p => Array.isArray(p) ? { x: Number(p[0]), y: Number(p[1]), label: p[2] || "", group: p[3] || "" } : { x: Number(p.x), y: Number(p.y), label: p.label || "", group: p.group || "" }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+              if (!pts.length) return;
+              let minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+              let minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+              if (maxX === minX) { maxX += 1; minX -= 1; }
+              if (maxY === minY) { maxY += 1; minY -= 1; }
+              const title = o.title || "Scatter Plot";
+              const groups = Array.from(new Set(pts.map(p => p.group || "Data")));
+              let out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="background:#ffffff;font-family:system-ui,sans-serif;">'];
+              out.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff" rx="12"/>');
+              out.push('<text x="' + (W / 2) + '" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">' + escXml(title) + '</text>');
+              for (let g = 0; g <= 4; g++) {
+                const vy = minY + (g / 4) * (maxY - minY);
+                const py = padT + ph - (g / 4) * ph;
+                out.push('<line x1="' + padL + '" y1="' + py.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + py.toFixed(1) + '" stroke="#e2e8f0" stroke-dasharray="3,3"/>');
+                out.push('<text x="' + (padL - 8) + '" y="' + (py + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#64748b">' + Number(vy.toFixed(1)) + '</text>');
+                const vx = minX + (g / 4) * (maxX - minX);
+                const px = padL + (g / 4) * pw;
+                out.push('<text x="' + px.toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="11" fill="#64748b">' + Number(vx.toFixed(1)) + '</text>');
+              }
+              pts.forEach(p => {
+                const px = padL + ((p.x - minX) / (maxX - minX)) * pw;
+                const py = padT + ph - ((p.y - minY) / (maxY - minY)) * ph;
+                const gi = Math.max(0, groups.indexOf(p.group || "Data"));
+                const col = o.color || PALETTE[gi % PALETTE.length];
+                out.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="6" fill="' + escXml(col) + '" fill-opacity="0.82" stroke="#ffffff" stroke-width="1.5"/>');
+                if (p.label) out.push('<text x="' + (px + 8).toFixed(1) + '" y="' + (py + 4).toFixed(1) + '" font-size="10" fill="#334155">' + escXml(p.label) + '</text>');
+              });
+              if (o.xLabel) out.push('<text x="' + (padL + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">' + escXml(o.xLabel) + '</text>');
+              if (o.yLabel) out.push('<text x="16" y="' + (padT + ph / 2) + '" text-anchor="middle" font-size="12" font-weight="600" fill="#475569" transform="rotate(-90 16 ' + (padT + ph / 2) + ')">' + escXml(o.yLabel) + '</text>');
+              out.push("</svg>");
+              PBrainViz.svg(out.join(""), title, W, H);
+            }
+          };
+
           const fakeConsole = {
             log: (...args) => logs.push(args.map(fmt).join(" ")),
             info: (...args) => logs.push(args.map(fmt).join(" ")),
@@ -82,9 +1932,9 @@ const PBrainCompiler = (() => {
           };
           const STDIN = ev.data.stdin || "";
           try {
-            const fn = new Function("console", "STDIN", ev.data.code);
+            const fn = new Function("console", "STDIN", "PBrainViz", ev.data.code);
             const t0 = performance.now();
-            fn(fakeConsole, STDIN);
+            fn(fakeConsole, STDIN, PBrainViz);
             const dt = ((performance.now() - t0) / 1000).toFixed(3);
             self.postMessage({ ok: true, stdout: logs.join("\\n"), stderr: "", time: dt });
           } catch (err) {
@@ -123,8 +1973,8 @@ const PBrainCompiler = (() => {
           finish({
             success: !!d.ok,
             provider: "Browser Web Worker JS",
-            compilerVersion: "Browser JS (ES2023)",
-            stdout: d.stdout || (d.ok ? "(Executed cleanly — no console output)" : ""),
+            compilerVersion: "Browser JS (ES2023 + PBrainViz)",
+            stdout: d.stdout || "",
             compileError: "",
             runtimeError: d.stderr || "",
             time: `${d.time || "0.001"}s`
@@ -156,7 +2006,10 @@ const PBrainCompiler = (() => {
     });
   }
 
-  async function fetchWithTimeout(url, options, timeoutMs = 15000) {
+  // ============================================================================
+  // Judge0 (Base64-Safe), Wandbox & Codapi Providers
+  // ============================================================================
+  async function fetchWithTimeout(url, options, timeoutMs = 28000) {
     const ctrl = new AbortController();
     const id = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
@@ -174,15 +2027,15 @@ const PBrainCompiler = (() => {
       try { headers["X-RapidAPI-Host"] = new URL(cleanBase).host; } catch (_) {}
     }
 
-    const resp = await fetchWithTimeout(`${cleanBase}/submissions?base64_encoded=false&wait=true`, {
+    const resp = await fetchWithTimeout(`${cleanBase}/submissions?base64_encoded=true&wait=true`, {
       method: "POST",
       headers,
       body: JSON.stringify({
         language_id: languageId,
-        source_code: code,
-        stdin: stdin || ""
+        source_code: utf8ToBase64(code),
+        stdin: utf8ToBase64(stdin || "")
       })
-    }, 18000);
+    }, 28000);
 
     if (!resp.ok) {
       throw new Error(`${providerName} HTTP ${resp.status}`);
@@ -190,9 +2043,9 @@ const PBrainCompiler = (() => {
 
     let data = await resp.json();
     if (data && data.token && (!data.status || data.status.id <= 2)) {
-      for (let i = 0; i < 10; i++) {
-        await new Promise(r => setTimeout(r, 850));
-        const poll = await fetchWithTimeout(`${cleanBase}/submissions/${encodeURIComponent(data.token)}?base64_encoded=false`, { headers }, 10000);
+      for (let i = 0; i < 25; i++) {
+        await new Promise(r => setTimeout(r, 900));
+        const poll = await fetchWithTimeout(`${cleanBase}/submissions/${encodeURIComponent(data.token)}?base64_encoded=true`, { headers }, 12000);
         if (!poll.ok) break;
         data = await poll.json();
         if (data.status && data.status.id > 2) break;
@@ -201,9 +2054,11 @@ const PBrainCompiler = (() => {
 
     const statusId = data?.status?.id || 0;
     const statusDesc = data?.status?.description || "Completed";
-    const stdout = data?.stdout || "";
-    const compileError = data?.compile_output || "";
-    const runtimeError = [data?.stderr || "", data?.message || ""].filter(Boolean).join("\n");
+    const stdout = base64ToUtf8(data?.stdout || "");
+    const compileError = base64ToUtf8(data?.compile_output || "");
+    const stderrTxt = base64ToUtf8(data?.stderr || "");
+    const msgTxt = base64ToUtf8(data?.message || "");
+    const runtimeError = [stderrTxt, msgTxt].filter(Boolean).join("\n");
     const ok = statusId === 3 && !compileError;
 
     return {
@@ -245,7 +2100,7 @@ const PBrainCompiler = (() => {
 
   async function tryWandbox(langId, code, stdin) {
     if (!wandboxCatalog || (Date.now() - wandboxFetchedAt) > 10 * 60 * 1000) {
-      const catResp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/list.json`, { method: "GET" }, 10000);
+      const catResp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/list.json`, { method: "GET" }, 12000);
       if (!catResp.ok) throw new Error(`Wandbox catalog HTTP ${catResp.status}`);
       wandboxCatalog = await catResp.json();
       wandboxFetchedAt = Date.now();
@@ -261,7 +2116,7 @@ const PBrainCompiler = (() => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ compiler: compiler.name, code: prepared, stdin: stdin || "" })
-    }, 18000);
+    }, 24000);
     if (!resp.ok) throw new Error(`Wandbox compile HTTP ${resp.status}`);
     const body = await resp.json();
     const ok = (body.status === "0" || (!body.status && !body.signal && !body.compiler_error && !body.program_error));
@@ -293,7 +2148,7 @@ const PBrainCompiler = (() => {
       method: "POST",
       headers,
       body: JSON.stringify({ sandbox: langSpec.codapi, command: "run", files: { [fileKey]: prepared } })
-    }, 18000);
+    }, 24000);
     if (!resp.ok) throw new Error(`Codapi HTTP ${resp.status}`);
     const body = await resp.json();
     const ok = !!body.ok;
@@ -308,12 +2163,15 @@ const PBrainCompiler = (() => {
     };
   }
 
-  async function executeInternal(langSpec, code, stdin) {
+  // ============================================================================
+  // Main Execution Coordinator & Enrichment
+  // ============================================================================
+  async function executeRaw(langSpec, preparedCode, rawCode, stdin) {
     if (langSpec.id === "html") {
       return {
         success: true,
         isHtmlPreview: true,
-        htmlContent: code,
+        htmlContent: rawCode,
         provider: "Browser HTML5/CSS3 Renderer",
         compilerVersion: "Sandboxed Live Preview",
         stdout: "Live HTML & CSS rendered cleanly below.",
@@ -324,32 +2182,35 @@ const PBrainCompiler = (() => {
     }
 
     const cfg = getConfig();
-    if (langSpec.id === "javascript" && !needsRemoteNodeJs(code, cfg)) {
-      return await executeJavaScriptWorker(code, stdin);
+    if (langSpec.id === "javascript" && !needsRemoteNodeJs(rawCode, cfg)) {
+      return await executeJavaScriptWorker(rawCode, stdin);
     }
 
     const errors = [];
     const primaryUrl = (cfg.judge0Url && cfg.judge0Url.trim()) || DEFAULT_JUDGE0_URL;
-    const useExtraCe = needsExtraCeRuntime(langSpec.id, code) && langSpec.extraJudge0Id;
 
-    if (useExtraCe && primaryUrl === DEFAULT_JUDGE0_URL) {
-      try {
-        return await tryJudge0(EXTRA_JUDGE0_URL, langSpec.extraJudge0Id, code, stdin, cfg, "Judge0 Extra CE");
-      } catch (e) { errors.push(e.message || String(e)); }
+    if (langSpec.id === "python" && primaryUrl === DEFAULT_JUDGE0_URL) {
+      const pyMeta = analyzePythonCode(rawCode);
+      if (pyMeta.requiresMlRuntime && pyMeta.extraJudge0Id) {
+        try {
+          const r = await tryJudge0(EXTRA_JUDGE0_URL, pyMeta.extraJudge0Id, preparedCode, stdin, cfg, "Judge0 Extra CE");
+          return { ...r, compilerVersion: `${pyMeta.runtimeLabel} • ${r.compilerVersion}` };
+        } catch (e) { errors.push(e.message || String(e)); }
+      }
     }
 
     if (langSpec.judge0Id) {
       try {
-        return await tryJudge0(primaryUrl, langSpec.judge0Id, code, stdin, cfg, primaryUrl === DEFAULT_JUDGE0_URL ? "Judge0 CE" : "Custom Judge0");
+        return await tryJudge0(primaryUrl, langSpec.judge0Id, preparedCode, stdin, cfg, primaryUrl === DEFAULT_JUDGE0_URL ? "Judge0 CE" : "Custom Judge0");
       } catch (e) { errors.push(e.message || String(e)); }
     }
 
     try {
-      return await tryWandbox(langSpec.id, code, stdin);
+      return await tryWandbox(langSpec.id, preparedCode, stdin);
     } catch (e) { errors.push(e.message || String(e)); }
 
     try {
-      return await tryCodapi(langSpec, code, stdin, cfg);
+      return await tryCodapi(langSpec, preparedCode, stdin, cfg);
     } catch (e) { errors.push(e.message || String(e)); }
 
     return {
@@ -359,16 +2220,72 @@ const PBrainCompiler = (() => {
       compilerVersion: langSpec.version,
       stdout: "",
       compileError: "",
-      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or network firewall blocking public compiler APIs (ce.judge0.com, wandbox.org, api.codapi.org)\n• Public API rate limit (429) or CORS restriction from your origin\n\nTip: Configure a personal RapidAPI / self-hosted Judge0 endpoint in Compiler API Settings below, or use HTML/CSS & Browser JS which run 100% locally.`,
+      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or firewall blocking public compiler APIs (ce.judge0.com, extra-ce.judge0.com, wandbox.org, api.codapi.org)\n• Public API rate limit (429) or CORS restriction\n\nTip: Configure a personal RapidAPI / self-hosted Judge0 endpoint in Compiler API Settings, or use Browser JS / HTML & CSS which run 100% locally.`,
       time: null
     };
   }
 
+  function enrichExecutionResult(langSpec, rawCode, rawRes) {
+    const rawStdout = String(rawRes.stdout || "");
+    const extracted = extractVisualOutput(langSpec.id, rawStdout);
+
+    let runtimeError = String(rawRes.runtimeError || "");
+    if (!rawRes.success && runtimeError) {
+      if (langSpec.id === "r") runtimeError = formatRError(runtimeError, rawCode, rawRes.compilerVersion);
+      else if (langSpec.id === "python") runtimeError = formatMlPythonError(runtimeError, rawCode, rawRes.compilerVersion);
+    }
+
+    if (extracted.plotErrorMessage) {
+      runtimeError = runtimeError
+        ? `${runtimeError}\n\n${extracted.plotErrorMessage}`
+        : extracted.plotErrorMessage;
+    }
+
+    const expectsGraph = expectingGraphOutput(langSpec.id, rawCode);
+    const hasVisualPlots = extracted.plots.length > 0 || extracted.plotlyCharts.length > 0;
+    let diagnosticHint = "";
+
+    if (rawRes.success && expectsGraph && !hasVisualPlots) {
+      if (langSpec.id === "r") {
+        diagnosticHint = "R script completed, but no figure was captured. Call plot(), barplot(), hist(), boxplot(), pie(), or print(ggplot_obj) so a graphics page is rendered.";
+      } else if (langSpec.id === "python") {
+        diagnosticHint = "Python script completed, but no plot image or Plotly chart was captured. Call plt.show(), fig.savefig('out.png'), or fig.show().";
+      } else if (langSpec.id === "javascript") {
+        diagnosticHint = "JavaScript ran cleanly, but no PBrainViz figure was emitted. Call PBrainViz.barChart(...), lineChart(...), scatterPlot(...), or svg(...).";
+      }
+    }
+
+    return {
+      ...rawRes,
+      rawStdout,
+      stdout: extracted.cleanStdout,
+      runtimeError,
+      plots: extracted.plots,
+      plotlyCharts: extracted.plotlyCharts,
+      dataTables: extracted.dataTables,
+      markdownTables: extracted.markdownTables,
+      plotErrorMessage: extracted.plotErrorMessage,
+      expectingGraph: expectsGraph,
+      diagnosticHint
+    };
+  }
+
   async function execute(langId, code, stdin = "") {
-    const langSpec = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
-    const res = await executeInternal(langSpec, code, stdin);
-    notifyExecuted(langSpec.id, code, res);
-    return res;
+    const cleanId = String(langId || "java").toLowerCase();
+    const langSpec = cleanId === "sql"
+      ? SQL_SPEC
+      : (LANGUAGES.find(l => l.id === cleanId) || LANGUAGES[0]);
+
+    const rawCode = String(code || "");
+    let preparedCode = rawCode;
+    if (langSpec.id === "python") preparedCode = preparePythonSourceForExecution(rawCode);
+    else if (langSpec.id === "r") preparedCode = prepareRSourceForExecution(rawCode);
+    else if (langSpec.id === "java") preparedCode = prepareJavaSourceForJudge0(rawCode);
+
+    const rawRes = await executeRaw(langSpec, preparedCode, rawCode, stdin);
+    const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
+    notifyExecuted(langSpec.id, rawCode, enriched);
+    return enriched;
   }
 
   function formatResult(res) {
@@ -378,10 +2295,19 @@ const PBrainCompiler = (() => {
     if (res.compileError && res.compileError.trim()) {
       parts.push("\n--- Compilation Error ---\n" + res.compileError.trim());
     }
+    const visCount = (res.plots ? res.plots.length : 0) + (res.plotlyCharts ? res.plotlyCharts.length : 0);
+    const tblCount = (res.dataTables ? res.dataTables.length : 0) + (res.markdownTables ? res.markdownTables.length : 0);
     if (res.stdout && res.stdout.trim()) {
       parts.push("\n--- Output ---\n" + res.stdout.trimEnd());
     } else if (res.success && !res.isHtmlPreview) {
-      parts.push("\n--- Output ---\n(Program finished with exit code 0 and empty stdout)");
+      if (visCount > 0 || tblCount > 0) {
+        parts.push(`\n--- Visual Output ---\nGenerated ${visCount} figure(s) and ${tblCount} data table(s) rendered below.`);
+      } else {
+        parts.push("\n--- Output ---\n(Program finished with exit code 0 and empty stdout)");
+      }
+    }
+    if (res.diagnosticHint && res.diagnosticHint.trim()) {
+      parts.push("\n--- Visual Hint ---\n" + res.diagnosticHint.trim());
     }
     if (res.runtimeError && res.runtimeError.trim()) {
       parts.push("\n--- Runtime / Diagnostics ---\n" + res.runtimeError.trim());
@@ -395,6 +2321,23 @@ const PBrainCompiler = (() => {
     saveConfig,
     onAfterExecute,
     execute,
-    formatResult
+    formatResult,
+    // Helpers exposed for unit testing & modular visual lab
+    utf8ToBase64,
+    base64ToUtf8,
+    analyzePythonCode,
+    usesMatplotlibPlotting,
+    usesPlotlyPlotting,
+    usesPandasDataFrames,
+    preparePythonSourceForExecution,
+    usesRPlotting,
+    usesGgplot2,
+    prepareRSourceForExecution,
+    prepareJavaSourceForJudge0,
+    extractVisualOutput,
+    parseMarkdownTables,
+    expectingGraphOutput,
+    formatRError,
+    formatMlPythonError
   };
 })();
