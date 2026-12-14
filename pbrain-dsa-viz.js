@@ -567,6 +567,8 @@ const PBrainDsaViz = (() => {
 
   // --- Interactive Browser Hub State & DOM Rendering ---
   let activeDsaTab = "home"; // home | visualizers | practice | notes | graphlab
+  let visualizerViewMode = "directory"; // directory | topic
+  let vizDirSearch = "";
   let activeTopicId = "ARRAYS";
   let activeMode = "Insert";
   let steps = buildSteps("ARRAYS", "Insert");
@@ -584,6 +586,7 @@ const PBrainDsaViz = (() => {
   let notesChecklistExpanded = false;
   let notesRunnableLang = "C";
   const noteQuestionLangById = {};
+  const vizRunState = {};
 
   function stopPlay() { if (timer) { clearInterval(timer); timer = null; } }
 
@@ -825,20 +828,97 @@ const PBrainDsaViz = (() => {
     return `<ul class="dsa-detail-bullets">${items.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
   }
 
+  function ensureVizRunnerState(topicId, langKey, defaultCode, forceReset) {
+    const key = `${topicId}__${langKey}`;
+    if (forceReset || !vizRunState[key]) {
+      vizRunState[key] = {
+        key,
+        code: defaultCode || "",
+        running: false,
+        res: null
+      };
+    }
+    return vizRunState[key];
+  }
+
   function renderVisualizerPanel() {
     const el = document.getElementById("dsaVizHost");
     if (!el) return;
     const st = ensureDsaState();
+    const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+    const focusId = activeEl && activeEl.id ? activeEl.id : null;
+    const focusSelStart = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+
+    if (visualizerViewMode === "directory") {
+      const q = vizDirSearch.trim().toLowerCase();
+      const filtered = TOPIC_ORDER.filter(t => {
+        if (!q) return true;
+        const doc = (dsaDataset?.topics || []).find(x => x.id === t.id);
+        return `${t.label} ${doc?.definition || ""} ${doc?.introduction || ""}`.toLowerCase().includes(q);
+      });
+      el.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="section-title">Data Structures &amp; Algorithms — All ${TOPIC_ORDER.length} Topics</div>
+                <div class="section-sub">Select any DSA topic to open its full-page learning guide, interactive visualizer &amp; multi-language code runner</div>
+              </div>
+              <span class="diff-badge done">${st.completedDsaTopicIds.length} / ${TOPIC_ORDER.length} Studied</span>
+            </div>
+            <input class="search-input" id="dsaVizDirSearchInput" style="margin-top:6px;" value="${escapeHtml(vizDirSearch)}" placeholder="Search ${TOPIC_ORDER.length} DSA topics..." oninput="PBrainDsaViz.setVizDirSearch(this.value)" />
+          </div>
+          <div class="topics-directory-grid" data-testid="dsa_topics_directory">
+            ${filtered.map((t, idx) => {
+              const doc = (dsaDataset?.topics || []).find(x => x.id === t.id);
+              const done = st.completedDsaTopicIds.includes(t.id);
+              const modes = modesFor(t.id);
+              return `
+                <button class="topic-directory-card ${done ? "is-done" : ""}" data-testid="dsa_topic_card_${escapeHtml(t.id)}" onclick="PBrainDsaViz.openTopicVisualizer('${escapeHtml(t.id)}')" type="button">
+                  <div class="topic-dir-card-top">
+                    <span class="topic-dir-num" style="background:${done ? "#059669" : "#4F46E5"};">#${idx + 1}</span>
+                    <div class="topic-dir-badges">
+                      <span class="diff-badge">${modes.length} Modes</span>
+                      <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Studied" : "Open →"}</span>
+                    </div>
+                  </div>
+                  <div class="topic-dir-title">${escapeHtml(t.label)}</div>
+                  <div class="topic-dir-preview">${escapeHtml(doc?.definition || doc?.introduction || `${modes.join(" • ")}`)}</div>
+                  <div class="topic-dir-meta-pills">
+                    <span class="topic-mini-pill">14 Sections</span>
+                    <span class="topic-mini-pill plot">Live Animation</span>
+                    <span class="topic-mini-pill">C / C++ / Java / Py</span>
+                  </div>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+      if (focusId === "dsaVizDirSearchInput") {
+        const inp = document.getElementById(focusId);
+        if (inp) {
+          inp.focus();
+          if (focusSelStart !== null && typeof inp.setSelectionRange === "function") inp.setSelectionRange(focusSelStart, focusSelStart);
+        }
+      }
+      return;
+    }
+
     const modes = modesFor(activeTopicId);
     if (!modes.includes(activeMode)) activeMode = modes[0] || "";
     const curStep = steps[stepIdx] || steps[0];
-    const topicMeta = TOPIC_ORDER.find(t => t.id === activeTopicId) || TOPIC_ORDER[0];
+    const topicIdx = Math.max(0, TOPIC_ORDER.findIndex(t => t.id === activeTopicId));
+    const topicMeta = TOPIC_ORDER[topicIdx] || TOPIC_ORDER[0];
+    const prevMeta = topicIdx > 0 ? TOPIC_ORDER[topicIdx - 1] : null;
+    const nextMeta = topicIdx < TOPIC_ORDER.length - 1 ? TOPIC_ORDER[topicIdx + 1] : null;
     const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId) || null;
     const isTopicDone = st.completedDsaTopicIds.includes(activeTopicId);
 
     const exList = Array.isArray(topicDoc?.programmingExamples) ? topicDoc.programmingExamples : [];
     const activeEx = matchLangEntry(exList, exampleLang);
     const activeExCompiler = mapNoteLangToCompiler(activeEx?.language || exampleLang);
+    const rState = activeEx ? ensureVizRunnerState(activeTopicId, activeExCompiler, activeEx.code || "", false) : null;
+    const exOutText = rState && !rState.running && rState.res ? PBrainCompiler.formatResult(rState.res) : "";
 
     const speedOptions = [
       { ms: 1400, label: "Slow" },
@@ -865,9 +945,9 @@ const PBrainDsaViz = (() => {
           ${curStep ? renderStepCanvas(curStep) : ""}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline" onclick="PBrainDsaViz.prev()" ${stepIdx === 0 ? "disabled" : ""} type="button">← Prev</button>
+              <button class="btn btn-outline" onclick="PBrainDsaViz.prev()" ${stepIdx === 0 ? "disabled" : ""} type="button">← Prev Step</button>
               <button class="btn btn-indigo" onclick="PBrainDsaViz.togglePlay()" type="button">${timer ? "⏸ Pause" : "▶ Auto-Play"}</button>
-              <button class="btn btn-outline" onclick="PBrainDsaViz.next()" ${stepIdx >= steps.length - 1 ? "disabled" : ""} type="button">Next →</button>
+              <button class="btn btn-outline" onclick="PBrainDsaViz.next()" ${stepIdx >= steps.length - 1 ? "disabled" : ""} type="button">Next Step →</button>
               <button class="btn btn-outline" onclick="PBrainDsaViz.reset()" type="button">↻ Reset</button>
             </div>
             <div class="chip-row" aria-label="Animation Speed">
@@ -932,18 +1012,42 @@ const PBrainDsaViz = (() => {
         </div>
       </div>
       <div class="dsa-detail-section-card" data-testid="dsa_section_programming_examples">
-        <div class="section-head">
-          <div class="dsa-detail-section-title">14. Programming Examples</div>
-          ${activeEx ? `<button class="btn btn-primary" style="min-height:36px;font-size:0.76rem;" onclick="PBrainDsaViz.runTopicExample()" type="button">▶ Run ${escapeHtml(formatLangLabel(activeEx.language))} in Compiler</button>` : ""}
+        <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+          <div class="dsa-detail-section-title">14. Interactive Programming Examples &amp; Execution</div>
+          <div class="chip-row">
+            ${["C", "CPP", "JAVA", "PYTHON"].map(lg => {
+              const matched = matchLangEntry(exList, lg);
+              const active = activeEx && matched && activeEx.language === matched.language;
+              return `<button class="chip ${active ? "active" : ""}" onclick="PBrainDsaViz.setExampleLang('${lg}')" type="button">${formatLangLabel(lg)}</button>`;
+            }).join("")}
+          </div>
         </div>
-        <div class="chip-row" style="margin:6px 0;">
-          ${["C", "CPP", "JAVA", "PYTHON"].map(lg => {
-            const matched = matchLangEntry(exList, lg);
-            const active = activeEx && matched && activeEx.language === matched.language;
-            return `<button class="chip ${active ? "active" : ""}" onclick="PBrainDsaViz.setExampleLang('${lg}')" type="button">${formatLangLabel(lg)}</button>`;
-          }).join("")}
-        </div>
-        ${activeEx ? `<pre class="code-pre" data-lang="${escapeHtml(activeExCompiler)}">${escapeHtml(activeEx.code || "")}</pre>` : `<div class="section-sub">Loading multi-language examples...</div>`}
+        ${activeEx && rState ? `
+          <div class="practice-editor-shell" style="margin-top:8px;">
+            <div class="practice-editor-head">
+              <span>${escapeHtml(topicMeta.label)} • ${escapeHtml(formatLangLabel(activeEx.language))}</span>
+              <span class="practice-editor-meta">Editable Topic Sandbox</span>
+            </div>
+            <textarea id="dsaTopicCodeEditor" class="practice-code-textarea" style="min-height:200px;" spellcheck="false" oninput="PBrainDsaViz.onTopicCodeInput(this.value)">${escapeHtml(rState.code)}</textarea>
+          </div>
+          <div class="practice-action-row" style="margin-top:8px;">
+            <button class="btn btn-primary practice-run-btn" ${rState.running ? "disabled" : ""} onclick="PBrainDsaViz.runTopicExampleInline()" type="button">
+              ${rState.running ? `⏳ Running ${escapeHtml(formatLangLabel(activeEx.language))}...` : `▶ Run ${escapeHtml(formatLangLabel(activeEx.language))} Code`}
+            </button>
+            <button class="btn btn-outline practice-reset-btn" onclick="PBrainDsaViz.resetTopicExampleInline()" type="button">↺ Reset</button>
+            <button class="btn btn-outline practice-reset-btn" onclick="PBrainDsaViz.runTopicExample()" type="button">Open in Full Compiler →</button>
+          </div>
+          ${rState.running ? `<div class="sample-box" style="margin-top:8px;">⏳ Executing ${escapeHtml(formatLangLabel(activeEx.language))} program...</div>` : ""}
+          ${rState.res ? `
+            <div class="practice-console-card ${rState.res.success ? "is-success" : "is-error"}" style="margin-top:8px;" data-testid="dsa_topic_actual_output">
+              <div class="practice-console-head">
+                <span class="practice-status-pill ${rState.res.success ? "is-success" : "is-error"}">${rState.res.success ? "✓ Executed Successfully" : "⚠ Execution Error"}</span>
+                <span class="practice-console-lang">${escapeHtml(formatLangLabel(activeEx.language))}</span>
+              </div>
+              <pre class="practice-console-text ${rState.res.success ? "" : "is-error"}">${escapeHtml(exOutText || (rState.res.success ? "(Finished with empty stdout)" : "Execution failed."))}</pre>
+              <div id="dsaTopicVisualHost" class="visual-host"></div>
+            </div>` : ""}
+        ` : `<div class="section-sub">Loading multi-language examples...</div>`}
       </div>
       <button class="btn btn-primary" style="width:100%;min-height:48px;font-weight:800;" onclick="PBrainDsaViz.openPracticeForActiveTopic()" type="button">
         ⚡ Solve ${escapeHtml(topicMeta.label)} Practice Exercises →
@@ -951,23 +1055,49 @@ const PBrainDsaViz = (() => {
     ` : liveVizBlock;
 
     el.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="topic-full-page" data-testid="dsa_topic_full_page">
+        <div class="topic-nav-bar">
+          <div class="topic-nav-left">
+            <button class="btn btn-outline" style="min-height:42px;" onclick="PBrainDsaViz.backToTopicDirectory()" type="button">← All ${TOPIC_ORDER.length} Topics</button>
+            <div class="topic-nav-crumbs">
+              <span class="diff-badge">DSA</span>
+              <span class="section-sub" style="font-weight:700;">Topic ${topicIdx + 1} of ${TOPIC_ORDER.length}</span>
+            </div>
+          </div>
+          <div class="topic-nav-actions">
+            <button class="btn ${isTopicDone ? "btn-emerald" : "btn-outline"}" style="min-height:42px;" onclick="PBrainDsaViz.toggleTopicStudied('${activeTopicId}')" type="button">${isTopicDone ? "✓ Completed" : "✓ Mark as Completed"}</button>
+            <button class="btn btn-outline" style="min-height:42px;" ${!prevMeta ? "disabled" : ""} onclick="PBrainDsaViz.stepVisualizerTopic(-1)" type="button">← Previous Topic</button>
+            <button class="btn btn-primary" style="min-height:42px;" ${!nextMeta ? "disabled" : ""} onclick="PBrainDsaViz.stepVisualizerTopic(1)" type="button">Next Topic →</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="section-head" style="flex-wrap:wrap;gap:8px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline" style="min-height:38px;" onclick="PBrainDsaViz.setTab('home')" type="button">← All 15 Topics</button>
-              <div>
-                <div class="section-title">${escapeHtml(topicMeta.label)}</div>
-                <div class="section-sub">Complete 14-Section DSA Guide &amp; Live Animated Visualizer</div>
-              </div>
+            <div>
+              <span class="diff-badge">Complete 14-Section DSA Guide &amp; Live Visualizer</span>
+              <h2 class="topic-page-title" style="margin-top:6px;">${topicIdx + 1}. ${escapeHtml(topicMeta.label)}</h2>
             </div>
-            <button class="btn ${isTopicDone ? "btn-emerald" : "btn-outline"}" style="min-height:38px;" onclick="PBrainDsaViz.toggleTopicStudied('${activeTopicId}')" type="button">${isTopicDone ? "✓ Topic Studied" : "Mark Topic Studied"}</button>
+            <span class="diff-badge ${isTopicDone ? "done" : ""}">${isTopicDone ? "✓ Studied" : "In Study"}</span>
           </div>
-          <div class="h-scroll-chips">${TOPIC_ORDER.map(t => `<button class="chip ${activeTopicId === t.id ? "active" : ""}" onclick="PBrainDsaViz.selectTopic('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")}</div>
         </div>
+
         ${fourteenSectionsHtml}
+
+        <div class="topic-footer-nav">
+          <button class="btn btn-outline" style="min-height:46px;" onclick="PBrainDsaViz.backToTopicDirectory()" type="button">← All ${TOPIC_ORDER.length} Topics</button>
+          <div class="topic-footer-center">
+            <button class="btn btn-outline" style="min-height:46px;" ${!prevMeta ? "disabled" : ""} onclick="PBrainDsaViz.stepVisualizerTopic(-1)" type="button">← Previous${prevMeta ? `: ${escapeHtml(prevMeta.label)}` : ""}</button>
+            <button class="btn ${isTopicDone ? "btn-emerald" : "btn-outline"}" style="min-height:46px;" onclick="PBrainDsaViz.toggleTopicStudied('${activeTopicId}')" type="button">${isTopicDone ? "✓ Completed" : "✓ Mark as Completed"}</button>
+            <button class="btn btn-primary" style="min-height:46px;" ${!nextMeta ? "disabled" : ""} onclick="PBrainDsaViz.stepVisualizerTopic(1)" type="button">Next${nextMeta ? `: ${escapeHtml(nextMeta.label)}` : ""} →</button>
+          </div>
+        </div>
       </div>
     `;
+
+    if (rState && !rState.running && rState.res && !rState.res.isHtmlPreview && typeof PBrainVisuals !== "undefined") {
+      const dvh = document.getElementById("dsaTopicVisualHost");
+      if (dvh) PBrainVisuals.renderExecutionVisuals(dvh, rState.res);
+    }
   }
 
   function renderNoteQuestionCard(q, st) {
@@ -1227,22 +1357,46 @@ const PBrainDsaViz = (() => {
     initHub,
     renderHub,
     getDataset: () => dsaDataset,
-    getState: () => ({ activeDsaTab, activeTopicId, activeMode, activeNoteTopicId }),
-    setTab(t) {
+    getState: () => ({ activeDsaTab, visualizerViewMode, activeTopicId, activeMode, activeNoteTopicId }),
+    setTab(t, showDirectory) {
       if (t === "graphlab") { stopPlay(); navigateTo("java-algorithms"); return; }
       activeDsaTab = ["home", "visualizers", "practice", "notes"].includes(t) ? t : "home";
+      if (activeDsaTab === "visualizers" && showDirectory !== false) {
+        visualizerViewMode = "directory";
+      }
       stopPlay();
       renderHub();
       notifyDsaRouteSync();
     },
+    setVizDirSearch(q) {
+      vizDirSearch = q || "";
+      renderVisualizerPanel();
+    },
+    backToTopicDirectory() {
+      stopPlay();
+      activeDsaTab = "visualizers";
+      visualizerViewMode = "directory";
+      const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+      if (vp) vp.scrollTop = 0;
+      renderHub();
+      notifyDsaRouteSync();
+    },
+    stepVisualizerTopic(delta) {
+      const idx = Math.max(0, TOPIC_ORDER.findIndex(t => t.id === activeTopicId));
+      const nextIdx = Math.max(0, Math.min(TOPIC_ORDER.length - 1, idx + delta));
+      if (TOPIC_ORDER[nextIdx]) this.openTopicVisualizer(TOPIC_ORDER[nextIdx].id);
+    },
     openTopicVisualizer(id) {
       stopPlay();
-      activeTopicId = id || "ARRAYS";
+      const matchedTopic = TOPIC_ORDER.find(t => t.id.toLowerCase() === String(id || "").trim().toLowerCase());
+      activeTopicId = matchedTopic ? matchedTopic.id : (id || "ARRAYS");
       activeMode = modesFor(activeTopicId)[0] || "";
       steps = buildSteps(activeTopicId, activeMode);
       stepIdx = 0;
-      markTopicExplored(activeTopicId);
+      visualizerViewMode = "topic";
       activeDsaTab = "visualizers";
+      const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+      if (vp) vp.scrollTop = 0;
       renderHub();
       notifyDsaRouteSync();
     },
@@ -1258,15 +1412,7 @@ const PBrainDsaViz = (() => {
       renderVisualizerPanel();
     },
     selectTopic(id) {
-      stopPlay();
-      activeTopicId = id;
-      activeMode = modesFor(id)[0] || "";
-      steps = buildSteps(activeTopicId, activeMode);
-      stepIdx = 0;
-      markTopicExplored(activeTopicId);
-      renderProgressStrip();
-      renderVisualizerPanel();
-      notifyDsaRouteSync();
+      this.openTopicVisualizer(id);
     },
     selectMode(m) {
       stopPlay();
@@ -1286,11 +1432,50 @@ const PBrainDsaViz = (() => {
       exampleLang = lg || "C";
       renderVisualizerPanel();
     },
+    onTopicCodeInput(val) {
+      const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+      const ex = matchLangEntry(topicDoc?.programmingExamples || [], exampleLang);
+      const langKey = mapNoteLangToCompiler(ex?.language || exampleLang);
+      const rState = ensureVizRunnerState(activeTopicId, langKey, ex?.code || "", false);
+      if (rState) rState.code = val;
+    },
+    resetTopicExampleInline() {
+      const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+      const ex = matchLangEntry(topicDoc?.programmingExamples || [], exampleLang);
+      const langKey = mapNoteLangToCompiler(ex?.language || exampleLang);
+      ensureVizRunnerState(activeTopicId, langKey, ex?.code || "", true);
+      renderVisualizerPanel();
+    },
+    async runTopicExampleInline() {
+      const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+      const ex = matchLangEntry(topicDoc?.programmingExamples || [], exampleLang);
+      if (!ex) return;
+      const langKey = mapNoteLangToCompiler(ex.language || exampleLang);
+      const rState = ensureVizRunnerState(activeTopicId, langKey, ex.code || "", false);
+      if (!rState || rState.running) return;
+      const ed = typeof document !== "undefined" ? document.getElementById("dsaTopicCodeEditor") : null;
+      if (ed) rState.code = ed.value;
+      rState.running = true;
+      rState.res = null;
+      renderVisualizerPanel();
+      try {
+        rState.res = await PBrainCompiler.execute(langKey, rState.code, "");
+        if (rState.res && rState.res.success && typeof recordActivity === "function") {
+          recordActivity(`Ran DSA ${formatLangLabel(ex.language)} topic example (${activeTopicId})`);
+        }
+      } catch (e) {
+        rState.res = { success: false, stdout: "", stderr: (e && e.message) || String(e), runtimeError: (e && e.message) || String(e) };
+      }
+      rState.running = false;
+      renderVisualizerPanel();
+    },
     runTopicExample() {
       const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
       const ex = matchLangEntry(topicDoc?.programmingExamples || [], exampleLang);
       if (!ex || typeof openCompilerWithCode !== "function") return;
-      openCompilerWithCode(mapNoteLangToCompiler(ex.language), ex.code || "", "");
+      const langKey = mapNoteLangToCompiler(ex.language || exampleLang);
+      const rState = ensureVizRunnerState(activeTopicId, langKey, ex.code || "", false);
+      openCompilerWithCode(langKey, (rState && rState.code) || ex.code || "", "");
     },
     openPracticeForActiveTopic() {
       const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);

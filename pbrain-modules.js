@@ -503,6 +503,8 @@ const CyberModule = (() => {
   let cyberData = null;
   let loadError = "";
   let activeTab = "info"; // info | dashboard | overview | tools | networking | python | code | drills | quizzes | notes | progress
+  let activeInfoTopicNumber = null; // null = 16-topic directory; number = dedicated full-page topic screen
+  let pendingInfoTopicTarget = null;
   let infoSearchQuery = "";
   let infoExpandedIds = new Set();
   let selectedPyIdx = 0;
@@ -518,6 +520,7 @@ const CyberModule = (() => {
   let pyRunning = false;
   let pyResultRaw = null;
   const sampleRunState = {};
+  const cyberTopicRunState = {};
 
   // Interactive Cryptography Workbench state
   let cryptoInput = "PBrain-Defense-2025";
@@ -1017,11 +1020,32 @@ const CyberModule = (() => {
     `;
   }
 
+  function resolvePendingTopic(data) {
+    if (!data || pendingInfoTopicTarget === null) return;
+    const topics = data.infoTopics || [];
+    const targetStr = String(pendingInfoTopicTarget).replace(/^topic_/i, "");
+    const found = topics.find((t, i) =>
+      String(t.number || i + 1) === targetStr ||
+      String(t.id || "") === String(pendingInfoTopicTarget) ||
+      String(t.id || "") === targetStr
+    );
+    if (found) {
+      activeInfoTopicNumber = Number(found.number || topics.indexOf(found) + 1);
+      selectedTopicIdx = topics.indexOf(found);
+      activeTab = "info";
+    }
+    pendingInfoTopicTarget = null;
+  }
+
   async function ensureLoaded() {
-    if (cyberData) return cyberData;
+    if (cyberData) {
+      resolvePendingTopic(cyberData);
+      return cyberData;
+    }
     try {
       cyberData = await PBrainDataLoader.loadCyber();
       loadError = "";
+      resolvePendingTopic(cyberData);
     } catch (e) { loadError = e.message; }
     return cyberData;
   }
@@ -1271,96 +1295,292 @@ const CyberModule = (() => {
           )
         : topics;
 
-      const renderList = (lbl, arr) => Array.isArray(arr) && arr.length
-        ? `<div class="sample-box" style="margin-top:6px;"><div style="font-weight:800;font-size:0.78rem;margin-bottom:3px;">${escapeHtml(lbl)}</div><ul style="padding-left:18px;font-size:0.78rem;color:var(--text-secondary);line-height:1.45;">${arr.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || ""))}</li>`).join("")}</ul></div>` : "";
+      const renderTopicListCard = (lbl, arr) => Array.isArray(arr) && arr.length
+        ? `<div class="topic-section-card"><div class="topic-section-heading"><span>${escapeHtml(lbl)}</span></div><ul class="topic-objectives-list">${arr.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || ""))}</li>`).join("")}</ul></div>` : "";
 
-      body.innerHTML = `
-        <div class="course-hero-banner" style="--hero-bg:#0F766E;--hero-bg-end:#0D9488;">
-          <span class="course-hero-pill">CYBER SECURITY MASTERY • BEGINNER TO ADVANCED</span>
-          <h2 class="course-hero-title">Defensive Cyber Security &amp; AppSec Hub</h2>
-          <p class="course-hero-sub">Master CIA Triad foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and 20 Python security visualizations.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="openCoursePractice('cyber_security')" type="button">▶ Start Coding Practice (${(data.codeSamples || []).length} Programs)</button>
-            <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="CyberModule.setTab('dashboard')" type="button">📊 Open SOC Dashboard →</button>
-          </div>
-        </div>
+      const activeTopicIdx = activeInfoTopicNumber !== null
+        ? topics.findIndex((t, i) => Number(t.number || i + 1) === Number(activeInfoTopicNumber) || String(t.id || "") === String(activeInfoTopicNumber))
+        : -1;
 
-        <div class="workspace-tiles-grid">
-          <button class="workspace-tile" onclick="CyberModule.setTab('dashboard')" type="button">
-            <span class="workspace-tile-icon" style="background:#CCFBF1;color:#0F766E;">📊</span>
-            <strong class="workspace-tile-title">SOC Dashboard</strong>
-            <span class="workspace-tile-sub">7 Telemetry Charts &amp; 6 Simulations</span>
-          </button>
-          <button class="workspace-tile" onclick="openCoursePractice('cyber_security')" type="button">
-            <span class="workspace-tile-icon" style="background:#EFF6FF;color:#2563EB;">🛡</span>
-            <strong class="workspace-tile-title">Practice Zone</strong>
-            <span class="workspace-tile-sub">${(data.codeSamples || []).length} Programs (Py, C, Java, Bash)</span>
-          </button>
-          <button class="workspace-tile" onclick="CyberModule.setTab('networking')" type="button">
-            <span class="workspace-tile-icon" style="background:#ECFEFF;color:#0891B2;">🔐</span>
-            <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
-            <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
-          </button>
-          <button class="workspace-tile" onclick="CyberModule.setTab('python')" type="button">
-            <span class="workspace-tile-icon" style="background:#E0F2FE;color:#0284C7;">🐍</span>
-            <strong class="workspace-tile-title">Python Visual Labs</strong>
-            <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib Security Labs</span>
-          </button>
-          <button class="workspace-tile" onclick="CyberModule.setTab('notes')" type="button">
-            <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">📝</span>
-            <strong class="workspace-tile-title">Study Notes</strong>
-            <span class="workspace-tile-sub">${st.cyberStudyNotes.length} Saved Pinned Checklists</span>
-          </button>
-          <button class="workspace-tile" onclick="CyberModule.setTab('progress')" type="button">
-            <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📈</span>
-            <strong class="workspace-tile-title">Progress Tracker</strong>
-            <span class="workspace-tile-sub">Domain Mastery &amp; Quiz Best</span>
-          </button>
-        </div>
+      if (activeInfoTopicNumber !== null && activeTopicIdx >= 0) {
+        const curTopic = topics[activeTopicIdx];
+        const tNum = Number(curTopic.number || activeTopicIdx + 1);
+        const tKey = `topic_${tNum}`;
+        const isDone = st.completedCyberTopicIds.includes(tKey);
+        const prevT = activeTopicIdx > 0 ? topics[activeTopicIdx - 1] : null;
+        const nextT = activeTopicIdx < topics.length - 1 ? topics[activeTopicIdx + 1] : null;
 
-        <div class="card">
-          <div class="section-head">
-            <div><div class="section-title">Complete Cyber Security Information Topics (${topics.length})</div><div class="section-sub">Search or select any topic to expand full architecture notes &amp; mark studied</div></div>
-            <span class="diff-badge done">${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} Studied</span>
-          </div>
-          <input class="search-input" id="cyberInfoSearchInput" value="${escapeHtml(infoSearchQuery)}" placeholder="Search any of the ${topics.length} Cyber Security topics..." oninput="CyberModule.setInfoSearch(this.value)" />
-          <div class="h-scroll-chips">${filteredTopics.map((t, i) => {
-            const origIdx = topics.indexOf(t);
-            return `<button class="chip ${origIdx === selectedTopicIdx ? "active" : ""}" onclick="CyberModule.selectTopic(${origIdx})" type="button">${t.number || i + 1}. ${escapeHtml(t.title)}</button>`;
-          }).join("")}</div>
-        </div>
+        // Match a relevant defensive code sample or Python security lab for hands-on execution
+        const allSamples = data.codeSamples || [];
+        const allLabs = data.pythonLabs || [];
+        const kwTokens = `${curTopic.title || ""} ${(curTopic.importantConcepts || []).join(" ")}`.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+        const scoreItem = (txt) => kwTokens.reduce((acc, w) => acc + (txt.includes(w) ? 1 : 0), 0);
+        let bestSample = null;
+        let bestScore = 0;
+        allSamples.forEach(cs => {
+          const sc = scoreItem(`${cs.title || ""} ${cs.domainCategory || ""} ${cs.problemDescription || ""}`.toLowerCase());
+          if (sc > bestScore) { bestScore = sc; bestSample = { kind: "sample", item: cs, idx: allSamples.indexOf(cs) }; }
+        });
+        allLabs.forEach(lb => {
+          const sc = scoreItem(`${lb.title || ""} ${lb.defenseGoal || ""} ${lb.theory || ""}`.toLowerCase());
+          if (sc > bestScore) { bestScore = sc; bestSample = { kind: "lab", item: lb, idx: allLabs.indexOf(lb) }; }
+        });
+        if (!bestSample && allLabs.length) {
+          const lb = allLabs[activeTopicIdx % allLabs.length];
+          bestSample = { kind: "lab", item: lb, idx: activeTopicIdx % allLabs.length };
+        } else if (!bestSample && allSamples.length) {
+          const cs = allSamples[activeTopicIdx % allSamples.length];
+          bestSample = { kind: "sample", item: cs, idx: activeTopicIdx % allSamples.length };
+        }
 
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          ${filteredTopics.map((t, i) => {
-            const origIdx = topics.indexOf(t);
-            const tKey = `topic_${t.number || origIdx + 1}`;
-            const isExpanded = infoExpandedIds.has(tKey) || origIdx === selectedTopicIdx || q.length > 0;
-            const isDone = st.completedCyberTopicIds.includes(tKey);
-            return `
-              <div class="card">
-                <div class="section-head">
-                  <div>
-                    <div class="section-sub" style="color:#0F766E;font-weight:700;">Topic ${t.number || origIdx + 1} of ${topics.length}</div>
-                    <div class="section-title">${escapeHtml(t.title)}</div>
-                  </div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" style="min-height:36px;font-size:0.75rem;" onclick="CyberModule.toggleTopicDone('${tKey}')" type="button">${isDone ? "✓ Studied" : "Mark Studied"}</button>
-                    <button class="btn btn-outline" style="min-height:36px;font-size:0.75rem;" onclick="CyberModule.toggleTopicExpand('${tKey}', ${origIdx})" type="button">${isExpanded ? "Hide Details" : "Read Details"}</button>
-                  </div>
+        if (bestSample && !cyberTopicRunState[tKey]) {
+          const it = bestSample.item;
+          const mappedLang = bestSample.kind === "lab"
+            ? "python"
+            : (typeof PBrainPracticeEngine !== "undefined" ? PBrainPracticeEngine.mapCyberLanguage(it.language) : String(it.language || "python").toLowerCase());
+          cyberTopicRunState[tKey] = {
+            lang: mappedLang,
+            title: it.title || "Defensive Code Lab",
+            code: it.sourceCode || it.code || "",
+            stdin: it.sampleStdin || it.sampleInput || "",
+            expectedOutput: it.expectedOutput || "",
+            explanation: it.explanation || it.theory || it.defenseGoal || "",
+            running: false,
+            res: null,
+            practiceTarget: bestSample.kind === "lab" ? `cyber_lab_${it.number || bestSample.idx + 1}` : `cyber_sample_${bestSample.idx + 1}`
+          };
+        }
+        const rState = cyberTopicRunState[tKey] || null;
+        const outText = rState && rState.res ? PBrainCompiler.formatResult(rState.res) : "";
+
+        // Match topic-related quiz question from cyberData.quizzes
+        const allQuizzes = data.quizzes || [];
+        let matchedQuiz = allQuizzes[activeTopicIdx % Math.max(1, allQuizzes.length)] || null;
+        let qScore = 0;
+        allQuizzes.forEach(qz => {
+          const sc = scoreItem(`${qz.question || ""} ${qz.topicTag || ""}`.toLowerCase());
+          if (sc > qScore) { qScore = sc; matchedQuiz = qz; }
+        });
+        const qId = matchedQuiz ? String(matchedQuiz.id || allQuizzes.indexOf(matchedQuiz)) : "";
+        const qPicked = qId ? quizSelections[qId] : undefined;
+        const qSubmitted = qId ? quizSubmittedIds.has(qId) : false;
+
+        const objectives = [
+          `Define ${curTopic.title} and its defensive security role.`,
+          ...(Array.isArray(curTopic.importantConcepts) ? curTopic.importantConcepts.slice(0, 2).map(c => `Understand key principle: ${c}`) : []),
+          ...(rState ? [`Run and inspect the hands-on ${rState.lang.toUpperCase()} defensive example: ${rState.title}.`] : [])
+        ];
+
+        body.innerHTML = `
+          <div class="topic-full-page" data-testid="cyber_topic_full_page">
+            <div class="topic-nav-bar">
+              <div class="topic-nav-left">
+                <button class="btn btn-outline" style="min-height:38px;" onclick="CyberModule.closeInfoTopic()" type="button">← Back to Topics</button>
+                <div class="topic-nav-crumbs">
+                  <span class="diff-badge">Cyber Security</span>
+                  <span class="section-sub">Topic ${activeTopicIdx + 1} of ${topics.length}</span>
                 </div>
-                ${t.definition ? `<div class="sample-box"><strong>Definition:</strong> ${escapeHtml(t.definition)}</div>` : ""}
-                ${isExpanded ? `
-                  ${t.explanation || t.summary ? `<p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;white-space:pre-wrap;">${escapeHtml(t.explanation || t.summary)}</p>` : ""}
-                  ${renderList("Features", t.features)}
-                  ${renderList("Advantages", t.advantages)}
-                  ${renderList("Key Concepts & Principles", t.importantConcepts || t.keyPoints || t.subtopics)}
-                  ${renderList("Real-World Educational Examples & Applications", [...(t.realWorldExamples || []), ...(t.applications || [])])}
-                  ${t.codeExample || t.example ? `<pre class="code-pre">${escapeHtml(t.codeExample || t.example)}</pre>` : ""}
-                ` : ""}
-              </div>`;
-          }).join("")}
-        </div>
-      `;
+              </div>
+              <div class="topic-nav-actions">
+                <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" style="min-height:38px;" onclick="CyberModule.toggleTopicDone('${tKey}')" type="button">
+                  ${isDone ? "✓ Completed" : "Mark as Completed"}
+                </button>
+                <button class="btn btn-outline" style="min-height:38px;" ${!prevT ? "disabled" : ""} onclick="CyberModule.stepInfoTopic(-1)" type="button">← Prev</button>
+                <button class="btn btn-primary" style="min-height:38px;" ${!nextT ? "disabled" : ""} onclick="CyberModule.stepInfoTopic(1)" type="button">Next →</button>
+              </div>
+            </div>
+
+            <div class="topic-hero-card" style="border-left:5px solid #0F766E;">
+              <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <span class="diff-badge" style="background:#0F766E;color:#fff;">Topic #${tNum}</span>
+                  <span class="diff-badge">Defensive Security</span>
+                </div>
+                <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Studied" : "In Progress"}</span>
+              </div>
+              <h2 class="topic-page-title">${escapeHtml(curTopic.title)}</h2>
+              ${curTopic.definition ? `<p class="topic-intro-text">${escapeHtml(curTopic.definition)}</p>` : ""}
+            </div>
+
+            <div class="topic-objectives-card">
+              <div class="topic-section-heading"><span>🎯 Learning Objectives</span></div>
+              <ul class="topic-objectives-list">
+                ${objectives.map(o => `<li>${escapeHtml(o)}</li>`).join("")}
+              </ul>
+            </div>
+
+            ${curTopic.explanation || curTopic.summary ? `
+              <div class="topic-section-card">
+                <div class="topic-section-heading"><span>Detailed Explanation</span></div>
+                <p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.6;white-space:pre-wrap;">${escapeHtml(curTopic.explanation || curTopic.summary)}</p>
+              </div>` : ""}
+
+            ${renderTopicListCard("Important Concepts & Security Principles", curTopic.importantConcepts || curTopic.keyPoints || curTopic.subtopics)}
+
+            ${(Array.isArray(curTopic.features) && curTopic.features.length) || (Array.isArray(curTopic.advantages) && curTopic.advantages.length) ? `
+              <div class="grid-2">
+                ${renderTopicListCard("Key Characteristics & Features", curTopic.features)}
+                ${renderTopicListCard("Defensive Advantages", curTopic.advantages)}
+              </div>` : ""}
+
+            ${renderTopicListCard("Real-World Educational Examples & Applications", [...(curTopic.realWorldExamples || []), ...(curTopic.applications || [])])}
+
+            ${rState ? `
+              <div class="topic-section-card topic-inline-runner" data-testid="cyber_topic_inline_runner">
+                <div class="topic-section-heading">
+                  <span>Practical Security Program: ${escapeHtml(rState.title)} (${escapeHtml(rState.lang.toUpperCase())})</span>
+                  <button class="btn btn-outline" style="min-height:36px;" onclick="openCoursePractice('cyber_security', '${escapeHtml(rState.practiceTarget)}')" type="button">Practice Mode →</button>
+                </div>
+                ${rState.explanation ? `<p class="section-sub">${escapeHtml(rState.explanation)}</p>` : ""}
+                <div class="practice-editor-shell">
+                  <div class="practice-editor-head">
+                    <span>Cyber Security • ${escapeHtml(rState.lang.toUpperCase())}</span>
+                    <span class="practice-editor-meta">Editable Topic Sandbox</span>
+                  </div>
+                  <textarea id="cyberTopicCodeEditor" class="practice-code-textarea" style="min-height:200px;" spellcheck="false" oninput="CyberModule.onInfoTopicCodeInput(this.value)">${escapeHtml(rState.code)}</textarea>
+                </div>
+                <input id="cyberTopicStdinInput" class="practice-stdin-input" style="min-height:40px;" value="${escapeHtml(rState.stdin)}" placeholder="Optional stdin lines..." oninput="CyberModule.onInfoTopicStdinInput(this.value)" />
+                <div class="practice-action-row">
+                  <button class="btn btn-primary practice-run-btn" ${rState.running ? "disabled" : ""} onclick="CyberModule.runInfoTopicCode()" type="button">
+                    ${rState.running ? `⏳ Running ${escapeHtml(rState.lang.toUpperCase())}...` : `▶ Run ${escapeHtml(rState.lang.toUpperCase())} Code`}
+                  </button>
+                  <button class="btn btn-outline practice-reset-btn" onclick="CyberModule.resetInfoTopicCode()" type="button">↺ Reset Code</button>
+                  <button class="btn btn-outline practice-reset-btn" onclick="openCompilerWithCode('${escapeHtml(rState.lang)}', CyberModule.getActiveTopicCode(), CyberModule.getActiveTopicStdin())" type="button">Open in Full Compiler →</button>
+                </div>
+                ${rState.res ? `
+                  <div class="practice-console-card ${rState.res.success ? "is-success" : "is-error"}">
+                    <div class="practice-console-head">
+                      <span class="practice-status-pill ${rState.res.success ? "is-success" : "is-error"}">${rState.res.success ? "✓ Execution Output" : "⚠ Execution Error"}</span>
+                      <span class="practice-console-lang">${escapeHtml(rState.lang.toUpperCase())}</span>
+                    </div>
+                    <pre class="practice-console-text ${rState.res.success ? "" : "is-error"}">${escapeHtml(outText || "(No stdout)")}</pre>
+                    <div id="cyberTopicVisualHost" class="visual-host"></div>
+                  </div>` : ""}
+                ${rState.expectedOutput ? `<div class="sample-box"><strong>Expected Output:</strong><pre style="white-space:pre-wrap;margin-top:4px;font-size:0.78rem;">${escapeHtml(rState.expectedOutput)}</pre></div>` : ""}
+              </div>` : ""}
+
+            ${matchedQuiz ? `
+              <div class="topic-section-card">
+                <div class="topic-section-heading"><span>Topic Quiz Check</span><span class="diff-badge">${escapeHtml(matchedQuiz.topicTag || matchedQuiz.level || "Cyber")}</span></div>
+                <div style="font-weight:800;font-size:0.86rem;">${escapeHtml(matchedQuiz.question)}</div>
+                <div class="practice-options-stack">
+                  ${(matchedQuiz.options || []).map((o, oi) => {
+                    let cls = "practice-option-btn";
+                    if (qSubmitted) {
+                      if (oi === matchedQuiz.correctIndex) cls += " is-correct";
+                      else if (qPicked === oi) cls += " is-wrong";
+                    } else if (qPicked === oi) cls += " active";
+                    return `<button class="${cls}" ${qSubmitted ? "disabled" : ""} onclick="CyberModule.selectQuizOpt('${escapeHtml(qId)}', ${oi}); CyberModule.submitQuizAnswer('${escapeHtml(qId)}')" type="button">
+                      <span class="practice-option-key">${String.fromCharCode(65 + oi)}.</span>
+                      <span class="practice-option-text">${escapeHtml(o)}</span>
+                    </button>`;
+                  }).join("")}
+                </div>
+                ${qSubmitted ? `
+                  <div class="practice-explanation-box ${qPicked === matchedQuiz.correctIndex ? "output" : "bug"}">
+                    <strong>${qPicked === matchedQuiz.correctIndex ? "✓ Correct!" : `✕ Correct answer: ${String.fromCharCode(65 + (matchedQuiz.correctIndex || 0))}`}</strong>
+                    <div style="margin-top:4px;">${escapeHtml(matchedQuiz.explanation || "")}</div>
+                  </div>` : ""}
+              </div>` : ""}
+
+            <div class="topic-footer-nav">
+              <button class="btn btn-outline" ${!prevT ? "disabled" : ""} onclick="CyberModule.stepInfoTopic(-1)" type="button">
+                ${prevT ? `← Prev: ${escapeHtml(prevT.title)}` : "← Previous Topic"}
+              </button>
+              <div class="topic-footer-center">
+                <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" onclick="CyberModule.toggleTopicDone('${tKey}')" type="button">
+                  ${isDone ? "✓ Completed" : "Mark as Completed"}
+                </button>
+                <button class="btn btn-outline" onclick="CyberModule.closeInfoTopic()" type="button">All ${topics.length} Topics</button>
+              </div>
+              <button class="btn btn-primary" ${!nextT ? "disabled" : ""} onclick="CyberModule.stepInfoTopic(1)" type="button">
+                ${nextT ? `Next: ${escapeHtml(nextT.title)} →` : "Next Topic →"}
+              </button>
+            </div>
+          </div>`;
+      } else {
+        activeInfoTopicNumber = null;
+        body.innerHTML = `
+          <div class="course-hero-banner" style="--hero-bg:#0F766E;--hero-bg-end:#0D9488;">
+            <span class="course-hero-pill">CYBER SECURITY MASTERY • BEGINNER TO ADVANCED</span>
+            <h2 class="course-hero-title">Defensive Cyber Security &amp; AppSec Hub</h2>
+            <p class="course-hero-sub">Master CIA Triad foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and 20 Python security visualizations.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="openCoursePractice('cyber_security')" type="button">▶ Start Coding Practice (${(data.codeSamples || []).length} Programs)</button>
+              <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="CyberModule.setTab('dashboard')" type="button">📊 Open SOC Dashboard →</button>
+            </div>
+          </div>
+
+          <div class="workspace-tiles-grid">
+            <button class="workspace-tile" onclick="CyberModule.setTab('dashboard')" type="button">
+              <span class="workspace-tile-icon" style="background:#CCFBF1;color:#0F766E;">📊</span>
+              <strong class="workspace-tile-title">SOC Dashboard</strong>
+              <span class="workspace-tile-sub">7 Telemetry Charts &amp; 6 Simulations</span>
+            </button>
+            <button class="workspace-tile" onclick="openCoursePractice('cyber_security')" type="button">
+              <span class="workspace-tile-icon" style="background:#EFF6FF;color:#2563EB;">🛡</span>
+              <strong class="workspace-tile-title">Practice Zone</strong>
+              <span class="workspace-tile-sub">${(data.codeSamples || []).length} Programs (Py, C, Java, Bash)</span>
+            </button>
+            <button class="workspace-tile" onclick="CyberModule.setTab('networking')" type="button">
+              <span class="workspace-tile-icon" style="background:#ECFEFF;color:#0891B2;">🔐</span>
+              <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
+              <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
+            </button>
+            <button class="workspace-tile" onclick="CyberModule.setTab('python')" type="button">
+              <span class="workspace-tile-icon" style="background:#E0F2FE;color:#0284C7;">🐍</span>
+              <strong class="workspace-tile-title">Python Visual Labs</strong>
+              <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib Security Labs</span>
+            </button>
+            <button class="workspace-tile" onclick="CyberModule.setTab('notes')" type="button">
+              <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">📝</span>
+              <strong class="workspace-tile-title">Study Notes</strong>
+              <span class="workspace-tile-sub">${st.cyberStudyNotes.length} Saved Pinned Checklists</span>
+            </button>
+            <button class="workspace-tile" onclick="CyberModule.setTab('progress')" type="button">
+              <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📈</span>
+              <strong class="workspace-tile-title">Progress Tracker</strong>
+              <span class="workspace-tile-sub">Domain Mastery &amp; Quiz Best</span>
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="section-title">Cyber Security Topic Directory (${topics.length} Topics)</div>
+                <div class="section-sub">Click any topic card to open its dedicated full-page learning screen with code lab &amp; quiz</div>
+              </div>
+              <span class="diff-badge done">${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} Studied</span>
+            </div>
+            <input class="search-input" id="cyberInfoSearchInput" value="${escapeHtml(infoSearchQuery)}" placeholder="Search any of the ${topics.length} Cyber Security topics..." oninput="CyberModule.setInfoSearch(this.value)" />
+          </div>
+
+          <div class="topics-directory-grid" data-testid="cyber_topics_directory">
+            ${filteredTopics.map((t, i) => {
+              const origIdx = topics.indexOf(t);
+              const tNum = Number(t.number || origIdx + 1);
+              const tKey = `topic_${tNum}`;
+              const isDone = st.completedCyberTopicIds.includes(tKey);
+              return `
+                <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="cyber_topic_card_${tNum}" onclick="CyberModule.openInfoTopic(${tNum})" type="button">
+                  <div class="topic-dir-card-top">
+                    <span class="topic-dir-num" style="background:${isDone ? "#059669" : "#0F766E"};">#${tNum}</span>
+                    <div class="topic-dir-badges">
+                      <span class="diff-badge">Topic ${tNum}/${topics.length}</span>
+                      <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Completed" : "Open →"}</span>
+                    </div>
+                  </div>
+                  <div class="topic-dir-title">${escapeHtml(t.title)}</div>
+                  ${t.definition ? `<div class="topic-dir-preview">${escapeHtml(t.definition)}</div>` : ""}
+                  <div class="topic-dir-meta-pills">
+                    ${Array.isArray(t.importantConcepts) && t.importantConcepts.length ? `<span class="topic-mini-pill">${t.importantConcepts.length} Concepts</span>` : ""}
+                    <span class="topic-mini-pill">Code Lab &amp; Quiz</span>
+                  </div>
+                </button>`;
+            }).join("")}
+          </div>
+        `;
+      }
     } else if (activeTab === "dashboard") {
       const stats = computeDashboardStats(dashSnapshot);
       const scenObj = DASH_SCENARIOS.find(s => s.id === dashScenario) || DASH_SCENARIOS[0];
@@ -1953,6 +2173,13 @@ const CyberModule = (() => {
       const vh = document.getElementById("cyberPyVisualHost");
       if (vh) PBrainVisuals.renderExecutionVisuals(vh, pyResultRaw);
     }
+    if (activeTab === "info" && activeInfoTopicNumber !== null && typeof PBrainVisuals !== "undefined") {
+      const rState = cyberTopicRunState[`topic_${activeInfoTopicNumber}`];
+      const tvh = document.getElementById("cyberTopicVisualHost");
+      if (tvh && rState && !rState.running && rState.res && !rState.res.isHtmlPreview) {
+        PBrainVisuals.renderExecutionVisuals(tvh, rState.res);
+      }
+    }
   }
 
   return {
@@ -1968,15 +2195,106 @@ const CyberModule = (() => {
     clearDashboardSnapshot,
     stepDashboardSimulation,
     computeDashboardStats,
-    getState: () => ({ activeTab, dashTimeRange, dashCategory, dashScenario, dashSimTick, dashSimActive }),
+    getState: () => ({ activeTab, activeInfoTopicNumber, dashTimeRange, dashCategory, dashScenario, dashSimTick, dashSimActive }),
     setTab(t) {
       const normalized = t === "topics" ? "info" : t;
       const valid = ["info", "dashboard", "overview", "tools", "networking", "python", "code", "drills", "quizzes", "notes", "progress"];
       const nextTab = valid.includes(normalized) ? normalized : "info";
       if (activeTab === "dashboard" && nextTab !== "dashboard") stopDashboardSim();
       activeTab = nextTab;
+      if (nextTab === "info") activeInfoTopicNumber = null;
       render();
       notifyCyberRouteSync();
+    },
+    openInfoTopic(numOrId) {
+      activeTab = "info";
+      if (!cyberData) {
+        pendingInfoTopicTarget = numOrId;
+        const parsed = Number(String(numOrId).replace(/^topic_/i, ""));
+        if (Number.isFinite(parsed) && parsed > 0) activeInfoTopicNumber = parsed;
+        render();
+        notifyCyberRouteSync();
+        return;
+      }
+      const topics = cyberData.infoTopics || [];
+      const targetStr = String(numOrId || "").replace(/^topic_/i, "");
+      const idx = topics.findIndex((t, i) =>
+        String(t.number || i + 1) === targetStr || String(t.id || "") === String(numOrId) || String(t.id || "") === targetStr
+      );
+      const chosen = idx >= 0 ? topics[idx] : topics[0];
+      if (chosen) {
+        const chosenIdx = topics.indexOf(chosen);
+        selectedTopicIdx = chosenIdx;
+        activeInfoTopicNumber = Number(chosen.number || chosenIdx + 1);
+      }
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      notifyCyberRouteSync();
+    },
+    closeInfoTopic() {
+      activeInfoTopicNumber = null;
+      activeTab = "info";
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      notifyCyberRouteSync();
+    },
+    stepInfoTopic(delta) {
+      const topics = (cyberData && cyberData.infoTopics) || [];
+      if (!topics.length) return;
+      const curIdx = topics.findIndex((t, i) => Number(t.number || i + 1) === Number(activeInfoTopicNumber));
+      const nextIdx = Math.max(0, Math.min(topics.length - 1, (curIdx >= 0 ? curIdx : 0) + delta));
+      selectedTopicIdx = nextIdx;
+      activeInfoTopicNumber = Number(topics[nextIdx].number || nextIdx + 1);
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      notifyCyberRouteSync();
+    },
+    onInfoTopicCodeInput(val) {
+      const rState = activeInfoTopicNumber !== null ? cyberTopicRunState[`topic_${activeInfoTopicNumber}`] : null;
+      if (rState) rState.code = val;
+    },
+    onInfoTopicStdinInput(val) {
+      const rState = activeInfoTopicNumber !== null ? cyberTopicRunState[`topic_${activeInfoTopicNumber}`] : null;
+      if (rState) rState.stdin = val;
+    },
+    getActiveTopicCode() {
+      const rState = activeInfoTopicNumber !== null ? cyberTopicRunState[`topic_${activeInfoTopicNumber}`] : null;
+      return rState ? rState.code : "";
+    },
+    getActiveTopicStdin() {
+      const rState = activeInfoTopicNumber !== null ? cyberTopicRunState[`topic_${activeInfoTopicNumber}`] : null;
+      return rState ? rState.stdin : "";
+    },
+    resetInfoTopicCode() {
+      if (activeInfoTopicNumber === null) return;
+      delete cyberTopicRunState[`topic_${activeInfoTopicNumber}`];
+      render();
+    },
+    async runInfoTopicCode() {
+      if (activeInfoTopicNumber === null) return;
+      const key = `topic_${activeInfoTopicNumber}`;
+      const rState = cyberTopicRunState[key];
+      if (!rState || rState.running) return;
+      const ed = document.getElementById("cyberTopicCodeEditor");
+      const stInp = document.getElementById("cyberTopicStdinInput");
+      if (ed) rState.code = ed.value;
+      if (stInp) rState.stdin = stInp.value;
+      rState.running = true;
+      rState.res = null;
+      render();
+      try {
+        rState.res = await PBrainCompiler.execute(rState.lang || "python", rState.code, rState.stdin || "");
+        if (rState.res && rState.res.success && typeof recordActivity === "function") {
+          recordActivity(`Ran Cyber Security lab (${rState.lang.toUpperCase()}): ${rState.title}`);
+        }
+      } catch (e) {
+        rState.res = { success: false, stdout: "", stderr: (e && e.message) || String(e), runtimeError: (e && e.message) || String(e) };
+      }
+      rState.running = false;
+      render();
     },
     selectDashTimeRange(rangeId) {
       stopDashboardSim();
@@ -2304,7 +2622,15 @@ const CyberModule = (() => {
       if (typeof saveAppState === "function") saveAppState();
       render();
     },
-    selectTopic(i) { selectedTopicIdx = i; render(); },
+    selectTopic(i) {
+      selectedTopicIdx = i;
+      const topics = (cyberData && cyberData.infoTopics) || [];
+      if (topics[i]) {
+        activeInfoTopicNumber = Number(topics[i].number || i + 1);
+      }
+      render();
+      notifyCyberRouteSync();
+    },
     selectPyLab(i) { selectedPyIdx = i; pyRunOut = null; pyResultRaw = null; pyRunIsErr = false; render(); },
     selectDrill(i) { selectedDrillIdx = i; render(); },
     getLabCode(i) { return ((cyberData && cyberData.pythonLabs && cyberData.pythonLabs[i]) || {}).sourceCode || ""; },
@@ -2414,11 +2740,21 @@ const InterviewModule = (() => {
   let tab = "technical"; // technical | hr | aptitude | coding
   let activeChallengeIdx = 0;
   let activeLang = "PYTHON";
+  let selectedItemKey = null; // null = directory grid; string = dedicated full-page topic view
+  let searchQ = "";
+  let difficultyFilter = "ALL";
+  let ivChallengeRes = null;
 
   async function ensureLoaded() {
     if (data) return data;
     data = await PBrainDataLoader.loadCareerInterview();
     return data;
+  }
+
+  function ensureCampusState() {
+    if (typeof appState === "undefined") return [];
+    if (!Array.isArray(appState.completedCampusTopicIds)) appState.completedCampusTopicIds = [];
+    return appState.completedCampusTopicIds;
   }
 
   function mapLangKey(raw) {
@@ -2430,6 +2766,20 @@ const InterviewModule = (() => {
     return "python";
   }
 
+  function getFilteredItems(targetTab) {
+    const all = (data && data.interviewTechnicalHr) || [];
+    const byTab = all.filter(item => String(item.tab || "technical").toLowerCase().includes(targetTab));
+    const q = searchQ.trim().toLowerCase();
+    return byTab.filter(item => {
+      const diffOk = difficultyFilter === "ALL" || String(item.difficulty || "").toUpperCase().includes(difficultyFilter);
+      const qOk = !q ||
+        String(item.question || "").toLowerCase().includes(q) ||
+        String(item.topic || "").toLowerCase().includes(q) ||
+        String(item.modelAnswer || item.answer || "").toLowerCase().includes(q);
+      return diffOk && qOk;
+    });
+  }
+
   function render() {
     if (!data) {
       ensureLoaded().then(() => render()).catch(() => {});
@@ -2437,6 +2787,10 @@ const InterviewModule = (() => {
       if (b) b.innerHTML = `<div class="card">Loading interview &amp; coding preparation bank...</div>`;
       return;
     }
+
+    const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+    const focusId = activeEl && activeEl.id ? activeEl.id : null;
+    const focusSel = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
 
     const tabsEl = document.getElementById("interviewTabs");
     if (tabsEl) {
@@ -2453,12 +2807,14 @@ const InterviewModule = (() => {
     if (!body) return;
 
     if (tab === "aptitude") {
+      selectedItemKey = null;
       body.innerHTML = (data.aptitude || []).map((q, qi) =>
         `<div class="card"><div style="font-weight:700;font-size:0.86rem;">Q${qi + 1}. ${escapeHtml(q.question || q.prompt)}</div>
         <div class="chip-row">${(q.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="InterviewModule.checkApt(${qi},${oi})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
         <div id="apt-msg-${qi}" class="section-sub" style="font-weight:700;"></div></div>`
       ).join("");
     } else if (tab === "coding") {
+      selectedItemKey = null;
       const list = data.codingChallenges || [];
       const ch = list[activeChallengeIdx] || list[0];
       if (!ch) { body.innerHTML = `<div class="card">No coding challenges found.</div>`; return; }
@@ -2474,35 +2830,228 @@ const InterviewModule = (() => {
           <div class="chip-row">${langKeys.map(k => `<button class="chip ${k === activeLang ? "active" : ""}" onclick="InterviewModule.setLang('${k}')" type="button">${escapeHtml(k.replace("CompilerLanguage.", ""))}</button>`).join("")}</div>
           <textarea class="code-editor" id="ivCodeBox" style="min-height:190px;" spellcheck="false">${escapeHtml(starter)}</textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" ${activeChallengeIdx <= 0 ? "disabled" : ""} onclick="InterviewModule.stepChallenge(-1)" type="button">← Prev</button>
             <button class="btn btn-primary" id="ivRunBtn" onclick="InterviewModule.runChallenge()" type="button">▶ Execute &amp; Check</button>
             <button class="btn btn-outline" onclick="InterviewModule.loadSolution()" type="button">Show Reference Solution</button>
+            <button class="btn btn-outline" ${activeChallengeIdx >= list.length - 1 ? "disabled" : ""} onclick="InterviewModule.stepChallenge(1)" type="button">Next →</button>
           </div>
-          <div class="output-box" id="ivOutBox" style="display:none;"><div class="output-label">Compiler Result</div><div id="ivOutTxt"></div></div>
+          <div class="output-box" id="ivOutBox" style="display:none;">
+            <div class="output-label">Compiler Result</div>
+            <div id="ivOutTxt"></div>
+            <div id="ivVisualHost" class="visual-host"></div>
+          </div>
         </div>
       `;
     } else {
       const targetTab = tab === "hr" ? "hr" : "technical";
-      const filtered = (data.interviewTechnicalHr || []).filter(item =>
+      const allTabItems = (data.interviewTechnicalHr || []).filter(item =>
         String(item.tab || "technical").toLowerCase().includes(targetTab)
       );
-      body.innerHTML = filtered.map((item, idx) =>
-        `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${idx + 1}. ${escapeHtml(item.question)}</div><span class="diff-badge">${escapeHtml(item.topic || item.difficulty || "")}</span></div>
-        <div class="sample-box" style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-wrap;">${escapeHtml(item.modelAnswer || item.answer || "")}</div>
-        ${item.keyTakeaway ? `<div class="section-sub"><strong>Key Takeaway:</strong> ${escapeHtml(item.keyTakeaway)}</div>` : ""}
-        </div>`
-      ).join("");
+      const filtered = getFilteredItems(targetTab);
+      const doneList = ensureCampusState();
+
+      if (selectedItemKey !== null) {
+        const curIdx = filtered.findIndex((it, i) => String(it.id || `${targetTab}_${i}`) === String(selectedItemKey));
+        const activeIdx = curIdx >= 0 ? curIdx : allTabItems.findIndex((it, i) => String(it.id || `${targetTab}_${i}`) === String(selectedItemKey));
+        const listRef = curIdx >= 0 ? filtered : allTabItems;
+        const item = listRef[activeIdx];
+        if (item) {
+          const itemKey = String(item.id || `${targetTab}_${activeIdx}`);
+          const isDone = doneList.includes(itemKey);
+          const prevIt = activeIdx > 0 ? listRef[activeIdx - 1] : null;
+          const nextIt = activeIdx < listRef.length - 1 ? listRef[activeIdx + 1] : null;
+          const objectives = [
+            `Articulate a clear, structured ${targetTab === "hr" ? "behavioral STAR" : "technical"} explanation for: ${item.question}`,
+            ...(Array.isArray(item.expectedPoints) ? item.expectedPoints.slice(0, 3).map(pt => `Cover key point: ${pt}`) : [])
+          ];
+          body.innerHTML = `
+            <div class="topic-full-page" data-testid="campus_topic_full_page">
+              <div class="topic-nav-bar">
+                <div class="topic-nav-left">
+                  <button class="btn btn-outline" style="min-height:38px;" onclick="InterviewModule.closeItem()" type="button">← Back to Topics</button>
+                  <div class="topic-nav-crumbs">
+                    <span class="diff-badge">${targetTab === "hr" ? "HR Behavioral" : "Technical FAQ"}</span>
+                    <span class="section-sub">Topic ${activeIdx + 1} of ${listRef.length}</span>
+                  </div>
+                </div>
+                <div class="topic-nav-actions">
+                  <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" style="min-height:38px;" onclick="InterviewModule.toggleItemStudied('${escapeHtml(itemKey)}')" type="button">
+                    ${isDone ? "✓ Completed" : "Mark as Completed"}
+                  </button>
+                  <button class="btn btn-outline" style="min-height:38px;" ${!prevIt ? "disabled" : ""} onclick="InterviewModule.stepItem(-1)" type="button">← Prev</button>
+                  <button class="btn btn-primary" style="min-height:38px;" ${!nextIt ? "disabled" : ""} onclick="InterviewModule.stepItem(1)" type="button">Next →</button>
+                </div>
+              </div>
+
+              <div class="topic-hero-card" style="border-left:5px solid #4F46E5;">
+                <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="diff-badge" style="background:#4F46E5;color:#fff;">Topic #${activeIdx + 1}</span>
+                    ${item.topic ? `<span class="diff-badge">${escapeHtml(item.topic)}</span>` : ""}
+                    ${item.difficulty ? `<span class="diff-badge">${escapeHtml(item.difficulty)}</span>` : ""}
+                  </div>
+                  <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Studied" : "In Progress"}</span>
+                </div>
+                <h2 class="topic-page-title">${escapeHtml(item.question)}</h2>
+              </div>
+
+              <div class="topic-objectives-card">
+                <div class="topic-section-heading"><span>🎯 Interview Goals &amp; Rubric</span></div>
+                <ul class="topic-objectives-list">
+                  ${objectives.map(o => `<li>${escapeHtml(o)}</li>`).join("")}
+                </ul>
+              </div>
+
+              <div class="topic-section-card">
+                <div class="topic-section-heading"><span>Detailed Explanation &amp; Model Answer</span></div>
+                <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.62;white-space:pre-wrap;">${escapeHtml(item.modelAnswer || item.answer || "")}</p>
+              </div>
+
+              ${Array.isArray(item.expectedPoints) && item.expectedPoints.length ? `
+                <div class="topic-section-card">
+                  <div class="topic-section-heading"><span>Key Concepts &amp; Buzzwords Interviewers Look For</span></div>
+                  <div class="chip-row">${item.expectedPoints.map(pt => `<span class="topic-mini-pill">${escapeHtml(pt)}</span>`).join("")}</div>
+                </div>` : ""}
+
+              ${item.keyTakeaway ? `
+                <div class="explain-box">
+                  <span>💡</span>
+                  <div><strong>Key Takeaway:</strong> ${escapeHtml(item.keyTakeaway)}</div>
+                </div>` : ""}
+
+              <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <div style="font-weight:800;font-size:0.86rem;">Want Hands-On Coding Practice?</div>
+                  <div class="section-sub">Switch to Coding Challenges or open the dedicated Campus Practice Zone.</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-outline" onclick="InterviewModule.setTab('coding')" type="button">Coding Challenges →</button>
+                  <button class="btn btn-primary" onclick="openCoursePractice('campus_prep')" type="button">⚡ Campus Practice Zone →</button>
+                </div>
+              </div>
+
+              <div class="topic-footer-nav">
+                <button class="btn btn-outline" ${!prevIt ? "disabled" : ""} onclick="InterviewModule.stepItem(-1)" type="button">← Previous Topic</button>
+                <div class="topic-footer-center">
+                  <button class="btn ${isDone ? "btn-emerald" : "btn-outline"}" onclick="InterviewModule.toggleItemStudied('${escapeHtml(itemKey)}')" type="button">
+                    ${isDone ? "✓ Completed" : "Mark as Completed"}
+                  </button>
+                  <button class="btn btn-outline" onclick="InterviewModule.closeItem()" type="button">All ${listRef.length} Topics</button>
+                </div>
+                <button class="btn btn-primary" ${!nextIt ? "disabled" : ""} onclick="InterviewModule.stepItem(1)" type="button">Next Topic →</button>
+              </div>
+            </div>`;
+          return;
+        }
+        selectedItemKey = null;
+      }
+
+      const doneInTab = allTabItems.filter((it, i) => doneList.includes(String(it.id || `${targetTab}_${i}`))).length;
+      body.innerHTML = `
+        <div class="card">
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="section-title">${targetTab === "hr" ? "HR & Behavioral Interview Topics" : "Technical Interview Topics"} (${allTabItems.length})</div>
+              <div class="section-sub">Click any topic card to open its full learning screen (${doneInTab}/${allTabItems.length} studied)</div>
+            </div>
+            <span class="diff-badge done">${doneInTab}/${allTabItems.length} Completed</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
+            <input class="search-input" id="ivTopicSearchInput" style="flex:1;min-width:200px;" value="${escapeHtml(searchQ)}" placeholder="Search ${targetTab === "hr" ? "HR" : "Technical"} interview topics..." oninput="InterviewModule.setSearch(this.value)" />
+            <div class="chip-row">
+              ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map(df => `<button class="chip ${difficultyFilter === df ? "active" : ""}" onclick="InterviewModule.setDifficulty('${df}')" type="button">${df}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="topics-directory-grid" data-testid="campus_topics_directory">
+          ${filtered.map((item, idx) => {
+            const origIdx = allTabItems.indexOf(item);
+            const itemKey = String(item.id || `${targetTab}_${origIdx >= 0 ? origIdx : idx}`);
+            const isDone = doneList.includes(itemKey);
+            return `
+              <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="campus_topic_card_${escapeHtml(itemKey)}" onclick="InterviewModule.openItem('${targetTab}', '${escapeHtml(itemKey)}')" type="button">
+                <div class="topic-dir-card-top">
+                  <span class="topic-dir-num" style="background:${isDone ? "#059669" : "#4F46E5"};">#${(origIdx >= 0 ? origIdx : idx) + 1}</span>
+                  <div class="topic-dir-badges">
+                    ${item.difficulty ? `<span class="diff-badge">${escapeHtml(item.difficulty)}</span>` : ""}
+                    <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Completed" : "Open →"}</span>
+                  </div>
+                </div>
+                <div class="topic-dir-title">${escapeHtml(item.question)}</div>
+                ${item.topic ? `<div class="topic-dir-mod">${escapeHtml(item.topic)}</div>` : ""}
+                ${item.keyTakeaway || item.modelAnswer ? `<div class="topic-dir-preview">${escapeHtml(item.keyTakeaway || item.modelAnswer)}</div>` : ""}
+              </button>`;
+          }).join("")}
+        </div>`;
+    }
+
+    if (focusId && focusId === "ivTopicSearchInput") {
+      const el = document.getElementById(focusId);
+      if (el) {
+        el.focus();
+        if (focusSel !== null && typeof el.setSelectionRange === "function") el.setSelectionRange(focusSel, focusSel);
+      }
     }
   }
 
   return {
     render,
-    getState: () => ({ tab }),
+    getState: () => ({ tab, selectedItemKey }),
     setTab(t) {
       tab = t;
+      selectedItemKey = null;
       render();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
-    selectChallenge(i) { activeChallengeIdx = i; render(); },
+    setSearch(q) { searchQ = q || ""; render(); },
+    setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },
+    openItem(tabName, itemKey) {
+      tab = tabName === "hr" ? "hr" : "technical";
+      selectedItemKey = itemKey || null;
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    },
+    closeItem() {
+      selectedItemKey = null;
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    },
+    stepItem(delta) {
+      const targetTab = tab === "hr" ? "hr" : "technical";
+      const list = getFilteredItems(targetTab);
+      if (!list.length) return;
+      const curIdx = list.findIndex((it, i) => String(it.id || `${targetTab}_${i}`) === String(selectedItemKey));
+      const nextIdx = Math.max(0, Math.min(list.length - 1, (curIdx >= 0 ? curIdx : 0) + delta));
+      const nextIt = list[nextIdx];
+      selectedItemKey = String(nextIt.id || `${targetTab}_${nextIdx}`);
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+      render();
+      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    },
+    toggleItemStudied(itemKey) {
+      const list = ensureCampusState();
+      if (list.includes(itemKey)) {
+        appState.completedCampusTopicIds = list.filter(x => x !== itemKey);
+      } else {
+        appState.completedCampusTopicIds.push(itemKey);
+        if (typeof recordActivity === "function") recordActivity(`Completed Campus Prep topic (${itemKey})`);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    },
+    selectChallenge(i) { activeChallengeIdx = i; ivChallengeRes = null; render(); },
+    stepChallenge(delta) {
+      const list = (data && data.codingChallenges) || [];
+      if (!list.length) return;
+      activeChallengeIdx = Math.max(0, Math.min(list.length - 1, activeChallengeIdx + delta));
+      ivChallengeRes = null;
+      render();
+    },
     setLang(k) { activeLang = k; render(); },
     loadSolution() {
       const ch = data && data.codingChallenges && data.codingChallenges[activeChallengeIdx];
@@ -2516,16 +3065,22 @@ const InterviewModule = (() => {
       const box = document.getElementById("ivCodeBox");
       const outBox = document.getElementById("ivOutBox");
       const outTxt = document.getElementById("ivOutTxt");
+      const vh = document.getElementById("ivVisualHost");
       const btn = document.getElementById("ivRunBtn");
       if (!ch || !box || !outBox || !outTxt) return;
       outBox.style.display = "block";
       outTxt.textContent = "Executing against sandbox/compiler backend...";
+      if (vh && typeof PBrainVisuals !== "undefined") PBrainVisuals.clearVisualHost(vh);
       if (btn) btn.disabled = true;
       const res = await PBrainCompiler.execute(mapLangKey(activeLang), box.value, "");
       if (btn) btn.disabled = false;
+      ivChallengeRes = res;
       const formatted = PBrainCompiler.formatResult(res);
       const passed = res.success && ch.sampleOutput && res.stdout.trim() === ch.sampleOutput.trim();
       outTxt.textContent = `${formatted}${passed ? "\n\n✓ Exact match with expected output!" : ""}`;
+      if (vh && typeof PBrainVisuals !== "undefined" && !res.isHtmlPreview) {
+        PBrainVisuals.renderExecutionVisuals(vh, res);
+      }
       if (passed) {
         recordActivity(`Solved Interview Challenge: ${ch.title}`);
         if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {

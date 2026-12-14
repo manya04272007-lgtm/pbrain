@@ -127,16 +127,17 @@ function buildUrlHash() {
   if (p === "learn") {
     const ch = typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState ? PBrainCourseHub.getState() : null;
     if (ch && ch.trackId) {
-      const segs = ["course", encodeURIComponent(ch.trackId), encodeURIComponent(ch.activeSubTab || "home")];
-      if (ch.activeSubTab === "lessons" && ch.lessonKey) segs.push(encodeURIComponent(ch.lessonKey));
-      return `#${segs.join("/")}`;
+      if (ch.activeSubTab === "lessons" && ch.topicViewOpen && ch.lessonKey) {
+        return `#course/${encodeURIComponent(ch.trackId)}/lesson/${encodeURIComponent(ch.lessonKey)}`;
+      }
+      return `#course/${encodeURIComponent(ch.trackId)}/${encodeURIComponent(ch.activeSubTab || "home")}`;
     }
     return "#learn";
   }
   if (p === "dsa") {
     const dv = typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState ? PBrainDsaViz.getState() : null;
     const tab = (dv && dv.activeDsaTab) || "home";
-    if (tab === "visualizers" && dv && dv.activeTopicId) return `#dsa/visualizers/${encodeURIComponent(dv.activeTopicId)}`;
+    if (tab === "visualizers" && dv && dv.visualizerViewMode === "topic" && dv.activeTopicId) return `#dsa/visualizers/${encodeURIComponent(dv.activeTopicId)}`;
     if (tab === "notes" && dv && dv.activeNoteTopicId) return `#dsa/notes/${encodeURIComponent(dv.activeNoteTopicId)}`;
     if (tab === "practice" && selectedDsaNum) return `#dsa/practice/${encodeURIComponent(String(selectedDsaNum))}`;
     return `#dsa/${encodeURIComponent(tab)}`;
@@ -152,6 +153,9 @@ function buildUrlHash() {
   }
   if (p === "cyber-security") {
     const cy = typeof CyberModule !== "undefined" && CyberModule.getState ? CyberModule.getState() : null;
+    if (cy && cy.activeTab === "info" && cy.activeInfoTopicNumber !== null && cy.activeInfoTopicNumber !== undefined) {
+      return `#cyber-security/topic/${encodeURIComponent(String(cy.activeInfoTopicNumber))}`;
+    }
     if (cy && cy.activeTab) return `#cyber-security/${encodeURIComponent(cy.activeTab)}`;
     return "#cyber-security";
   }
@@ -162,6 +166,7 @@ function buildUrlHash() {
   }
   if (p === "interview-prep") {
     const iv = typeof InterviewModule !== "undefined" && InterviewModule.getState ? InterviewModule.getState() : null;
+    if (iv && iv.selectedItemKey) return `#interview-prep/${encodeURIComponent(iv.tab || "technical")}/${encodeURIComponent(iv.selectedItemKey)}`;
     if (iv && iv.tab) return `#interview-prep/${encodeURIComponent(iv.tab)}`;
     return "#interview-prep";
   }
@@ -253,12 +258,14 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
   try {
     if (head === "course" && parts[1]) {
       const trackId = parts[1];
-      const tab = parts[2] || "home";
+      const rawTab = parts[2] || "home";
+      const tab = rawTab === "lesson" ? "lessons" : rawTab;
       const subId = parts[3] || null;
+      const openTopicDirectly = rawTab === "lesson" || !!subId;
       activeTrackId = trackId;
       navigateTo("learn", pushHistory);
       if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.open) {
-        PBrainCourseHub.open(trackId, subId, null, tab);
+        PBrainCourseHub.open(trackId, subId, null, tab, openTopicDirectly);
       }
       return;
     }
@@ -278,6 +285,7 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       if (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.initHub) {
         PBrainDsaViz.initHub().then(() => {
           if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
+          else if (tab === "visualizers") PBrainDsaViz.setTab("visualizers", true);
           else if (tab === "notes") {
             PBrainDsaViz.setTab("notes");
             if (sub && PBrainDsaViz.selectNoteTopic) PBrainDsaViz.selectNoteTopic(sub);
@@ -301,7 +309,11 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "cyber-security") {
       navigateTo("cyber-security", pushHistory);
-      if (parts[1] && typeof CyberModule !== "undefined" && CyberModule.setTab) CyberModule.setTab(parts[1]);
+      if (parts[1] === "topic" && parts[2] && typeof CyberModule !== "undefined" && CyberModule.openInfoTopic) {
+        CyberModule.openInfoTopic(parts[2]);
+      } else if (parts[1] && typeof CyberModule !== "undefined" && CyberModule.setTab) {
+        CyberModule.setTab(parts[1]);
+      }
       return;
     }
     if (head === "three-d-lab") {
@@ -319,7 +331,11 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "interview-prep") {
       navigateTo("interview-prep", pushHistory);
-      if (parts[1] && typeof InterviewModule !== "undefined" && InterviewModule.setTab) InterviewModule.setTab(parts[1]);
+      if (parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openItem) {
+        InterviewModule.openItem(parts[1] || "technical", parts[2]);
+      } else if (parts[1] && typeof InterviewModule !== "undefined" && InterviewModule.setTab) {
+        InterviewModule.setTab(parts[1]);
+      }
       return;
     }
     if (head === "roadmap") {
@@ -478,7 +494,13 @@ function routeSearchHitByIdx(idx) {
 }
 
 function routeSearchHit(kind, course, id, title) {
-  if (course === "cyber" || String(kind || "").includes("Cyber")) { navigateTo("cyber-security"); return; }
+  if (course === "cyber" || String(kind || "").includes("Cyber")) {
+    navigateTo("cyber-security");
+    if (id && typeof CyberModule !== "undefined" && CyberModule.openInfoTopic && (/^\d+$/.test(String(id)) || String(id).startsWith("topic_"))) {
+      CyberModule.openInfoTopic(id);
+    }
+    return;
+  }
   if (course === "roadmap" || kind === "Roadmap") { openRoadmapPath(id); return; }
   if (course === "quiz" || kind === "Quiz Zone") { navigateTo("quiz-zone"); return; }
   if (kind === "DSA Problem") {
@@ -489,8 +511,12 @@ function routeSearchHit(kind, course, id, title) {
   if (kind === "DSA Topic" || kind === "DSA Sheet" || course === "dsa") {
     navigateTo("dsa");
     PBrainDsaViz.initHub().then(() => {
-      PBrainDsaViz.setTab(kind === "DSA Sheet" ? "notes" : "visualizers");
-      if (kind === "DSA Topic" && id) PBrainDsaViz.selectTopic(id);
+      if (kind === "DSA Topic" && id && PBrainDsaViz.openTopicVisualizer) {
+        PBrainDsaViz.openTopicVisualizer(id);
+      } else {
+        PBrainDsaViz.setTab(kind === "DSA Sheet" ? "notes" : "visualizers");
+        if (kind === "DSA Topic" && id) PBrainDsaViz.selectTopic(id);
+      }
     });
     return;
   }
@@ -1111,14 +1137,25 @@ if (typeof window !== "undefined") {
       });
     });
     document.getElementById("topBackBtn").addEventListener("click", () => {
-      if (appState.currentPage === "learn" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState && PBrainCourseHub.getState().trackId) {
-        activeTrackId = null;
-        PBrainCourseHub.close(false);
-        renderLearnPage();
-        return;
+      if (appState.currentPage === "learn" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState) {
+        const ch = PBrainCourseHub.getState();
+        if (ch && ch.trackId) {
+          if (ch.activeSubTab === "lessons" && ch.topicViewOpen && PBrainCourseHub.backToTopics) {
+            PBrainCourseHub.backToTopics();
+            return;
+          }
+          activeTrackId = null;
+          PBrainCourseHub.close(false);
+          renderLearnPage();
+          return;
+        }
       }
       if (appState.currentPage === "dsa" && typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState) {
         const dv = PBrainDsaViz.getState();
+        if (dv && dv.activeDsaTab === "visualizers" && dv.visualizerViewMode === "topic" && PBrainDsaViz.backToTopicDirectory) {
+          PBrainDsaViz.backToTopicDirectory();
+          return;
+        }
         if (dv && ["visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
           PBrainDsaViz.setTab("home");
           return;
@@ -1126,8 +1163,19 @@ if (typeof window !== "undefined") {
       }
       if (appState.currentPage === "cyber-security" && typeof CyberModule !== "undefined" && CyberModule.getState) {
         const cy = CyberModule.getState();
+        if (cy && cy.activeTab === "info" && cy.activeInfoTopicNumber !== null && cy.activeInfoTopicNumber !== undefined && CyberModule.closeInfoTopic) {
+          CyberModule.closeInfoTopic();
+          return;
+        }
         if (cy && cy.activeTab && cy.activeTab !== "info") {
           CyberModule.setTab("info");
+          return;
+        }
+      }
+      if (appState.currentPage === "interview-prep" && typeof InterviewModule !== "undefined" && InterviewModule.getState) {
+        const iv = InterviewModule.getState();
+        if (iv && iv.selectedItemKey && InterviewModule.closeItem) {
+          InterviewModule.closeItem();
           return;
         }
       }
