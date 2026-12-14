@@ -1715,6 +1715,537 @@ body.dark .prac-diag-item.warn {
   margin-top: 6px;
 }
 
+/* ============================================================================
+   Standalone Course Hub Mode & Per-Course Home Tab Parity (Android M3)
+   ============================================================================ */
+#page-learn.course-hub-active #learnHeroHost,
+#page-learn.course-hub-active #learnFilterChips,
+#page-learn.course-hub-active #learnTracksGrid,
+#page-learn.course-hub-active #learnSkillTiersHost,
+#page-learn.course-hub-active #learnInfoZoneHost {
+  display: none !important;
+}
+#page-learn.course-hub-active .learn-page-inner {
+  max-width: 1280px;
+}
+.course-hub-shell {
+  padding: 18px;
+  gap: 14px;
+}
+.course-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.course-hub-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.course-hub-emblem {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.96rem;
+  color: #ffffff;
+  background: var(--blue);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
+}
+.course-hub-head-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.course-hub-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.course-hub-tabs::-webkit-scrollbar { display: none; }
+
+/* Course Home Banner (Android *HomeTab Hero Card) */
+.course-hero-banner {
+  border-radius: 16px;
+  padding: 18px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+}
+.course-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.course-hero-title {
+  font-size: 1.18rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.course-hero-sub {
+  font-size: 0.82rem;
+  opacity: 0.94;
+  line-height: 1.45;
+}
+.course-hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.course-continue-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 11px;
+  border: none;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+.course-continue-btn:hover { filter: brightness(0.96); }
+.course-hero-ghost-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.course-hero-ghost-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+/* 2-Column Workspace Action Tiles */
+.workspace-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.workspace-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.workspace-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--blue);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+}
+.workspace-tile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.workspace-tile-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.workspace-tile-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.workspace-tile-sub {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+.workspace-tile-arrow {
+  color: var(--text-muted);
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+/* Comparison Tables & Timeline Cards inside Course Overview */
+.course-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.course-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.77rem;
+  text-align: left;
+}
+.course-comparison-table th {
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-weight: 800;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.course-comparison-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  vertical-align: top;
+  line-height: 1.42;
+}
+.course-comparison-table tr:last-child td { border-bottom: none; }
+.course-section-heading {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.course-level-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.course-level-jump-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.14s ease;
+}
+.course-level-jump-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+.c-kannada-pill {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.c-kannada-pill.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+/* HTML/CSS Live Editor Viewport Switcher & Fullscreen Stage */
+.editor-viewport-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+}
+.html-preview-stage {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.html-preview-stage iframe {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  height: 290px;
+  transition: width 0.2s ease;
+}
+.html-fs-stage {
+  flex: 1;
+  min-height: 60vh;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+}
+.html-fs-iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 58vh;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+/* DSA Mastery Strip, Home Topic Cards & Cyber Security Inspector */
+.dsa-mastery-strip, .cyber-progress-strip {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.dsa-topic-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.dsa-topic-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.14s ease;
+}
+.dsa-topic-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+}
+.cyber-cidr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.cyber-cidr-stat {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.cyber-cidr-stat-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.cyber-cidr-stat-val {
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-family: ui-monospace, monospace;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+/* DSA 14-Section Topic Detail & Notes Sheet Parity */
+.dsa-detail-section-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+}
+.dsa-detail-section-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+.dsa-detail-body {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.dsa-detail-bullets,
+.dsa-detail-ol {
+  margin: 4px 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.dsa-complexity-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  white-space: pre-wrap;
+  color: var(--text-primary);
+  margin: 4px 0 0;
+}
+.dsa-note-q-card {
+  border-left: 4px solid var(--blue);
+  transition: border-color 0.16s ease;
+}
+.dsa-note-q-card.is-solved {
+  border-left-color: #059669;
+}
+
+/* Cyber Security SOC Dashboard, Charts & Study Notes */
+.cyber-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+.cyber-dash-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.cyber-dash-kpi {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cyber-dash-kpi-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.cyber-dash-kpi-val {
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-primary);
+}
+.cyber-dash-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.cyber-chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cyber-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cyber-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.cyber-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cyber-notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.cyber-note-card {
+  border-left: 4px solid var(--border-strong);
+}
+.cyber-note-card.is-pinned {
+  border-left-color: #d97706;
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.28), transparent 55%), var(--bg-surface);
+}
+
+body.dark .cyber-sim-badge {
+  background: rgba(217, 119, 6, 0.22);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.4);
+}
+body.dark .cyber-dash-kpi {
+  background: rgba(15, 23, 42, 0.7);
+}
+body.dark .cyber-chart-svg text {
+  fill: #cbd5e1;
+}
+body.dark .cyber-chart-svg line[stroke="#e2e8f0"],
+body.dark .cyber-chart-svg line[stroke="#E2E8F0"] {
+  stroke: #334155;
+}
+body.dark .cyber-note-card.is-pinned {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.16), transparent 55%), var(--bg-surface);
+}
+
+
+
 
 
 

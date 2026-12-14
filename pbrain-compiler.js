@@ -11,6 +11,12 @@ const PBrainCompiler = (() => {
 
   const PYTHON_ML_DS_ID = 31; // Python for ML (3.12.5) on extra-ce.judge0.com
   const PYTHON_ML_DL_ID = 25; // Python for ML (3.11.2 - TF/PyTorch) on extra-ce.judge0.com
+  const PYODIDE_CDN_JS = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+  const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+  const SQLJS_CDN_BASE = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+
+  let pyodideInstancePromise = null;
+  let sqlJsPromise = null;
 
   const PLOT_MARKER_PREFIX = "__PBRAIN_PLOT_PNG__:";
   const PLOT_SVG_MARKER_PREFIX = "__PBRAIN_PLOT_SVG__:";
@@ -2198,6 +2204,202 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   }
 
   // ============================================================================
+  // Lazy CDN WebAssembly Fallbacks (Pyodide for Python + sql.js for SQLite)
+  // ============================================================================
+  function loadExternalScriptOnce(src, globalCheck) {
+    if (typeof globalCheck === "function" && globalCheck()) return Promise.resolve();
+    if (typeof document === "undefined") {
+      return Promise.reject(new Error("Browser DOM unavailable for WebAssembly CDN fallback."));
+    }
+    const existing = Array.from(document.querySelectorAll("script[src]")).find(s => s.src === src);
+    if (existing) {
+      if (typeof globalCheck === "function" && globalCheck()) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        existing.addEventListener("load", () => resolve(), { once: true });
+        existing.addEventListener("error", () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePyodideLoaded() {
+    if (pyodideInstancePromise) return pyodideInstancePromise;
+    pyodideInstancePromise = (async () => {
+      await loadExternalScriptOnce(PYODIDE_CDN_JS, () => typeof globalThis.loadPyodide === "function");
+      if (typeof globalThis.loadPyodide !== "function") {
+        throw new Error("Pyodide bootstrap did not expose loadPyodide.");
+      }
+      return await globalThis.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+    })().catch(err => {
+      pyodideInstancePromise = null;
+      throw err;
+    });
+    return pyodideInstancePromise;
+  }
+
+  async function tryPyodide(preparedCode, rawCode, stdin) {
+    const pyodide = await ensurePyodideLoaded();
+    const mods = extractImportedRootModules(rawCode);
+    const builtinMap = {
+      numpy: "numpy",
+      pandas: "pandas",
+      scipy: "scipy",
+      matplotlib: "matplotlib",
+      pylab: "matplotlib",
+      mpl_toolkits: "matplotlib",
+      sklearn: "scikit-learn",
+      scikit_learn: "scikit-learn",
+      sympy: "sympy",
+      pil: "pillow",
+      yaml: "pyyaml",
+      bs4: "beautifulsoup4",
+      cv2: "opencv-python"
+    };
+    const toLoad = new Set();
+    mods.forEach(m => {
+      if (builtinMap[m]) toLoad.add(builtinMap[m]);
+      if (m === "seaborn") {
+        toLoad.add("matplotlib");
+        toLoad.add("pandas");
+        toLoad.add("numpy");
+      }
+    });
+    if (toLoad.size) {
+      await pyodide.loadPackage(Array.from(toLoad));
+    }
+    if (mods.has("seaborn") || mods.has("plotly") || mods.has("statsmodels") || mods.has("openpyxl")) {
+      const purePkgs = ["seaborn", "plotly", "statsmodels", "openpyxl"].filter(p => mods.has(p));
+      try {
+        await pyodide.loadPackage(["micropip"]);
+        const micropip = pyodide.pyimport("micropip");
+        await micropip.install(purePkgs);
+      } catch (_) {
+        // Ignore here so authentic Python ImportError is surfaced if unavailable
+      }
+    }
+
+    const t0 = performance.now();
+    const b64Source = utf8ToBase64(preparedCode);
+    const b64Stdin = utf8ToBase64(stdin || "");
+    const runner = `
+import sys as _pbd_sys, io as _pbd_io, base64 as _pbd_b64, traceback as _pbd_tb
+_pbd_out = _pbd_io.StringIO()
+_pbd_err = _pbd_io.StringIO()
+_pbd_old_out, _pbd_old_err, _pbd_old_in = _pbd_sys.stdout, _pbd_sys.stderr, _pbd_sys.stdin
+_pbd_sys.stdout = _pbd_out
+_pbd_sys.stderr = _pbd_err
+_pbd_sys.stdin = _pbd_io.StringIO(_pbd_b64.b64decode("${b64Stdin}").decode("utf-8"))
+_pbd_ok = True
+try:
+    _pbd_src = _pbd_b64.b64decode("${b64Source}").decode("utf-8")
+    _pbd_ns = {"__name__": "__main__", "__file__": "main.py"}
+    exec(compile(_pbd_src, "main.py", "exec"), _pbd_ns, _pbd_ns)
+except BaseException:
+    _pbd_ok = False
+    _pbd_tb.print_exc(file=_pbd_err)
+finally:
+    _pbd_sys.stdout = _pbd_old_out
+    _pbd_sys.stderr = _pbd_old_err
+    _pbd_sys.stdin = _pbd_old_in
+(_pbd_ok, _pbd_out.getvalue(), _pbd_err.getvalue())
+`;
+    const tuple = await pyodide.runPythonAsync(runner);
+    const jsTuple = typeof tuple?.toJs === "function" ? tuple.toJs() : tuple;
+    if (typeof tuple?.destroy === "function") try { tuple.destroy(); } catch (_) {}
+    const ok = Boolean(jsTuple[0]);
+    const stdout = String(jsTuple[1] || "");
+    const stderr = String(jsTuple[2] || "");
+    const dt = ((performance.now() - t0) / 1000).toFixed(3);
+    return {
+      success: ok,
+      provider: "Pyodide WebAssembly (Browser Fallback)",
+      compilerVersion: "Python 3.12 (In-Browser Pyodide)",
+      stdout,
+      compileError: "",
+      runtimeError: stderr,
+      time: `${dt}s`
+    };
+  }
+
+  async function ensureSqlJsLoaded() {
+    if (sqlJsPromise) return sqlJsPromise;
+    sqlJsPromise = (async () => {
+      await loadExternalScriptOnce(`${SQLJS_CDN_BASE}sql-wasm.js`, () => typeof globalThis.initSqlJs === "function");
+      if (typeof globalThis.initSqlJs !== "function") {
+        throw new Error("sql.js CDN script did not expose initSqlJs.");
+      }
+      return await globalThis.initSqlJs({ locateFile: file => `${SQLJS_CDN_BASE}${file}` });
+    })().catch(err => {
+      sqlJsPromise = null;
+      throw err;
+    });
+    return sqlJsPromise;
+  }
+
+  async function trySqlJs(rawCode) {
+    const SQL = await ensureSqlJsLoaded();
+    const t0 = performance.now();
+    const db = new SQL.Database();
+    try {
+      const results = db.exec(String(rawCode || ""));
+      const stdoutLines = [];
+      let tblIdx = 0;
+      if (results && results.length) {
+        results.forEach((res) => {
+          tblIdx += 1;
+          const cols = Array.isArray(res.columns) ? res.columns : [];
+          const rows = Array.isArray(res.values) ? res.values.map(r => r.map(v => v === null ? "NULL" : String(v))) : [];
+          stdoutLines.push(cols.join(" | "));
+          stdoutLines.push(cols.map(() => "---").join(" | "));
+          rows.forEach(r => stdoutLines.push(r.join(" | ")));
+          stdoutLines.push("");
+          const payload = {
+            title: `SQLite Result Set ${tblIdx}`,
+            columns: cols,
+            rows: rows.slice(0, 100),
+            totalRows: rows.length,
+            totalCols: cols.length,
+            truncated: rows.length > 100
+          };
+          stdoutLines.push(`${TABLE_MARKER_PREFIX}${tblIdx}:${utf8ToBase64(JSON.stringify(payload))}`);
+        });
+      } else {
+        stdoutLines.push("(SQL statements executed cleanly; 0 result rows returned)");
+      }
+      const dt = ((performance.now() - t0) / 1000).toFixed(3);
+      return {
+        success: true,
+        provider: "sql.js SQLite WebAssembly (Browser Fallback)",
+        compilerVersion: "SQLite 3 (In-Browser WASM)",
+        stdout: stdoutLines.join("\n"),
+        compileError: "",
+        runtimeError: "",
+        time: `${dt}s`
+      };
+    } catch (err) {
+      return {
+        success: false,
+        provider: "sql.js SQLite WebAssembly (Browser Fallback)",
+        compilerVersion: "SQLite 3 (In-Browser WASM)",
+        stdout: "",
+        compileError: "",
+        runtimeError: err?.message || String(err),
+        time: "0.001s"
+      };
+    } finally {
+      try { db.close(); } catch (_) {}
+    }
+  }
+
+  // ============================================================================
   // Main Execution Coordinator & Enrichment
   // ============================================================================
   async function executeRaw(langSpec, preparedCode, rawCode, stdin) {
@@ -2222,15 +2424,19 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
 
     const errors = [];
     const primaryUrl = (cfg.judge0Url && cfg.judge0Url.trim()) || DEFAULT_JUDGE0_URL;
+    const pyMeta = langSpec.id === "python" ? analyzePythonCode(rawCode) : null;
 
-    if (langSpec.id === "python" && primaryUrl === DEFAULT_JUDGE0_URL) {
-      const pyMeta = analyzePythonCode(rawCode);
-      if (pyMeta.requiresMlRuntime && pyMeta.extraJudge0Id) {
-        try {
-          const r = await tryJudge0(EXTRA_JUDGE0_URL, pyMeta.extraJudge0Id, preparedCode, stdin, cfg, "Judge0 Extra CE");
-          return { ...r, compilerVersion: `${pyMeta.runtimeLabel} • ${r.compilerVersion}` };
-        } catch (e) { errors.push(e.message || String(e)); }
-      }
+    if (pyMeta && primaryUrl === DEFAULT_JUDGE0_URL && pyMeta.requiresMlRuntime && pyMeta.extraJudge0Id) {
+      try {
+        const r = await tryJudge0(EXTRA_JUDGE0_URL, pyMeta.extraJudge0Id, preparedCode, stdin, cfg, "Judge0 Extra CE");
+        return { ...r, compilerVersion: `${pyMeta.runtimeLabel} • ${r.compilerVersion}` };
+      } catch (e) { errors.push(e.message || String(e)); }
+    }
+
+    if (pyMeta && pyMeta.requiresMlRuntime && !pyMeta.modules.some(m => PYTHON_DL_MODULES.has(m))) {
+      try {
+        return await tryPyodide(preparedCode, rawCode, stdin);
+      } catch (e) { errors.push("Pyodide: " + (e.message || String(e))); }
     }
 
     if (langSpec.judge0Id) {
@@ -2247,6 +2453,18 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       return await tryCodapi(langSpec, preparedCode, stdin, cfg);
     } catch (e) { errors.push(e.message || String(e)); }
 
+    if (langSpec.id === "python") {
+      try {
+        return await tryPyodide(preparedCode, rawCode, stdin);
+      } catch (e) { errors.push("Pyodide: " + (e.message || String(e))); }
+    }
+
+    if (langSpec.id === "sql") {
+      try {
+        return await trySqlJs(rawCode);
+      } catch (e) { errors.push("sql.js: " + (e.message || String(e))); }
+    }
+
     return {
       success: false,
       isInfraError: true,
@@ -2254,7 +2472,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       compilerVersion: langSpec.version,
       stdout: "",
       compileError: "",
-      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or firewall blocking public compiler APIs (ce.judge0.com, extra-ce.judge0.com, wandbox.org, api.codapi.org)\n• Public API rate limit (429) or CORS restriction\n\nTip: Configure a personal RapidAPI / self-hosted Judge0 endpoint in Compiler API Settings, or use Browser JS / HTML & CSS which run 100% locally.`,
+      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or firewall blocking public compiler APIs (ce.judge0.com, extra-ce.judge0.com, wandbox.org, api.codapi.org, cdn.jsdelivr.net)\n• Public API rate limit (429) or CORS restriction\n\nTip: Configure a personal RapidAPI / self-hosted Judge0 endpoint in Compiler API Settings, or use Browser JS / HTML & CSS which run 100% locally.`,
       time: null
     };
   }
@@ -2373,6 +2591,8 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     parseMarkdownTables,
     expectingGraphOutput,
     formatRError,
-    formatMlPythonError
+    formatMlPythonError,
+    tryPyodide,
+    trySqlJs
   };
 })();

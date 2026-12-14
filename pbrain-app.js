@@ -21,11 +21,28 @@ const defaultAppState = {
   studentTrack: "Computer Science & Full-Stack Learner",
   completedTrackIds: [],
   completedLessonIds: [],
+  lastOpenedLessonByTrack: {},
   bookmarkedTrackIds: [],
   completedMilestones: [],
   solvedDsaNumbers: [],
+  completedDsaTopicIds: [],
+  completedDsaNotesQuestionIds: [],
+  bookmarkedDsaNotesQuestionIds: [],
+  completedDsaNotesTopicIds: [],
   ranAlgoIds: [],
   completedMissions: [],
+  completedCyberTopicIds: [],
+  completedCyberToolIds: [],
+  completedCyberLinuxIds: [],
+  completedCyberNetworkIds: [],
+  completedCyberCryptoIds: [],
+  reviewedCyberQaIds: [],
+  cyberStudyNotes: [],
+  cyberBestQuizPct: 0,
+  savedHtmlPages: [],
+  savedSandboxScripts: [],
+  exploredJavaFrameworkIds: [],
+  cKannadaMode: false,
   quizScore: 0,
   quizHistory: [],
   quizScoresByKey: {},
@@ -103,17 +120,88 @@ const PAGE_META = {
   "profile": { title: "Developer Profile", sub: "Achievements, Appearance & SHA-256 Backup", tab: "profile" }
 };
 
+let isRestoringRoute = false;
+
+function buildUrlHash() {
+  const p = appState.currentPage || "home";
+  if (p === "learn") {
+    const ch = typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState ? PBrainCourseHub.getState() : null;
+    if (ch && ch.trackId) {
+      const segs = ["course", encodeURIComponent(ch.trackId), encodeURIComponent(ch.activeSubTab || "home")];
+      if (ch.activeSubTab === "lessons" && ch.lessonKey) segs.push(encodeURIComponent(ch.lessonKey));
+      return `#${segs.join("/")}`;
+    }
+    return "#learn";
+  }
+  if (p === "dsa") {
+    const dv = typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState ? PBrainDsaViz.getState() : null;
+    const tab = (dv && dv.activeDsaTab) || "home";
+    if (tab === "visualizers" && dv && dv.activeTopicId) return `#dsa/visualizers/${encodeURIComponent(dv.activeTopicId)}`;
+    if (tab === "notes" && dv && dv.activeNoteTopicId) return `#dsa/notes/${encodeURIComponent(dv.activeNoteTopicId)}`;
+    if (tab === "practice" && selectedDsaNum) return `#dsa/practice/${encodeURIComponent(String(selectedDsaNum))}`;
+    return `#dsa/${encodeURIComponent(tab)}`;
+  }
+  if (p === "practice") {
+    const pr = typeof PBrainPractice !== "undefined" && PBrainPractice.getState ? PBrainPractice.getState() : null;
+    if (pr && pr.activeCourseId) {
+      const segs = ["practice", encodeURIComponent(pr.activeCourseId), encodeURIComponent(pr.mode || "coding_problems")];
+      if (pr.activeProblemId) segs.push(encodeURIComponent(pr.activeProblemId));
+      return `#${segs.join("/")}`;
+    }
+    return "#practice";
+  }
+  if (p === "cyber-security") {
+    const cy = typeof CyberModule !== "undefined" && CyberModule.getState ? CyberModule.getState() : null;
+    if (cy && cy.activeTab) return `#cyber-security/${encodeURIComponent(cy.activeTab)}`;
+    return "#cyber-security";
+  }
+  if (p === "three-d-lab") {
+    const td = typeof PBrain3D !== "undefined" && PBrain3D.getState ? PBrain3D.getState() : null;
+    if (td && td.activeSceneId) return `#three-d-lab/${encodeURIComponent(td.activeSceneId)}`;
+    return "#three-d-lab";
+  }
+  if (p === "interview-prep") {
+    const iv = typeof InterviewModule !== "undefined" && InterviewModule.getState ? InterviewModule.getState() : null;
+    if (iv && iv.tab) return `#interview-prep/${encodeURIComponent(iv.tab)}`;
+    return "#interview-prep";
+  }
+  if (p === "roadmap") {
+    const rm = typeof CareerRoadmapModule !== "undefined" && CareerRoadmapModule.getState ? CareerRoadmapModule.getState() : null;
+    if (rm && rm.activePathId) return `#roadmap/${encodeURIComponent(rm.activePathId)}`;
+    return "#roadmap";
+  }
+  if (p === "quiz-zone") {
+    const qz = typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState ? QuizZoneModule.getState() : null;
+    if (qz && qz.selectedSubject && qz.selectedSubject !== "all") return `#quiz-zone/${encodeURIComponent(qz.selectedSubject)}`;
+    return "#quiz-zone";
+  }
+  if (p === "compiler") {
+    return `#compiler/${encodeURIComponent(compilerLang || "java")}`;
+  }
+  return `#${p}`;
+}
+
+function syncUrlHash(pushHistory = false) {
+  if (isRestoringRoute) return;
+  const nextHash = buildUrlHash();
+  try {
+    if (typeof location !== "undefined" && typeof history !== "undefined" && location.hash !== nextHash) {
+      if (pushHistory) history.pushState({ hash: nextHash }, "", nextHash);
+      else history.replaceState({ hash: nextHash }, "", nextHash);
+    }
+  } catch (_) {}
+}
+
+if (typeof window !== "undefined") {
+  window.syncPBrainUrlHash = () => syncUrlHash(false);
+}
+
 function navigateTo(pageId, pushHistory = true) {
   if (!PAGE_META[pageId]) pageId = "home";
   if (pushHistory && appState.currentPage !== pageId) appState.historyStack.push(appState.currentPage);
   appState.currentPage = pageId;
   saveAppState();
-  try {
-    if (location.hash !== `#${pageId}`) {
-      if (pushHistory) history.pushState({ pageId }, "", `#${pageId}`);
-      else history.replaceState({ pageId }, "", `#${pageId}`);
-    }
-  } catch (_) {}
+  syncUrlHash(pushHistory);
 
   document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
   const target = document.getElementById(`page-${pageId}`);
@@ -149,10 +237,142 @@ function navigateTo(pageId, pushHistory = true) {
   if (pageId === "roadmap") CareerRoadmapModule.render();
 }
 
+function restoreFromUrlHash(rawHash, pushHistory = false) {
+  const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
+  if (!clean) {
+    const fallback = PAGE_META[appState.currentPage] ? appState.currentPage : "home";
+    navigateTo(fallback, pushHistory);
+    return;
+  }
+  const parts = clean.split("/").map(s => {
+    try { return decodeURIComponent(s); } catch (_) { return s; }
+  });
+  const head = parts[0];
+
+  isRestoringRoute = true;
+  try {
+    if (head === "course" && parts[1]) {
+      const trackId = parts[1];
+      const tab = parts[2] || "home";
+      const subId = parts[3] || null;
+      activeTrackId = trackId;
+      navigateTo("learn", pushHistory);
+      if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.open) {
+        PBrainCourseHub.open(trackId, subId, null, tab);
+      }
+      return;
+    }
+    if (head === "dsa") {
+      const tab = parts[1] || "home";
+      const sub = parts[2] || null;
+      if (tab === "graphlab") {
+        navigateTo("java-algorithms", pushHistory);
+        if (sub && typeof document !== "undefined") {
+          const el = document.getElementById(`card-${sub}`);
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth" });
+        }
+        return;
+      }
+      if (tab === "practice" && sub && /^\d+$/.test(sub)) selectedDsaNum = Number(sub);
+      navigateTo("dsa", pushHistory);
+      if (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.initHub) {
+        PBrainDsaViz.initHub().then(() => {
+          if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
+          else if (tab === "notes") {
+            PBrainDsaViz.setTab("notes");
+            if (sub && PBrainDsaViz.selectNoteTopic) PBrainDsaViz.selectNoteTopic(sub);
+          } else {
+            PBrainDsaViz.setTab(tab);
+          }
+        });
+      }
+      return;
+    }
+    if (head === "practice") {
+      const courseId = parts[1] || "all";
+      const modeId = parts[2] || "coding_problems";
+      const problemId = parts[3] || null;
+      if (typeof PBrainPractice !== "undefined" && PBrainPractice.selectCourse) {
+        const resolved = typeof PBrainPracticeEngine !== "undefined" ? PBrainPracticeEngine.resolveCourseId(courseId) : courseId;
+        PBrainPractice.selectCourse(resolved, { mode: modeId, problemId });
+      }
+      navigateTo("practice", pushHistory);
+      return;
+    }
+    if (head === "cyber-security") {
+      navigateTo("cyber-security", pushHistory);
+      if (parts[1] && typeof CyberModule !== "undefined" && CyberModule.setTab) CyberModule.setTab(parts[1]);
+      return;
+    }
+    if (head === "three-d-lab") {
+      navigateTo("three-d-lab", pushHistory);
+      if (parts[1] && typeof PBrain3D !== "undefined" && PBrain3D.selectScene) PBrain3D.selectScene(parts[1]);
+      return;
+    }
+    if (head === "java-algorithms") {
+      navigateTo("java-algorithms", pushHistory);
+      if (parts[1] && typeof document !== "undefined") {
+        const el = document.getElementById(`card-${parts[1]}`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth" });
+      }
+      return;
+    }
+    if (head === "interview-prep") {
+      navigateTo("interview-prep", pushHistory);
+      if (parts[1] && typeof InterviewModule !== "undefined" && InterviewModule.setTab) InterviewModule.setTab(parts[1]);
+      return;
+    }
+    if (head === "roadmap") {
+      navigateTo("roadmap", pushHistory);
+      if (parts[1] && typeof CareerRoadmapModule !== "undefined" && CareerRoadmapModule.selectPath) CareerRoadmapModule.selectPath(parts[1]);
+      return;
+    }
+    if (head === "quiz-zone") {
+      navigateTo("quiz-zone", pushHistory);
+      if (parts[1] && typeof QuizZoneModule !== "undefined" && QuizZoneModule.openSubject) QuizZoneModule.openSubject(parts[1]);
+      return;
+    }
+    if (head === "compiler") {
+      if (parts[1] && COMPILER_TEMPLATES[parts[1]]) compilerLang = parts[1];
+      navigateTo("compiler", pushHistory);
+      loadCompilerPreset(compilerPresetIdx || 0);
+      return;
+    }
+    if (head === "learn") {
+      activeTrackId = null;
+      if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
+      navigateTo("learn", pushHistory);
+      return;
+    }
+    navigateTo(PAGE_META[head] ? head : "home", pushHistory);
+  } finally {
+    isRestoringRoute = false;
+    syncUrlHash(false);
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.PBrainApp = { navigateTo, syncUrlHash, buildUrlHash, restoreFromUrlHash };
+}
+
 // Direct Launcher Helpers
-function filterLearnAndOpen(category) { activeLearnFilter = category || "All"; activeLearnTier = "All"; navigateTo("learn"); }
-function openTrackInLearn(trackId, lessonId, initialFilter) { activeTrackId = trackId; navigateTo("learn"); return PBrainCourseHub.open(trackId, lessonId, initialFilter); }
-function openLessonReader(trackId) { activeTrackId = trackId; PBrainCourseHub.open(trackId); }
+function filterLearnAndOpen(category) {
+  activeTrackId = null;
+  if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
+  activeLearnFilter = category || "All";
+  activeLearnTier = "All";
+  navigateTo("learn");
+}
+function openTrackInLearn(trackId, lessonId, initialFilter, explicitTab) {
+  activeTrackId = trackId;
+  navigateTo("learn");
+  return PBrainCourseHub.open(trackId, lessonId, initialFilter, explicitTab);
+}
+function openLessonReader(trackId) {
+  activeTrackId = trackId;
+  navigateTo("learn");
+  return PBrainCourseHub.open(trackId);
+}
 function openDsaCat(cat) {
   activeDsaCat = cat || "All";
   navigateTo("dsa");
@@ -366,7 +586,7 @@ function setPracticeMode(m) {
 // ============================================================================
 // DSA 37 Problems (Backed by data/dsa.json + PBrainCompiler.execute)
 // ============================================================================
-let activeDsaCat = "All", selectedDsaNum = 33, dsaLang = "JAVA";
+let activeDsaCat = "All", activeDsaDiff = "ALL", selectedDsaNum = 33, dsaLang = "JAVA";
 let cachedDsaPractice = null;
 
 function mapDsaLangKey(k) {
@@ -376,38 +596,100 @@ function mapDsaLangKey(k) {
   return "java";
 }
 
+function renderDsaTestResultsHtml(graded) {
+  if (!graded || !Array.isArray(graded.results) || !graded.results.length) return "";
+  return `
+    <div class="prac-testcase-card" data-testid="dsa_testcase_results">
+      <div class="prac-testcase-head">
+        <strong>Test Case Results: ${graded.passedCount} / ${graded.totalCount} Passed</strong>
+        <span class="diff-badge ${graded.allPassed ? "done" : ""}">${graded.allPassed ? "✓ All Passed" : "Review Failures"}</span>
+      </div>
+      <div class="prac-testcase-list">
+        ${graded.results.map(tc => `
+          <div class="prac-testcase-row ${tc.passed ? "is-pass" : "is-fail"}">
+            <div class="prac-testcase-row-top">
+              <span style="font-weight:800;">${tc.passed ? "✓" : "✕"} ${escapeHtml(tc.label)}</span>
+              <span class="diff-badge ${tc.passed ? "done" : ""}">${tc.passed ? "PASS" : "FAIL"}</span>
+            </div>
+            ${tc.stdin ? `<div class="prac-tc-io"><strong>Input:</strong> <code>${escapeHtml(tc.stdin)}</code></div>` : ""}
+            <div class="prac-tc-io"><strong>Expected:</strong> <code>${escapeHtml(tc.expectedOutput || "(none)")}</code></div>
+            <div class="prac-tc-io"><strong>Actual:</strong> <code>${escapeHtml(tc.actualOutput || "(empty)")}</code></div>
+            ${tc.error ? `<div class="prac-tc-err">${escapeHtml(tc.error)}</div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
 function renderDsaPage(practiceList) {
   if (Array.isArray(practiceList) && practiceList.length) cachedDsaPractice = practiceList;
-  const problems = cachedDsaPractice || (PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
   if (!problems.length) {
     PBrainDataLoader.loadDsa().then(d => { cachedDsaPractice = d.practice || []; renderDsaPage(); }).catch(() => {});
     return;
   }
 
   const cats = ["All", ...new Set(problems.map(p => p.category))];
-  document.getElementById("dsaCategoryChips").innerHTML = cats.map(c =>
-    `<button class="chip ${activeDsaCat === c ? "active" : ""}" onclick="setDsaCat('${c}')" type="button">${escapeHtml(c.replace(/_/g, " "))}</button>`
-  ).join("");
-  document.getElementById("dsaSolvedCountBadge").textContent = `${appState.solvedDsaNumbers.length} / ${problems.length} Solved`;
+  const catHost = document.getElementById("dsaCategoryChips");
+  if (catHost) {
+    catHost.innerHTML = cats.map(c =>
+      `<button class="chip ${activeDsaCat === c ? "active" : ""}" onclick="setDsaCat('${c}')" type="button">${escapeHtml(c.replace(/_/g, " "))}</button>`
+    ).join("");
+  }
+  const diffHost = document.getElementById("dsaDifficultyChips");
+  if (diffHost) {
+    const diffs = [
+      { id: "ALL", label: "All Levels" },
+      { id: "BEGINNER", label: "Beginner" },
+      { id: "INTERMEDIATE", label: "Intermediate" },
+      { id: "ADVANCED", label: "Advanced" }
+    ];
+    diffHost.innerHTML = diffs.map(d =>
+      `<button class="chip ${activeDsaDiff === d.id ? "active" : ""}" onclick="setDsaDiff('${d.id}')" type="button">${escapeHtml(d.label)}</button>`
+    ).join("");
+  }
+  const solvedBadge = document.getElementById("dsaSolvedCountBadge");
+  if (solvedBadge) solvedBadge.textContent = `${appState.solvedDsaNumbers.length} / ${problems.length} Solved`;
 
-  const filtered = activeDsaCat === "All" ? problems : problems.filter(p => p.category === activeDsaCat);
-  document.getElementById("dsaProblemsList").innerHTML = filtered.map(p => {
-    const solved = appState.solvedDsaNumbers.includes(p.number);
-    return `<div class="dsa-list-item ${p.number === selectedDsaNum ? "selected" : ""}" onclick="selectDsa(${p.number})">
-      <div><div style="font-weight:700;font-size:0.84rem;">#${p.number} ${escapeHtml(p.title)}</div><div class="section-sub">${escapeHtml(p.category)} • ${escapeHtml(p.difficulty)}</div></div>
-      <span class="diff-badge ${solved ? "done" : ""}">${solved ? "✓ Solved" : "Open"}</span></div>`;
-  }).join("");
+  const filtered = problems.filter(p => {
+    const okCat = activeDsaCat === "All" || p.category === activeDsaCat;
+    const okDiff = activeDsaDiff === "ALL" || String(p.difficulty || "").toUpperCase() === activeDsaDiff;
+    return okCat && okDiff;
+  });
+  if (filtered.length && !filtered.some(x => x.number === selectedDsaNum)) {
+    selectedDsaNum = filtered[0].number;
+  }
 
-  const p = problems.find(x => x.number === selectedDsaNum) || problems[0];
+  const listEl = document.getElementById("dsaProblemsList");
+  if (listEl) {
+    listEl.innerHTML = filtered.length
+      ? filtered.map(p => {
+        const solved = appState.solvedDsaNumbers.includes(p.number);
+        return `<div class="dsa-list-item ${p.number === selectedDsaNum ? "selected" : ""}" onclick="selectDsa(${p.number})">
+          <div><div style="font-weight:700;font-size:0.84rem;">#${p.number} ${escapeHtml(p.title)}</div><div class="section-sub">${escapeHtml(p.category)} • ${escapeHtml(p.difficulty)}</div></div>
+          <span class="diff-badge ${solved ? "done" : ""}">${solved ? "✓ Solved" : "Open"}</span></div>`;
+      }).join("")
+      : `<div class="section-sub">No problems match this category and difficulty filter.</div>`;
+  }
+
+  const p = filtered.find(x => x.number === selectedDsaNum) || problems.find(x => x.number === selectedDsaNum) || problems[0];
   const isSolved = appState.solvedDsaNumbers.includes(p.number);
-  document.getElementById("dsaDetailTitle").textContent = `#${p.number}. ${p.title}`;
-  document.getElementById("dsaDetailMeta").textContent = `${p.category} • ${p.difficulty}`;
-  document.getElementById("dsaDetailStatus").textContent = isSolved ? "✓ Solved" : "Ready";
-  document.getElementById("dsaDetailStatus").className = isSolved ? "diff-badge done" : "diff-badge";
-  document.getElementById("dsaDetailPrompt").textContent = p.description || "";
+  const titleEl = document.getElementById("dsaDetailTitle");
+  if (titleEl) titleEl.textContent = `#${p.number}. ${p.title}`;
+  const metaEl = document.getElementById("dsaDetailMeta");
+  if (metaEl) metaEl.textContent = `${p.category} • ${p.difficulty}`;
+  const statusEl = document.getElementById("dsaDetailStatus");
+  if (statusEl) {
+    statusEl.textContent = isSolved ? "✓ Solved" : "Ready";
+    statusEl.className = isSolved ? "diff-badge done" : "diff-badge";
+  }
+  const promptEl = document.getElementById("dsaDetailPrompt");
+  if (promptEl) promptEl.textContent = p.description || "";
   const ioEl = document.getElementById("dsaDetailIo");
   if (ioEl) {
-    ioEl.innerHTML = `<div><strong>Sample Stdin:</strong> <code>${escapeHtml(p.sampleInput || "(none)")}</code></div><div><strong>Expected Stdout:</strong> <code>${escapeHtml(p.expectedOutput || "")}</code></div>`;
+    const tcCount = Array.isArray(p.testCases) && p.testCases.length ? p.testCases.length : 1;
+    ioEl.innerHTML = `<div><strong>Sample Stdin:</strong> <code>${escapeHtml(p.sampleInput || "(none)")}</code></div><div><strong>Expected Stdout:</strong> <code>${escapeHtml(p.expectedOutput || "")}</code></div><div class="section-sub" style="margin-top:4px;">${tcCount} Automated Test Case${tcCount === 1 ? "" : "s"}</div>`;
   }
 
   ["C", "CPP", "JAVA", "PYTHON"].forEach(lk => {
@@ -416,24 +698,68 @@ function renderDsaPage(practiceList) {
   });
 
   const starter = (p.starterCodeByLanguage && p.starterCodeByLanguage[dsaLang]) || "";
-  document.getElementById("dsaCodeBox").value = starter;
+  const codeBox = document.getElementById("dsaCodeBox");
+  if (codeBox) codeBox.value = starter;
+  const stdinBox = document.getElementById("dsaStdinBox");
+  if (stdinBox) stdinBox.value = p.sampleInput || "";
+
+  const expBox = document.getElementById("dsaExplanationBox");
+  if (expBox) {
+    if (p.explanation) {
+      expBox.style.display = "flex";
+      expBox.innerHTML = `<span aria-hidden="true">💡</span><span><strong>Approach &amp; Complexity:</strong> ${escapeHtml(p.explanation)}</span>`;
+    } else {
+      expBox.style.display = "none";
+      expBox.innerHTML = "";
+    }
+  }
+
   const visualBtn = document.getElementById("dsaOpenVisualBtn");
-  const algoMap = { 33: "dijkstra", 34: "kruskal", 35: "prim", 36: "topological_sort", 37: "bellman_ford" };
-  const algoId = algoMap[p.number];
-  visualBtn.style.display = algoId ? "inline-flex" : "none";
-  if (algoId) {
-    visualBtn.onclick = () => {
-      navigateTo("java-algorithms");
-      setTimeout(() => { const el = document.getElementById(`card-${algoId}`); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 80);
-    };
+  if (visualBtn) {
+    const algoMap = { 33: "dijkstra", 34: "kruskal", 35: "prim", 36: "topological_sort", 37: "bellman_ford" };
+    const algoId = algoMap[p.number];
+    visualBtn.style.display = algoId ? "inline-flex" : "none";
+    if (algoId) {
+      visualBtn.onclick = () => {
+        navigateTo("java-algorithms");
+        setTimeout(() => { const el = document.getElementById(`card-${algoId}`); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 80);
+      };
+    }
   }
 }
 
-function setDsaCat(c) { activeDsaCat = c; renderDsaPage(); }
-function setDsaLang(lk) { dsaLang = lk; renderDsaPage(); }
-function selectDsa(num) { selectedDsaNum = num; document.getElementById("dsaOutputBox").style.display = "none"; renderDsaPage(); }
+function setDsaCat(c) { activeDsaCat = c || "All"; renderDsaPage(); syncUrlHash(false); }
+function setDsaDiff(d) { activeDsaDiff = d || "ALL"; renderDsaPage(); syncUrlHash(false); }
+function setDsaLang(lk) { dsaLang = lk; renderDsaPage(); syncUrlHash(false); }
+function selectDsa(num) {
+  selectedDsaNum = num;
+  const outBox = document.getElementById("dsaOutputBox");
+  if (outBox) outBox.style.display = "none";
+  const trBox = document.getElementById("dsaTestResultsBox");
+  if (trBox) trBox.innerHTML = "";
+  renderDsaPage();
+  syncUrlHash(false);
+}
+function loadDsaStarter() {
+  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const p = problems.find(x => x.number === selectedDsaNum);
+  const starter = p && p.starterCodeByLanguage && p.starterCodeByLanguage[dsaLang];
+  const box = document.getElementById("dsaCodeBox");
+  if (box && starter !== undefined) box.value = starter;
+}
+function resetDsaCode() {
+  loadDsaStarter();
+  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const p = problems.find(x => x.number === selectedDsaNum);
+  const stdinBox = document.getElementById("dsaStdinBox");
+  if (stdinBox && p) stdinBox.value = p.sampleInput || "";
+  const outBox = document.getElementById("dsaOutputBox");
+  if (outBox) outBox.style.display = "none";
+  const trBox = document.getElementById("dsaTestResultsBox");
+  if (trBox) trBox.innerHTML = "";
+}
 function loadDsaSolution() {
-  const problems = cachedDsaPractice || [];
+  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
   const p = problems.find(x => x.number === selectedDsaNum);
   const sol = p && p.solutionCodeByLanguage && p.solutionCodeByLanguage[dsaLang];
   if (sol) document.getElementById("dsaCodeBox").value = sol;
@@ -503,6 +829,7 @@ function selectCompilerLang(langId) {
   compilerLang = langId;
   compilerPresetIdx = 0;
   loadCompilerPreset(0);
+  syncUrlHash(false);
 }
 
 function loadCompilerPreset(idx) {
@@ -752,99 +1079,179 @@ function renderProgressAndProfile() {
 // ============================================================================
 // Wire Events & Boot Complete PBrain Web Companion
 // ============================================================================
-window.addEventListener("popstate", () => {
-  const hashPage = location.hash ? location.hash.slice(1) : "home";
-  navigateTo(PAGE_META[hashPage] ? hashPage : "home", false);
-});
-
-window.addEventListener("DOMContentLoaded", () => {
-  const splash = document.getElementById("startingSplash");
-  if (splash) {
-    const dismissSplash = () => splash.classList.add("hidden");
-    splash.addEventListener("click", dismissSplash);
-    splash.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") dismissSplash(); });
-    setTimeout(dismissSplash, 900);
-  }
-
-  document.querySelectorAll(".nav-btn, .rail-btn, .rail-brand").forEach(btn => {
-    btn.addEventListener("click", () => { appState.historyStack = []; navigateTo(btn.dataset.tab || "home", true); });
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    restoreFromUrlHash(location.hash, false);
   });
-  document.querySelectorAll("[data-nav]").forEach(el => {
-    el.addEventListener("click", e => {
-      e.stopPropagation();
-      navigateTo(el.dataset.nav);
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const splash = document.getElementById("startingSplash");
+    if (splash) {
+      const dismissSplash = () => splash.classList.add("hidden");
+      splash.addEventListener("click", dismissSplash);
+      splash.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") dismissSplash(); });
+      setTimeout(dismissSplash, 900);
+    }
+
+    document.querySelectorAll(".nav-btn, .rail-btn, .rail-brand").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appState.historyStack = [];
+        const tab = btn.dataset.tab || "home";
+        if (tab === "learn") {
+          activeTrackId = null;
+          if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
+        }
+        navigateTo(tab, true);
+      });
     });
-  });
-  document.getElementById("topBackBtn").addEventListener("click", () => {
-    navigateTo(appState.historyStack.pop() || "home", false);
-  });
-
-  document.getElementById("homeThemeBtn").addEventListener("click", () => {
-    if (typeof PBrainProfile !== "undefined" && PBrainProfile.cycleThemeMode) {
-      PBrainProfile.cycleThemeMode();
-    } else {
-      appState.darkMode = !appState.darkMode;
-      saveAppState();
-      document.body.classList.toggle("dark", !!appState.darkMode);
-    }
-  });
-
-  const notifModal = document.getElementById("notificationsModal");
-  document.getElementById("notificationsBtn").addEventListener("click", () => notifModal.classList.add("open"));
-  document.getElementById("closeNotifBtn").addEventListener("click", () => notifModal.classList.remove("open"));
-  document.getElementById("closeNotifFooterBtn").addEventListener("click", () => notifModal.classList.remove("open"));
-  document.getElementById("notifDailyBtn").addEventListener("click", () => { notifModal.classList.remove("open"); openQuizSubject("dsa", "MEDIUM"); });
-  notifModal.addEventListener("click", e => { if (e.target.id === "notificationsModal") notifModal.classList.remove("open"); });
-
-  document.getElementById("homeSearchInput").addEventListener("input", e => handleGlobalSearch(e.target.value));
-  document.getElementById("closeReaderBtn").addEventListener("click", () => {
-    activeTrackId = null;
-    if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close();
-    else document.getElementById("lessonReaderCard").style.display = "none";
-  });
-
-  // DSA 37 Runner
-  document.getElementById("dsaRunBtn").addEventListener("click", async () => {
-    const problems = cachedDsaPractice || [];
-    const p = problems.find(x => x.number === selectedDsaNum);
-    const outBox = document.getElementById("dsaOutputBox");
-    const outTxt = document.getElementById("dsaOutputText");
-    outBox.style.display = "block";
-    outTxt.textContent = `Executing ${dsaLang} via PBrainCompiler...`;
-    let dsaVisualHost = document.getElementById("dsaVisualHost");
-    if (!dsaVisualHost) {
-      dsaVisualHost = document.createElement("div");
-      dsaVisualHost.id = "dsaVisualHost";
-      dsaVisualHost.className = "visual-host";
-      outBox.appendChild(dsaVisualHost);
-    }
-    if (typeof PBrainVisuals !== "undefined") PBrainVisuals.clearVisualHost(dsaVisualHost);
-
-    const res = await PBrainCompiler.execute(mapDsaLangKey(dsaLang), document.getElementById("dsaCodeBox").value, p ? (p.sampleInput || "") : "");
-    const matched = res.success && p && p.expectedOutput && res.stdout.trim() === p.expectedOutput.trim();
-    outTxt.textContent = `${PBrainCompiler.formatResult(res)}${matched ? "\n\n✓ Sample Test Case Passed!" : ""}`;
-    if (typeof PBrainVisuals !== "undefined" && !res.isHtmlPreview) {
-      PBrainVisuals.renderExecutionVisuals(dsaVisualHost, res);
-    }
-    if (p) {
-      recordActivity(`Ran DSA #${p.number}: ${p.title}`);
-      if (matched && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
-        PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+    document.querySelectorAll("[data-nav]").forEach(el => {
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        navigateTo(el.dataset.nav);
+      });
+    });
+    document.getElementById("topBackBtn").addEventListener("click", () => {
+      if (appState.currentPage === "learn" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState && PBrainCourseHub.getState().trackId) {
+        activeTrackId = null;
+        PBrainCourseHub.close(false);
+        renderLearnPage();
+        return;
       }
-    }
-  });
-  document.getElementById("dsaMarkSolvedBtn").addEventListener("click", () => {
-    const problems = cachedDsaPractice || [];
-    const p = problems.find(x => x.number === selectedDsaNum);
-    if (p && !appState.solvedDsaNumbers.includes(p.number)) {
-      appState.solvedDsaNumbers.push(p.number);
-      recordActivity(`Solved DSA #${p.number}: ${p.title}`);
-      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
-        PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+      if (appState.currentPage === "dsa" && typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState) {
+        const dv = PBrainDsaViz.getState();
+        if (dv && ["visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
+          PBrainDsaViz.setTab("home");
+          return;
+        }
       }
+      if (appState.currentPage === "cyber-security" && typeof CyberModule !== "undefined" && CyberModule.getState) {
+        const cy = CyberModule.getState();
+        if (cy && cy.activeTab && cy.activeTab !== "info") {
+          CyberModule.setTab("info");
+          return;
+        }
+      }
+      navigateTo(appState.historyStack.pop() || "home", false);
+    });
+
+    document.getElementById("homeThemeBtn").addEventListener("click", () => {
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.cycleThemeMode) {
+        PBrainProfile.cycleThemeMode();
+      } else {
+        appState.darkMode = !appState.darkMode;
+        saveAppState();
+        document.body.classList.toggle("dark", !!appState.darkMode);
+      }
+    });
+
+    const notifModal = document.getElementById("notificationsModal");
+    document.getElementById("notificationsBtn").addEventListener("click", () => notifModal.classList.add("open"));
+    document.getElementById("closeNotifBtn").addEventListener("click", () => notifModal.classList.remove("open"));
+    document.getElementById("closeNotifFooterBtn").addEventListener("click", () => notifModal.classList.remove("open"));
+    document.getElementById("notifDailyBtn").addEventListener("click", () => { notifModal.classList.remove("open"); openQuizSubject("dsa", "MEDIUM"); });
+    notifModal.addEventListener("click", e => { if (e.target.id === "notificationsModal") notifModal.classList.remove("open"); });
+
+    document.getElementById("homeSearchInput").addEventListener("input", e => handleGlobalSearch(e.target.value));
+    document.getElementById("closeReaderBtn").addEventListener("click", () => {
+      activeTrackId = null;
+      if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close();
+      else document.getElementById("lessonReaderCard").style.display = "none";
+    });
+
+    // DSA 37 Runner & Test Suite
+    document.getElementById("dsaRunBtn").addEventListener("click", async () => {
+      const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+      const p = problems.find(x => x.number === selectedDsaNum);
+      const outBox = document.getElementById("dsaOutputBox");
+      const outTxt = document.getElementById("dsaOutputText");
+      const trBox = document.getElementById("dsaTestResultsBox");
+      if (trBox) trBox.innerHTML = "";
+      outBox.style.display = "block";
+      outTxt.textContent = `Executing ${dsaLang} via PBrainCompiler...`;
+      let dsaVisualHost = document.getElementById("dsaVisualHost");
+      if (!dsaVisualHost) {
+        dsaVisualHost = document.createElement("div");
+        dsaVisualHost.id = "dsaVisualHost";
+        dsaVisualHost.className = "visual-host";
+        outBox.appendChild(dsaVisualHost);
+      }
+      if (typeof PBrainVisuals !== "undefined") PBrainVisuals.clearVisualHost(dsaVisualHost);
+
+      const stdinEl = document.getElementById("dsaStdinBox");
+      const customStdin = stdinEl ? stdinEl.value : (p ? (p.sampleInput || "") : "");
+      const res = await PBrainCompiler.execute(mapDsaLangKey(dsaLang), document.getElementById("dsaCodeBox").value, customStdin);
+      const matched = res.success && p && p.expectedOutput && res.stdout.trim() === p.expectedOutput.trim();
+      outTxt.textContent = `${PBrainCompiler.formatResult(res)}${matched ? "\n\n✓ Sample Test Case Passed!" : ""}`;
+      if (typeof PBrainVisuals !== "undefined" && !res.isHtmlPreview) {
+        PBrainVisuals.renderExecutionVisuals(dsaVisualHost, res);
+      }
+      if (p) {
+        recordActivity(`Ran DSA #${p.number}: ${p.title}`);
+        if (matched && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+        }
+      }
+    });
+
+    const dsaTestBtn = document.getElementById("dsaTestBtn");
+    if (dsaTestBtn) {
+      dsaTestBtn.addEventListener("click", async () => {
+        const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+        const p = problems.find(x => x.number === selectedDsaNum);
+        const outBox = document.getElementById("dsaOutputBox");
+        const outTxt = document.getElementById("dsaOutputText");
+        const trBox = document.getElementById("dsaTestResultsBox");
+        if (!p || !outBox || !outTxt) return;
+        outBox.style.display = "block";
+        outTxt.textContent = `Running automated test suite for #${p.number} (${dsaLang})...`;
+        if (trBox) trBox.innerHTML = "";
+        dsaTestBtn.disabled = true;
+        try {
+          const stdinEl = document.getElementById("dsaStdinBox");
+          const code = document.getElementById("dsaCodeBox").value;
+          const fallbackStdin = stdinEl ? stdinEl.value : (p.sampleInput || "");
+          if (typeof PBrainPracticeEngine !== "undefined" && PBrainPracticeEngine.gradeTestCasesSequentially) {
+            const graded = await PBrainPracticeEngine.gradeTestCasesSequentially(
+              p,
+              mapDsaLangKey(dsaLang),
+              code,
+              fallbackStdin,
+              (idx, tot, msg) => { outTxt.textContent = msg; }
+            );
+            outTxt.textContent = graded.allPassed
+              ? `✓ All ${graded.passedCount}/${graded.totalCount} test cases passed!`
+              : `${graded.passedCount}/${graded.totalCount} test cases passed. Review details below.`;
+            if (trBox) trBox.innerHTML = renderDsaTestResultsHtml(graded);
+            if (graded.allPassed) {
+              if (!appState.solvedDsaNumbers.includes(p.number)) appState.solvedDsaNumbers.push(p.number);
+              recordActivity(`Passed DSA Tests #${p.number}: ${p.title}`);
+              if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+                PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+              }
+              const statusEl = document.getElementById("dsaDetailStatus");
+              if (statusEl) { statusEl.textContent = "✓ Solved"; statusEl.className = "diff-badge done"; }
+              const solvedBadge = document.getElementById("dsaSolvedCountBadge");
+              if (solvedBadge) solvedBadge.textContent = `${appState.solvedDsaNumbers.length} / ${problems.length} Solved`;
+            }
+          }
+        } finally {
+          dsaTestBtn.disabled = false;
+        }
+      });
     }
-    renderDsaPage();
-  });
+
+    document.getElementById("dsaMarkSolvedBtn").addEventListener("click", () => {
+      const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+      const p = problems.find(x => x.number === selectedDsaNum);
+      if (p && !appState.solvedDsaNumbers.includes(p.number)) {
+        appState.solvedDsaNumbers.push(p.number);
+        recordActivity(`Solved DSA #${p.number}: ${p.title}`);
+        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+          PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
+        }
+      }
+      renderDsaPage();
+    });
 
   // Code Runner & Compiler Settings
   document.getElementById("compilerRunBtn").addEventListener("click", runCompilerCode);
@@ -911,6 +1318,10 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   if (COMPILER_TEMPLATES[appState.defaultLang]) compilerLang = appState.defaultLang;
   renderHomePage(); renderLearnPage(); loadCompilerPreset(0); renderAlgoVisualLab(); renderProgressAndProfile();
-  const hashPage = location.hash ? location.hash.slice(1) : "";
-  navigateTo(PAGE_META[hashPage] ? hashPage : (appState.currentPage || "home"), false);
-});
+  if (location.hash && location.hash.length > 1) {
+    restoreFromUrlHash(location.hash, false);
+  } else {
+    navigateTo(PAGE_META[appState.currentPage] ? appState.currentPage : "home", false);
+  }
+  });
+}

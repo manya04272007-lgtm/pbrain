@@ -554,18 +554,186 @@ const PBrainDsaViz = (() => {
     }
   }
 
+  const DSA_NOTES_GUIDES = {
+    howToUse: "For each topic, make sure you are comfortable with every item in Know before you start, then solve the questions top to bottom. They are ordered roughly from warm-up to hardest and repeat across Blind 75, NeetCode 150, Striver's SDE sheet, FAANG, and service-company interviews.",
+    suggestedOrder: "Suggested order: Arrays & Hashing -> Two Pointers -> Sliding Window -> Stack -> Binary Search -> Linked List -> Trees -> Heap -> Backtracking -> Graphs -> Dynamic Programming -> Greedy/Intervals -> Tries/Bits.",
+    finalChecklist: [
+      "Explain brute force first, then optimise and state time/space complexity.",
+      "Dry-run your code on a small example and an edge case (empty, single element, duplicates, negatives).",
+      "Revise patterns, not just answers: the same idea solves many of these questions.",
+      "Total questions in this sheet: 123."
+    ]
+  };
+
   // --- Interactive Browser Hub State & DOM Rendering ---
-  let activeDsaTab = "visualizers"; // visualizers | notes | practice | graphlab
+  let activeDsaTab = "home"; // home | visualizers | practice | notes | graphlab
   let activeTopicId = "ARRAYS";
   let activeMode = "Insert";
   let steps = buildSteps("ARRAYS", "Insert");
   let stepIdx = 0;
   let timer = null;
+  let playSpeedMs = 950;
+  let lastValInput = "";
+  let lastTargetInput = "";
+  let exampleLang = "C";
   let dsaDataset = null;
   let activeNoteTopicId = null;
   let activeNoteDiff = "All";
+  let notesSearchQuery = "";
+  let notesBookmarkedOnly = false;
+  let notesChecklistExpanded = false;
+  let notesRunnableLang = "C";
+  const noteQuestionLangById = {};
 
   function stopPlay() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function ensureDsaState() {
+    if (typeof appState === "undefined") {
+      return {
+        completedDsaTopicIds: [],
+        solvedDsaNumbers: [],
+        completedDsaNotesTopicIds: [],
+        completedDsaNotesQuestionIds: [],
+        bookmarkedDsaNotesQuestionIds: []
+      };
+    }
+    if (!Array.isArray(appState.completedDsaTopicIds)) appState.completedDsaTopicIds = [];
+    if (!Array.isArray(appState.solvedDsaNumbers)) appState.solvedDsaNumbers = [];
+    if (!Array.isArray(appState.completedDsaNotesTopicIds)) appState.completedDsaNotesTopicIds = [];
+    if (!Array.isArray(appState.completedDsaNotesQuestionIds)) appState.completedDsaNotesQuestionIds = [];
+    if (!Array.isArray(appState.bookmarkedDsaNotesQuestionIds)) appState.bookmarkedDsaNotesQuestionIds = [];
+    return appState;
+  }
+
+  function markTopicExplored(id) {
+    const st = ensureDsaState();
+    if (id && !st.completedDsaTopicIds.includes(id)) {
+      st.completedDsaTopicIds.push(id);
+      if (typeof saveAppState === "function") saveAppState();
+      if (typeof renderProgressAndProfile === "function") renderProgressAndProfile();
+      if (typeof renderHomeStats === "function") renderHomeStats();
+    }
+  }
+
+  function notifyDsaRouteSync() {
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
+      window.syncPBrainUrlHash();
+    }
+  }
+
+  function mapNoteLangToCompiler(langKey) {
+    const low = String(langKey || "").toLowerCase();
+    if (low.includes("py")) return "python";
+    if (low.includes("cpp") || low.includes("c++")) return "cpp";
+    if (low === "c") return "c";
+    return "java";
+  }
+
+  function formatLangLabel(langKey) {
+    const low = String(langKey || "").toLowerCase();
+    if (low === "cpp" || low === "c++") return "C++";
+    if (low === "c") return "C";
+    if (low.includes("py")) return "Python";
+    if (low.includes("java")) return "Java";
+    return String(langKey || "").toUpperCase();
+  }
+
+  function matchLangEntry(list, desired) {
+    if (!Array.isArray(list) || !list.length) return null;
+    const target = mapNoteLangToCompiler(desired);
+    return list.find(item => mapNoteLangToCompiler(item.language) === target) || list[0];
+  }
+
+  function renderProgressStrip() {
+    const host = document.getElementById("dsaProgressStripHost");
+    if (!host) return;
+    const st = ensureDsaState();
+    const totalTopics = TOPIC_ORDER.length;
+    const topicsDone = st.completedDsaTopicIds.length;
+    const totalProblems = (dsaDataset?.practice || []).length || 37;
+    const solvedCount = st.solvedDsaNumbers.length;
+    const masteryPct = Math.min(100, Math.round(((topicsDone / Math.max(1, totalTopics)) * 0.5 + (solvedCount / Math.max(1, totalProblems)) * 0.5) * 100));
+
+    host.innerHTML = `
+      <div class="dsa-mastery-strip">
+        <div class="section-head">
+          <strong style="font-size:0.82rem;">DSA Mastery: ${masteryPct}% Complete</strong>
+          <span class="section-sub" style="font-weight:700;">Topics: ${topicsDone}/${totalTopics} • Solved: ${solvedCount}/${totalProblems}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${masteryPct}%;background:linear-gradient(90deg,#2563EB,#4F46E5);"></div></div>
+      </div>
+    `;
+  }
+
+  function renderHomePanel() {
+    const host = document.getElementById("dsaHomeHost");
+    if (!host) return;
+    const st = ensureDsaState();
+    const totalProblems = (dsaDataset?.practice || []).length || 37;
+    const totalNotesTopics = (dsaDataset?.notesTopics || []).length || 13;
+    const totalSheetQs = (dsaDataset?.notesQuestions || []).length || 123;
+    const topicDocs = dsaDataset?.topics || [];
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="course-hero-banner" style="--hero-bg:#1D4ED8;--hero-bg-end:#4338CA;">
+          <span class="course-hero-pill">DATA STRUCTURES &amp; ALGORITHMS STUDIO</span>
+          <h2 class="course-hero-title">Master DSA Visually &amp; Interactively</h2>
+          <p class="course-hero-sub">Step through ${TOPIC_ORDER.length} core structures, inspect Big-O time &amp; space complexity, practice ${totalProblems} graded problems, and study ${totalSheetQs} Blind-75 patterns.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="PBrainDsaViz.setTab('practice')" type="button">▶ Open Coding Practice Zone (${totalProblems})</button>
+            <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="PBrainDsaViz.setTab('graphlab')" type="button">Visual Graph Lab (5) →</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-click" onclick="PBrainDsaViz.setTab('notes')">
+            <div class="section-head">
+              <div>
+                <div class="section-title">📚 DSA Complete Notes &amp; Blind-75 Sheet</div>
+                <div class="section-sub">${totalNotesTopics} Core Topics • ${totalSheetQs} Interview Patterns &amp; Multi-Lang Code</div>
+              </div>
+              <span class="diff-badge done">Open Notes</span>
+            </div>
+            <button class="btn btn-indigo" style="margin-top:6px;" type="button">Open DSA Learning Notes →</button>
+          </div>
+          <div class="card card-click" onclick="openCoursePractice('dsa')">
+            <div class="section-head">
+              <div>
+                <div class="section-title">⚡ Dedicated DSA Practice Workspace</div>
+                <div class="section-sub">${st.solvedDsaNumbers.length}/${totalProblems} Problems Solved • C, C++, Java &amp; Python</div>
+              </div>
+              <span class="diff-badge">Practice</span>
+            </div>
+            <button class="btn btn-primary" style="margin-top:6px;" type="button">Launch Dedicated Practice →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div><div class="section-title">15 Interactive Visual Topics</div><div class="section-sub">Click any topic card to launch live animations, custom input dry runs, and 14-section study notes</div></div>
+            <span class="diff-badge done">${st.completedDsaTopicIds.length}/${TOPIC_ORDER.length} Studied</span>
+          </div>
+          <div class="dsa-topic-cards-grid">
+            ${TOPIC_ORDER.map((t, idx) => {
+              const doc = topicDocs.find(x => x.id === t.id);
+              const modes = modesFor(t.id);
+              const isDone = st.completedDsaTopicIds.includes(t.id);
+              return `
+                <button class="quick-tile" style="text-align:left;${isDone ? "border-color:#10B981;" : ""}" onclick="PBrainDsaViz.openTopicVisualizer('${t.id}')" type="button">
+                  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                    <span class="tile-badge" style="background:#EFF6FF;color:#1D4ED8;">#${idx + 1}</span>
+                    <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Studied" : `${modes.length} modes`}</span>
+                  </div>
+                  <span class="tile-title">${escapeHtml(t.label)}</span>
+                  <span class="tile-sub">${escapeHtml((doc && (doc.timeComplexity || doc.definition)) || modes.slice(0, 2).join(" • "))}</span>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   function renderStepCanvas(step) {
     const parts = [];
@@ -652,85 +820,377 @@ const PBrainDsaViz = (() => {
     return dsaDataset;
   }
 
+  function renderBullets(items) {
+    if (!Array.isArray(items) || !items.length) return "";
+    return `<ul class="dsa-detail-bullets">${items.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
+  }
+
   function renderVisualizerPanel() {
     const el = document.getElementById("dsaVizHost");
     if (!el) return;
+    const st = ensureDsaState();
     const modes = modesFor(activeTopicId);
     if (!modes.includes(activeMode)) activeMode = modes[0] || "";
     const curStep = steps[stepIdx] || steps[0];
-    const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+    const topicMeta = TOPIC_ORDER.find(t => t.id === activeTopicId) || TOPIC_ORDER[0];
+    const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId) || null;
+    const isTopicDone = st.completedDsaTopicIds.includes(activeTopicId);
 
-    el.innerHTML = `
-      <div class="card">
+    const exList = Array.isArray(topicDoc?.programmingExamples) ? topicDoc.programmingExamples : [];
+    const activeEx = matchLangEntry(exList, exampleLang);
+    const activeExCompiler = mapNoteLangToCompiler(activeEx?.language || exampleLang);
+
+    const speedOptions = [
+      { ms: 1400, label: "Slow" },
+      { ms: 950, label: "Normal" },
+      { ms: 500, label: "Fast" }
+    ];
+
+    const liveVizBlock = `
+      <div class="dsa-detail-section-card" data-testid="dsa_section_visual_demonstration">
         <div class="section-head">
-          <div><div class="section-title">15 Interactive DSA Visualizers</div><div class="section-sub">Select a data structure or algorithm, enter custom inputs, and step through live animations</div></div>
+          <div class="dsa-detail-section-title">9. Visual Demonstration</div>
           <span class="diff-badge">${stepIdx + 1} / ${steps.length} Steps</span>
         </div>
-        <div class="h-scroll-chips">${TOPIC_ORDER.map(t => `<button class="chip ${activeTopicId === t.id ? "active" : ""}" onclick="PBrainDsaViz.selectTopic('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")}</div>
+        ${topicDoc?.visualDemoCaption ? `<p class="section-sub" style="margin-bottom:6px;">${escapeHtml(topicDoc.visualDemoCaption)}</p>` : ""}
         <div class="chip-row">${modes.map(m => `<button class="chip ${activeMode === m ? "active" : ""}" onclick="PBrainDsaViz.selectMode('${escapeHtml(m)}')" type="button">${escapeHtml(m)}</button>`).join("")}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input class="search-input" id="dsaVizValInput" style="flex:1;min-width:120px;min-height:38px;" placeholder="Value / N (e.g. 42, PBRAIN, 16)" />
-          <input class="search-input" id="dsaVizTargetInput" style="flex:1;min-width:120px;min-height:38px;" placeholder="Target key (e.g. 23, 60)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;">
+          <input class="search-input" id="dsaVizValInput" style="flex:1;min-width:120px;min-height:38px;" value="${escapeHtml(lastValInput)}" placeholder="Value / N (e.g. 42, PBRAIN, 16)" />
+          <input class="search-input" id="dsaVizTargetInput" style="flex:1;min-width:120px;min-height:38px;" value="${escapeHtml(lastTargetInput)}" placeholder="Target key (e.g. 23, 60)" />
           <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainDsaViz.rebuildFromInputs()" type="button">Apply &amp; Reset</button>
         </div>
         <div class="sample-box">
           <div class="section-head"><strong style="font-size:0.88rem;">${escapeHtml(curStep?.stepTitle || "")}</strong></div>
           <p class="section-sub" style="margin:4px 0 8px;">${escapeHtml(curStep?.explanation || "")}</p>
           ${curStep ? renderStepCanvas(curStep) : ""}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-            <button class="btn btn-outline" onclick="PBrainDsaViz.prev()" ${stepIdx === 0 ? "disabled" : ""} type="button">← Prev</button>
-            <button class="btn btn-indigo" onclick="PBrainDsaViz.togglePlay()" type="button">${timer ? "⏸ Pause" : "▶ Auto-Play"}</button>
-            <button class="btn btn-outline" onclick="PBrainDsaViz.next()" ${stepIdx >= steps.length - 1 ? "disabled" : ""} type="button">Next →</button>
-            <button class="btn btn-outline" onclick="PBrainDsaViz.reset()" type="button">↻ Reset</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="PBrainDsaViz.prev()" ${stepIdx === 0 ? "disabled" : ""} type="button">← Prev</button>
+              <button class="btn btn-indigo" onclick="PBrainDsaViz.togglePlay()" type="button">${timer ? "⏸ Pause" : "▶ Auto-Play"}</button>
+              <button class="btn btn-outline" onclick="PBrainDsaViz.next()" ${stepIdx >= steps.length - 1 ? "disabled" : ""} type="button">Next →</button>
+              <button class="btn btn-outline" onclick="PBrainDsaViz.reset()" type="button">↻ Reset</button>
+            </div>
+            <div class="chip-row" aria-label="Animation Speed">
+              <span class="section-sub" style="font-weight:700;">Speed:</span>
+              ${speedOptions.map(sp => `<button class="chip ${playSpeedMs === sp.ms ? "active" : ""}" onclick="PBrainDsaViz.setSpeed(${sp.ms})" type="button">${sp.label}</button>`).join("")}
+            </div>
           </div>
         </div>
-        ${topicDoc ? `
-          <div class="explain-box"><span>💡</span><div><strong>Definition:</strong> ${escapeHtml(topicDoc.definition || topicDoc.introduction || "")}<br/><strong>Complexity:</strong> Time ${escapeHtml(topicDoc.timeComplexity || "-")} • Space ${escapeHtml(topicDoc.spaceComplexity || "-")}</div></div>
-          ${topicDoc.pseudocode ? `<pre class="code-pre">${escapeHtml(topicDoc.pseudocode)}</pre>` : ""}
-        ` : ""}
       </div>
     `;
+
+    const fourteenSectionsHtml = topicDoc ? `
+      <div class="dsa-detail-section-card" data-testid="dsa_section_introduction">
+        <div class="dsa-detail-section-title">1. Introduction</div>
+        <p class="dsa-detail-body">${escapeHtml(topicDoc.introduction || "")}</p>
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_definition">
+        <div class="dsa-detail-section-title">2. Definition</div>
+        <p class="dsa-detail-body">${escapeHtml(topicDoc.definition || "")}</p>
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_features">
+        <div class="dsa-detail-section-title">3. Features</div>
+        ${renderBullets(topicDoc.features)}
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_types">
+        <div class="dsa-detail-section-title">4. Types</div>
+        ${renderBullets(topicDoc.types)}
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_advantages">
+        <div class="dsa-detail-section-title" style="color:#059669;">5. Advantages</div>
+        ${renderBullets(topicDoc.advantages)}
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_disadvantages">
+        <div class="dsa-detail-section-title" style="color:#D97706;">6. Disadvantages</div>
+        ${renderBullets(topicDoc.disadvantages)}
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_applications">
+        <div class="dsa-detail-section-title">7. Applications</div>
+        ${renderBullets(topicDoc.applications)}
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_working_principle">
+        <div class="dsa-detail-section-title">8. Working Principle</div>
+        <p class="dsa-detail-body">${escapeHtml(topicDoc.workingPrinciple || "")}</p>
+      </div>
+      ${liveVizBlock}
+      <div class="dsa-detail-section-card" data-testid="dsa_section_algorithm">
+        <div class="dsa-detail-section-title">10. Algorithm</div>
+        <ol class="dsa-detail-ol">${(topicDoc.algorithmSteps || []).map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ol>
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_pseudocode">
+        <div class="dsa-detail-section-title">11. Pseudocode</div>
+        <pre class="code-pre">${escapeHtml(String(topicDoc.pseudocode || "").trim())}</pre>
+      </div>
+      <div class="grid-2">
+        <div class="dsa-detail-section-card" data-testid="dsa_section_time_complexity">
+          <div class="dsa-detail-section-title" style="color:#0284C7;">12. Time Complexity</div>
+          <p class="dsa-complexity-mono">${escapeHtml(topicDoc.timeComplexity || "-")}</p>
+        </div>
+        <div class="dsa-detail-section-card" data-testid="dsa_section_space_complexity">
+          <div class="dsa-detail-section-title" style="color:#0F766E;">13. Space Complexity</div>
+          <p class="dsa-complexity-mono">${escapeHtml(topicDoc.spaceComplexity || "-")}</p>
+        </div>
+      </div>
+      <div class="dsa-detail-section-card" data-testid="dsa_section_programming_examples">
+        <div class="section-head">
+          <div class="dsa-detail-section-title">14. Programming Examples</div>
+          ${activeEx ? `<button class="btn btn-primary" style="min-height:36px;font-size:0.76rem;" onclick="PBrainDsaViz.runTopicExample()" type="button">▶ Run ${escapeHtml(formatLangLabel(activeEx.language))} in Compiler</button>` : ""}
+        </div>
+        <div class="chip-row" style="margin:6px 0;">
+          ${["C", "CPP", "JAVA", "PYTHON"].map(lg => {
+            const matched = matchLangEntry(exList, lg);
+            const active = activeEx && matched && activeEx.language === matched.language;
+            return `<button class="chip ${active ? "active" : ""}" onclick="PBrainDsaViz.setExampleLang('${lg}')" type="button">${formatLangLabel(lg)}</button>`;
+          }).join("")}
+        </div>
+        ${activeEx ? `<pre class="code-pre" data-lang="${escapeHtml(activeExCompiler)}">${escapeHtml(activeEx.code || "")}</pre>` : `<div class="section-sub">Loading multi-language examples...</div>`}
+      </div>
+      <button class="btn btn-primary" style="width:100%;min-height:48px;font-weight:800;" onclick="PBrainDsaViz.openPracticeForActiveTopic()" type="button">
+        ⚡ Solve ${escapeHtml(topicMeta.label)} Practice Exercises →
+      </button>
+    ` : liveVizBlock;
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline" style="min-height:38px;" onclick="PBrainDsaViz.setTab('home')" type="button">← All 15 Topics</button>
+              <div>
+                <div class="section-title">${escapeHtml(topicMeta.label)}</div>
+                <div class="section-sub">Complete 14-Section DSA Guide &amp; Live Animated Visualizer</div>
+              </div>
+            </div>
+            <button class="btn ${isTopicDone ? "btn-emerald" : "btn-outline"}" style="min-height:38px;" onclick="PBrainDsaViz.toggleTopicStudied('${activeTopicId}')" type="button">${isTopicDone ? "✓ Topic Studied" : "Mark Topic Studied"}</button>
+          </div>
+          <div class="h-scroll-chips">${TOPIC_ORDER.map(t => `<button class="chip ${activeTopicId === t.id ? "active" : ""}" onclick="PBrainDsaViz.selectTopic('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")}</div>
+        </div>
+        ${fourteenSectionsHtml}
+      </div>
+    `;
+  }
+
+  function renderNoteQuestionCard(q, st) {
+    const langs = Object.keys(q.codeByLanguage || {});
+    const chosenLang = (noteQuestionLangById[q.id] && langs.includes(noteQuestionLangById[q.id]))
+      ? noteQuestionLangById[q.id]
+      : (langs[0] || "");
+    const activeCode = chosenLang ? (q.codeByLanguage[chosenLang] || "") : "";
+    const isSolved = st.completedDsaNotesQuestionIds.includes(q.id);
+    const isBookmarked = st.bookmarkedDsaNotesQuestionIds.includes(q.id);
+
+    return `
+      <article class="card dsa-note-q-card ${isSolved ? "is-solved" : ""}" data-testid="dsa_notes_q_${escapeHtml(q.id)}">
+        <div class="section-head" style="gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:200px;">
+            <div style="font-weight:800;font-size:0.92rem;">#${q.globalNumber} ${escapeHtml(q.title)}</div>
+            <div class="section-sub">Pattern: ${escapeHtml(q.keyIdeaPattern || "-")} • Time: ${escapeHtml(q.timeComplexity || "-")} • Space: ${escapeHtml(q.spaceComplexity || "-")}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="diff-badge">${escapeHtml(q.difficulty || "")}</span>
+            <button class="btn ${isBookmarked ? "btn-indigo" : "btn-outline"}" style="min-height:36px;padding:4px 10px;font-size:0.75rem;" onclick="PBrainDsaViz.toggleNoteQuestionBookmark('${escapeHtml(q.id)}')" type="button">${isBookmarked ? "★ Saved" : "☆ Save"}</button>
+            <button class="btn ${isSolved ? "btn-emerald" : "btn-outline"}" style="min-height:36px;padding:4px 10px;font-size:0.75rem;" onclick="PBrainDsaViz.toggleNoteQuestionSolved('${escapeHtml(q.id)}')" type="button">${isSolved ? "✓ Solved" : "Mark Solved"}</button>
+          </div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(q.problemDescription || "")}</p>
+        <div class="sample-box" style="font-size:0.78rem;"><strong>Approach:</strong> ${escapeHtml(q.approach || q.explanation || "")}</div>
+        ${Array.isArray(q.algorithmSteps) && q.algorithmSteps.length ? `
+          <details>
+            <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--blue);">Step-by-Step Algorithm (${q.algorithmSteps.length} steps)</summary>
+            <ol class="dsa-detail-ol" style="margin-top:6px;">${q.algorithmSteps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+          </details>
+        ` : ""}
+        ${(q.sampleInput || q.expectedOutput) ? `
+          <div class="sample-box" style="font-size:0.76rem;">
+            ${q.sampleInput ? `<div><strong>Sample Input:</strong> <code>${escapeHtml(q.sampleInput)}</code></div>` : ""}
+            ${q.expectedOutput ? `<div><strong>Expected Output:</strong> <code>${escapeHtml(q.expectedOutput)}</code></div>` : ""}
+          </div>
+        ` : ""}
+        ${langs.length ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="chip-row">
+              ${langs.map(lg => `<button class="chip ${chosenLang === lg ? "active" : ""}" onclick="PBrainDsaViz.setNoteQuestionLang('${escapeHtml(q.id)}','${escapeHtml(lg)}')" type="button">${escapeHtml(formatLangLabel(lg))}</button>`).join("")}
+            </div>
+            <button class="btn btn-primary" style="min-height:36px;font-size:0.76rem;" onclick="PBrainDsaViz.runNoteCode(${q.globalNumber},'${escapeHtml(chosenLang)}')" type="button">▶ Run ${escapeHtml(formatLangLabel(chosenLang))} in Compiler</button>
+          </div>
+          <pre class="code-pre">${escapeHtml(activeCode)}</pre>
+        ` : ""}
+      </article>
+    `;
+  }
+
+  function filterNotesQuestions(qs, topicId, st) {
+    const query = notesSearchQuery.trim().toLowerCase();
+    return qs.filter(item => {
+      const matchTopic = !topicId || item.topicId === topicId;
+      const matchDiff = activeNoteDiff === "All" || String(item.difficulty || "").toLowerCase() === activeNoteDiff.toLowerCase();
+      const matchBookmark = !notesBookmarkedOnly || st.bookmarkedDsaNotesQuestionIds.includes(item.id);
+      const matchQuery = !query ||
+        String(item.title || "").toLowerCase().includes(query) ||
+        String(item.keyIdeaPattern || "").toLowerCase().includes(query) ||
+        String(item.problemDescription || "").toLowerCase().includes(query) ||
+        String(item.approach || "").toLowerCase().includes(query) ||
+        String(item.globalNumber || "") === query;
+      return matchTopic && matchDiff && matchBookmark && matchQuery;
+    });
   }
 
   function renderNotesPanel() {
     const el = document.getElementById("dsaNotesHost");
     if (!el) return;
     if (!dsaDataset) { el.innerHTML = `<div class="card">Loading 13 DSA Notes &amp; 123 Blind75 Sheet questions...</div>`; return; }
+
+    const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+    const wasSearchFocused = activeEl && activeEl.id === "dsaNotesSearchInput";
+    const selStart = wasSearchFocused ? activeEl.selectionStart : null;
+
+    const st = ensureDsaState();
     const topics = dsaDataset.notesTopics || [];
     const qs = dsaDataset.notesQuestions || [];
     if (!activeNoteTopicId && topics.length) activeNoteTopicId = topics[0].id;
-    const topic = topics.find(t => t.id === activeNoteTopicId) || topics[0];
-    const filteredQs = qs.filter(q => (!topic || q.topicId === topic.id) && (activeNoteDiff === "All" || (q.difficulty || "").toLowerCase() === activeNoteDiff.toLowerCase()));
+    const topicIdx = Math.max(0, topics.findIndex(t => t.id === activeNoteTopicId));
+    const topic = topics[topicIdx] || topics[0];
+    const prevTopic = topicIdx > 0 ? topics[topicIdx - 1] : null;
+    const nextTopic = topicIdx < topics.length - 1 ? topics[topicIdx + 1] : null;
+
+    const hasGlobalFilter = notesSearchQuery.trim().length > 0 || activeNoteDiff !== "All" || notesBookmarkedOnly;
+    const globalMatches = hasGlobalFilter ? filterNotesQuestions(qs, null, st) : [];
+    const topicQs = topic ? filterNotesQuestions(qs, topic.id, st) : [];
+    const totalDoneQs = st.completedDsaNotesQuestionIds.length;
+    const totalDoneTopics = st.completedDsaNotesTopicIds.length;
+    const bookmarkedCount = st.bookmarkedDsaNotesQuestionIds.length;
+    const progPct = Math.min(100, Math.round((totalDoneQs / Math.max(1, qs.length)) * 100));
+
+    const topicDone = topic ? st.completedDsaNotesTopicIds.includes(topic.id) : false;
+    const topicAllQs = topic ? qs.filter(x => x.topicId === topic.id) : [];
+    const topicSolvedCount = topicAllQs.filter(x => st.completedDsaNotesQuestionIds.includes(x.id)).length;
+    const activeRunnable = topic ? matchLangEntry(topic.runnableExamples || [], notesRunnableLang) : null;
 
     el.innerHTML = `
-      <div class="card">
-        <div class="section-title">DSA Complete Notes (13 Topics) &amp; Blind75/NeetCode Sheet (123 Qs)</div>
-        <div class="h-scroll-chips">${topics.map(t => `<button class="chip ${topic && topic.id === t.id ? "active" : ""}" onclick="PBrainDsaViz.selectNoteTopic('${t.id}')" type="button">${t.order}. ${escapeHtml(t.title)}</button>`).join("")}</div>
-        <div class="chip-row">${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${activeNoteDiff === d ? "active" : ""}" onclick="PBrainDsaViz.setNoteDiff('${d}')" type="button">${d}</button>`).join("")}</div>
-      </div>
-      ${topic ? `
+      <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="card">
-          <div class="section-head"><div><div class="section-title">${escapeHtml(topic.title)}</div><div class="section-sub">${escapeHtml(topic.subtitle || "")}</div></div><span class="diff-badge">${filteredQs.length} Questions</span></div>
-          <p style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(topic.detailedExplanation || topic.introduction || "")}</p>
-          ${topic.importantConcepts?.length ? `<div class="sample-box"><strong>Key Concepts:</strong><ul style="padding-left:18px;font-size:0.8rem;margin-top:4px;">${topic.importantConcepts.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>` : ""}
-        </div>
-      ` : ""}
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        ${filteredQs.map(q => {
-          const langs = Object.keys(q.codeByLanguage || {});
-          const firstCode = langs.length ? q.codeByLanguage[langs[0]] : "";
-          return `<div class="card">
-            <div class="section-head">
-              <div><div style="font-weight:800;font-size:0.9rem;">#${q.globalNumber} ${escapeHtml(q.title)}</div><div class="section-sub">Pattern: ${escapeHtml(q.keyIdeaPattern || "-")} • Time: ${escapeHtml(q.timeComplexity || "-")} • Space: ${escapeHtml(q.spaceComplexity || "-")}</div></div>
-              <span class="diff-badge">${escapeHtml(q.difficulty)}</span>
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <span class="diff-badge" style="margin-bottom:4px;display:inline-block;">DSA NOTES &amp; INTERVIEW PREPARATION</span>
+              <div class="section-title">Most Repeated DSA Interview Questions (${topics.length} Topics • ${qs.length} Qs)</div>
             </div>
-            <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(q.problemDescription || "")}</p>
-            <div class="sample-box" style="font-size:0.78rem;"><strong>Approach:</strong> ${escapeHtml(q.approach || q.explanation || "")}</div>
-            ${firstCode ? `<pre class="code-pre">${escapeHtml(firstCode)}</pre><div style="display:flex;gap:8px;flex-wrap:wrap;">${langs.map(lg => `<button class="btn btn-outline" style="min-height:34px;" onclick="PBrainDsaViz.runNoteCode(${q.globalNumber},'${lg}')" type="button">▶ Run ${lg.toUpperCase()} in Compiler</button>`).join("")}</div>` : ""}
-          </div>`;
-        }).join("")}
+          </div>
+          <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">${escapeHtml(DSA_NOTES_GUIDES.howToUse)}</p>
+          <div class="sample-box" style="font-size:0.76rem;color:var(--blue);font-weight:600;margin-top:6px;">${escapeHtml(DSA_NOTES_GUIDES.suggestedOrder)}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <strong style="font-size:0.86rem;">Interview Prep Progress: ${totalDoneQs} / ${qs.length} Questions</strong>
+            <span class="section-sub" style="font-weight:700;color:var(--blue);">${totalDoneTopics}/${topics.length} Topics • ${bookmarkedCount} Saved</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${progPct}%;background:linear-gradient(90deg,#2563EB,#059669);"></div></div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+            <input class="search-input" id="dsaNotesSearchInput" style="flex:1;min-width:210px;" value="${escapeHtml(notesSearchQuery)}" placeholder="Search ${qs.length} questions, patterns, or topics..." oninput="PBrainDsaViz.setNotesSearch(this.value)" />
+            ${notesSearchQuery ? `<button class="btn btn-outline" style="min-height:38px;" onclick="PBrainDsaViz.setNotesSearch('')" type="button">Clear</button>` : ""}
+          </div>
+          <div class="chip-row" style="margin-top:8px;">
+            ${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${activeNoteDiff === d ? "active" : ""}" onclick="PBrainDsaViz.setNoteDiff('${d}')" type="button">${d}</button>`).join("")}
+            <button class="chip ${notesBookmarkedOnly ? "active" : ""}" onclick="PBrainDsaViz.toggleNotesBookmarkedOnly()" type="button">★ Bookmarked (${bookmarkedCount})</button>
+          </div>
+          <div class="h-scroll-chips" style="margin-top:8px;">
+            ${topics.map(t => {
+              const tDone = st.completedDsaNotesTopicIds.includes(t.id);
+              return `<button class="chip ${topic && topic.id === t.id ? "active" : ""}" onclick="PBrainDsaViz.selectNoteTopic('${t.id}')" type="button">${tDone ? "✓ " : ""}${t.order}. ${escapeHtml(t.title)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        ${hasGlobalFilter ? `
+          <div class="card">
+            <div class="section-head">
+              <div class="section-title">Matching Questions (${globalMatches.length})</div>
+              <span class="section-sub">Filtered across all ${qs.length} Blind-75 &amp; Sheet problems</span>
+            </div>
+          </div>
+          ${globalMatches.length
+            ? globalMatches.map(q => renderNoteQuestionCard(q, st)).join("")
+            : `<div class="card"><div class="section-sub">No matching interview questions found. Try clearing your search, difficulty, or bookmark filter.</div></div>`}
+        ` : (topic ? `
+          <div class="card">
+            <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="section-sub" style="color:var(--blue);font-weight:800;">Topic ${topic.order} of ${topics.length} • Solved ${topicSolvedCount}/${topicAllQs.length}</div>
+                <div class="section-title">${topic.order}. ${escapeHtml(topic.title)}</div>
+                <div class="section-sub">${escapeHtml(topic.subtitle || "")}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-outline" style="min-height:36px;" ${prevTopic ? "" : "disabled"} onclick="${prevTopic ? `PBrainDsaViz.selectNoteTopic('${prevTopic.id}')` : ""}" type="button">← Prev</button>
+                <button class="btn btn-outline" style="min-height:36px;" ${nextTopic ? "" : "disabled"} onclick="${nextTopic ? `PBrainDsaViz.selectNoteTopic('${nextTopic.id}')` : ""}" type="button">Next →</button>
+                <button class="btn ${topicDone ? "btn-emerald" : "btn-outline"}" style="min-height:36px;" onclick="PBrainDsaViz.toggleNoteTopicCompleted('${topic.id}')" type="button">${topicDone ? "✓ Topic Completed" : "Mark Topic Completed"}</button>
+              </div>
+            </div>
+            ${Array.isArray(topic.knowBeforeYouStart) && topic.knowBeforeYouStart.length ? `
+              <div class="sample-box" style="margin-top:8px;">
+                <strong style="color:var(--blue);">Know Before You Start (Checklist)</strong>
+                ${renderBullets(topic.knowBeforeYouStart)}
+              </div>
+            ` : ""}
+            ${(topic.diagramType || topic.diagramCaption) ? `
+              <div class="explain-box" style="margin-top:8px;"><span>🗺️</span><div><strong>Diagram (${escapeHtml(topic.diagramType || "Concept")}):</strong> ${escapeHtml(topic.diagramCaption || "")}</div></div>
+            ` : ""}
+            ${topic.introduction ? `<p style="font-size:0.84rem;color:var(--text-secondary);margin-top:8px;"><strong>Introduction:</strong> ${escapeHtml(topic.introduction)}</p>` : ""}
+            ${topic.definition ? `<p style="font-size:0.84rem;color:var(--text-secondary);margin-top:4px;"><strong>Definition:</strong> ${escapeHtml(topic.definition)}</p>` : ""}
+            ${topic.howItWorks ? `<p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;"><strong>How It Works:</strong> ${escapeHtml(topic.howItWorks)}</p>` : ""}
+            ${topic.detailedExplanation ? `<p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${escapeHtml(topic.detailedExplanation)}</p>` : ""}
+            ${topic.importantConcepts?.length ? `<div class="sample-box" style="margin-top:6px;"><strong>Important Concepts:</strong>${renderBullets(topic.importantConcepts)}</div>` : ""}
+            <div class="grid-2" style="margin-top:6px;">
+              ${topic.advantages?.length ? `<div class="sample-box"><strong style="color:#059669;">Advantages</strong>${renderBullets(topic.advantages)}</div>` : ""}
+              ${topic.applications?.length ? `<div class="sample-box"><strong>Applications</strong>${renderBullets(topic.applications)}</div>` : ""}
+            </div>
+            ${topic.syntaxSummary ? `<div style="margin-top:6px;"><strong style="font-size:0.78rem;">Syntax Summary</strong><pre class="code-pre">${escapeHtml(topic.syntaxSummary)}</pre></div>` : ""}
+            <div class="grid-2" style="margin-top:6px;">
+              ${topic.timeComplexity ? `<div class="sample-box"><strong>Time Complexity:</strong> <code>${escapeHtml(topic.timeComplexity)}</code></div>` : ""}
+              ${topic.spaceComplexity ? `<div class="sample-box"><strong>Space Complexity:</strong> <code>${escapeHtml(topic.spaceComplexity)}</code></div>` : ""}
+            </div>
+            ${topic.interviewPrepNotes ? `<div class="explain-box" style="margin-top:6px;"><span>🎯</span><div><strong>Interview Prep Notes:</strong> ${escapeHtml(topic.interviewPrepNotes)}</div></div>` : ""}
+            ${Array.isArray(topic.runnableExamples) && topic.runnableExamples.length ? `
+              <div class="sample-box" style="margin-top:8px;">
+                <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                  <strong>Topic Runnable Example</strong>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${topic.runnableExamples.map(ex => {
+                      const active = activeRunnable && activeRunnable.language === ex.language;
+                      return `<button class="chip ${active ? "active" : ""}" onclick="PBrainDsaViz.setNotesRunnableLang('${escapeHtml(ex.language)}')" type="button">${escapeHtml(formatLangLabel(ex.language))}</button>`;
+                    }).join("")}
+                    ${activeRunnable ? `<button class="btn btn-primary" style="min-height:34px;font-size:0.74rem;" onclick="PBrainDsaViz.runTopicRunnableExample()" type="button">▶ Run Example</button>` : ""}
+                  </div>
+                </div>
+                ${activeRunnable ? `
+                  <p class="section-sub" style="margin:6px 0;">${escapeHtml(activeRunnable.problemStatement || "")}</p>
+                  <pre class="code-pre">${escapeHtml(activeRunnable.sourceCode || "")}</pre>
+                  ${(activeRunnable.sampleInput || activeRunnable.expectedOutput) ? `<div class="section-sub" style="margin-top:4px;"><strong>Input:</strong> <code>${escapeHtml(activeRunnable.sampleInput || "(none)")}</code> • <strong>Expected:</strong> <code>${escapeHtml(activeRunnable.expectedOutput || "")}</code></div>` : ""}
+                ` : ""}
+              </div>
+            ` : ""}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${topicQs.map(q => renderNoteQuestionCard(q, st)).join("")}
+          </div>
+        ` : "")}
+
+        <div class="card" data-testid="dsa_notes_final_checklist_card">
+          <div class="section-head" style="cursor:pointer;" onclick="PBrainDsaViz.toggleNotesChecklist()">
+            <div class="section-title" style="color:var(--blue);">Final Checklist Before Interviews</div>
+            <span class="diff-badge">${notesChecklistExpanded ? "▲ Collapse" : "▼ Expand"}</span>
+          </div>
+          ${notesChecklistExpanded ? `<div style="margin-top:8px;">${renderBullets(DSA_NOTES_GUIDES.finalChecklist)}</div>` : ""}
+        </div>
       </div>
     `;
+
+    if (wasSearchFocused) {
+      const inp = document.getElementById("dsaNotesSearchInput");
+      if (inp) {
+        inp.focus();
+        if (selStart !== null) inp.setSelectionRange(selStart, selStart);
+      }
+    }
   }
 
   async function initHub() {
@@ -739,19 +1199,22 @@ const PBrainDsaViz = (() => {
   }
 
   function renderHub() {
+    renderProgressStrip();
     const tabsEl = document.getElementById("dsaHubTabs");
     if (tabsEl) {
       tabsEl.innerHTML = [
+        { id: "home", label: "Home" },
         { id: "visualizers", label: "15 Visualizers" },
         { id: "practice", label: "37 Practice Problems" },
         { id: "notes", label: "Notes (13) & Blind75 (123)" },
         { id: "graphlab", label: "Java Graph Lab (5)" }
       ].map(t => `<button class="chip ${activeDsaTab === t.id ? "active" : ""}" onclick="PBrainDsaViz.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
     }
-    ["visualizers", "practice", "notes"].forEach(id => {
+    ["home", "visualizers", "practice", "notes"].forEach(id => {
       const host = document.getElementById(`dsa-tab-${id}`);
       if (host) host.style.display = activeDsaTab === id ? "block" : "none";
     });
+    if (activeDsaTab === "home") renderHomePanel();
     if (activeDsaTab === "visualizers") renderVisualizerPanel();
     if (activeDsaTab === "notes") renderNotesPanel();
     if (activeDsaTab === "practice" && typeof renderDsaPage === "function") renderDsaPage(dsaDataset?.practice);
@@ -764,11 +1227,35 @@ const PBrainDsaViz = (() => {
     initHub,
     renderHub,
     getDataset: () => dsaDataset,
+    getState: () => ({ activeDsaTab, activeTopicId, activeMode, activeNoteTopicId }),
     setTab(t) {
       if (t === "graphlab") { stopPlay(); navigateTo("java-algorithms"); return; }
-      activeDsaTab = t;
+      activeDsaTab = ["home", "visualizers", "practice", "notes"].includes(t) ? t : "home";
       stopPlay();
       renderHub();
+      notifyDsaRouteSync();
+    },
+    openTopicVisualizer(id) {
+      stopPlay();
+      activeTopicId = id || "ARRAYS";
+      activeMode = modesFor(activeTopicId)[0] || "";
+      steps = buildSteps(activeTopicId, activeMode);
+      stepIdx = 0;
+      markTopicExplored(activeTopicId);
+      activeDsaTab = "visualizers";
+      renderHub();
+      notifyDsaRouteSync();
+    },
+    toggleTopicStudied(id) {
+      const st = ensureDsaState();
+      if (st.completedDsaTopicIds.includes(id)) {
+        st.completedDsaTopicIds = st.completedDsaTopicIds.filter(x => x !== id);
+      } else {
+        st.completedDsaTopicIds.push(id);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      renderProgressStrip();
+      renderVisualizerPanel();
     },
     selectTopic(id) {
       stopPlay();
@@ -776,18 +1263,48 @@ const PBrainDsaViz = (() => {
       activeMode = modesFor(id)[0] || "";
       steps = buildSteps(activeTopicId, activeMode);
       stepIdx = 0;
+      markTopicExplored(activeTopicId);
+      renderProgressStrip();
       renderVisualizerPanel();
+      notifyDsaRouteSync();
     },
     selectMode(m) {
       stopPlay();
       activeMode = m;
       this.rebuildFromInputs();
     },
+    setSpeed(ms) {
+      playSpeedMs = Number(ms) || 950;
+      if (timer) {
+        stopPlay();
+        this.togglePlay();
+      } else {
+        renderVisualizerPanel();
+      }
+    },
+    setExampleLang(lg) {
+      exampleLang = lg || "C";
+      renderVisualizerPanel();
+    },
+    runTopicExample() {
+      const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+      const ex = matchLangEntry(topicDoc?.programmingExamples || [], exampleLang);
+      if (!ex || typeof openCompilerWithCode !== "function") return;
+      openCompilerWithCode(mapNoteLangToCompiler(ex.language), ex.code || "", "");
+    },
+    openPracticeForActiveTopic() {
+      const topicDoc = (dsaDataset?.topics || []).find(t => t.id === activeTopicId);
+      const cat = topicDoc?.relatedPracticeCategory || "All";
+      if (typeof openDsaCat === "function") openDsaCat(cat);
+      else this.setTab("practice");
+    },
     rebuildFromInputs() {
       stopPlay();
-      const v = document.getElementById("dsaVizValInput")?.value || "";
-      const t = document.getElementById("dsaVizTargetInput")?.value || "";
-      steps = buildSteps(activeTopicId, activeMode, v, t);
+      const vEl = document.getElementById("dsaVizValInput");
+      const tEl = document.getElementById("dsaVizTargetInput");
+      if (vEl) lastValInput = vEl.value;
+      if (tEl) lastTargetInput = tEl.value;
+      steps = buildSteps(activeTopicId, activeMode, lastValInput, lastTargetInput);
       stepIdx = 0;
       renderVisualizerPanel();
     },
@@ -800,18 +1317,64 @@ const PBrainDsaViz = (() => {
       timer = setInterval(() => {
         if (stepIdx < steps.length - 1) { stepIdx++; renderVisualizerPanel(); }
         else { stopPlay(); renderVisualizerPanel(); }
-      }, 950);
+      }, playSpeedMs);
       renderVisualizerPanel();
     },
-    selectNoteTopic(id) { activeNoteTopicId = id; renderNotesPanel(); },
+    selectNoteTopic(id) {
+      activeNoteTopicId = id;
+      renderNotesPanel();
+      notifyDsaRouteSync();
+    },
     setNoteDiff(d) { activeNoteDiff = d; renderNotesPanel(); },
+    setNotesSearch(q) { notesSearchQuery = q || ""; renderNotesPanel(); },
+    toggleNotesBookmarkedOnly() { notesBookmarkedOnly = !notesBookmarkedOnly; renderNotesPanel(); },
+    toggleNotesChecklist() { notesChecklistExpanded = !notesChecklistExpanded; renderNotesPanel(); },
+    setNotesRunnableLang(lg) { notesRunnableLang = lg || "C"; renderNotesPanel(); },
+    setNoteQuestionLang(qId, lg) { noteQuestionLangById[qId] = lg; renderNotesPanel(); },
+    toggleNoteTopicCompleted(topicId) {
+      const st = ensureDsaState();
+      if (st.completedDsaNotesTopicIds.includes(topicId)) {
+        st.completedDsaNotesTopicIds = st.completedDsaNotesTopicIds.filter(x => x !== topicId);
+      } else {
+        st.completedDsaNotesTopicIds.push(topicId);
+        if (typeof recordActivity === "function") recordActivity(`Completed DSA Notes Topic: ${topicId}`);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      renderNotesPanel();
+    },
+    toggleNoteQuestionSolved(qId) {
+      const st = ensureDsaState();
+      if (st.completedDsaNotesQuestionIds.includes(qId)) {
+        st.completedDsaNotesQuestionIds = st.completedDsaNotesQuestionIds.filter(x => x !== qId);
+      } else {
+        st.completedDsaNotesQuestionIds.push(qId);
+        if (typeof recordActivity === "function") recordActivity(`Solved Blind-75 Sheet Question: ${qId}`);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      renderNotesPanel();
+    },
+    toggleNoteQuestionBookmark(qId) {
+      const st = ensureDsaState();
+      if (st.bookmarkedDsaNotesQuestionIds.includes(qId)) {
+        st.bookmarkedDsaNotesQuestionIds = st.bookmarkedDsaNotesQuestionIds.filter(x => x !== qId);
+      } else {
+        st.bookmarkedDsaNotesQuestionIds.push(qId);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      renderNotesPanel();
+    },
+    runTopicRunnableExample() {
+      const topics = dsaDataset?.notesTopics || [];
+      const topic = topics.find(t => t.id === activeNoteTopicId) || topics[0];
+      const ex = matchLangEntry(topic?.runnableExamples || [], notesRunnableLang);
+      if (!ex || typeof openCompilerWithCode !== "function") return;
+      openCompilerWithCode(mapNoteLangToCompiler(ex.language), ex.sourceCode || "", ex.sampleInput || "");
+    },
     runNoteCode(globalNum, langKey) {
       const q = (dsaDataset?.notesQuestions || []).find(x => x.globalNumber === globalNum);
       const code = q?.codeByLanguage?.[langKey];
       if (!code) return;
-      const low = String(langKey || "").toLowerCase();
-      const mapped = low.includes("py") ? "python" : low.includes("cpp") ? "cpp" : low === "c" ? "c" : "java";
-      if (typeof openCompilerWithCode === "function") openCompilerWithCode(mapped, code, q.sampleInput || "");
+      if (typeof openCompilerWithCode === "function") openCompilerWithCode(mapNoteLangToCompiler(langKey), code, q.sampleInput || "");
     }
   };
 })();
@@ -819,3 +1382,4 @@ const PBrainDsaViz = (() => {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = PBrainDsaViz;
 }
+

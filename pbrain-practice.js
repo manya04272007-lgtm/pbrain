@@ -903,11 +903,13 @@ const PBrainPractice = (() => {
       state.stdinInput = "";
     }
     render();
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
 
   function setMode(modeId) {
     state.mode = ["coding_problems", "find_the_bug", "guess_the_output"].includes(modeId) ? modeId : "coding_problems";
     render();
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
 
   function setDifficultyFilter(diff) {
@@ -918,6 +920,7 @@ const PBrainPractice = (() => {
       hydrateProblemIntoEditor(list[0], true);
     }
     render();
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
 
   function setCourseSubFilter(sub) {
@@ -928,6 +931,7 @@ const PBrainPractice = (() => {
       hydrateProblemIntoEditor(list[0], true);
     }
     render();
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
 
   function selectProblem(problemId) {
@@ -937,6 +941,7 @@ const PBrainPractice = (() => {
     clearRunOutputs();
     hydrateProblemIntoEditor(prob, true);
     render();
+    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
 
   function selectLanguage(langId) {
@@ -1900,11 +1905,13 @@ const PBrainPractice = (() => {
   };
 })();
 
-window.openCoursePractice = (courseId, problemId, mode) => {
-  const resolved = PBrainPracticeEngine.resolveCourseId(courseId);
-  if (typeof navigateTo === "function") navigateTo("practice");
-  PBrainPractice.selectCourse(resolved, { problemId: problemId || null, mode: mode || "coding_problems" });
-};
+if (typeof window !== "undefined") {
+  window.openCoursePractice = (courseId, problemId, mode) => {
+    const resolved = PBrainPracticeEngine.resolveCourseId(courseId);
+    if (typeof navigateTo === "function") navigateTo("practice");
+    PBrainPractice.selectCourse(resolved, { problemId: problemId || null, mode: mode || "coding_problems" });
+  };
+}
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { PBrainHtmlCssEngine, PBrainPracticeEngine, PBrainPractice };

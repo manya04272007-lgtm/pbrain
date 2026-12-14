@@ -1,12 +1,15 @@
-// PBrain Verbatim Course Hub (C 138, C++ 82, Python 106, Java 188, HTML/CSS 106, R 94, DS 50, ML 100, AI 222, Linux 358)
+// PBrain Complete Course Hub — Exact Android CourseHubScreen + HomeTab + Special Tabs Parity
+// Covers C (138), C++ (82), Python (106), Java (188 + 12 Frameworks), HTML/CSS (106 + Live Editor),
+// R (94 + 12 Graph Labs), DS (50 + Analytics Sandbox), ML (100), AI (222), Linux (358 + 60 Commands + Terminal)
 const PBrainCourseHub = (() => {
   let trackMeta = null;
   let courseData = null;
-  let activeSubTab = "lessons"; // overview | lessons | programs | projects | quizzes | interviews
+  let activeSubTab = "home";
   let selectedLessonIdx = 0;
-  let selectedDsLang = "primary"; // primary | secondary
+  let selectedDsLang = "primary";
   let lessonSearch = "";
   let lessonLevelFilter = "ALL";
+  let lessonModuleFilter = "";
   let programSearch = "";
   let quizFeedback = {};
   let lessonMcqFeedback = {};
@@ -17,6 +20,21 @@ const PBrainCourseHub = (() => {
   let rVizCatFilter = "ALL";
   const rVizRunState = {};
   let coursePracticeList = [];
+
+  // Course-specific interactive state
+  let javaFwCat = "ALL";
+  let javaFwId = "";
+  let htmlEditorDoc = { title: "Student Bio Card", activeFile: "html", html: "", css: "", viewport: "desktop", evalRes: null };
+  let htmlPresetIdx = 0;
+  let dsSandbox = { lang: "python", sampleIdx: 0, code: "", stdin: "", running: false, res: null };
+  let linuxCmdSearch = "";
+  let linuxCmdCat = "ALL";
+  let linuxQuickShellOpen = false;
+  let linuxQuickShellHistory = [];
+  let linuxTerm = { lang: "bash", sampleIdx: 0, code: "", stdin: "", running: false, res: null };
+  let aiModuleSearch = "";
+  let inlineCompiler = { code: "", stdin: "", running: false, res: null };
+
   const prac = {
     diffFilter: "ALL",
     selectedId: "",
@@ -34,6 +52,104 @@ const PBrainCourseHub = (() => {
     testResults: null,
     htmlCssEval: null
   };
+
+  const HTML_PRESETS = [
+    {
+      title: "Responsive Profile Card",
+      html: `<section class="profile-card">\n  <span class="tag">PBrain Web Studio</span>\n  <h2>Ananya Rao</h2>\n  <p>Full-Stack &amp; UI Engineering Learner building clean semantic interfaces.</p>\n  <div class="stats">\n    <div><strong>106</strong><span>Lessons</span></div>\n    <div><strong>10</strong><span>Projects</span></div>\n    <div><strong>Live</strong><span>Preview</span></div>\n  </div>\n</section>`,
+      css: `body {\n  font-family: system-ui, -apple-system, sans-serif;\n  background: #f1f5f9;\n  padding: 20px;\n  margin: 0;\n}\n.profile-card {\n  max-width: 360px;\n  margin: auto;\n  background: #ffffff;\n  border-radius: 16px;\n  padding: 20px;\n  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);\n  border: 1px solid #e2e8f0;\n}\n.tag {\n  display: inline-block;\n  background: #ffe4e6;\n  color: #be123c;\n  padding: 4px 10px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 700;\n}\nh2 { margin: 10px 0 6px; color: #0f172a; }\np { color: #475569; font-size: 14px; line-height: 1.5; }\n.stats {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 8px;\n  margin-top: 14px;\n  text-align: center;\n}\n.stats div {\n  background: #f8fafc;\n  border-radius: 10px;\n  padding: 8px;\n}\n.stats strong { display: block; color: #2563eb; font-size: 15px; }\n.stats span { font-size: 11px; color: #64748b; }`
+    },
+    {
+      title: "CSS Grid Pricing Layout",
+      html: `<div class="pricing-grid">\n  <article class="plan">\n    <h3>Starter</h3>\n    <div class="price">$0</div>\n    <p>Core HTML5 semantics &amp; Flexbox fundamentals.</p>\n  </article>\n  <article class="plan featured">\n    <h3>Pro Track</h3>\n    <div class="price">$19</div>\n    <p>CSS Grid, Animations &amp; Responsive Design.</p>\n  </article>\n</div>`,
+      css: `body { font-family: system-ui, sans-serif; padding: 16px; background: #f8fafc; margin: 0; }\n.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }\n.plan { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; }\n.plan.featured { border-color: #2563eb; background: #eff6ff; }\n.price { font-size: 24px; font-weight: 800; color: #1d4ed8; margin: 6px 0; }\np { margin: 0; font-size: 13px; color: #475569; }`
+    }
+  ];
+
+  const DS_SANDBOX_SAMPLES = [
+    {
+      lang: "python",
+      title: "Pandas Sales EDA",
+      code: `import pandas as pd\nimport numpy as np\n\ndf = pd.DataFrame({\n    "Region": ["North", "South", "East", "West"],\n    "Revenue": [42000, 58000, 39000, 64000],\n    "Orders": [120, 165, 110, 182]\n})\ndf["AvgOrder"] = (df["Revenue"] / df["Orders"]).round(2)\nprint(df.to_string(index=False))\nprint("\\nMean Revenue:", round(np.mean(df["Revenue"]), 2))`,
+      stdin: ""
+    },
+    {
+      lang: "python",
+      title: "Matplotlib Distribution",
+      code: `import numpy as np\nimport matplotlib.pyplot as plt\n\nscores = np.array([62, 68, 74, 79, 82, 85, 88, 91, 94, 96])\nplt.figure(figsize=(6.8, 3.8))\nplt.plot(range(1, len(scores)+1), scores, marker="o", color="#059669", linewidth=2.4)\nplt.title("Model Validation Accuracy Across Epochs")\nplt.xlabel("Epoch")\nplt.ylabel("Accuracy (%)")\nplt.grid(True, linestyle=":", alpha=0.6)\nplt.tight_layout()\nplt.show()`,
+      stdin: ""
+    },
+    {
+      lang: "r",
+      title: "R Summary & Boxplot",
+      code: `scores <- c(71, 78, 84, 88, 90, 93, 96, 82, 76, 89)\ncat("Mean:", mean(scores), "SD:", round(sd(scores), 2), "\\n")\nsummary(scores)\nboxplot(scores, main="Assessment Score Distribution", col="#10B981", ylab="Score")`,
+      stdin: ""
+    },
+    {
+      lang: "sql",
+      title: "SQL Analytics Query",
+      code: `CREATE TABLE learners (id INT, track TEXT, score INT);\nINSERT INTO learners VALUES (1,'DS',88),(2,'DS',94),(3,'ML',91),(4,'AI',95),(5,'ML',84);\nSELECT track, COUNT(*) AS students, ROUND(AVG(score), 1) AS avg_score\nFROM learners\nGROUP BY track\nORDER BY avg_score DESC;`,
+      stdin: ""
+    }
+  ];
+
+  const LINUX_TERM_SAMPLES = [
+    {
+      lang: "bash",
+      title: "Log Inspection Pipeline",
+      code: `echo "=== System Snapshot ==="\nuname -s -m\necho "Parsing server logs:"\nprintf "INFO boot ok\\nERROR timeout 504\\nWARN retry 1\\nERROR auth fail\\n" | grep "ERROR" | wc -l`,
+      stdin: ""
+    },
+    {
+      lang: "bash",
+      title: "Directory & Loop Audit",
+      code: `for step in "Check-Disk" "Verify-Env" "Audit-Perms"; do\n  echo "[OK] $step completed"\ndone`,
+      stdin: ""
+    },
+    {
+      lang: "c",
+      title: "POSIX C Process Info",
+      code: `#include <stdio.h>\n#include <unistd.h>\nint main() {\n    printf("POSIX C Runtime Ready (PID=%d)\\n", (int)getpid());\n    return 0;\n}`,
+      stdin: ""
+    }
+  ];
+
+  function ensureHubState() {
+    if (typeof appState === "undefined") return;
+    if (!appState.lastOpenedLessonByTrack || typeof appState.lastOpenedLessonByTrack !== "object") {
+      appState.lastOpenedLessonByTrack = {};
+    }
+    if (!Array.isArray(appState.savedHtmlPages)) appState.savedHtmlPages = [];
+    if (!Array.isArray(appState.savedSandboxScripts)) appState.savedSandboxScripts = [];
+    if (!Array.isArray(appState.exploredJavaFrameworkIds)) appState.exploredJavaFrameworkIds = [];
+    if (typeof appState.cKannadaMode !== "boolean") appState.cKannadaMode = false;
+  }
+
+  function syncLearnCatalogVisibility(isOpen) {
+    const learnPage = document.getElementById("page-learn");
+    if (learnPage) learnPage.classList.toggle("course-hub-active", !!isOpen);
+    const titleEl = document.getElementById("topBarTitle");
+    const subEl = document.getElementById("topBarSubtitle");
+    const topBar = document.getElementById("appTopBar");
+    if (isOpen && trackMeta) {
+      if (titleEl) titleEl.textContent = `Pbrain • ${trackMeta.title}`;
+      if (subEl) subEl.textContent = `${trackMeta.lessons} Lessons • ${trackMeta.level} • ${trackMeta.category}`;
+      if (topBar && typeof appState !== "undefined" && appState.currentPage === "learn") {
+        topBar.classList.add("visible-bar");
+      }
+    } else if (typeof PAGE_META !== "undefined" && PAGE_META.learn && typeof appState !== "undefined" && appState.currentPage === "learn") {
+      if (titleEl) titleEl.textContent = PAGE_META.learn.title;
+      if (subEl) subEl.textContent = PAGE_META.learn.sub;
+    }
+  }
+
+  function notifyRouteSync() {
+    if (typeof PBrainApp !== "undefined" && typeof PBrainApp.syncUrlHash === "function") {
+      PBrainApp.syncUrlHash();
+    } else if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
+      window.syncPBrainUrlHash();
+    }
+  }
 
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
@@ -60,11 +176,23 @@ const PBrainCourseHub = (() => {
     const arr = Array.isArray(lessonsArr) ? lessonsArr : [];
     if ((appState.completedTrackIds || []).includes(trackId)) return arr.length || (trackMeta ? trackMeta.lessons : 0);
     const doneSet = new Set(appState.completedLessonIds || []);
-    if (arr.length) {
-      return arr.filter((l, i) => doneSet.has(getLessonKey(trackId, l, i))).length;
-    }
+    if (arr.length) return arr.filter((l, i) => doneSet.has(getLessonKey(trackId, l, i))).length;
     const prefix = `${trackId}::`;
     return (appState.completedLessonIds || []).filter(k => String(k).startsWith(prefix)).length;
+  }
+
+  function rememberLastOpenedLesson(l, idx) {
+    if (!trackMeta || !l || typeof appState === "undefined") return;
+    ensureHubState();
+    const num = l.number || idx + 1;
+    const title = l.topicName || l.title || `Lesson ${num}`;
+    appState.lastOpenedLessonByTrack[trackMeta.id] = {
+      id: l.id || String(num),
+      number: num,
+      title,
+      idx
+    };
+    if (typeof saveAppState === "function") saveAppState();
   }
 
   function mapProgramLang(rawLang, fallback) {
@@ -82,6 +210,18 @@ const PBrainCourseHub = (() => {
     return fallback || "python";
   }
 
+  function formatPairItem(item) {
+    if (item == null) return "";
+    if (typeof item === "string") return item;
+    if (Array.isArray(item)) return item.join(" — ");
+    if (item.first !== undefined && item.second !== undefined) {
+      return `${item.first}: ${item.second}`;
+    }
+    return item.title || item.name || (item.term ? `${item.term}: ${item.definition || item.meaning || ""}` : "") ||
+      (item.flag ? `${item.flag} — ${item.description || item.meaning || ""}` : "") ||
+      Object.values(item).filter(v => typeof v === "string" || typeof v === "number").join(" — ");
+  }
+
   function normalizeQuizzes(rawList) {
     const out = [];
     (rawList || []).forEach((q, idx) => {
@@ -90,23 +230,16 @@ const PBrainCourseHub = (() => {
         const p = q._pos;
         if (Array.isArray(q.options) && q.options.length > 0 && p.length >= 4) {
           out.push({
-            id: p[0] || `q_${idx}`,
-            level: normalizeLevel(p[1]),
-            topicTag: p[2] || "",
-            question: p[3] || "",
-            codeSnippet: q.codeSnippet || null,
-            options: q.options,
-            correctIndex: Number(q.correctIndex) || 0,
-            explanation: q.explanation || ""
+            id: p[0] || `q_${idx}`, level: normalizeLevel(p[1]), topicTag: p[2] || "",
+            question: p[3] || "", codeSnippet: q.codeSnippet || null,
+            options: q.options, correctIndex: Number(q.correctIndex) || 0, explanation: q.explanation || ""
           });
-        } else if (typeof p[1] === "number" && p.length >= 9) {
-          if (Array.isArray(p[6]) && p[6].length) {
-            out.push({
-              id: p[0], level: normalizeLevel(p[2]), topicTag: p[3] || "",
-              question: p[4] || "", codeSnippet: p[5] || null,
-              options: p[6], correctIndex: Number(p[7]) || 0, explanation: p[8] || ""
-            });
-          }
+        } else if (typeof p[1] === "number" && p.length >= 9 && Array.isArray(p[6]) && p[6].length) {
+          out.push({
+            id: p[0], level: normalizeLevel(p[2]), topicTag: p[3] || "",
+            question: p[4] || "", codeSnippet: p[5] || null,
+            options: p[6], correctIndex: Number(p[7]) || 0, explanation: p[8] || ""
+          });
         } else if (p.length >= 8 && Array.isArray(p[5])) {
           out.push({
             id: p[0], level: normalizeLevel(p[1]), topicTag: p[2] || "",
@@ -119,14 +252,10 @@ const PBrainCourseHub = (() => {
       const qText = q.question || q.questionText || q.prompt;
       if (!qText || !Array.isArray(q.options) || !q.options.length) return;
       out.push({
-        id: q.id || `q_${idx}`,
-        level: normalizeLevel(q.level || q.difficulty),
-        topicTag: q.topicTag || q.topic || "",
-        question: qText,
-        codeSnippet: q.codeSnippet || null,
-        options: q.options,
-        correctIndex: Number(q.correctIndex ?? q.correctOptionIndex ?? 0),
-        explanation: q.explanation || ""
+        id: q.id || `q_${idx}`, level: normalizeLevel(q.level || q.difficulty),
+        topicTag: q.topicTag || q.topic || "", question: qText,
+        codeSnippet: q.codeSnippet || null, options: q.options,
+        correctIndex: Number(q.correctIndex ?? q.correctOptionIndex ?? 0), explanation: q.explanation || ""
       });
     });
     return out;
@@ -139,29 +268,19 @@ const PBrainCourseHub = (() => {
       if (Array.isArray(item._pos)) {
         const p = item._pos;
         if (p.length >= 8) {
-          out.push({
-            id: p[0], number: p[1], category: p[2], level: p[3],
-            question: p[4], answer: p[5], code: p[6], takeaway: p[7]
-          });
+          out.push({ id: p[0], number: p[1], category: p[2], level: p[3], question: p[4], answer: p[5], code: p[6], takeaway: p[7] });
         } else if (p.length >= 5) {
-          out.push({
-            id: p[0], number: p[1], category: p[2],
-            question: p[3], answer: p[4], code: p[5] || null
-          });
+          out.push({ id: p[0], number: p[1], category: p[2], question: p[3], answer: p[4], code: p[5] || null });
         }
         return;
       }
       if (!item.question || !item.answer || item.answer === "answer") return;
       out.push({
-        id: item.id || `iq_${idx}`,
-        number: item.number || idx + 1,
-        category: item.category || item.tech || "Core",
-        level: item.level || "",
-        question: item.question,
-        answer: item.answer,
+        id: item.id || `iq_${idx}`, number: item.number || idx + 1,
+        category: item.category || item.tech || "Core", level: item.level || "",
+        question: item.question, answer: item.answer,
         code: item.codeExample || item.commandOrCodeExample || item.codeSnippet || item.commandExample || item.htmlSnippet || null,
-        cssSnippet: item.cssSnippet || null,
-        takeaway: item.keyTakeaway || null
+        cssSnippet: item.cssSnippet || null, takeaway: item.keyTakeaway || null
       });
     });
     return out;
@@ -177,8 +296,73 @@ const PBrainCourseHub = (() => {
     if (!Array.isArray(items) || !items.length) return "";
     return `<div class="sample-box"><div style="font-weight:800;font-size:0.8rem;margin-bottom:4px;">${escapeHtml(title)}</div>
       <ul style="padding-left:18px;font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
-        ${items.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || (x.term ? x.term + ": " + (x.definition || x.meaning || "") : "") || (x.flag ? x.flag + " — " + (x.description || x.meaning || "") : "") || JSON.stringify(x)))}</li>`).join("")}
+        ${items.map(x => `<li>${escapeHtml(formatPairItem(x))}</li>`).join("")}
       </ul></div>`;
+  }
+
+  function renderPairGrid(title, pairs) {
+    if (!Array.isArray(pairs) || !pairs.length) return "";
+    return `
+      <div class="course-section-heading">${escapeHtml(title)}</div>
+      <div class="grid-2">${pairs.map(p => {
+        const head = p && p.first !== undefined ? p.first : (p && p.title) || "";
+        const body = p && p.second !== undefined ? p.second : (p && (p.summary || p.description)) || (typeof p === "string" ? p : "");
+        return `<div class="sample-box"><div style="font-weight:800;font-size:0.82rem;margin-bottom:3px;">${escapeHtml(head)}</div><div style="font-size:0.77rem;color:var(--text-secondary);line-height:1.45;">${escapeHtml(body)}</div></div>`;
+      }).join("")}</div>`;
+  }
+
+  function renderComparisonTable(title, headers, rows, mapper) {
+    if (!Array.isArray(rows) || !rows.length) return "";
+    return `
+      <div class="course-section-heading">${escapeHtml(title)}</div>
+      <div class="course-table-wrap">
+        <table class="course-comparison-table">
+          <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${rows.map(r => {
+              const cols = mapper(r);
+              return `<tr>${cols.map((c, ci) => `<td${ci === 0 ? ' style="font-weight:700;color:var(--text-primary);"' : ""}>${escapeHtml(c || "-")}</td>`).join("")}</tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderTimelineGrid(title, items) {
+    if (!Array.isArray(items) || !items.length) return "";
+    return `
+      <div class="course-section-heading">${escapeHtml(title)}</div>
+      <div class="grid-2">
+        ${items.map(it => {
+          const yr = it.year || it.releaseDate || it.era || "";
+          const name = it.standardName || it.versionName || it.version || it.milestoneName || it.milestone || it.title || "";
+          const badge = it.statusLabel || it.officialName || it.steward || it.pioneers || "";
+          const sum = it.summary || it.details || "";
+          const hi = Array.isArray(it.highlights) ? it.highlights : (Array.isArray(it.keyAdditions) ? it.keyAdditions : []);
+          return `<div class="sample-box">
+            <div class="section-head" style="margin-bottom:4px;">
+              <strong style="font-size:0.84rem;">${escapeHtml(yr ? `${yr} • ${name}` : name)}</strong>
+              ${badge ? `<span class="diff-badge ${it.isLts ? "done" : ""}">${escapeHtml(badge)}</span>` : ""}
+            </div>
+            ${sum ? `<div style="font-size:0.77rem;color:var(--text-secondary);line-height:1.45;margin-bottom:4px;">${escapeHtml(sum)}</div>` : ""}
+            ${hi.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:var(--text-secondary);line-height:1.42;">${hi.map(h => `<li>${escapeHtml(h)}</li>`).join("")}</ul>` : ""}
+          </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function renderIntroCards(title, items) {
+    if (!Array.isArray(items) || !items.length) return "";
+    return `
+      <div class="course-section-heading">${escapeHtml(title)}</div>
+      <div class="grid-2">${items.map(it => {
+        const pts = it.bulletPoints || it.keyPoints || [];
+        return `<div class="sample-box">
+          <div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">${it.number ? `${it.number}. ` : ""}${escapeHtml(it.title || "")}</div>
+          ${it.summary ? `<div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.45;margin-bottom:4px;">${escapeHtml(it.summary)}</div>` : ""}
+          ${Array.isArray(pts) && pts.length ? `<ul style="padding-left:16px;font-size:0.75rem;color:var(--text-secondary);line-height:1.42;">${pts.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : ""}
+        </div>`;
+      }).join("")}</div>`;
   }
 
   function mapDsLang(raw) {
@@ -186,6 +370,705 @@ const PBrainCourseHub = (() => {
     if (s === "r" || /\br\b/.test(s)) return "r";
     if (s.includes("sql")) return "sql";
     return "python";
+  }
+
+  // Group lessons cleanly into Modules for DS, ML, AI, Linux
+  function groupLessonsByModule(lessons) {
+    const groups = new Map();
+    (lessons || []).forEach((l, idx) => {
+      const key = String(l.module || l.sectionTag || l.category || "Core Curriculum").trim();
+      if (!groups.has(key)) groups.set(key, { key, count: 0, done: 0, firstIdx: idx });
+      const g = groups.get(key);
+      g.count++;
+      if (trackMeta && isLessonDone(trackMeta.id, l, idx)) g.done++;
+    });
+    return Array.from(groups.values());
+  }
+
+  function renderCourseHomeTab() {
+    ensureHubState();
+    const lessons = courseData.lessons || [];
+    const programs = courseData.programs || [];
+    const projects = courseData.projects || [];
+    const frameworks = courseData.frameworks || [];
+    const tests = courseData.tests || [];
+    const commands = courseData.commands || [];
+    const quizzes = normalizeQuizzes(courseData.quizzes);
+    const interviews = normalizeInterviews(courseData.interviews);
+    const accent = trackMeta.color || "#2563EB";
+    const lastOpened = appState.lastOpenedLessonByTrack[trackMeta.id];
+    const firstLesson = lessons[0];
+    const continueLabel = lastOpened
+      ? `Continue #${lastOpened.number}: ${lastOpened.title}`
+      : (firstLesson ? `Start #${firstLesson.number || 1}: ${firstLesson.topicName || firstLesson.title}` : "Browse Curriculum");
+    const continueIdx = lastOpened && Number.isFinite(lastOpened.idx) ? lastOpened.idx : 0;
+
+    // 1. Colored Course Hero Banner
+    const heroHtml = `
+      <div class="course-hero-banner" style="background:linear-gradient(135deg, ${escapeHtml(accent)} 0%, #0f172a 145%);">
+        <span class="course-hero-kicker">${escapeHtml(trackMeta.category)} • ${escapeHtml(trackMeta.level)} • ${lessons.length} Lessons</span>
+        <div class="course-hero-title">${escapeHtml(trackMeta.title)} Hub</div>
+        <div class="course-hero-sub">${escapeHtml(trackMeta.subtitle || trackMeta.summary || "")}</div>
+        <div class="course-hero-cta-row">
+          ${lessons.length ? `<button class="course-continue-btn" onclick="PBrainCourseHub.jumpToLessonIndex(${continueIdx})" type="button">▶ ${escapeHtml(continueLabel)}</button>` : ""}
+          ${coursePracticeList.length ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('practice')" type="button">⚡ Practice Zone (${coursePracticeList.length})</button>` : ""}
+          ${trackMeta.id === "lang_html_css" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('editor')" type="button">&lt;/&gt; Open Live Editor</button>` : ""}
+          ${trackMeta.id === "r_programming" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 12 R Graph Labs</button>` : ""}
+          ${trackMeta.id === "data_science" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('sandbox')" type="button">🧪 Analytics Sandbox</button>` : ""}
+          ${trackMeta.id === "linux" ? `<button class="course-hero-ghost-btn" onclick="navigateTo('linux-terminal')" type="button">🐚 Launch CLI Shell</button>` : ""}
+        </div>
+      </div>`;
+
+    // 2. Workspace Action Tiles (2-Column Grid)
+    const tiles = [
+      { title: "All Lessons & Theory", sub: `${lessons.length} structured lessons with examples`, icon: "📘", color: accent, action: "PBrainCourseHub.setTab('lessons')" }
+    ];
+    if (coursePracticeList.length) {
+      tiles.push({ title: `${trackMeta.short} Practice Zone`, sub: `${coursePracticeList.length} interactive course exercises`, icon: "⚡", color: "#4f46e5", action: "PBrainCourseHub.setTab('practice')" });
+    }
+    if (trackMeta.id === "lang_java" && frameworks.length) {
+      tiles.push({ title: `Java Frameworks (${frameworks.length})`, sub: "Spring Boot, Hibernate, JUnit 5, Maven & more", icon: "☕", color: "#d97706", action: "PBrainCourseHub.setTab('frameworks')" });
+      tiles.push({ title: "Java Graph Visual Lab", sub: "5 animated graph algorithms in Java/Python", icon: "🔗", color: "#2563eb", action: "navigateTo('java-algorithms')" });
+    }
+    if (trackMeta.id === "lang_html_css") {
+      tiles.push({ title: "HTML & CSS Live Editor", sub: "Mobile / Tablet / Desktop preview & validator", icon: "</>", color: "#e11d48", action: "PBrainCourseHub.setTab('editor')" });
+    }
+    if (trackMeta.id === "r_programming") {
+      tiles.push({ title: "R Statistical Graph Labs", sub: "12 base R & ggplot2 interactive plots", icon: "📊", color: "#0284c7", action: "PBrainCourseHub.setTab('visuals')" });
+    }
+    if (trackMeta.id === "data_science") {
+      tiles.push({ title: "Analytics Sandbox", sub: "Run Python, R & SQL queries + inline plots", icon: "🧪", color: "#059669", action: "PBrainCourseHub.setTab('sandbox')" });
+    }
+    if (trackMeta.id === "linux" && commands.length) {
+      tiles.push({ title: `Commands Guide (${commands.length})`, sub: "Searchable flags, syntax & quick Bash", icon: "⌘", color: "#0284c7", action: "PBrainCourseHub.setTab('commands')" });
+      tiles.push({ title: "Bash & C Terminal", sub: "Sandbox scripts + full CLI Simulator", icon: ">_", color: "#0f766e", action: "PBrainCourseHub.setTab('terminal')" });
+    }
+    if (programs.length) {
+      tiles.push({ title: `Runnable Programs (${programs.length})`, sub: "Copy, run and inspect output step-by-step", icon: "💻", color: "#2563eb", action: "PBrainCourseHub.setTab('programs')" });
+    }
+    if (tests.length) {
+      tiles.push({ title: `Module Tests (${tests.length})`, sub: "MCQs, fill-in-blank & coding drills", icon: "📝", color: "#7c3aed", action: "PBrainCourseHub.setTab('tests')" });
+    }
+    if (projects.length) {
+      tiles.push({ title: `Mini-Projects (${projects.length})`, sub: "Guided end-to-end builds & checklists", icon: "🚀", color: "#059669", action: "PBrainCourseHub.setTab('projects')" });
+    }
+    if (quizzes.length) {
+      tiles.push({ title: `Course Quizzes (${quizzes.length})`, sub: "Track quiz mastery & save score history", icon: "❓", color: "#d97706", action: "PBrainCourseHub.setTab('quizzes')" });
+    }
+    if (interviews.length) {
+      tiles.push({ title: `Interview Prep (${interviews.length})`, sub: "Role-specific Q&A with code takeaways", icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
+    }
+
+    const tilesHtml = `
+      <div class="course-section-heading"><span>Workspace Shortcuts</span></div>
+      <div class="workspace-tiles-grid">
+        ${tiles.map(tl => `
+          <button class="workspace-tile" onclick="${tl.action}" type="button">
+            <div class="workspace-tile-icon" style="background:${escapeHtml(tl.color)}1a;color:${escapeHtml(tl.color)};">${tl.icon}</div>
+            <div class="workspace-tile-copy">
+              <div class="workspace-tile-title">${escapeHtml(tl.title)}</div>
+              <div class="workspace-tile-sub">${escapeHtml(tl.sub)}</div>
+            </div>
+            <span class="workspace-tile-arrow">→</span>
+          </button>`).join("")}
+      </div>`;
+
+    // 3. Learning Level Progress Jump Cards (Beginner / Intermediate / Advanced)
+    const lvlStats = ["BEGINNER", "INTERMEDIATE", "ADVANCED"].map(lv => {
+      const items = lessons.map((l, idx) => ({ l, idx })).filter(x => normalizeLevel(x.l.level) === lv);
+      const doneCnt = items.filter(x => isLessonDone(trackMeta.id, x.l, x.idx)).length;
+      return { lv, count: items.length, doneCnt };
+    }).filter(x => x.count > 0);
+
+    const levelsHtml = lvlStats.length ? `
+      <div class="course-section-heading"><span>Learning Levels</span><span class="section-sub">Click a level to open filtered lessons</span></div>
+      <div class="course-level-cards-grid">
+        ${lvlStats.map(s => {
+          const pct = Math.round((s.doneCnt / Math.max(1, s.count)) * 100);
+          return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openFilteredLessons('${s.lv}')" type="button">
+            <div class="section-head"><strong style="font-size:0.84rem;">${escapeHtml(s.lv)}</strong><span class="diff-badge ${s.doneCnt === s.count ? "done" : ""}">${s.doneCnt}/${s.count}</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${escapeHtml(accent)};"></div></div>
+            <span class="section-sub">${pct}% completed • View ${s.count} topics →</span>
+          </button>`;
+        }).join("")}
+      </div>` : "";
+
+    // 4. Course-Specific Structured Sections & Overview Cards (NO raw JSON.stringify!)
+    const ov = courseData.overview && typeof courseData.overview === "object" ? courseData.overview : {};
+    let structuredHtml = "";
+
+    if (trackMeta.id === "lang_c") {
+      const kannadaOn = !!appState.cKannadaMode;
+      const mods = Array.isArray(courseData.modules) ? courseData.modules : [];
+      structuredHtml += `
+        <div class="course-section-heading">
+          <span>C Structured Syllabus Modules (${mods.length})</span>
+          <button class="c-kannada-pill ${kannadaOn ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${kannadaOn ? "ON ✓" : "OFF"}</button>
+        </div>
+        <div class="grid-2">
+          ${mods.map(m => `<div class="card">
+            <div class="section-head">
+              <div style="font-weight:800;font-size:0.88rem;">Module ${m.number || ""}: ${escapeHtml(m.title)}</div>
+              <span class="diff-badge">${(m.topics || []).length} Topics</span>
+            </div>
+            ${kannadaOn && m.kannadaTitle ? `<div style="font-size:0.8rem;font-weight:700;color:var(--indigo);">${escapeHtml(m.kannadaTitle)}</div>` : ""}
+            <div class="section-sub">${escapeHtml(m.summary || "")}</div>
+            ${(m.topics || []).map(tp => `<div class="sample-box" style="padding:8px;">
+              <div style="font-weight:700;font-size:0.8rem;">${escapeHtml(tp.title)}</div>
+              <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:2px;">${escapeHtml(tp.englishExplanation || "")}</div>
+              ${kannadaOn && tp.kannadaMeaning ? `<div style="font-size:0.75rem;color:var(--indigo);margin-top:3px;">${escapeHtml(tp.kannadaMeaning)}</div>` : ""}
+              ${tp.codeExample ? `<pre class="code-pre" style="margin-top:5px;">${escapeHtml(tp.codeExample)}</pre>` : ""}
+            </div>`).join("")}
+          </div>`).join("")}
+        </div>`;
+
+      structuredHtml += renderIntroCards("C Introduction Topics", ov.introTopics);
+      structuredHtml += renderComparisonTable("Language Lineage: BCPL vs B vs C", ["Aspect", "BCPL", "B", "C Language"], ov.languageLineage, r => [r.aspect, r.bcpl, r.bLang, r.cLang]);
+      structuredHtml += renderTimelineGrid("C Standards Timeline (K&R to C23)", ov.standardsTimeline);
+      structuredHtml += renderPairGrid("Key Features of C", ov.features);
+      structuredHtml += renderBullets("Why Learn C", ov.whyLearnC);
+      structuredHtml += renderBullets("Why Students Should Master C", ov.studentImportance);
+      structuredHtml += `<div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>`;
+      structuredHtml += renderPairGrid("Real-World C Applications", ov.applications);
+      structuredHtml += renderPairGrid("GCC Compiler & IDE Setup", ov.gccAndIdeSetup);
+
+      if (Array.isArray(courseData.history) && courseData.history.length) {
+        structuredHtml += `<div class="course-section-heading"><span>History &amp; Evolution of C (${courseData.history.length} Briefs)</span></div>
+          <div class="grid-2">${courseData.history.map(h => `<div class="sample-box">
+            <div style="font-weight:800;font-size:0.84rem;">${h.number || ""}. ${escapeHtml(h.title || "")}</div>
+            <p style="font-size:0.77rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(h.summary || "")}</p>
+            ${renderBullets("Key Highlights", h.keyPoints)}
+          </div>`).join("")}</div>`;
+      }
+    } else if (trackMeta.id === "lang_cpp") {
+      structuredHtml += `
+        ${ov.whatIsCpp ? `<div class="explain-box"><span>📘</span><div><strong>What is C++?</strong> ${escapeHtml(ov.whatIsCpp)}</div></div>` : ""}
+        ${ov.creatorOverview ? `<div class="sample-box"><strong>Creator &amp; Origins:</strong> <span style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(ov.creatorOverview)}</span></div>` : ""}
+        ${renderPairGrid("C vs C++ Relationship", ov.cVsCppRelationship)}
+        ${renderPairGrid("Historical Milestones", ov.milestones)}
+        ${renderTimelineGrid("C++ Standards Timeline (C++98 – C++23)", ov.standards)}
+        ${renderPairGrid("Key Features of C++", ov.features)}
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Industry Applications", ov.applications)}
+        ${renderPairGrid("C++ Compiler & IDE Setup Steps", ov.installationSteps)}`;
+    } else if (trackMeta.id === "lang_python") {
+      structuredHtml += `
+        ${ov.whatIsPython ? `<div class="explain-box"><span>🐍</span><div><strong>What is Python?</strong> ${escapeHtml(ov.whatIsPython)}</div></div>` : ""}
+        ${ov.creatorOverview ? `<div class="sample-box"><strong>Creator (Guido van Rossum):</strong> <span style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(ov.creatorOverview)}</span></div>` : ""}
+        ${ov.whyCreated ? `<div class="sample-box"><strong>Why Python Was Created:</strong> <span style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(ov.whyCreated)}</span></div>` : ""}
+        ${renderComparisonTable("Python 2 vs Python 3", ["Aspect", "Python 2 (Legacy)", "Python 3 (Modern)"], ov.python2VsPython3, r => [r.aspect, r.python2, r.python3])}
+        ${renderTimelineGrid("Recent Python Releases", ov.latestVersions)}
+        ${renderPairGrid("Python History Milestones", ov.milestones)}
+        ${renderPairGrid("Core Python Features", ov.features)}
+        <div class="grid-2">${renderBullets("Why Students Learn Python", ov.whyStudentsLearn)}${renderBullets("Career Opportunities", ov.careerOpportunities)}</div>
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Applications", ov.applications)}
+        ${renderPairGrid("Installation & Virtual Environment Setup", ov.installationSteps)}`;
+    } else if (trackMeta.id === "lang_java") {
+      structuredHtml += `
+        ${ov.ltsExplanation ? `<div class="explain-box"><span>☕</span><div><strong>Java LTS (${escapeHtml(ov.defaultTargetVersion || "Java 21/25")}):</strong> ${escapeHtml(ov.ltsExplanation)} ${ov.latestFeatureVersion ? "Latest: " + escapeHtml(ov.latestFeatureVersion) : ""}</div></div>` : ""}
+        ${renderIntroCards("Java Core Concepts", ov.introTopics)}
+        ${Array.isArray(ov.editions) && ov.editions.length ? `
+          <div class="course-section-heading">Java Platform Editions</div>
+          <div class="grid-3">${ov.editions.map(ed => `<div class="sample-box">
+            <div style="font-weight:800;color:#d97706;">${escapeHtml(ed.edition || "")}</div>
+            <div style="font-size:0.78rem;font-weight:700;margin:2px 0;">${escapeHtml(ed.fullName || "")}</div>
+            <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:4px;">${escapeHtml(ed.primaryUse || "")}</div>
+            ${renderBullets("Key Technologies", ed.keyTechnologies)}
+          </div>`).join("")}</div>` : ""}
+        ${renderPairGrid("JDK vs JRE vs JVM Breakdown", ov.jdkJreJvmBreakdown)}
+        ${renderPairGrid("JVM Architecture Execution Pipeline", ov.jvmArchitectureSteps)}
+        ${renderComparisonTable("Java vs JavaScript Comparison", ["Aspect", "Java", "JavaScript"], ov.javaVsJavascript, r => [r.aspect, r.javaDetail, r.javascriptDetail])}
+        ${renderTimelineGrid("Java Versions & LTS Timeline", ov.versionsTimeline)}
+        ${renderPairGrid("Key Java Features", ov.features)}
+        <div class="grid-2">${renderBullets("Why Students Learn Java", ov.whyStudentsLearn)}${renderBullets("Career Paths", ov.careerOpportunities)}</div>
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Applications", ov.applications)}
+        ${renderPairGrid("JDK & IDE Installation Setup", ov.jdkAndIdeSetup)}`;
+    } else if (trackMeta.id === "lang_html_css") {
+      const trioPreview = typeof PBrainHtmlCssEngine !== "undefined"
+        ? PBrainHtmlCssEngine.buildCombinedDocument(ov.combinedTrioHtml || "", ov.combinedTrioCss || "")
+        : `<style>${ov.combinedTrioCss || ""}</style>${ov.combinedTrioHtml || ""}`;
+      structuredHtml += `
+        ${renderPairGrid("How Browsers Render HTML, CSS & JS", ov.browserWorkflowSteps)}
+        ${renderComparisonTable("The Web Trio: HTML vs CSS vs JS", ["Aspect", "HTML Role", "CSS Role", "JavaScript Role"], ov.webTrioComparison, r => [r.aspect, r.htmlRole, r.cssRole, r.jsRole])}
+        ${ov.combinedTrioHtml ? `
+          <div class="card" style="border-color:rgba(225,29,72,0.35);">
+            <div class="section-head">
+              <div><div class="section-title">Combined Real Example: Semantic HTML + CSS Styling</div><div class="section-sub">${escapeHtml(ov.combinedTrioExplanation || "")}</div></div>
+              <button class="btn btn-primary" onclick="PBrainCourseHub.openCombinedTrioInEditor()" type="button">Edit in Live Editor →</button>
+            </div>
+            <iframe class="html-preview-frame" style="height:210px;" sandbox="allow-scripts" srcdoc="${escapeHtml(trioPreview)}"></iframe>
+          </div>` : ""}
+        ${Array.isArray(ov.cssTypes) && ov.cssTypes.length ? `
+          <div class="course-section-heading">3 Ways to Apply CSS (Inline, Internal, External)</div>
+          <div class="grid-3">${ov.cssTypes.map(ct => `<div class="card">
+            <div style="font-weight:800;font-size:0.86rem;color:#e11d48;">${escapeHtml(ct.title || "")}</div>
+            <p style="font-size:0.77rem;color:var(--text-secondary);">${escapeHtml(ct.summary || "")}</p>
+            ${ct.codeExample ? `<pre class="code-pre">${escapeHtml(ct.codeExample)}</pre>` : ""}
+            ${renderBullets("Pros", ct.pros)}
+            ${renderBullets("Cons", ct.cons)}
+            ${ct.whenToUse ? `<div class="section-sub"><strong>Best for:</strong> ${escapeHtml(ct.whenToUse)}</div>` : ""}
+          </div>`).join("")}</div>` : ""}
+        ${renderIntroCards("HTML5 Foundations", ov.htmlIntroTopics)}
+        ${renderIntroCards("CSS3 Foundations", ov.cssIntroTopics)}
+        ${renderTimelineGrid("HTML Evolution Timeline", ov.htmlVersionsTimeline)}
+        ${renderTimelineGrid("CSS Evolution Timeline", ov.cssVersionsTimeline)}
+        ${renderIntroCards("HTML & Web History", ov.htmlHistoryTopics)}
+        ${renderIntroCards("CSS History", ov.cssHistoryTopics)}`;
+    } else if (trackMeta.id === "r_programming") {
+      structuredHtml += `
+        ${ov.currentStableVersion ? `<div class="explain-box"><span>📊</span><div><strong>Latest R Release: ${escapeHtml(ov.currentStableVersion)}</strong> (“${escapeHtml(ov.currentCodename || "")}” • ${escapeHtml(ov.currentReleaseDate || "")})<br/>${escapeHtml(ov.whatIsR || "")}</div></div>` : ""}
+        <div class="grid-2">
+          ${ov.fullFormAndMeaning ? `<div class="sample-box"><strong>Name Origin:</strong><div style="font-size:0.77rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.fullFormAndMeaning)}</div></div>` : ""}
+          ${ov.whyDeveloped ? `<div class="sample-box"><strong>Why R Was Developed:</strong><div style="font-size:0.77rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.whyDeveloped)}</div></div>` : ""}
+          ${ov.creatorsOverview ? `<div class="sample-box"><strong>Creators (Ihaka &amp; Gentleman):</strong><div style="font-size:0.77rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.creatorsOverview)}</div></div>` : ""}
+          ${ov.relationshipWithS ? `<div class="sample-box"><strong>S Language Heritage:</strong><div style="font-size:0.77rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.relationshipWithS)}</div></div>` : ""}
+        </div>
+        <div class="grid-3">
+          ${ov.whatIsCran ? `<div class="sample-box"><strong>CRAN:</strong><div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.whatIsCran)}</div></div>` : ""}
+          ${ov.whatIsRStudio ? `<div class="sample-box"><strong>RStudio IDE:</strong><div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.whatIsRStudio)}</div></div>` : ""}
+          ${ov.whatIsPosit ? `<div class="sample-box"><strong>Posit (PBC):</strong><div style="font-size:0.76rem;color:var(--text-secondary);margin-top:3px;">${escapeHtml(ov.whatIsPosit)}</div></div>` : ""}
+        </div>
+        ${renderComparisonTable("R vs Python for Data & Statistics", ["Aspect", "R Programming", "Python"], ov.rVsPython, r => [r.aspect, r.leftCol, r.rightCol])}
+        ${renderComparisonTable("R Engine vs RStudio IDE", ["Aspect", "R Runtime", "RStudio IDE"], ov.rVsRStudio, r => [r.aspect, r.leftCol, r.rightCol])}
+        ${Array.isArray(ov.rstudioPanels) && ov.rstudioPanels.length ? `
+          <div class="course-section-heading">RStudio Panels Workspace Guide</div>
+          <div class="grid-2">${ov.rstudioPanels.map(pn => `<div class="sample-box">
+            <div class="section-head"><strong>${escapeHtml(pn.paneName || "")}</strong><span class="diff-badge">${escapeHtml(pn.position || "")}</span></div>
+            <div style="font-size:0.77rem;color:var(--text-secondary);margin:3px 0;">${escapeHtml(pn.role || "")}</div>
+            ${renderBullets("Common Actions", pn.commonActions)}
+          </div>`).join("")}</div>` : ""}
+        ${renderTimelineGrid("R Version History", ov.versionHistory)}
+        ${renderPairGrid("R Workflow Steps", ov.workflowSteps)}
+        ${renderPairGrid("Role in Data Science & AI", ov.roleInDataAndAi)}
+        ${renderPairGrid("Core Features of R", ov.features)}
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Applications", ov.applications)}
+        ${renderPairGrid("OS Installation Steps", ov.osInstallSteps)}`;
+    } else if (trackMeta.id === "data_science") {
+      const modGroups = groupLessonsByModule(lessons);
+      structuredHtml += `
+        <div class="course-section-heading"><span>Data Science Syllabus Modules (${modGroups.length})</span></div>
+        <div class="course-level-cards-grid">
+          ${modGroups.map((g, gi) => {
+            const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
+              <div class="section-head"><strong style="font-size:0.82rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#059669;"></div></div>
+            </button>`;
+          }).join("")}
+        </div>
+        ${ov.samplePipelinePython ? `
+          <div class="card" style="border-color:rgba(5,150,105,0.35);">
+            <div class="section-head">
+              <div><div class="section-title">End-to-End Analytics Mini-Pipeline (Python)</div><div class="section-sub">Test interactive Python/R/SQL analytics inside the Sandbox</div></div>
+              <button class="btn btn-primary" onclick="PBrainCourseHub.runDsPipelineInSandbox()" type="button">▶ Run Pipeline in Sandbox →</button>
+            </div>
+            <pre class="code-pre">${escapeHtml(ov.samplePipelinePython)}</pre>
+            ${ov.samplePipelineOutput ? `<div class="result-box"><strong>Expected Result:</strong> <code>${escapeHtml(ov.samplePipelineOutput)}</code></div>` : ""}
+          </div>` : ""}
+        ${renderIntroCards("Data Science Core Highlights", ov.introHighlights)}
+        ${renderPairGrid("6-Stage Data Science Lifecycle", ov.lifecycleStages)}
+        ${renderComparisonTable("Data Science Technology Stack (Python vs R vs SQL)", ["Tool", "Primary Role", "Key Strength", "Ideal Use Case"], ov.stackComparison, r => [r.tool, r.primaryRole, r.strength, r.idealUseCase])}
+        ${renderIntroCards("Data Roles & Responsibilities", ov.roleResponsibilities)}
+        ${renderTimelineGrid("History & Evolution of Data Science", ov.historyTimeline)}`;
+    } else if (trackMeta.id === "machine_learning") {
+      const modGroups = groupLessonsByModule(lessons);
+      structuredHtml += `
+        <div class="course-section-heading"><span>Machine Learning Syllabus Modules (${modGroups.length})</span></div>
+        <div class="course-level-cards-grid">
+          ${modGroups.map((g, gi) => {
+            const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
+              <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#e11d48;"></div></div>
+            </button>`;
+          }).join("")}
+        </div>
+        ${renderIntroCards("ML Conceptual Foundations", ov.introTopics)}
+        ${renderComparisonTable("AI vs Machine Learning vs Deep Learning", ["Aspect", "Artificial Intelligence", "Machine Learning", "Deep Learning"], ov.aiMlDlComparison, r => [r.aspect, r.artificialIntelligence, r.machineLearning, r.deepLearning])}
+        ${renderTimelineGrid("Evolution Timeline of Machine Learning", ov.evolutionTimeline)}
+        ${renderPairGrid("Key Features of Machine Learning", ov.features)}
+        ${renderBullets("Why Learn Machine Learning", ov.whyLearnMl)}
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Real-World ML Applications", ov.applications)}
+        ${renderPairGrid("Python & Environment Setup", ov.pythonAndEnvSetup)}`;
+    } else if (trackMeta.id === "ai") {
+      const allMods = groupLessonsByModule(lessons);
+      const qAi = aiModuleSearch.trim().toLowerCase();
+      const visMods = allMods.filter(m => !qAi || m.key.toLowerCase().includes(qAi));
+      structuredHtml += `
+        <div class="course-section-heading">
+          <span>AI Curriculum Modules (${allMods.length})</span>
+          <input class="search-input" style="max-width:260px;min-height:36px;" value="${escapeHtml(aiModuleSearch)}" placeholder="Search AI modules..." oninput="PBrainCourseHub.setAiModuleSearch(this.value)" />
+        </div>
+        <div class="course-level-cards-grid">
+          ${visMods.map((g, gi) => {
+            const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
+              <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#d97706;"></div></div>
+            </button>`;
+          }).join("")}
+        </div>
+        ${renderIntroCards("AI Foundations", ov.introTopics)}
+        ${renderComparisonTable("AI vs ML vs DL vs Data Science", ["Aspect", "AI", "Machine Learning", "Deep Learning", "Data Science"], ov.paradigmComparison, r => [r.aspect, r.artificialIntelligence, r.machineLearning, r.deepLearning, r.dataScience])}
+        ${renderPairGrid("5 Core Pillars of Modern AI", ov.pillarsOfAi)}
+        ${renderTimelineGrid("Evolution Timeline of Artificial Intelligence", ov.evolutionTimeline)}
+        ${renderPairGrid("Key AI Capabilities", ov.features)}
+        <div class="grid-2">${renderBullets("Advantages", ov.advantages)}${renderBullets("Disadvantages", ov.disadvantages)}</div>
+        ${renderPairGrid("Real-World AI Applications", ov.applications)}
+        ${renderPairGrid("Python & AI Toolchain Setup", ov.pythonAndToolsSetup)}`;
+    } else if (trackMeta.id === "linux") {
+      const allMods = groupLessonsByModule(lessons);
+      structuredHtml += `
+        ${ov.terminalEnvironmentNote ? `<div class="explain-box"><span>🖥️</span><div><strong>Execution Honesty Notice:</strong> ${escapeHtml(ov.terminalEnvironmentNote)}</div></div>` : ""}
+        <div class="course-section-heading"><span>Linux 16-Module Mastery Grid (${allMods.length})</span></div>
+        <div class="course-level-cards-grid">
+          ${allMods.map((g, gi) => {
+            const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
+              <div class="section-head"><strong style="font-size:0.8rem;">${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#0284c7;"></div></div>
+            </button>`;
+          }).join("")}
+        </div>
+        ${renderComparisonTable("Linux vs Windows / macOS", ["Aspect", "Linux", "Windows / macOS"], ov.osComparisons, r => [r.aspect, r.linuxValue, r.comparisonValue])}
+        ${Array.isArray(ov.sections) && ov.sections.length ? `
+          <div class="course-section-heading">Linux Systems &amp; Architecture Briefs (${ov.sections.length})</div>
+          <div class="grid-2">${ov.sections.map(s => `<div class="sample-box">
+            <div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">${escapeHtml(s.title || "")}</div>
+            ${s.summary ? `<div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:4px;">${escapeHtml(s.summary)}</div>` : ""}
+            ${renderBullets("Highlights", s.bullets)}
+          </div>`).join("")}</div>` : ""}`;
+    }
+
+    return `<div style="display:flex;flex-direction:column;gap:14px;">${heroHtml}${tilesHtml}${levelsHtml}${structuredHtml}</div>`;
+  }
+
+  // Dedicated Java Frameworks (12) Tab
+  function renderJavaFrameworksTab() {
+    const fws = Array.isArray(courseData.frameworks) ? courseData.frameworks : [];
+    const cats = ["ALL", ...new Set(fws.map(f => f.category).filter(Boolean))];
+    const filtered = fws.filter(f => javaFwCat === "ALL" || f.category === javaFwCat);
+    const active = filtered.find(f => String(f.id) === String(javaFwId)) || filtered[0] || fws[0];
+    ensureHubState();
+    const exploredSet = new Set(appState.exploredJavaFrameworkIds || []);
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="explain-box"><span>☕</span><div><strong>Core Java SE vs External Frameworks:</strong> Core Java ships <code>java.lang</code>, Collections, Streams, NIO &amp; JDBC interfaces. Frameworks like Spring Boot, Hibernate, Maven, Gradle &amp; JUnit 5 are external ecosystem libraries built on top of the JDK.</div></div>
+        <div class="chip-row">${cats.map(c => `<button class="chip ${javaFwCat === c ? "active" : ""}" onclick="PBrainCourseHub.setJavaFwCat('${escapeHtml(c)}')" type="button">${c === "ALL" ? `All (${fws.length})` : escapeHtml(c)}</button>`).join("")}</div>
+        <div class="grid-2">
+          <div class="card" style="max-height:560px;overflow-y:auto;">
+            <div class="section-head"><span class="section-title">Java Ecosystem (${filtered.length})</span><span class="diff-badge">${exploredSet.size}/${fws.length} Explored</span></div>
+            ${filtered.map(fw => {
+              const isSel = active && fw.id === active.id;
+              const isExp = exploredSet.has(fw.id);
+              return `<div class="dsa-list-item ${isSel ? "selected" : ""}" onclick="PBrainCourseHub.selectJavaFw('${escapeHtml(fw.id)}')">
+                <div><div style="font-weight:700;font-size:0.82rem;">${fw.number}. ${escapeHtml(fw.name)}</div><div class="section-sub">${escapeHtml(fw.category || "")}</div></div>
+                <span class="diff-badge ${isExp ? "done" : ""}">${isExp ? "✓ Explored" : "View"}</span>
+              </div>`;
+            }).join("")}
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+            ${active ? `
+              <div class="section-head">
+                <div><div class="section-title">${active.number}. ${escapeHtml(active.name)}</div><div class="section-sub">${escapeHtml(active.category || "")}</div></div>
+                <button class="btn ${exploredSet.has(active.id) ? "btn-emerald" : "btn-outline"}" style="min-height:36px;" onclick="PBrainCourseHub.toggleJavaFwExplored('${escapeHtml(active.id)}')" type="button">${exploredSet.has(active.id) ? "✓ Explored" : "Mark Explored"}</button>
+              </div>
+              <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">${escapeHtml(active.summary || "")}</p>
+              ${active.coreVsExternalNote ? `<div class="sample-box" style="font-size:0.78rem;"><strong>Core vs External Note:</strong> ${escapeHtml(active.coreVsExternalNote)}</div>` : ""}
+              ${active.whatItDoes ? `<div class="sample-box" style="font-size:0.78rem;"><strong>What It Does:</strong> ${escapeHtml(active.whatItDoes)}</div>` : ""}
+              ${active.whenToUse ? `<div class="explain-box" style="font-size:0.78rem;"><span>🎯</span><div><strong>When To Use:</strong> ${escapeHtml(active.whenToUse)}</div></div>` : ""}
+              ${active.codeExample ? `<pre class="code-pre">${escapeHtml(active.codeExample)}</pre>` : ""}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                ${active.codeExample ? `<button class="btn btn-primary" onclick="PBrainCourseHub.testJavaFwInCompiler('${escapeHtml(active.id)}')" type="button">▶ Test Core Java Pattern in Compiler</button>` : ""}
+                ${active.runnableInCompilerNote ? `<span class="section-sub">${escapeHtml(active.runnableInCompilerNote)}</span>` : ""}
+              </div>` : ""}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Dedicated HTML & CSS Live Editor Tab
+  function ensureHtmlEditorInitialized() {
+    if (!htmlEditorDoc.html && !htmlEditorDoc.css) {
+      const first = HTML_PRESETS[0];
+      htmlEditorDoc.title = first.title;
+      htmlEditorDoc.html = first.html;
+      htmlEditorDoc.css = first.css;
+    }
+  }
+
+  function renderHtmlCssEditorTab() {
+    ensureHubState();
+    ensureHtmlEditorInitialized();
+    const saved = appState.savedHtmlPages || [];
+    const docPreview = typeof PBrainHtmlCssEngine !== "undefined"
+      ? PBrainHtmlCssEngine.buildCombinedDocument(htmlEditorDoc.html, htmlEditorDoc.css)
+      : `<style>${htmlEditorDoc.css}</style>${htmlEditorDoc.html}`;
+    const vpWidth = htmlEditorDoc.viewport === "mobile" ? "375px" : htmlEditorDoc.viewport === "tablet" ? "768px" : "100%";
+    const activeText = htmlEditorDoc.activeFile === "css" ? htmlEditorDoc.css : htmlEditorDoc.html;
+    const lineCount = activeText ? activeText.split("\n").length : 1;
+    const ev = htmlEditorDoc.evalRes;
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="section-head">
+            <div><div class="section-title">HTML &amp; CSS Live Interactive Editor</div><div class="section-sub">Edit index.html + styles.css side-by-side with live diagnostics &amp; responsive viewports</div></div>
+            <button class="btn btn-primary" style="min-height:36px;" onclick="PBrainCourseHub.openHtmlFullscreen()" type="button">⛶ Fullscreen Preview</button>
+          </div>
+          <div class="chip-row">
+            ${HTML_PRESETS.map((pr, i) => `<button class="chip ${htmlPresetIdx === i ? "active" : ""}" onclick="PBrainCourseHub.loadHtmlPreset(${i})" type="button">${escapeHtml(pr.title)}</button>`).join("")}
+            ${saved.map(sp => `<button class="chip ${htmlPresetIdx === -1 && htmlEditorDoc.title === sp.title ? "active" : ""}" onclick="PBrainCourseHub.loadSavedHtmlPage('${escapeHtml(sp.id)}')" type="button">💾 ${escapeHtml(sp.title)}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input class="search-input" id="hcEditorTitleInput" style="flex:1;min-width:180px;min-height:38px;" value="${escapeHtml(htmlEditorDoc.title)}" placeholder="Page title..." />
+            <button class="btn btn-emerald" style="min-height:38px;" onclick="PBrainCourseHub.saveHtmlEditorPage()" type="button">💾 Save Page</button>
+            <button class="btn btn-outline" style="min-height:38px;" onclick="PBrainCourseHub.validateHtmlEditor()" type="button">✓ Run Validator</button>
+            <button class="btn btn-outline" style="min-height:38px;" onclick="PBrainCourseHub.resetHtmlEditor()" type="button">↺ Reset</button>
+            <button class="btn btn-outline" style="min-height:38px;" onclick="PBrainCourseHub.clearHtmlEditor()" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="practice-editor-card">
+            <div class="practice-editor-topbar">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="chip ${htmlEditorDoc.activeFile === "html" ? "active" : ""}" onclick="PBrainCourseHub.setHtmlEditorFile('html')" type="button">index.html</button>
+                <button class="chip ${htmlEditorDoc.activeFile === "css" ? "active" : ""}" onclick="PBrainCourseHub.setHtmlEditorFile('css')" type="button">styles.css</button>
+                <span class="diff-badge" style="background:rgba(255,255,255,0.12);color:#e2e8f0;">${lineCount} lines</span>
+              </div>
+              <button class="top-pill-btn" style="min-height:30px;padding:3px 10px;" onclick="PBrainCourseHub.copyHtmlActiveCode()" type="button">Copy</button>
+            </div>
+            <textarea class="practice-code-textarea" id="hcLiveEditorBox" style="min-height:290px;" spellcheck="false" oninput="PBrainCourseHub.onHtmlEditorInput(this.value)">${escapeHtml(activeText)}</textarea>
+          </div>
+
+          <div class="card" style="gap:8px;">
+            <div class="editor-viewport-bar">
+              <strong style="font-size:0.78rem;">Viewport Preview (${escapeHtml(htmlEditorDoc.viewport.toUpperCase())})</strong>
+              <div class="chip-row">
+                <button class="chip ${htmlEditorDoc.viewport === "mobile" ? "active" : ""}" onclick="PBrainCourseHub.setHtmlPreviewViewport('mobile')" type="button">Mobile 375px</button>
+                <button class="chip ${htmlEditorDoc.viewport === "tablet" ? "active" : ""}" onclick="PBrainCourseHub.setHtmlPreviewViewport('tablet')" type="button">Tablet 768px</button>
+                <button class="chip ${htmlEditorDoc.viewport === "desktop" ? "active" : ""}" onclick="PBrainCourseHub.setHtmlPreviewViewport('desktop')" type="button">Desktop 100%</button>
+              </div>
+            </div>
+            <div class="html-preview-stage">
+              <iframe id="hcLivePreviewFrame" style="width:${vpWidth};max-width:100%;" sandbox="allow-scripts" srcdoc="${escapeHtml(docPreview)}"></iframe>
+            </div>
+            ${ev ? `<div class="sample-box" style="border-left:4px solid ${ev.errorCount ? "#e11d48" : "#059669"};">
+              <strong style="font-size:0.78rem;">${ev.errorCount ? `⚠ ${ev.errorCount} Issue(s) Found` : "✓ HTML &amp; CSS Syntax Validated"}</strong>
+              ${Array.isArray(ev.diagnostics) && ev.diagnostics.length ? `<div class="prac-diag-list">${ev.diagnostics.map(d => `<div class="prac-diag-item ${d.severity === "ERROR" ? "error" : "warn"}">${escapeHtml(d.message)}</div>`).join("")}</div>` : `<div class="section-sub">Clean markup &amp; stylesheet rules!</div>`}
+            </div>` : ""}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Dedicated Data Science Analytics Sandbox Tab
+  function ensureDsSandboxInitialized() {
+    if (!dsSandbox.code) {
+      const s = DS_SANDBOX_SAMPLES[0];
+      dsSandbox.lang = s.lang;
+      dsSandbox.code = s.code;
+      dsSandbox.stdin = s.stdin;
+    }
+  }
+
+  function renderDsSandboxTab() {
+    ensureHubState();
+    ensureDsSandboxInitialized();
+    const saved = (appState.savedSandboxScripts || []).filter(s => s.courseId === "data_science");
+    return `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="section-head">
+            <div><div class="section-title">Data Science Analytics Sandbox (Python • R • SQL)</div><div class="section-sub">Run Python (Pyodide/Judge0), R statistical plots &amp; SQLite queries with live inline charts</div></div>
+          </div>
+          <div class="chip-row">
+            ${["python", "r", "sql"].map(lg => `<button class="chip ${dsSandbox.lang === lg ? "active" : ""}" onclick="PBrainCourseHub.setDsSandboxLang('${lg}')" type="button">${lg === "python" ? "Python 3 + Pandas/Plot" : lg === "r" ? "R 4.0 + Stats" : "SQL (SQLite)"}</button>`).join("")}
+          </div>
+          <div class="chip-row">
+            ${DS_SANDBOX_SAMPLES.map((s, idx) => `<button class="chip ${dsSandbox.sampleIdx === idx ? "active" : ""}" onclick="PBrainCourseHub.loadDsSandboxSample(${idx})" type="button">${escapeHtml(s.title)} (${s.lang.toUpperCase()})</button>`).join("")}
+            ${saved.map(sc => `<button class="chip" onclick="PBrainCourseHub.loadSavedSandboxScript('${escapeHtml(sc.id)}')" type="button">💾 ${escapeHtml(sc.title)}</button>`).join("")}
+          </div>
+          <textarea class="code-editor" id="dsSandboxCodeBox" style="min-height:210px;" spellcheck="false" oninput="PBrainCourseHub.onDsSandboxCode(this.value)">${escapeHtml(dsSandbox.code)}</textarea>
+          <input class="search-input" id="dsSandboxStdinBox" style="min-height:36px;" value="${escapeHtml(dsSandbox.stdin)}" placeholder="Optional stdin..." oninput="PBrainCourseHub.onDsSandboxStdin(this.value)" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="PBrainCourseHub.runDsSandbox()" ${dsSandbox.running ? "disabled" : ""} type="button">${dsSandbox.running ? "⏳ Executing..." : "▶ Run Analytics Script"}</button>
+            <button class="btn btn-emerald" onclick="PBrainCourseHub.saveSandboxScript('data_science')" type="button">💾 Save Script Locally</button>
+            <button class="btn btn-outline" onclick="PBrainCourseHub.clearDsSandboxOutput()" type="button">Clear Output</button>
+          </div>
+          ${dsSandbox.res ? `
+            <div class="practice-console-card ${dsSandbox.res.success ? "is-success" : "is-error"}">
+              <div class="practice-console-head">
+                <span class="practice-status-pill ${dsSandbox.res.success ? "is-success" : "is-error"}">${dsSandbox.res.success ? "✓ Execution Output" : "⚠ Execution Error"}</span>
+                <span class="practice-console-lang">${escapeHtml(dsSandbox.lang.toUpperCase())}</span>
+              </div>
+              <pre class="practice-console-text ${dsSandbox.res.success ? "" : "is-error"}">${escapeHtml(PBrainCompiler.formatResult(dsSandbox.res))}</pre>
+              <div id="dsSandboxVisualHost" class="visual-host"></div>
+            </div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  // Dedicated Linux Commands (60) Tab + Terminal Tab
+  function renderLinuxCommandsTab() {
+    const cmds = Array.isArray(courseData.commands) ? courseData.commands : [];
+    const cats = ["ALL", ...new Set(cmds.map(c => c.category).filter(Boolean))];
+    const q = linuxCmdSearch.trim().toLowerCase();
+    const filtered = cmds.filter(c => {
+      const catOk = linuxCmdCat === "ALL" || c.category === linuxCmdCat;
+      const txt = `${c.command || ""} ${c.summary || ""} ${c.syntax || ""}`.toLowerCase();
+      return catOk && (!q || txt.includes(q));
+    });
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div class="section-head">
+            <div><div class="section-title">Linux Command Reference (${cmds.length} Commands)</div><div class="section-sub">Search commands, inspect syntax &amp; flags, or test live in Quick Shell</div></div>
+            <button class="btn ${linuxQuickShellOpen ? "btn-indigo" : "btn-outline"}" style="min-height:36px;" onclick="PBrainCourseHub.toggleLinuxQuickShell()" type="button">${linuxQuickShellOpen ? "Hide Quick Shell" : ">_ Try Terminal"}</button>
+          </div>
+          ${linuxQuickShellOpen ? `
+            <div class="linux-term-wrap">
+              <div class="linux-term-head"><span>student@pbrain:~</span><span>Inline Quick Shell</span></div>
+              <div class="linux-term-log" style="max-height:150px;">${(linuxQuickShellHistory.length ? linuxQuickShellHistory : ["$ help — try ls, pwd, uname -a, grep, cat"]).map(l => `<div>${escapeHtml(l)}</div>`).join("")}</div>
+              <div class="linux-term-input-row">
+                <span class="linux-term-prompt">student@pbrain:~$</span>
+                <input class="linux-term-input" id="chLinuxQuickInput" placeholder="Type command (e.g. ls -la, uname -a, pwd)..." onkeydown="if(event.key==='Enter')PBrainCourseHub.runLinuxQuickCmd()" />
+                <button class="top-pill-btn accent" onclick="PBrainCourseHub.runLinuxQuickCmd()" type="button">Run</button>
+              </div>
+            </div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input class="search-input" style="flex:1;min-width:200px;" value="${escapeHtml(linuxCmdSearch)}" placeholder="Search 60 commands (grep, chmod, awk, ss, tar...)" oninput="PBrainCourseHub.setLinuxCmdSearch(this.value)" />
+          </div>
+          <div class="chip-row">${cats.map(c => `<button class="chip ${linuxCmdCat === c ? "active" : ""}" onclick="PBrainCourseHub.setLinuxCmdCat('${escapeHtml(c)}')" type="button">${c === "ALL" ? `All (${cmds.length})` : escapeHtml(c)}</button>`).join("")}</div>
+        </div>
+        <div class="grid-3">
+          ${filtered.map(c => {
+            const origIdx = cmds.indexOf(c);
+            return `<div class="sample-box">
+              <div class="section-head"><strong style="color:var(--blue);font-size:0.86rem;">${escapeHtml(c.command || c.name || "")}</strong><span class="diff-badge">${escapeHtml(c.category || "")}</span></div>
+              <div style="font-size:0.76rem;color:var(--text-secondary);margin:3px 0;">${escapeHtml(c.summary || c.description || "")}</div>
+              ${c.syntax ? `<pre style="margin-top:4px;">${escapeHtml(c.syntax)}</pre>` : ""}
+              ${renderBullets("Flags", c.options)}
+              ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:32px;margin-top:6px;" onclick="PBrainCourseHub.runCommandDoc(${origIdx})" type="button">▶ Run Example in Bash</button>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  function renderLinuxTerminalTab() {
+    ensureHubState();
+    if (!linuxTerm.code) {
+      const s = LINUX_TERM_SAMPLES[0];
+      linuxTerm.lang = s.lang;
+      linuxTerm.code = s.code;
+      linuxTerm.stdin = s.stdin;
+    }
+    const saved = (appState.savedSandboxScripts || []).filter(s => s.courseId === "linux");
+    return `
+      <div class="card">
+        <div class="section-head">
+          <div><div class="section-title">Linux Terminal &amp; C Runtime</div><div class="section-sub">Execute real Bash 5.0.0 shell scripts or C (GCC) programs via Judge0/Wandbox</div></div>
+          <button class="btn btn-indigo" style="min-height:36px;" onclick="navigateTo('linux-terminal')" type="button">Open Full CLI Simulator (10 Missions) →</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip ${linuxTerm.lang === "bash" ? "active" : ""}" onclick="PBrainCourseHub.setLinuxTermLang('bash')" type="button">Bash 5.0.0 Shell</button>
+          <button class="chip ${linuxTerm.lang === "c" ? "active" : ""}" onclick="PBrainCourseHub.setLinuxTermLang('c')" type="button">C (GCC 14.1.0 POSIX)</button>
+        </div>
+        <div class="chip-row">
+          ${LINUX_TERM_SAMPLES.map((s, idx) => `<button class="chip ${linuxTerm.sampleIdx === idx ? "active" : ""}" onclick="PBrainCourseHub.loadLinuxTermSample(${idx})" type="button">${escapeHtml(s.title)} (${s.lang.toUpperCase()})</button>`).join("")}
+          ${saved.map(sc => `<button class="chip" onclick="PBrainCourseHub.loadSavedSandboxScript('${escapeHtml(sc.id)}')" type="button">💾 ${escapeHtml(sc.title)}</button>`).join("")}
+        </div>
+        <textarea class="code-editor" id="linuxTermCodeBox" style="min-height:200px;" spellcheck="false" oninput="PBrainCourseHub.onLinuxTermCode(this.value)">${escapeHtml(linuxTerm.code)}</textarea>
+        <input class="search-input" id="linuxTermStdinBox" style="min-height:36px;" value="${escapeHtml(linuxTerm.stdin)}" placeholder="Optional stdin..." oninput="PBrainCourseHub.onLinuxTermStdin(this.value)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="PBrainCourseHub.runLinuxTerm()" ${linuxTerm.running ? "disabled" : ""} type="button">${linuxTerm.running ? "⏳ Executing..." : `▶ Execute ${linuxTerm.lang.toUpperCase()}`}</button>
+          <button class="btn btn-emerald" onclick="PBrainCourseHub.saveSandboxScript('linux')" type="button">💾 Save Script Locally</button>
+        </div>
+        ${linuxTerm.res ? `
+          <div class="practice-console-card ${linuxTerm.res.success ? "is-success" : "is-error"}">
+            <div class="practice-console-head">
+              <span class="practice-status-pill ${linuxTerm.res.success ? "is-success" : "is-error"}">${linuxTerm.res.success ? "✓ Execution Output" : "⚠ Error"}</span>
+              <span class="practice-console-lang">${escapeHtml(linuxTerm.lang.toUpperCase())}</span>
+            </div>
+            <pre class="practice-console-text ${linuxTerm.res.success ? "" : "is-error"}">${escapeHtml(PBrainCompiler.formatResult(linuxTerm.res))}</pre>
+          </div>` : ""}
+      </div>`;
+  }
+
+  // Embedded Course Compiler Tab
+  function renderCourseCompilerTab() {
+    const langId = trackMeta.langKey || "python";
+    const tpl = (typeof COMPILER_TEMPLATES !== "undefined" && COMPILER_TEMPLATES[langId]) || { label: langId.toUpperCase(), presets: [] };
+    if (!inlineCompiler.code) {
+      inlineCompiler.code = trackMeta.sampleCode || (tpl.presets[0] && tpl.presets[0].code) || "";
+    }
+    return `
+      <div class="card">
+        <div class="section-head">
+          <div><div class="section-title">${escapeHtml(trackMeta.short)} Embedded Compiler (${escapeHtml(tpl.label || langId)})</div><div class="section-sub">Execute real ${escapeHtml(trackMeta.title)} snippets &amp; plots directly inside the Course Hub</div></div>
+          <button class="btn btn-outline" style="min-height:36px;" onclick="openCompilerWithCode('${escapeHtml(langId)}', document.getElementById('chInlineCompilerCode')?.value || '')" type="button">Pop Out to Multi-Lang Runner →</button>
+        </div>
+        ${Array.isArray(tpl.presets) && tpl.presets.length ? `<div class="chip-row">${tpl.presets.map((pr, i) => `<button class="chip" onclick="PBrainCourseHub.loadInlineCompilerPreset(${i})" type="button">${escapeHtml(pr.name)}</button>`).join("")}</div>` : ""}
+        <textarea class="code-editor" id="chInlineCompilerCode" style="min-height:220px;" spellcheck="false" oninput="PBrainCourseHub.onInlineCompilerCode(this.value)">${escapeHtml(inlineCompiler.code)}</textarea>
+        <input class="search-input" id="chInlineCompilerStdin" style="min-height:36px;" value="${escapeHtml(inlineCompiler.stdin)}" placeholder="Optional stdin..." oninput="PBrainCourseHub.onInlineCompilerStdin(this.value)" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="PBrainCourseHub.runInlineCompiler()" ${inlineCompiler.running ? "disabled" : ""} type="button">${inlineCompiler.running ? "⏳ Executing..." : "▶ Compile & Run"}</button>
+          <button class="btn btn-outline" onclick="PBrainCourseHub.resetInlineCompiler()" type="button">↺ Reset Sample</button>
+        </div>
+        ${inlineCompiler.res ? `
+          <div class="practice-console-card ${inlineCompiler.res.success ? "is-success" : "is-error"}">
+            <div class="practice-console-head">
+              <span class="practice-status-pill ${inlineCompiler.res.success ? "is-success" : "is-error"}">${inlineCompiler.res.success ? "✓ Execution Output" : "⚠ Compilation / Runtime Error"}</span>
+              <span class="practice-console-lang">${escapeHtml(langId.toUpperCase())}</span>
+            </div>
+            <pre class="practice-console-text ${inlineCompiler.res.success ? "" : "is-error"}">${escapeHtml(PBrainCompiler.formatResult(inlineCompiler.res))}</pre>
+            <div id="chInlineCompilerVisualHost" class="visual-host"></div>
+          </div>` : ""}
+      </div>`;
+  }
+
+  function renderTestsTab(tests) {
+    ensureHubState();
+    const isC = trackMeta && trackMeta.id === "lang_c";
+    const showKannada = isC && !!appState.cKannadaMode;
+    return `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="section-head">
+          <div class="section-title">Module Practice Tests (${tests.length})</div>
+          ${isC ? `<button class="c-kannada-pill ${showKannada ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${showKannada ? "ON ✓" : "OFF"}</button>` : ""}
+        </div>
+        <div class="grid-2">${tests.map((t, i) => {
+          const isFill = t.type === "FILL_BLANK";
+          const isCoding = t.type === "CODING_CHALLENGE" || (!isFill && (!Array.isArray(t.options) || !t.options.length));
+          const fillMsg = testFillFeedback[i];
+          return `<div class="sample-box"><div style="font-weight:700;font-size:0.82rem;white-space:pre-wrap;">${i + 1}. ${escapeHtml(t.prompt)}</div>
+            ${showKannada && t.kannadaHint ? `<div class="section-sub" style="margin:3px 0;color:var(--indigo);">${escapeHtml(t.kannadaHint)}</div>` : ""}
+            ${t.codeSnippet || t.starterCode ? `<pre class="code-pre" style="margin:6px 0;">${escapeHtml(t.codeSnippet || t.starterCode)}</pre>` : ""}
+            ${isFill
+              ? `<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                   <input class="search-input" id="ct-fill-${i}" style="flex:1;min-width:140px;min-height:38px;" placeholder="Type exact answer..." />
+                   <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainCourseHub.checkFillTest(${i})" type="button">Check Answer</button>
+                 </div>
+                 ${fillMsg ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${fillMsg.ok ? "#059669" : "#d97706"};">${escapeHtml(fillMsg.text)}</div>` : ""}`
+              : isCoding
+                ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+                     ${t.starterCode ? `<button class="btn btn-primary" style="min-height:36px;" onclick="PBrainCourseHub.runTestStarter(${i})" type="button">▶ Solve in Compiler</button>` : ""}
+                     ${t.expectedSampleOutput ? `<span class="section-sub"><strong>Expected:</strong> <code>${escapeHtml(t.expectedSampleOutput)}</code></span>` : ""}
+                   </div>
+                   ${t.explanation ? `<div class="section-sub" style="margin-top:4px;">${escapeHtml(t.explanation)}</div>` : ""}`
+                : `<div class="chip-row" style="margin-top:6px;">${(t.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="PBrainCourseHub.checkTest(${i},${oi},${t.correctOptionIndex})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
+                   <div id="ct-msg-${i}" class="section-sub" style="margin-top:4px;font-weight:700;"></div>`}
+          </div>`;
+        }).join("")}</div>
+      </div>`;
   }
 
   function getFilteredCoursePractice() {
@@ -216,10 +1099,7 @@ const PBrainCourseHub = (() => {
 
   function hydrateHubPracticeProblem(prob) {
     if (!prob) {
-      prac.selectedId = "";
-      prac.codeInput = "";
-      prac.cssInput = "";
-      prac.stdinInput = "";
+      prac.selectedId = ""; prac.codeInput = ""; prac.cssInput = ""; prac.stdinInput = "";
       return;
     }
     prac.selectedId = prob.id;
@@ -277,8 +1157,7 @@ const PBrainCourseHub = (() => {
           <div class="chip-row" style="margin-top:8px;">
             <button class="btn btn-outline" onclick="PBrainCourseHub.setPracticeDiff('ALL')" type="button">Show All Exercises</button>
           </div>
-        </div>
-      `;
+        </div>`;
     }
     const trackId = trackMeta ? trackMeta.id : "";
     const langId = cur.isDualHtmlCss ? "html" : (cur.language || (trackMeta && trackMeta.langKey) || "python");
@@ -297,8 +1176,7 @@ const PBrainCourseHub = (() => {
           ${trackId === "r_programming" ? `<button class="chip" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 Open 12 R Graph Labs</button>` : ""}
           <button class="chip" onclick="openCoursePractice('${escapeHtml(trackId)}', '${escapeHtml(cur.id)}')" type="button">⚡ Full Practice Zone (Incl. Bug &amp; Output Drills) →</button>
         </div>
-      </div>
-    `;
+      </div>`;
 
     const listHtml = `
       <div class="card" style="max-height:560px;overflow-y:auto;">
@@ -317,8 +1195,7 @@ const PBrainCourseHub = (() => {
             <span class="diff-badge ${pSolved ? "done" : ""}">${pSolved ? "✓ Solved" : "Solve"}</span>
           </div>`;
         }).join("")}
-      </div>
-    `;
+      </div>`;
 
     const instructionsHtml = Array.isArray(cur.instructions) && cur.instructions.length
       ? `<ul class="prac-instructions-list">${cur.instructions.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : "";
@@ -329,8 +1206,7 @@ const PBrainCourseHub = (() => {
         ${cur.outputFormat ? `<div><strong>Output Format:</strong> ${escapeHtml(cur.outputFormat)}</div>` : ""}
         ${cur.sampleInput ? `<div style="margin-top:3px;"><strong>Sample Input:</strong> <code>${escapeHtml(cur.sampleInput)}</code></div>` : ""}
         ${(cur.sampleOutput || cur.expectedOutput) ? `<div style="margin-top:3px;"><strong>Expected Output:</strong> <code>${escapeHtml(cur.sampleOutput || cur.expectedOutput)}</code></div>` : ""}
-      </div>
-    ` : "";
+      </div>` : "";
 
     let workspaceHtml = "";
     if (cur.isDualHtmlCss && typeof PBrainHtmlCssEngine !== "undefined") {
@@ -369,9 +1245,7 @@ const PBrainCourseHub = (() => {
               ${ev.matchedCssTokens.map(t => `<span class="diff-badge done">✓ CSS: ${escapeHtml(t)}</span>`).join("")}
               ${ev.missingCssTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
             </div>
-          </div>
-        ` : ""}
-      `;
+          </div>` : ""}`;
     } else {
       const hasTests = (Array.isArray(cur.testCases) && cur.testCases.length > 0) || !!(cur.sampleOutput || cur.expectedOutput) || cur.id === "ds_prac_07";
       const tcHtml = (prac.testResults && Array.isArray(prac.testResults.results)) ? `
@@ -389,11 +1263,9 @@ const PBrainCourseHub = (() => {
                 </div>
                 <div class="prac-tc-io"><strong>Expected:</strong> <code>${escapeHtml(tc.expectedOutput || "(none)")}</code> • <strong>Actual:</strong> <code>${escapeHtml(tc.actualOutput || "(empty)")}</code></div>
                 ${tc.error ? `<div class="prac-tc-err">${escapeHtml(tc.error)}</div>` : ""}
-              </div>
-            `).join("")}
+              </div>`).join("")}
           </div>
-        </div>
-      ` : "";
+        </div>` : "";
 
       workspaceHtml = `
         <div class="practice-editor-card">
@@ -415,8 +1287,7 @@ const PBrainCourseHub = (() => {
             <div class="section-head"><strong style="font-size:0.8rem;">Reference Solution</strong><button class="chip" onclick="PBrainCourseHub.loadPracticeSolution()" type="button">Copy into Editor</button></div>
             <pre class="code-pre" style="margin-top:6px;">${escapeHtml(cur.solutionCode)}</pre>
             ${cur.explanation ? `<div class="section-sub" style="margin-top:4px;">${escapeHtml(cur.explanation)}</div>` : ""}
-          </div>
-        ` : ""}
+          </div>` : ""}
         ${(prac.runOutputMessage !== null || prac.testResults) ? `
           <div class="practice-console-card ${prac.runOutputIsError ? "is-error" : "is-success"}">
             <div class="practice-console-head">
@@ -426,9 +1297,7 @@ const PBrainCourseHub = (() => {
             <pre class="practice-console-text ${prac.runOutputIsError ? "is-error" : ""}">${escapeHtml(prac.runOutputMessage || "")}</pre>
             ${tcHtml}
             <div id="chPracVisualHost" class="visual-host"></div>
-          </div>
-        ` : ""}
-      `;
+          </div>` : ""}`;
     }
 
     const detailHtml = `
@@ -448,8 +1317,7 @@ const PBrainCourseHub = (() => {
           ${prac.showHint ? `<div class="explain-box"><span>💡</span><span>${escapeHtml(cur.hint)}</span></div>` : ""}
         ` : ""}
         ${workspaceHtml}
-      </div>
-    `;
+      </div>`;
 
     return diffRow + `<div class="grid-2">${listHtml}<div>${detailHtml}</div></div>`;
   }
@@ -607,12 +1475,19 @@ const PBrainCourseHub = (() => {
   function render() {
     const host = document.getElementById("lessonReaderCard");
     if (!host || !trackMeta) return;
+    ensureHubState();
+    syncLearnCatalogVisibility(true);
     host.style.display = "flex";
     document.getElementById("readerTitle").textContent = trackMeta.title;
     document.getElementById("readerCategory").textContent = `${trackMeta.category} • ${trackMeta.level} • ${trackMeta.lessons} Lessons`;
     document.getElementById("readerBody").textContent = trackMeta.summary;
+    const emblemEl = document.getElementById("readerEmblem");
+    if (emblemEl) {
+      emblemEl.textContent = trackMeta.short || "PB";
+      emblemEl.style.background = trackMeta.color || "#2563EB";
+    }
 
-    const done = appState.completedTrackIds.includes(trackMeta.id);
+    const done = (appState.completedTrackIds || []).includes(trackMeta.id);
     const markBtn = document.getElementById("markTrackCompleteBtn");
     if (markBtn) {
       markBtn.textContent = done ? "Completed ✓" : "✓ Mark Completed";
@@ -649,24 +1524,25 @@ const PBrainCourseHub = (() => {
     const commands = courseData.commands || [];
     const quizzes = normalizeQuizzes(courseData.quizzes);
     const interviews = normalizeInterviews(courseData.interviews);
-    const hasOverview = !!(courseData.overview || (courseData.history && courseData.history.length) || (courseData.modules && courseData.modules.length));
-
     const rVizExamples = (trackMeta.id === "r_programming" && typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES))
-      ? PBrainVisuals.R_GRAPH_EXAMPLES
-      : [];
+      ? PBrainVisuals.R_GRAPH_EXAMPLES : [];
+    const hasEmbeddedCompiler = ["lang_c", "lang_cpp", "lang_python", "lang_java", "r_programming", "machine_learning", "ai"].includes(trackMeta.id);
 
-    const tabs = [];
-    if (hasOverview) tabs.push({ id: "overview", label: "Overview & Modules" });
+    const tabs = [{ id: "home", label: "Home" }];
     if (lessons.length) tabs.push({ id: "lessons", label: `Lessons (${lessons.length})` });
     if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice Zone (${coursePracticeList.length})` });
+    if (trackMeta.id === "lang_java" && frameworks.length) tabs.push({ id: "frameworks", label: `Frameworks (${frameworks.length})` });
+    if (trackMeta.id === "lang_html_css") tabs.push({ id: "editor", label: "Live Editor" });
+    if (trackMeta.id === "data_science") tabs.push({ id: "sandbox", label: "Analytics Sandbox" });
     if (rVizExamples.length) tabs.push({ id: "visuals", label: `Graphs & ggplot2 (${rVizExamples.length})` });
+    if (trackMeta.id === "linux" && commands.length) tabs.push({ id: "commands", label: `Commands (${commands.length})` });
+    if (trackMeta.id === "linux") tabs.push({ id: "terminal", label: "Terminal" });
     if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
-    if (projects.length || frameworks.length || tests.length || commands.length) {
-      const cnt = projects.length + frameworks.length + tests.length + commands.length;
-      tabs.push({ id: "projects", label: `Projects & Extras (${cnt})` });
-    }
+    if (projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
+    if (tests.length) tabs.push({ id: "tests", label: `Tests (${tests.length})` });
     if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
     if (interviews.length) tabs.push({ id: "interviews", label: `Interviews (${interviews.length})` });
+    if (hasEmbeddedCompiler) tabs.push({ id: "compiler", label: "Compiler" });
 
     if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
 
@@ -684,48 +1560,46 @@ const PBrainCourseHub = (() => {
         <div class="learn-hub-stats-row">
           ${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
           ${coursePracticeList.length ? `<span>⚡ ${coursePracticeList.length} Practice Exercises</span>` : ""}
+          ${frameworks.length ? `<span>☕ ${frameworks.length} Frameworks</span>` : ""}
           ${rVizExamples.length ? `<span>📈 ${rVizExamples.length} Graph Labs</span>` : ""}
+          ${commands.length ? `<span>⌘ ${commands.length} Commands</span>` : ""}
           ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}
           ${projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
+          ${tests.length ? `<span>📝 ${tests.length} Tests</span>` : ""}
           ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
           ${interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}
         </div>
       </div>
-      <div class="chip-row" style="margin-bottom:8px;">${tabs.map(t =>
+      <div class="course-hub-tabs">${tabs.map(t =>
       `<button class="chip ${activeSubTab === t.id ? "active" : ""}" onclick="PBrainCourseHub.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
     ).join("")}<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('${escapeHtml(trackMeta.id)}')" type="button">⚡ Full ${escapeHtml(trackMeta.short)} Practice →</button></div>`;
 
-    if (activeSubTab === "overview") {
-      if (courseData.overview) {
-        const ov = courseData.overview;
-        bodyHtml += `<div class="sample-box"><pre style="white-space:pre-wrap;color:var(--text-primary);font-family:inherit;font-size:0.82rem;">${escapeHtml(typeof ov === "string" ? ov : JSON.stringify(ov, null, 2))}</pre></div>`;
-      }
-      if (Array.isArray(courseData.history) && courseData.history.length) {
-        bodyHtml += `<div class="grid-2">${courseData.history.map(h => `<div class="sample-box">
-          <div style="font-weight:800;">${h.number || ""}. ${escapeHtml(h.title || "")}</div>
-          <p style="font-size:0.78rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(h.summary || "")}</p>
-          ${renderBullets("Key Points", h.keyPoints)}
-        </div>`).join("")}</div>`;
-      }
-      if (Array.isArray(courseData.modules) && courseData.modules.length) {
-        bodyHtml += courseData.modules.map(m => `<div class="card">
-          <div style="font-weight:800;font-size:0.9rem;">Module ${m.number || ""}: ${escapeHtml(m.title)}</div>
-          <div class="section-sub">${escapeHtml(m.kannadaTitle || "")} — ${escapeHtml(m.summary || "")}</div>
-          ${(m.topics || []).map(tp => `<div class="sample-box"><div style="font-weight:700;font-size:0.82rem;">${escapeHtml(tp.title)}</div>
-            <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">${escapeHtml(tp.englishExplanation || "")}</div>
-            ${tp.kannadaMeaning ? `<div style="font-size:0.76rem;color:var(--indigo);margin-top:3px;">${escapeHtml(tp.kannadaMeaning)}</div>` : ""}
-            ${tp.codeExample ? `<pre class="code-pre" style="margin-top:6px;">${escapeHtml(tp.codeExample)}</pre>` : ""}
-          </div>`).join("")}
-        </div>`).join("");
-      }
+    if (activeSubTab === "home") {
+      bodyHtml += renderCourseHomeTab();
     } else if (activeSubTab === "practice") {
       bodyHtml += renderCoursePracticeTab();
+    } else if (activeSubTab === "frameworks") {
+      bodyHtml += renderJavaFrameworksTab();
+    } else if (activeSubTab === "editor") {
+      bodyHtml += renderHtmlCssEditorTab();
+    } else if (activeSubTab === "sandbox") {
+      bodyHtml += renderDsSandboxTab();
+    } else if (activeSubTab === "commands") {
+      bodyHtml += renderLinuxCommandsTab();
+    } else if (activeSubTab === "terminal") {
+      bodyHtml += renderLinuxTerminalTab();
+    } else if (activeSubTab === "tests") {
+      bodyHtml += renderTestsTab(tests);
+    } else if (activeSubTab === "compiler") {
+      bodyHtml += renderCourseCompilerTab();
     } else if (activeSubTab === "lessons") {
       const q = lessonSearch.trim().toLowerCase();
+      const modF = lessonModuleFilter.trim().toLowerCase();
       const filtered = lessons.filter(l => {
         const lvlOk = lessonLevelFilter === "ALL" || normalizeLevel(l.level) === lessonLevelFilter;
+        const modOk = !modF || String(l.module || l.sectionTag || l.category || "").trim().toLowerCase() === modF;
         const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""} ${l.tech || ""}`.toLowerCase();
-        return lvlOk && (!q || txt.includes(q));
+        return lvlOk && modOk && (!q || txt.includes(q));
       });
       currentFilteredLessons = filtered;
       if (selectedLessonIdx >= filtered.length) selectedLessonIdx = 0;
@@ -735,7 +1609,7 @@ const PBrainCourseHub = (() => {
           <input class="search-input" style="flex:1;min-width:180px;" value="${escapeHtml(lessonSearch)}" placeholder="Filter lessons..." oninput="PBrainCourseHub.setLessonSearch(this.value)" />
           <div class="chip-row">${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map(lv =>
             `<button class="chip ${lessonLevelFilter === lv ? "active" : ""}" onclick="PBrainCourseHub.setLessonLevel('${lv}')" type="button">${lv}</button>`
-          ).join("")}</div>
+          ).join("")}${lessonModuleFilter ? `<button class="chip active" onclick="PBrainCourseHub.clearModuleFilter()" type="button">Module: ${escapeHtml(lessonModuleFilter)} ✕</button>` : ""}</div>
         </div>
         <div class="grid-2">
           <div class="card" style="max-height:580px;overflow-y:auto;">
@@ -789,18 +1663,9 @@ const PBrainCourseHub = (() => {
                   </div>
                 </div>
                 <div class="r-viz-meta-grid">
-                  <div class="r-viz-meta-item">
-                    <div class="r-viz-meta-label">Sample Data</div>
-                    <div class="r-viz-meta-val"><code>${escapeHtml(ex.sampleData)}</code></div>
-                  </div>
-                  <div class="r-viz-meta-item">
-                    <div class="r-viz-meta-label">Explanation</div>
-                    <div class="r-viz-meta-val">${escapeHtml(ex.explanation)}</div>
-                  </div>
-                  <div class="r-viz-meta-item">
-                    <div class="r-viz-meta-label">Expected Learning Outcome</div>
-                    <div class="r-viz-meta-val">${escapeHtml(ex.learningOutcome)}</div>
-                  </div>
+                  <div class="r-viz-meta-item"><div class="r-viz-meta-label">Sample Data</div><div class="r-viz-meta-val"><code>${escapeHtml(ex.sampleData)}</code></div></div>
+                  <div class="r-viz-meta-item"><div class="r-viz-meta-label">Explanation</div><div class="r-viz-meta-val">${escapeHtml(ex.explanation)}</div></div>
+                  <div class="r-viz-meta-item"><div class="r-viz-meta-label">Expected Learning Outcome</div><div class="r-viz-meta-val">${escapeHtml(ex.learningOutcome)}</div></div>
                 </div>
                 <pre class="code-pre" style="margin-top:8px;">${escapeHtml(ex.code)}</pre>
                 ${isRunning ? `<div class="sample-box" style="margin-top:8px;">⏳ Compiling &amp; rendering ${escapeHtml(ex.title)} in headless R...</div>` : ""}
@@ -812,10 +1677,8 @@ const PBrainCourseHub = (() => {
                     </div>
                     <pre class="practice-console-text ${res.success ? "" : "is-error"}">${escapeHtml(outText)}</pre>
                     <div id="rviz-host-${escapeHtml(ex.id)}" class="visual-host"></div>
-                  </div>
-                ` : ""}
-              </article>
-            `;
+                  </div>` : ""}
+              </article>`;
           }).join("")}
         </div>`;
     } else if (activeSubTab === "programs") {
@@ -845,9 +1708,8 @@ const PBrainCourseHub = (() => {
           </div>`;
         }).join("")}</div>`;
     } else if (activeSubTab === "projects") {
-      bodyHtml += `<div style="display:flex;flex-direction:column;gap:12px;">`;
-      if (projects.length) {
-        bodyHtml += `<div class="section-title">Mini-Projects (${projects.length})</div><div class="grid-2">${projects.map((pr, i) => {
+      bodyHtml += `<div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="section-title">Mini-Projects (${projects.length})</div><div class="grid-2">${projects.map((pr, i) => {
           const isWeb = !!(pr.htmlCode || pr.cssCode);
           const fullHtml = isWeb ? (pr.cssCode ? `<style>${pr.cssCode}</style>\n${pr.htmlCode || ""}` : (pr.htmlCode || "")) : "";
           const code = isWeb ? fullHtml : (pr.code || pr.sourceCode || pr.starterCode || "");
@@ -867,48 +1729,7 @@ const PBrainCourseHub = (() => {
             ${renderBullets("Step-by-Step Guide", pr.stepByStepExplanation || pr.codeExplanation)}
             ${expOut ? `<div class="result-box"><pre style="white-space:pre-wrap;font-size:0.74rem;">${escapeHtml(expOut)}</pre></div>` : ""}
           </div>`;
-        }).join("")}</div>`;
-      }
-      if (frameworks.length) {
-        bodyHtml += `<div class="section-title">Java Frameworks (${frameworks.length})</div><div class="grid-2">${frameworks.map(fw => `
-          <div class="card"><div class="section-head"><div style="font-weight:800;">${fw.number}. ${escapeHtml(fw.name)}</div><span class="diff-badge">${escapeHtml(fw.category || "")}</span></div>
-          <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(fw.summary || "")}</p>
-          <div class="sample-box" style="font-size:0.76rem;"><strong>Use when:</strong> ${escapeHtml(fw.whenToUse || fw.whatItDoes || "")}</div>
-          ${fw.codeExample ? `<pre class="code-pre">${escapeHtml(fw.codeExample)}</pre>` : ""}</div>`).join("")}</div>`;
-      }
-      if (tests.length) {
-        bodyHtml += `<div class="section-title">Module Practice Tests (${tests.length})</div><div class="grid-2">${tests.map((t, i) => {
-          const isFill = t.type === "FILL_BLANK";
-          const isCoding = t.type === "CODING_CHALLENGE" || (!isFill && (!Array.isArray(t.options) || !t.options.length));
-          const fillMsg = testFillFeedback[i];
-          return `<div class="sample-box"><div style="font-weight:700;font-size:0.82rem;white-space:pre-wrap;">${i + 1}. ${escapeHtml(t.prompt)}</div>
-            ${t.kannadaHint ? `<div class="section-sub" style="margin:3px 0;color:var(--indigo);">${escapeHtml(t.kannadaHint)}</div>` : ""}
-            ${t.codeSnippet || t.starterCode ? `<pre class="code-pre" style="margin:6px 0;">${escapeHtml(t.codeSnippet || t.starterCode)}</pre>` : ""}
-            ${isFill
-              ? `<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
-                   <input class="search-input" id="ct-fill-${i}" style="flex:1;min-width:140px;min-height:38px;" placeholder="Type exact answer..." />
-                   <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainCourseHub.checkFillTest(${i})" type="button">Check Answer</button>
-                 </div>
-                 ${fillMsg ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${fillMsg.ok ? "#059669" : "#d97706"};">${escapeHtml(fillMsg.text)}</div>` : ""}`
-              : isCoding
-                ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
-                     ${t.starterCode ? `<button class="btn btn-primary" style="min-height:36px;" onclick="PBrainCourseHub.runTestStarter(${i})" type="button">▶ Solve in Compiler</button>` : ""}
-                     ${t.expectedSampleOutput ? `<span class="section-sub"><strong>Expected:</strong> <code>${escapeHtml(t.expectedSampleOutput)}</code></span>` : ""}
-                   </div>
-                   ${t.explanation ? `<div class="section-sub" style="margin-top:4px;">${escapeHtml(t.explanation)}</div>` : ""}`
-                : `<div class="chip-row" style="margin-top:6px;">${(t.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="PBrainCourseHub.checkTest(${i},${oi},${t.correctOptionIndex})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
-                   <div id="ct-msg-${i}" class="section-sub" style="margin-top:4px;font-weight:700;"></div>`}
-          </div>`;
-        }).join("")}</div>`;
-      }
-      if (commands.length) {
-        bodyHtml += `<div class="section-title">Linux Command Reference (${commands.length})</div><div class="grid-3">${commands.map((c, idx) => `
-          <div class="sample-box"><div style="font-weight:800;color:var(--blue);">${escapeHtml(c.command || c.name || c.title)}</div>
-          <div style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(c.description || c.purpose || c.summary || "")}</div>
-          ${c.syntax || c.example ? `<pre style="margin-top:4px;">${escapeHtml(c.syntax || c.example)}</pre>` : ""}
-          ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:32px;margin-top:6px;" onclick="PBrainCourseHub.runCommandDoc(${idx})" type="button">▶ Run in Bash</button>` : ""}</div>`).join("")}</div>`;
-      }
-      bodyHtml += `</div>`;
+        }).join("")}</div></div>`;
     } else if (activeSubTab === "quizzes") {
       bodyHtml += `<div style="display:flex;flex-direction:column;gap:10px;">${quizzes.map((q, qi) => {
         const picked = quizFeedback[q.id];
@@ -933,14 +1754,18 @@ const PBrainCourseHub = (() => {
       bindHubPracticeEditorEvents();
       const vHost = document.getElementById("chPracVisualHost");
       if (vHost && typeof PBrainVisuals !== "undefined") {
-        if (prac.runResultRaw && !prac.runResultRaw.isHtmlPreview) {
-          PBrainVisuals.renderExecutionVisuals(vHost, prac.runResultRaw);
-        } else {
-          PBrainVisuals.clearVisualHost(vHost);
-        }
+        if (prac.runResultRaw && !prac.runResultRaw.isHtmlPreview) PBrainVisuals.renderExecutionVisuals(vHost, prac.runResultRaw);
+        else PBrainVisuals.clearVisualHost(vHost);
       }
     }
-
+    if (activeSubTab === "sandbox" && dsSandbox.res && !dsSandbox.res.isHtmlPreview && typeof PBrainVisuals !== "undefined") {
+      const svh = document.getElementById("dsSandboxVisualHost");
+      if (svh) PBrainVisuals.renderExecutionVisuals(svh, dsSandbox.res);
+    }
+    if (activeSubTab === "compiler" && inlineCompiler.res && !inlineCompiler.res.isHtmlPreview && typeof PBrainVisuals !== "undefined") {
+      const cvh = document.getElementById("chInlineCompilerVisualHost");
+      if (cvh) PBrainVisuals.renderExecutionVisuals(cvh, inlineCompiler.res);
+    }
     if (activeSubTab === "visuals" && typeof PBrainVisuals !== "undefined") {
       rVizExamples.forEach(ex => {
         const rState = rVizRunState[ex.id];
@@ -953,25 +1778,35 @@ const PBrainCourseHub = (() => {
   }
 
   return {
-    async open(trackId, targetLessonId, initialFilter) {
+    async open(trackId, targetLessonId, initialFilter, explicitTab) {
       const t = TRACKS.find(x => x.id === trackId || x.dataFile === trackId);
       if (!t) return;
       if (t.routeOverride) { navigateTo(t.routeOverride); return; }
+      ensureHubState();
       trackMeta = t;
       courseData = null;
       coursePracticeList = [];
       prac.diffFilter = "ALL";
       hydrateHubPracticeProblem(null);
-      activeSubTab = initialFilter === "__practice__" ? "practice" : "lessons";
+
+      // Default tab is Home (matching Android *CourseHubScreen) unless Practice, explicitTab, or direct lesson/filter target is requested
+      if (explicitTab) activeSubTab = explicitTab;
+      else if (initialFilter === "__practice__") activeSubTab = "practice";
+      else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
+      else activeSubTab = "home";
+
       rVizCatFilter = "ALL";
       selectedLessonIdx = 0;
       lessonSearch = initialFilter && initialFilter !== "__practice__" ? initialFilter : "";
       lessonLevelFilter = "ALL";
+      lessonModuleFilter = "";
       programSearch = "";
       quizFeedback = {};
       lessonMcqFeedback = {};
       testFillFeedback = {};
+      inlineCompiler = { code: t.sampleCode || "", stdin: "", running: false, res: null };
       render();
+      notifyRouteSync();
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
 
@@ -987,17 +1822,326 @@ const PBrainCourseHub = (() => {
             if (coursePracticeList.length) hydrateHubPracticeProblem(coursePracticeList[0]);
           }
           if (targetLessonId && Array.isArray(courseData.lessons)) {
-            const foundIdx = courseData.lessons.findIndex(l => l.id === targetLessonId);
-            if (foundIdx >= 0) selectedLessonIdx = foundIdx;
+            const foundIdx = courseData.lessons.findIndex(l => l.id === targetLessonId || String(l.number) === String(targetLessonId));
+            if (foundIdx >= 0) {
+              selectedLessonIdx = foundIdx;
+              rememberLastOpenedLesson(courseData.lessons[foundIdx], foundIdx);
+            }
           }
         } catch (err) {
           document.getElementById("readerModules").innerHTML = `<div class="card">Error loading course JSON: ${escapeHtml(err.message)}</div>`;
           return;
         }
         render();
+        notifyRouteSync();
       }
     },
-    setTab(t) { activeSubTab = t; render(); },
+    getState() {
+      const activeLesson = currentFilteredLessons[selectedLessonIdx];
+      const lessonKey = activeLesson ? (activeLesson.id || String(activeLesson.number || selectedLessonIdx + 1)) : null;
+      return { trackId: trackMeta ? trackMeta.id : null, activeSubTab, tab: activeSubTab, lessonKey };
+    },
+    setTab(t) { activeSubTab = t; render(); notifyRouteSync(); },
+    jumpToLessonIndex(idx) {
+      activeSubTab = "lessons";
+      lessonSearch = "";
+      lessonLevelFilter = "ALL";
+      lessonModuleFilter = "";
+      selectedLessonIdx = Math.max(0, Number(idx) || 0);
+      if (courseData && Array.isArray(courseData.lessons) && courseData.lessons[selectedLessonIdx]) {
+        rememberLastOpenedLesson(courseData.lessons[selectedLessonIdx], selectedLessonIdx);
+      }
+      render();
+      notifyRouteSync();
+    },
+    openFilteredLessons(level) {
+      activeSubTab = "lessons";
+      lessonLevelFilter = level || "ALL";
+      lessonModuleFilter = "";
+      lessonSearch = "";
+      selectedLessonIdx = 0;
+      render();
+      notifyRouteSync();
+    },
+    openModuleLessons(modName) {
+      activeSubTab = "lessons";
+      lessonModuleFilter = modName || "";
+      lessonLevelFilter = "ALL";
+      lessonSearch = "";
+      selectedLessonIdx = 0;
+      render();
+      notifyRouteSync();
+    },
+    clearModuleFilter() { lessonModuleFilter = ""; selectedLessonIdx = 0; render(); notifyRouteSync(); },
+    toggleCKannada() {
+      ensureHubState();
+      appState.cKannadaMode = !appState.cKannadaMode;
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    },
+    setAiModuleSearch(v) { aiModuleSearch = v || ""; render(); },
+
+    // Java Frameworks Tab Controls
+    setJavaFwCat(c) { javaFwCat = c || "ALL"; javaFwId = ""; render(); },
+    selectJavaFw(id) { javaFwId = id; render(); },
+    toggleJavaFwExplored(id) {
+      ensureHubState();
+      const idx = appState.exploredJavaFrameworkIds.indexOf(id);
+      if (idx >= 0) appState.exploredJavaFrameworkIds.splice(idx, 1);
+      else appState.exploredJavaFrameworkIds.push(id);
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    },
+    testJavaFwInCompiler(id) {
+      const fw = ((courseData && courseData.frameworks) || []).find(f => f.id === id);
+      if (fw && fw.codeExample) openCompilerWithCode("java", fw.codeExample, "");
+    },
+
+    // HTML/CSS Live Editor Tab Controls
+    openCombinedTrioInEditor() {
+      const ov = (courseData && courseData.overview) || {};
+      htmlPresetIdx = -1;
+      htmlEditorDoc.title = "PBrain Web Trio Card";
+      htmlEditorDoc.html = ov.combinedTrioHtml || HTML_PRESETS[0].html;
+      htmlEditorDoc.css = ov.combinedTrioCss || HTML_PRESETS[0].css;
+      htmlEditorDoc.evalRes = null;
+      activeSubTab = "editor";
+      render();
+      notifyRouteSync();
+    },
+    loadHtmlPreset(i) {
+      const p = HTML_PRESETS[i];
+      if (!p) return;
+      htmlPresetIdx = i;
+      htmlEditorDoc.title = p.title;
+      htmlEditorDoc.html = p.html;
+      htmlEditorDoc.css = p.css;
+      htmlEditorDoc.evalRes = null;
+      render();
+    },
+    loadSavedHtmlPage(id) {
+      ensureHubState();
+      const found = appState.savedHtmlPages.find(x => x.id === id);
+      if (!found) return;
+      htmlPresetIdx = -1;
+      htmlEditorDoc.title = found.title;
+      htmlEditorDoc.html = found.html;
+      htmlEditorDoc.css = found.css;
+      htmlEditorDoc.evalRes = null;
+      render();
+    },
+    setHtmlEditorFile(file) { htmlEditorDoc.activeFile = file; render(); },
+    onHtmlEditorInput(val) {
+      if (htmlEditorDoc.activeFile === "css") htmlEditorDoc.css = val;
+      else htmlEditorDoc.html = val;
+      const frame = document.getElementById("hcLivePreviewFrame");
+      if (frame && typeof PBrainHtmlCssEngine !== "undefined") {
+        frame.srcdoc = PBrainHtmlCssEngine.buildCombinedDocument(htmlEditorDoc.html, htmlEditorDoc.css);
+      }
+    },
+    setHtmlPreviewViewport(vp) {
+      htmlEditorDoc.viewport = vp || "desktop";
+      const fsFrame = document.getElementById("htmlFullscreenFrame");
+      if (fsFrame) {
+        fsFrame.style.width = vp === "mobile" ? "375px" : vp === "tablet" ? "768px" : "100%";
+      }
+      render();
+    },
+    validateHtmlEditor() {
+      if (typeof PBrainHtmlCssEngine !== "undefined" && PBrainHtmlCssEngine.validate) {
+        htmlEditorDoc.evalRes = PBrainHtmlCssEngine.validate(htmlEditorDoc.html, htmlEditorDoc.css);
+      }
+      render();
+    },
+    saveHtmlEditorPage() {
+      ensureHubState();
+      const inp = document.getElementById("hcEditorTitleInput");
+      const title = (inp ? inp.value : htmlEditorDoc.title).trim() || `Web Page ${appState.savedHtmlPages.length + 1}`;
+      htmlEditorDoc.title = title;
+      const existing = appState.savedHtmlPages.find(x => x.title === title);
+      if (existing) {
+        existing.html = htmlEditorDoc.html;
+        existing.css = htmlEditorDoc.css;
+        existing.updatedAt = Date.now();
+      } else {
+        appState.savedHtmlPages.unshift({ id: `hp_${Date.now()}`, title, html: htmlEditorDoc.html, css: htmlEditorDoc.css, updatedAt: Date.now() });
+      }
+      if (typeof recordActivity === "function") recordActivity(`Saved HTML/CSS Page: ${title}`);
+      render();
+    },
+    copyHtmlActiveCode() {
+      const txt = htmlEditorDoc.activeFile === "css" ? htmlEditorDoc.css : htmlEditorDoc.html;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt || "");
+    },
+    resetHtmlEditor() { this.loadHtmlPreset(0); },
+    clearHtmlEditor() { htmlEditorDoc.html = ""; htmlEditorDoc.css = ""; htmlEditorDoc.evalRes = null; render(); },
+    openHtmlFullscreen() {
+      const modal = document.getElementById("htmlFullscreenModal");
+      const frame = document.getElementById("htmlFullscreenFrame");
+      if (!modal || !frame) return;
+      const doc = typeof PBrainHtmlCssEngine !== "undefined"
+        ? PBrainHtmlCssEngine.buildCombinedDocument(htmlEditorDoc.html, htmlEditorDoc.css)
+        : `<style>${htmlEditorDoc.css}</style>${htmlEditorDoc.html}`;
+      frame.srcdoc = doc;
+      frame.style.width = htmlEditorDoc.viewport === "mobile" ? "375px" : htmlEditorDoc.viewport === "tablet" ? "768px" : "100%";
+      modal.classList.add("open");
+    },
+    closeHtmlFullscreen() {
+      const modal = document.getElementById("htmlFullscreenModal");
+      if (modal) modal.classList.remove("open");
+    },
+
+    // DS Analytics Sandbox Controls
+    setDsSandboxLang(lg) {
+      dsSandbox.lang = lg;
+      const idx = DS_SANDBOX_SAMPLES.findIndex(s => s.lang === lg);
+      if (idx >= 0) this.loadDsSandboxSample(idx);
+      else render();
+    },
+    loadDsSandboxSample(idx) {
+      const s = DS_SANDBOX_SAMPLES[idx];
+      if (!s) return;
+      dsSandbox.sampleIdx = idx;
+      dsSandbox.lang = s.lang;
+      dsSandbox.code = s.code;
+      dsSandbox.stdin = s.stdin;
+      dsSandbox.res = null;
+      render();
+    },
+    runDsPipelineInSandbox() {
+      const ov = (courseData && courseData.overview) || {};
+      dsSandbox.lang = "python";
+      dsSandbox.sampleIdx = -1;
+      dsSandbox.code = ov.samplePipelinePython || DS_SANDBOX_SAMPLES[0].code;
+      dsSandbox.stdin = "";
+      dsSandbox.res = null;
+      activeSubTab = "sandbox";
+      render();
+      this.runDsSandbox();
+    },
+    onDsSandboxCode(v) { dsSandbox.code = v; },
+    onDsSandboxStdin(v) { dsSandbox.stdin = v; },
+    clearDsSandboxOutput() { dsSandbox.res = null; render(); },
+    async runDsSandbox() {
+      if (dsSandbox.running) return;
+      dsSandbox.running = true;
+      render();
+      try {
+        dsSandbox.res = await PBrainCompiler.execute(dsSandbox.lang, dsSandbox.code, dsSandbox.stdin);
+        if (dsSandbox.res.success && typeof recordActivity === "function") {
+          recordActivity(`Ran DS Analytics (${dsSandbox.lang.toUpperCase()})`);
+        }
+      } catch (e) {
+        dsSandbox.res = { success: false, stderr: e.message || String(e), stdout: "" };
+      }
+      dsSandbox.running = false;
+      render();
+    },
+    saveSandboxScript(courseId) {
+      ensureHubState();
+      const isLinux = courseId === "linux";
+      const code = isLinux ? linuxTerm.code : dsSandbox.code;
+      const lang = isLinux ? linuxTerm.lang : dsSandbox.lang;
+      const stdin = isLinux ? linuxTerm.stdin : dsSandbox.stdin;
+      const title = `${lang.toUpperCase()} Script #${appState.savedSandboxScripts.length + 1}`;
+      appState.savedSandboxScripts.unshift({ id: `sc_${Date.now()}`, courseId, lang, title, code, stdin, updatedAt: Date.now() });
+      if (typeof recordActivity === "function") recordActivity(`Saved ${title} locally`);
+      render();
+    },
+    loadSavedSandboxScript(id) {
+      ensureHubState();
+      const sc = appState.savedSandboxScripts.find(x => x.id === id);
+      if (!sc) return;
+      if (sc.courseId === "linux") {
+        linuxTerm.lang = sc.lang; linuxTerm.code = sc.code; linuxTerm.stdin = sc.stdin; linuxTerm.res = null;
+      } else {
+        dsSandbox.lang = sc.lang; dsSandbox.code = sc.code; dsSandbox.stdin = sc.stdin; dsSandbox.res = null;
+      }
+      render();
+    },
+
+    // Linux Commands & Terminal Controls
+    setLinuxCmdSearch(v) { linuxCmdSearch = v || ""; render(); },
+    setLinuxCmdCat(c) { linuxCmdCat = c || "ALL"; render(); },
+    toggleLinuxQuickShell() { linuxQuickShellOpen = !linuxQuickShellOpen; render(); },
+    runLinuxQuickCmd() {
+      const inp = document.getElementById("chLinuxQuickInput");
+      if (!inp) return;
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      inp.value = "";
+      let out = "Sandbox shell helper unavailable.";
+      if (typeof PBrainLinux !== "undefined" && typeof PBrainLinux.execLine === "function") {
+        out = PBrainLinux.execLine(cmd);
+      }
+      linuxQuickShellHistory = [...linuxQuickShellHistory, `$ ${cmd}`, String(out || "")].slice(-18);
+      render();
+    },
+    setLinuxTermLang(lg) {
+      linuxTerm.lang = lg;
+      const idx = LINUX_TERM_SAMPLES.findIndex(s => s.lang === lg);
+      if (idx >= 0) this.loadLinuxTermSample(idx);
+      else render();
+    },
+    loadLinuxTermSample(idx) {
+      const s = LINUX_TERM_SAMPLES[idx];
+      if (!s) return;
+      linuxTerm.sampleIdx = idx; linuxTerm.lang = s.lang; linuxTerm.code = s.code; linuxTerm.stdin = s.stdin; linuxTerm.res = null;
+      render();
+    },
+    onLinuxTermCode(v) { linuxTerm.code = v; },
+    onLinuxTermStdin(v) { linuxTerm.stdin = v; },
+    async runLinuxTerm() {
+      if (linuxTerm.running) return;
+      linuxTerm.running = true;
+      render();
+      try {
+        linuxTerm.res = await PBrainCompiler.execute(linuxTerm.lang, linuxTerm.code, linuxTerm.stdin);
+        if (linuxTerm.res.success && typeof recordActivity === "function") {
+          recordActivity(`Executed Linux ${linuxTerm.lang.toUpperCase()} script`);
+        }
+      } catch (e) {
+        linuxTerm.res = { success: false, stderr: e.message || String(e), stdout: "" };
+      }
+      linuxTerm.running = false;
+      render();
+    },
+
+    // Inline Course Compiler Controls
+    loadInlineCompilerPreset(idx) {
+      const langId = (trackMeta && trackMeta.langKey) || "python";
+      const tpl = typeof COMPILER_TEMPLATES !== "undefined" && COMPILER_TEMPLATES[langId];
+      const pr = tpl && tpl.presets && tpl.presets[idx];
+      if (!pr) return;
+      inlineCompiler.code = pr.code;
+      inlineCompiler.res = null;
+      render();
+    },
+    onInlineCompilerCode(v) { inlineCompiler.code = v; },
+    onInlineCompilerStdin(v) { inlineCompiler.stdin = v; },
+    resetInlineCompiler() {
+      inlineCompiler.code = (trackMeta && trackMeta.sampleCode) || "";
+      inlineCompiler.res = null;
+      render();
+    },
+    async runInlineCompiler() {
+      if (inlineCompiler.running || !trackMeta) return;
+      const langId = trackMeta.langKey || "python";
+      inlineCompiler.running = true;
+      render();
+      try {
+        inlineCompiler.res = await PBrainCompiler.execute(langId, inlineCompiler.code, inlineCompiler.stdin);
+        if (inlineCompiler.res.success && typeof recordActivity === "function") {
+          recordActivity(`Compiled ${trackMeta.short} inline sample`);
+        }
+      } catch (e) {
+        inlineCompiler.res = { success: false, stderr: e.message || String(e), stdout: "" };
+      }
+      inlineCompiler.running = false;
+      render();
+    },
+
+    // Practice Zone Inside Course Hub
     setPracticeDiff(df) {
       prac.diffFilter = df || "ALL";
       const list = getFilteredCoursePractice();
@@ -1018,12 +2162,8 @@ const PBrainCourseHub = (() => {
     loadPracticeSolution() {
       const cur = getActiveCoursePracticeProblem();
       if (!cur) return;
-      if (cur.isDualHtmlCss) {
-        prac.codeInput = cur.solutionHtml || "";
-        prac.cssInput = cur.solutionCss || "";
-      } else if (cur.solutionCode) {
-        prac.codeInput = cur.solutionCode;
-      }
+      if (cur.isDualHtmlCss) { prac.codeInput = cur.solutionHtml || ""; prac.cssInput = cur.solutionCss || ""; }
+      else if (cur.solutionCode) prac.codeInput = cur.solutionCode;
       clearHubPracticeOutputs();
       render();
     },
@@ -1046,9 +2186,7 @@ const PBrainCourseHub = (() => {
       if (cur.isDualHtmlCss && typeof PBrainHtmlCssEngine !== "undefined") {
         const ev = PBrainHtmlCssEngine.evaluateExercise(cur, prac.codeInput, prac.cssInput);
         prac.htmlCssEval = ev;
-        if (ev.passed && typeof PBrainPracticeEngine !== "undefined") {
-          PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, "html");
-        }
+        if (ev.passed && typeof PBrainPracticeEngine !== "undefined") PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, "html");
         render();
         return;
       }
@@ -1062,17 +2200,12 @@ const PBrainCourseHub = (() => {
       try {
         const res = await PBrainCompiler.execute(langId, prac.codeInput, prac.stdinInput || "");
         const evalRes = typeof PBrainPracticeEngine !== "undefined"
-          ? PBrainPracticeEngine.evaluateSingleRun(cur, prac.codeInput, res)
-          : { passed: res.success, missingTokens: [] };
+          ? PBrainPracticeEngine.evaluateSingleRun(cur, prac.codeInput, res) : { passed: res.success, missingTokens: [] };
         const msg = [PBrainCompiler.formatResult(res)];
-        if (evalRes.missingTokens && evalRes.missingTokens.length) {
-          msg.push(`\n⚠ Missing required constructs: ${evalRes.missingTokens.join(", ")}`);
-        }
+        if (evalRes.missingTokens && evalRes.missingTokens.length) msg.push(`\n⚠ Missing required constructs: ${evalRes.missingTokens.join(", ")}`);
         if (evalRes.passed) {
           msg.push("\n✓ Output verified!");
-          if (typeof PBrainPracticeEngine !== "undefined") {
-            PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
-          }
+          if (typeof PBrainPracticeEngine !== "undefined") PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
         }
         prac.isRunning = false;
         prac.runResultRaw = res;
@@ -1118,9 +2251,7 @@ const PBrainCourseHub = (() => {
         prac.runOutputMessage = graded.allPassed
           ? `✓ All ${graded.passedCount}/${graded.totalCount} test cases passed!`
           : `${graded.passedCount}/${graded.totalCount} test cases passed.`;
-        if (graded.allPassed) {
-          PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
-        }
+        if (graded.allPassed) PBrainPracticeEngine.recordProblemSolved(trackMeta.id, cur, langId);
       } catch (err) {
         prac.isGrading = false;
         prac.gradeStatusText = "";
@@ -1144,15 +2275,25 @@ const PBrainCourseHub = (() => {
       const res = await PBrainCompiler.execute("r", ex.code, ex.stdin || "");
       rVizRunState[id] = { running: false, res };
       render();
-      if (res.success && typeof recordActivity === "function") {
-        recordActivity(`Rendered R graph: ${ex.title}`);
-      }
+      if (res.success && typeof recordActivity === "function") recordActivity(`Rendered R graph: ${ex.title}`);
     },
     setLessonSearch(v) { lessonSearch = v; selectedLessonIdx = 0; render(); },
     setLessonLevel(lv) { lessonLevelFilter = lv; selectedLessonIdx = 0; render(); },
     setProgramSearch(v) { programSearch = v; render(); },
-    selectLesson(idx) { selectedLessonIdx = idx; selectedDsLang = "primary"; render(); },
-    stepLesson(delta) { selectedLessonIdx = Math.max(0, Math.min(Math.max(0, currentFilteredLessons.length - 1), selectedLessonIdx + delta)); selectedDsLang = "primary"; render(); },
+    selectLesson(idx) {
+      selectedLessonIdx = idx;
+      selectedDsLang = "primary";
+      if (currentFilteredLessons[idx]) rememberLastOpenedLesson(currentFilteredLessons[idx], idx);
+      render();
+      notifyRouteSync();
+    },
+    stepLesson(delta) {
+      selectedLessonIdx = Math.max(0, Math.min(Math.max(0, currentFilteredLessons.length - 1), selectedLessonIdx + delta));
+      selectedDsLang = "primary";
+      if (currentFilteredLessons[selectedLessonIdx]) rememberLastOpenedLesson(currentFilteredLessons[selectedLessonIdx], selectedLessonIdx);
+      render();
+      notifyRouteSync();
+    },
     toggleCurrentLessonComplete() {
       if (!trackMeta) return;
       const cur = currentFilteredLessons[selectedLessonIdx];
@@ -1187,10 +2328,12 @@ const PBrainCourseHub = (() => {
       if (typeof renderProgressAndProfile === "function") renderProgressAndProfile();
       if (typeof renderHomeStats === "function") renderHomeStats();
     },
-    close() {
+    close(skipSync) {
       trackMeta = null;
+      syncLearnCatalogVisibility(false);
       const host = document.getElementById("lessonReaderCard");
       if (host) host.style.display = "none";
+      if (!skipSync) notifyRouteSync();
     },
     setDsLang(which) { selectedDsLang = which; render(); },
     runCurrentLessonCode(explicitLang) {
@@ -1329,3 +2472,7 @@ const PBrainCourseHub = (() => {
     refresh() { render(); }
   };
 })();
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { PBrainCourseHub };
+}

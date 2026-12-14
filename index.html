@@ -509,18 +509,24 @@
           <div class="page-inner learn-page-inner">
             <div id="learnHeroHost"></div>
             <div class="h-scroll-chips" id="learnFilterChips" role="tablist" aria-label="Course Categories"></div>
-            <div class="card" id="lessonReaderCard" style="display:none;">
-              <div class="section-head">
-                <div><div class="section-title" id="readerTitle">Course Title</div><div class="section-sub" id="readerCategory">Category • Level</div></div>
-                <button class="top-pill-btn" id="closeReaderBtn" type="button">Close</button>
+            <div class="card course-hub-shell" id="lessonReaderCard" style="display:none;">
+              <div class="course-hub-head">
+                <div class="course-hub-head-left">
+                  <div class="course-hub-emblem" id="readerEmblem">PB</div>
+                  <div style="min-width:0;">
+                    <div class="section-title" id="readerTitle">Course Title</div>
+                    <div class="section-sub" id="readerCategory">Category • Level</div>
+                  </div>
+                </div>
+                <div class="course-hub-head-actions">
+                  <button class="btn btn-emerald" style="min-height:36px;" id="markTrackCompleteBtn" type="button">✓ Mark Completed</button>
+                  <button class="btn btn-outline" style="min-height:36px;" id="bookmarkTrackBtn" type="button">☆ Bookmark</button>
+                  <button class="btn btn-outline" style="min-height:36px;" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
+                  <button class="top-pill-btn" id="closeReaderBtn" type="button">← Back to Courses</button>
+                </div>
               </div>
-              <p id="readerBody" style="font-size:0.86rem;color:var(--text-secondary);"></p>
-              <div id="readerModules" style="display:flex;flex-direction:column;gap:10px;"></div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-emerald" id="markTrackCompleteBtn" type="button">✓ Mark Completed</button>
-                <button class="btn btn-outline" id="bookmarkTrackBtn" type="button">☆ Bookmark</button>
-                <button class="btn btn-outline" id="tryTrackCompilerBtn" type="button">Try in Compiler →</button>
-              </div>
+              <p id="readerBody" style="font-size:0.84rem;color:var(--text-secondary);"></p>
+              <div id="readerModules" style="display:flex;flex-direction:column;gap:12px;"></div>
             </div>
             <div class="learn-topics-grid" id="learnTracksGrid"></div>
             <div id="learnSkillTiersHost"></div>
@@ -549,7 +555,12 @@
                   <button class="btn btn-primary" data-nav="java-algorithms" type="button">Visual Graph Lab (5) →</button>
                 </div>
               </div>
+              <div id="dsaProgressStripHost"></div>
               <div class="chip-row" id="dsaHubTabs"></div>
+            </div>
+
+            <div id="dsa-tab-home" style="display:none;">
+              <div id="dsaHomeHost"></div>
             </div>
 
             <div id="dsa-tab-visualizers">
@@ -559,6 +570,7 @@
             <div id="dsa-tab-practice" style="display:none;">
               <div class="card" style="margin-bottom:12px;">
                 <div class="chip-row" id="dsaCategoryChips"></div>
+                <div class="chip-row" id="dsaDifficultyChips" style="margin-top:6px;"></div>
               </div>
               <div class="grid-2">
                 <div class="card" style="max-height:600px;overflow-y:auto;">
@@ -577,15 +589,25 @@
                     <button class="chip" id="dsaLangBtn-CPP" onclick="setDsaLang('CPP')" type="button">C++</button>
                     <button class="chip active" id="dsaLangBtn-JAVA" onclick="setDsaLang('JAVA')" type="button">Java</button>
                     <button class="chip" id="dsaLangBtn-PYTHON" onclick="setDsaLang('PYTHON')" type="button">Python</button>
-                    <button class="top-pill-btn" onclick="loadDsaSolution()" type="button">Load Solution</button>
+                    <button class="top-pill-btn" id="dsaStarterBtn" onclick="loadDsaStarter()" type="button">Starter</button>
+                    <button class="top-pill-btn" onclick="loadDsaSolution()" type="button">Solution</button>
+                    <button class="top-pill-btn" id="dsaResetBtn" onclick="resetDsaCode()" type="button">↺ Reset</button>
                   </div>
                   <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
+                  <textarea class="practice-stdin-input" id="dsaStdinBox" rows="2" placeholder="Custom stdin input (pre-filled from sample input)..." spellcheck="false"></textarea>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Compile &amp; Test</button>
-                    <button class="btn btn-emerald" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
+                    <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run Code</button>
+                    <button class="btn btn-emerald" id="dsaTestBtn" type="button">✓ Run Tests</button>
+                    <button class="btn btn-outline" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
                     <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
                   </div>
-                  <div class="output-box" id="dsaOutputBox" style="display:none;"><div class="output-label">Execution Output</div><div id="dsaOutputText"></div></div>
+                  <div class="output-box" id="dsaOutputBox" style="display:none;">
+                    <div class="output-label">Execution Output</div>
+                    <div id="dsaOutputText"></div>
+                    <div id="dsaTestResultsBox"></div>
+                    <div id="dsaVisualHost" class="visual-host"></div>
+                  </div>
+                  <div class="explain-box" id="dsaExplanationBox" style="display:none;margin-top:8px;"></div>
                 </div>
               </div>
             </div>
@@ -753,9 +775,10 @@
             <div class="card">
               <div class="section-title">Pbrain • Complete Cyber Security Hub</div>
               <div class="section-sub">16 Info Topics • 11 Concepts • 20 Python Security Labs • 23 Code Samples • 15 Domains • 24 Quizzes • 33 Vivas</div>
+              <div id="cyberProgressStripHost"></div>
               <div class="chip-row" id="cyberSubTabs"></div>
             </div>
-            <div class="grid-2">
+            <div class="grid-2" id="cyberToolsWidgetsRow">
               <div class="card">
                 <div class="section-title">Interactive WebCrypto SHA-256 Hasher</div>
                 <input class="search-input" id="cyberHashInput" value="pbrain-release-v1.0" placeholder="Enter payload or file checksum text..." />
@@ -1365,6 +1388,27 @@
         <span class="section-sub" id="pvCoordReadout" style="margin-left:auto;">Click graph to inspect pixel coordinates</span>
       </div>
       <div class="pv-stage bg-white" id="pvModalStage"></div>
+    </div>
+  </div>
+
+  <!-- HTML/CSS Live Editor Fullscreen Preview Modal -->
+  <div class="modal-backdrop" id="htmlFullscreenModal" role="dialog" aria-modal="true" aria-labelledby="htmlFullscreenTitle">
+    <div class="modal-card pv-modal-card">
+      <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <div class="section-title" id="htmlFullscreenTitle">Live HTML &amp; CSS Browser Preview</div>
+          <div class="section-sub" id="htmlFullscreenSub">Responsive Preview Viewport</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="PBrainCourseHub.setHtmlPreviewViewport('mobile')" type="button">Mobile (375px)</button>
+          <button class="chip" onclick="PBrainCourseHub.setHtmlPreviewViewport('tablet')" type="button">Tablet (768px)</button>
+          <button class="chip" onclick="PBrainCourseHub.setHtmlPreviewViewport('desktop')" type="button">Desktop (100%)</button>
+          <button class="top-pill-btn" onclick="PBrainCourseHub.closeHtmlFullscreen()" type="button">Close</button>
+        </div>
+      </div>
+      <div class="html-fs-stage" id="htmlFullscreenStage">
+        <iframe class="html-fs-iframe" id="htmlFullscreenFrame" sandbox="allow-scripts" title="Fullscreen HTML/CSS Preview"></iframe>
+      </div>
     </div>
   </div>
 
