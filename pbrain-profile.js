@@ -102,7 +102,11 @@ const PBrainProfile = (() => {
 
   function ensureStateShape() {
     if (typeof appState === "undefined") return null;
-    if (!appState.userId || !String(appState.userId).trim()) appState.userId = DEFAULT_USER_ID;
+    if (!appState.userId || !String(appState.userId).trim()) {
+      appState.userId = (typeof PBrainAuth !== "undefined" && PBrainAuth.generateUniqueUserId)
+        ? PBrainAuth.generateUniqueUserId()
+        : DEFAULT_USER_ID;
+    }
     if (!appState.studentName || appState.studentName === "PBrain Student") {
       if (!appState._migratedDefaultName) appState.studentName = appState.studentName || "Pbrain Developer";
     }
@@ -346,17 +350,20 @@ const PBrainProfile = (() => {
     toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
   }
 
-  // Persist account-keyed snapshots so logging out / switching accounts & logging back in
-  // with the same email/User ID preserves uploaded photo & personalized settings on this browser
+  // Persist account-keyed snapshots safely using Firebase UID first or explicit non-default email (never shared PB-6BB7-24D5)
   function saveAccountSnapshot() {
     ensureStateShape();
     if (!appState) return;
+    if (typeof PBrainAuth !== "undefined" && PBrainAuth.saveSafeAccountSnapshot) {
+      PBrainAuth.saveSafeAccountSnapshot(appState.firebaseUid);
+      return;
+    }
     try {
       const emailKey = String(appState.studentEmail || "").trim().toLowerCase();
-      const idKey = String(appState.userId || "").trim().toUpperCase();
+      if (!emailKey || emailKey === "student@pbrain.dev") return;
       const raw = localStorage.getItem(ACCOUNT_SNAPSHOTS_KEY);
       const map = raw ? JSON.parse(raw) : {};
-      const snap = {
+      map[`email:${emailKey}`] = {
         userId: appState.userId,
         studentName: appState.studentName,
         studentEmail: appState.studentEmail,
@@ -368,24 +375,23 @@ const PBrainProfile = (() => {
         avatarDataUrl: appState.avatarDataUrl || null,
         updatedAt: Date.now()
       };
-      if (emailKey) map[`email:${emailKey}`] = snap;
-      if (idKey) map[`id:${idKey}`] = snap;
       localStorage.setItem(ACCOUNT_SNAPSHOTS_KEY, JSON.stringify(map));
     } catch (_) {}
   }
 
   function restoreAccountSnapshotIfMatches(email, userId) {
+    if (typeof PBrainAuth !== "undefined" && PBrainAuth.restoreSafeAccountSnapshot) {
+      return PBrainAuth.restoreSafeAccountSnapshot(appState && appState.firebaseUid ? appState.firebaseUid : null, email);
+    }
     try {
       const raw = localStorage.getItem(ACCOUNT_SNAPSHOTS_KEY);
       if (!raw) return false;
       const map = JSON.parse(raw);
-      const eKey = email ? `email:${String(email).trim().toLowerCase()}` : "";
-      const iKey = userId ? `id:${String(userId).trim().toUpperCase()}` : "";
-      const snap = (eKey && map[eKey]) || (iKey && map[iKey]) || null;
+      const eKey = email && email !== "student@pbrain.dev" ? `email:${String(email).trim().toLowerCase()}` : "";
+      const snap = (eKey && map[eKey]) || null;
       if (!snap) return false;
-      if (snap.avatarDataUrl && !appState.avatarDataUrl) appState.avatarDataUrl = snap.avatarDataUrl;
-      if (snap.avatarDataUrl && eKey && map[eKey]) appState.avatarDataUrl = snap.avatarDataUrl;
-      if (snap.userId) appState.userId = snap.userId;
+      if (snap.avatarDataUrl) appState.avatarDataUrl = snap.avatarDataUrl;
+      if (snap.userId && snap.userId !== DEFAULT_USER_ID) appState.userId = snap.userId;
       if (snap.college) appState.college = snap.college;
       if (snap.degree) appState.degree = snap.degree;
       if (snap.targetRole) appState.targetRole = snap.targetRole;
@@ -810,7 +816,7 @@ const PBrainProfile = (() => {
         <span style="font-size:1.1rem;">${o.icon}</span><span>${o.label}</span>
       </button>`
     ).join("");
-    ["profileThemeSelector", "signedOutThemeSelector"].forEach(id => {
+    ["profileThemeSelector", "signedOutThemeSelector", "loginThemeSelector"].forEach(id => {
       const host = document.getElementById(id);
       if (host) host.innerHTML = html;
     });
@@ -818,7 +824,7 @@ const PBrainProfile = (() => {
 
   function render() {
     ensureStateShape();
-    const loggedIn = appState.isLoggedIn !== false;
+    const loggedIn = appState.isLoggedIn === true;
     const pinLocked = loggedIn && appState.privacySettings.securityPinEnabled && sessionPinLockedManually && !sessionPinUnlocked;
 
     const pinGate = document.getElementById("profilePinLockCard");
@@ -843,8 +849,13 @@ const PBrainProfile = (() => {
     }
     const signName = document.getElementById("signInNameInput");
     const signEmail = document.getElementById("signInEmailInput");
-    if (signName && !signName.value) signName.value = appState.studentName || "";
-    if (signEmail && !signEmail.value) signEmail.value = appState.studentEmail || "";
+    const signPassWrap = document.getElementById("signInPasswordWrap");
+    const signGoogleBtn = document.getElementById("signInGoogleBtn");
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    if (signPassWrap) signPassWrap.style.display = fbConfigured ? "flex" : "none";
+    if (signGoogleBtn) signGoogleBtn.style.display = fbConfigured ? "inline-flex" : "none";
+    if (signName && !signName.value && appState.studentName && appState.studentName !== "Pbrain Developer") signName.value = appState.studentName || "";
+    if (signEmail && !signEmail.value && appState.studentEmail && appState.studentEmail !== "student@pbrain.dev") signEmail.value = appState.studentEmail || "";
 
     renderThemeSelectors();
     if (!loggedIn || pinLocked) return;
@@ -1082,12 +1093,38 @@ const PBrainProfile = (() => {
     if (pinBtn) pinBtn.textContent = pinOn ? "Manage PIN" : "Enable PIN";
     if (lockBtn) lockBtn.style.display = pinOn ? "inline-flex" : "none";
 
-    // 11. Storage Breakdown
+    // 11. Storage Breakdown & Pre-Migration Recovery Backups
     const storageEl = document.getElementById("profileStorageInfo");
     if (storageEl && typeof measureLocalStorageKb === "function") {
       const loaderStats = typeof PBrainDataLoader !== "undefined" ? PBrainDataLoader.getStats() : { loadedCount: 0 };
       const avatarKb = appState.avatarDataUrl ? (appState.avatarDataUrl.length * 2 / 1024).toFixed(1) : "0.0";
       storageEl.textContent = `localStorage used: ${measureLocalStorageKb()} KB (Photo: ${avatarKb} KB) • Datasets cached: ${loaderStats.loadedCount} files`;
+    }
+    const preMigSec = document.getElementById("preMigrationBackupSection");
+    const preMigList = document.getElementById("preMigrationBackupsList");
+    if (preMigSec && preMigList) {
+      const backups = (typeof PBrainAuth !== "undefined" && PBrainAuth.listPreMigrationBackups)
+        ? PBrainAuth.listPreMigrationBackups()
+        : [];
+      if (backups.length) {
+        preMigSec.style.display = "block";
+        preMigList.innerHTML = backups.map((b, idx) => {
+          const tsLabel = b.createdAtIso ? new Date(b.createdAtIso).toLocaleString() : `Backup #${idx + 1}`;
+          const lessonsCount = Array.isArray(b.payload && b.payload.completedLessonIds) ? b.payload.completedLessonIds.length : 0;
+          const dsaCount = Array.isArray(b.payload && b.payload.solvedDsaNumbers) ? b.payload.solvedDsaNumbers.length : 0;
+          return `
+            <div class="pre-mig-item">
+              <div class="pre-mig-meta">
+                <strong>${escapeHtml(tsLabel)}</strong>
+                <span class="section-sub">${lessonsCount} lessons • ${dsaCount} DSA solved</span>
+              </div>
+              <button class="btn btn-outline" data-pre-mig-idx="${idx}" style="min-height:36px;padding:6px 12px;" type="button">Restore</button>
+            </div>`;
+        }).join("");
+      } else {
+        preMigSec.style.display = "none";
+        preMigList.innerHTML = "";
+      }
     }
 
     // 12. Bookmarked Tracks
@@ -1468,70 +1505,205 @@ const PBrainProfile = (() => {
     bind("closeLogoutModalBtn", "click", closeLogout);
     bind("cancelLogoutBtn", "click", closeLogout);
     bind("logoutConfirmModal", "click", e => { if (e.target.id === "logoutConfirmModal") closeLogout(); });
-    bind("confirmLogoutBtn", "click", () => {
+    bind("confirmLogoutBtn", "click", async () => {
       const clearAct = !!document.getElementById("logoutClearActivityCheckbox")?.checked;
       saveAccountSnapshot();
       if (clearAct) {
         appState.telemetry.recentActivity = [];
         appState.activities = [];
       }
-      appState.isLoggedIn = false;
+      const lpi = document.getElementById("loginPasswordInput");
+      const spi = document.getElementById("signInPasswordInput");
+      if (lpi) lpi.value = "";
+      if (spi) spi.value = "";
+
+      const usingFirebase = typeof PBrainAuth !== "undefined" && ((PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser()) || appState.firebaseUid);
+      if (usingFirebase && PBrainAuth.signOut) {
+        await PBrainAuth.signOut({ clearActiveState: true });
+      } else {
+        appState.isLoggedIn = false;
+        appState.historyStack = [];
+        if (typeof saveAppState === "function") saveAppState();
+      }
       const ni = document.getElementById("signInNameInput");
       const ei = document.getElementById("signInEmailInput");
-      if (ni) ni.value = appState.studentName || "";
-      if (ei) ei.value = appState.studentEmail || "";
-      if (typeof saveAppState === "function") saveAppState();
+      const lni = document.getElementById("loginNameInput");
+      const lei = document.getElementById("loginEmailInput");
+      if (ni) ni.value = appState.studentName && appState.studentName !== "Pbrain Developer" ? appState.studentName : "";
+      if (ei) ei.value = appState.studentEmail && appState.studentEmail !== "student@pbrain.dev" ? appState.studentEmail : "";
+      if (lni) lni.value = appState.studentName && appState.studentName !== "Pbrain Developer" ? appState.studentName : "";
+      if (lei) lei.value = appState.studentEmail && appState.studentEmail !== "student@pbrain.dev" ? appState.studentEmail : "";
       closeLogout();
       render();
+      if (typeof navigateTo === "function") {
+        navigateTo("login", false);
+      }
     });
 
-    // Sign In / Continue Guest
-    bind("signInSubmitBtn", "click", () => {
-      const n = document.getElementById("signInNameInput")?.value.trim();
-      const em = document.getElementById("signInEmailInput")?.value.trim();
-      if (n) appState.studentName = n;
-      if (em != null) appState.studentEmail = em;
-      restoreAccountSnapshotIfMatches(em, appState.userId);
+    // Sign In / Continue Guest from Signed-Out Profile Card
+    bind("signInSubmitBtn", "click", async () => {
+      const n = (document.getElementById("signInNameInput")?.value || "").trim();
+      const em = (document.getElementById("signInEmailInput")?.value || "").trim();
+      const pwEl = document.getElementById("signInPasswordInput");
+      const pw = pwEl ? pwEl.value : "";
+      const errEl = document.getElementById("profileSignInError");
+      const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+
+      if (fbConfigured) {
+        const v = typeof validateAuthInputs === "function"
+          ? validateAuthInputs(n, em, { requireName: false })
+          : (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)
+            ? { ok: false, error: "Please enter a valid email address." }
+            : { ok: true, name: n, email: em });
+        if (!v.ok || !pw) {
+          if (errEl) {
+            errEl.textContent = !v.ok ? v.error : "Please enter your account password.";
+            errEl.style.display = "block";
+          }
+          return;
+        }
+        try {
+          if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+          await PBrainAuth.signInWithEmail(v.email, pw);
+          if (pwEl) pwEl.value = "";
+          sessionPinLockedManually = false;
+          render();
+          if (typeof navigateTo === "function" && appState.currentPage === "login") navigateTo("home", false);
+          showToast(`Welcome back, ${appState.studentName}`);
+        } catch (err) {
+          if (errEl) {
+            errEl.textContent = err && err.message ? err.message : "Authentication failed.";
+            errEl.style.display = "block";
+          }
+        }
+        return;
+      }
+
+      const v = typeof validateAuthInputs === "function"
+        ? validateAuthInputs(n, em)
+        : ((!n || n.length < 2)
+          ? { ok: false, error: "Please enter your developer name (at least 2 characters)." }
+          : (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))
+            ? { ok: false, error: "Please enter a valid email address." }
+            : { ok: true, name: n, email: em });
+      if (!v.ok) {
+        if (errEl) {
+          errEl.textContent = v.error;
+          errEl.style.display = "block";
+        }
+        return;
+      }
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      appState.studentName = v.name;
+      appState.studentEmail = v.email;
+      restoreAccountSnapshotIfMatches(v.email, null);
       appState.isLoggedIn = true;
+      appState.sessionAuthVersion = 2;
       sessionPinLockedManually = false;
       if (typeof saveAppState === "function") saveAppState();
       saveAccountSnapshot();
       if (typeof recordActivity === "function") recordActivity(`Signed in as ${appState.studentName}`);
       render();
+      if (typeof navigateTo === "function" && appState.currentPage === "login") {
+        navigateTo("home", false);
+      }
       showToast(`Welcome back, ${appState.studentName}`);
     });
+    bind("signInGoogleBtn", "click", async () => {
+      const errEl = document.getElementById("profileSignInError");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      if (typeof PBrainAuth === "undefined" || !PBrainAuth.isConfigured || !PBrainAuth.isConfigured()) return;
+      try {
+        await PBrainAuth.signInWithGoogle();
+        sessionPinLockedManually = false;
+        render();
+        if (typeof navigateTo === "function" && appState.currentPage === "login") navigateTo("home", false);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err && err.message ? err.message : "Google Sign-In failed.";
+          errEl.style.display = "block";
+        }
+      }
+    });
     bind("continueGuestBtn", "click", () => {
+      const errEl = document.getElementById("profileSignInError");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
       appState.isLoggedIn = true;
+      appState.sessionAuthVersion = Math.max(2, Number(appState.sessionAuthVersion || 2));
       sessionPinLockedManually = false;
       if (typeof saveAppState === "function") saveAppState();
       render();
+      if (typeof navigateTo === "function" && appState.currentPage === "login") {
+        navigateTo("home", false);
+      }
     });
 
-    // Reset Stats Confirmation Modal
+    // Reset Stats Confirmation Modal (23-field reset + Firestore sync when signed in)
     bind("resetProgressBtn", "click", () => document.getElementById("resetStatsConfirmModal").classList.add("open"));
     const closeReset = () => document.getElementById("resetStatsConfirmModal").classList.remove("open");
     bind("closeResetModalBtn", "click", closeReset);
     bind("cancelResetStatsBtn", "click", closeReset);
     bind("resetStatsConfirmModal", "click", e => { if (e.target.id === "resetStatsConfirmModal") closeReset(); });
-    bind("confirmResetStatsBtn", "click", () => {
-      appState.completedTrackIds = [];
-      appState.completedLessonIds = [];
-      appState.completedMilestones = [];
-      appState.solvedDsaNumbers = [];
-      appState.ranAlgoIds = [];
-      appState.completedMissions = [];
-      appState.quizScore = 0;
-      appState.quizHistory = [];
-      appState.quizScoresByKey = {};
-      appState.activities = [];
-      appState.telemetry = createEmptyTelemetry();
-      if (typeof saveAppState === "function") saveAppState();
+    bind("confirmResetStatsBtn", "click", async () => {
+      if (typeof PBrainAuth !== "undefined" && PBrainAuth.syncResetState) {
+        await PBrainAuth.syncResetState({ clearSavedItems: false });
+      } else {
+        appState.completedTrackIds = [];
+        appState.completedLessonIds = [];
+        appState.lastOpenedLessonByTrack = {};
+        appState.bookmarkedTrackIds = [];
+        appState.completedMilestones = [];
+        appState.solvedDsaNumbers = [];
+        appState.completedDsaTopicIds = [];
+        appState.completedDsaNotesQuestionIds = [];
+        appState.bookmarkedDsaNotesQuestionIds = [];
+        appState.completedDsaNotesTopicIds = [];
+        appState.ranAlgoIds = [];
+        appState.exploredJavaFrameworkIds = [];
+        appState.completedMissions = [];
+        appState.completedCyberTopicIds = [];
+        appState.completedCyberToolIds = [];
+        appState.completedCyberLinuxIds = [];
+        appState.completedCyberNetworkIds = [];
+        appState.completedCyberCryptoIds = [];
+        appState.reviewedCyberQaIds = [];
+        appState.solvedPracticeIds = [];
+        appState.completedCampusTopicIds = [];
+        appState.cyberBestQuizPct = 0;
+        appState.quizScore = 0;
+        appState.quizHistory = [];
+        appState.quizScoresByKey = {};
+        appState.activities = [];
+        appState.telemetry = createEmptyTelemetry();
+        if (typeof saveAppState === "function") saveAppState();
+      }
       closeReset();
       if (typeof renderHomePage === "function") renderHomePage();
       if (typeof renderLearnPage === "function") renderLearnPage();
       render();
       if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
       showToast("Coding statistics reset");
+    });
+
+    // Pre-Migration Recovery Backups
+    bind("preMigrationBackupsList", "click", async e => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-pre-mig-idx]") : null;
+      if (!btn || typeof PBrainAuth === "undefined" || !PBrainAuth.restorePreMigrationBackup) return;
+      const idx = Number(btn.getAttribute("data-pre-mig-idx"));
+      const msg = document.getElementById("backupStatusMsg");
+      const res = await PBrainAuth.restorePreMigrationBackup(idx);
+      if (msg) {
+        msg.style.color = res.ok ? "#059669" : "#e11d48";
+        msg.textContent = res.ok
+          ? `✓ Restored pre-migration backup (${res.restoredFrom || "recovery point"}).`
+          : (res.message || "Restore failed.");
+      }
+      if (res.ok) {
+        if (typeof renderHomePage === "function") renderHomePage();
+        if (typeof renderLearnPage === "function") renderLearnPage();
+        render();
+        if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
+      }
     });
 
     // Backup & Sync Bundle Modal
@@ -1657,6 +1829,7 @@ const PBrainProfile = (() => {
     normalizeLangKey,
     processAvatarFile,
     saveAvatarDataUrl,
+    restoreAccountSnapshotIfMatches,
     buildSignedBackupEnvelope,
     applyVerifiedEnvelope,
     buildPlaintextSummary,

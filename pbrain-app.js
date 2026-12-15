@@ -3,12 +3,18 @@
 
 const STORAGE_KEY = "pbrain_web_state_v2";
 const defaultAppState = {
-  currentPage: "home",
+  currentPage: "login",
   historyStack: [],
   darkMode: false,
   themeMode: "system",
   defaultLang: "python",
-  isLoggedIn: true,
+  isLoggedIn: false,
+  sessionAuthVersion: 2,
+  firebaseUid: null,
+  localMigratedAt: null,
+  resetEpochMillis: 0,
+  localUpdatedAt: 0,
+  deletedSavedItemIds: {},
   userId: "PB-6BB7-24D5",
   studentName: "Pbrain Developer",
   studentEmail: "student@pbrain.dev",
@@ -42,6 +48,8 @@ const defaultAppState = {
   savedHtmlPages: [],
   savedSandboxScripts: [],
   exploredJavaFrameworkIds: [],
+  solvedPracticeIds: [],
+  completedCampusTopicIds: [],
   cKannadaMode: false,
   quizScore: 0,
   quizHistory: [],
@@ -55,13 +63,36 @@ let appState = loadAppState();
 function loadAppState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...defaultAppState, ...JSON.parse(raw), historyStack: [] };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const merged = { ...defaultAppState, ...parsed, historyStack: [] };
+      const ver = Number(parsed.sessionAuthVersion || 0);
+      // Upgrade pre-login-gate saved states (< 2) while preserving version >= 2 (local v2 & Firebase v3)
+      if (ver < 2) {
+        merged.isLoggedIn = false;
+        merged.sessionAuthVersion = 2;
+      } else {
+        merged.isLoggedIn = parsed.isLoggedIn === true;
+        merged.sessionAuthVersion = ver;
+      }
+      return merged;
+    }
   } catch (_) {}
-  return { ...defaultAppState };
+  const fresh = { ...defaultAppState };
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.generateUniqueUserId) {
+    fresh.userId = PBrainAuth.generateUniqueUserId();
+  }
+  return fresh;
 }
 
 function saveAppState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, historyStack: [] })); } catch (_) {}
+  try {
+    appState.localUpdatedAt = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, historyStack: [] }));
+  } catch (_) {}
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.scheduleCloudSync && PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser()) {
+    PBrainAuth.scheduleCloudSync();
+  }
 }
 
 function recordActivity(text, structuredMeta) {
@@ -102,13 +133,14 @@ function escapeHtml(str) {
 // Adaptive Navigation Across All 16 PBrain Screens
 // ============================================================================
 const PAGE_META = {
+  "login": { title: "Sign In", sub: "Welcome to PBrain Workspace", tab: "login" },
   "home": { title: "PBrain", sub: "Learn • Code • Practice • Grow", tab: "home" },
   "learn": { title: "Learn & Curriculum", sub: "Basic • Intermediate • Advanced", tab: "learn" },
   "practice": { title: "Practice Zone", sub: "14-Course Dedicated Practice • Find the Bug • Guess the Output", tab: "practice" },
   "dsa": { title: "DSA Hub", sub: "15 Visualizers • 37 Practice Problems • 13 Notes & Blind-75", tab: "practice" },
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
-  "ai-studio": { title: "Pbrain AI Studio", sub: "Live Gemini Models • Code Mentor & Search Grounding", tab: "practice" },
+  "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
   "quiz-zone": { title: "PBrain Quiz Zone", sub: "16 Subjects (480 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
@@ -119,6 +151,265 @@ const PAGE_META = {
   "progress": { title: "Your Progress", sub: "Mastery, Analytics, Badges & Coding History", tab: "progress" },
   "profile": { title: "Developer Profile", sub: "Achievements, Appearance & SHA-256 Backup", tab: "profile" }
 };
+
+let currentLoginMode = "signin"; // "signin" | "register" | "reset"
+
+function isSessionAuthenticated() {
+  return !!(appState && appState.isLoggedIn === true);
+}
+
+function validateAuthInputs(nameRaw, emailRaw, options = {}) {
+  const requireName = options.requireName !== false;
+  const name = String(nameRaw || "").trim();
+  const email = String(emailRaw || "").trim();
+  if (requireName && (!name || name.length < 2)) {
+    return { ok: false, error: "Please enter your developer name (at least 2 characters)." };
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return { ok: false, error: "Please enter a valid email address (for example, name@example.com)." };
+  }
+  return { ok: true, name, email };
+}
+
+function showLoginError(msg) {
+  const box = document.getElementById("loginErrorBox");
+  const okBox = document.getElementById("loginSuccessBox");
+  if (okBox && msg) {
+    okBox.style.display = "none";
+    okBox.textContent = "";
+  }
+  if (!box) return;
+  if (!msg) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  box.textContent = msg;
+  box.style.display = "block";
+}
+
+function showLoginSuccess(msg) {
+  const box = document.getElementById("loginSuccessBox");
+  const errBox = document.getElementById("loginErrorBox");
+  if (errBox && msg) {
+    errBox.style.display = "none";
+    errBox.textContent = "";
+  }
+  if (!box) return;
+  if (!msg) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  box.textContent = msg;
+  box.style.display = "block";
+}
+
+function setLoginMode(mode) {
+  currentLoginMode = ["signin", "register", "reset"].includes(mode) ? mode : "signin";
+  showLoginError("");
+  showLoginSuccess("");
+  renderLoginScreen();
+}
+
+function renderLoginScreen() {
+  const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+  const embedded = typeof PBrainAuth !== "undefined" && PBrainAuth.isEmbeddedIframe && PBrainAuth.isEmbeddedIframe();
+
+  const nameWrap = document.getElementById("loginNameWrap");
+  const nameInp = document.getElementById("loginNameInput");
+  const emailInp = document.getElementById("loginEmailInput");
+  const passWrap = document.getElementById("loginPasswordWrap");
+  const passInp = document.getElementById("loginPasswordInput");
+  const modeTabs = document.getElementById("loginModeTabs");
+  const forgotRow = document.getElementById("loginForgotRow");
+  const googleBtn = document.getElementById("loginGoogleBtn");
+  const iframeHint = document.getElementById("loginIframeHint");
+  const submitBtn = document.getElementById("loginSubmitBtn");
+
+  if (modeTabs) {
+    modeTabs.style.display = fbConfigured ? "grid" : "none";
+    modeTabs.querySelectorAll("[data-auth-mode]").forEach(btn => {
+      const active = btn.dataset.authMode === currentLoginMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+  }
+  if (iframeHint) {
+    iframeHint.style.display = (fbConfigured && embedded) ? "block" : "none";
+  }
+  if (googleBtn) {
+    googleBtn.style.display = fbConfigured ? "inline-flex" : "none";
+  }
+
+  if (fbConfigured) {
+    if (nameWrap) nameWrap.style.display = currentLoginMode === "register" ? "flex" : "none";
+    if (passWrap) passWrap.style.display = currentLoginMode === "reset" ? "none" : "flex";
+    if (forgotRow) forgotRow.style.display = currentLoginMode === "signin" ? "flex" : "none";
+    if (passInp) passInp.setAttribute("autocomplete", currentLoginMode === "register" ? "new-password" : "current-password");
+    if (submitBtn) {
+      submitBtn.textContent = currentLoginMode === "register"
+        ? "Create PBrain Account"
+        : currentLoginMode === "reset"
+          ? "Send Password Reset Link"
+          : "Sign In with Email";
+    }
+  } else {
+    if (nameWrap) nameWrap.style.display = "flex";
+    if (passWrap) passWrap.style.display = "none";
+    if (forgotRow) forgotRow.style.display = "none";
+    if (submitBtn) submitBtn.textContent = "Sign In to PBrain";
+  }
+
+  if (nameInp && !nameInp.value.trim() && appState.studentName && appState.studentName !== "Pbrain Developer") {
+    nameInp.value = appState.studentName;
+  }
+  if (emailInp && !emailInp.value.trim() && appState.studentEmail && appState.studentEmail !== "student@pbrain.dev") {
+    emailInp.value = appState.studentEmail;
+  }
+
+  const notice = document.getElementById("loginBackendNotice");
+  if (notice) {
+    notice.innerHTML = fbConfigured
+      ? `<strong>Firebase Account Sync Ready:</strong> Sign in with Email &amp; Password or Google to keep your courses, coding analytics, and saved work backed up privately to your account.`
+      : `<strong>Local Workspace Session:</strong> Firebase Auth credentials are not configured in <code>pbrain-config.js</code> yet. Sign in with your developer name &amp; email to resume your saved courses, code history, and profile on this device.`;
+  }
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.render) {
+    PBrainProfile.render();
+  }
+}
+
+async function submitStartingLogin(options = {}) {
+  const isGuest = !!options.guest;
+  showLoginError("");
+  showLoginSuccess("");
+  const submitBtn = document.getElementById("loginSubmitBtn");
+  const guestBtn = document.getElementById("loginGuestBtn");
+  const googleBtn = document.getElementById("loginGoogleBtn");
+  if (submitBtn) submitBtn.disabled = true;
+  if (guestBtn) guestBtn.disabled = true;
+  if (googleBtn) googleBtn.disabled = true;
+
+  try {
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+
+    if (isGuest) {
+      appState.isLoggedIn = true;
+      appState.sessionAuthVersion = Math.max(2, Number(appState.sessionAuthVersion || 2));
+      appState.historyStack = [];
+      saveAppState();
+      if (typeof recordActivity === "function") {
+        recordActivity(`Entered Local Workspace (${appState.studentName})`);
+      }
+      navigateTo("home", false);
+      return true;
+    }
+
+    const nameVal = document.getElementById("loginNameInput")?.value;
+    const emailVal = document.getElementById("loginEmailInput")?.value;
+    const passInp = document.getElementById("loginPasswordInput");
+    const passwordVal = passInp ? passInp.value : "";
+
+    if (fbConfigured) {
+      if (currentLoginMode === "reset") {
+        const v = validateAuthInputs(nameVal, emailVal, { requireName: false });
+        if (!v.ok) {
+          showLoginError(v.error);
+          return false;
+        }
+        await PBrainAuth.sendPasswordReset(v.email);
+        showLoginSuccess(`Password reset email sent to ${v.email}. Check your inbox and return here to sign in.`);
+        return true;
+      }
+
+      if (currentLoginMode === "register") {
+        const v = validateAuthInputs(nameVal, emailVal, { requireName: true });
+        if (!v.ok) {
+          showLoginError(v.error);
+          return false;
+        }
+        if (!passwordVal || passwordVal.length < 6) {
+          showLoginError("Please choose a password with at least 6 characters.");
+          return false;
+        }
+        await PBrainAuth.registerWithEmail(v.name, v.email, passwordVal);
+        if (passInp) passInp.value = "";
+        if (appState.currentPage === "login") navigateTo("home", false);
+        return true;
+      }
+
+      const v = validateAuthInputs(nameVal, emailVal, { requireName: false });
+      if (!v.ok) {
+        showLoginError(v.error);
+        return false;
+      }
+      if (!passwordVal) {
+        showLoginError("Please enter your account password.");
+        return false;
+      }
+      await PBrainAuth.signInWithEmail(v.email, passwordVal);
+      if (passInp) passInp.value = "";
+      if (appState.currentPage === "login") navigateTo("home", false);
+      return true;
+    }
+
+    // Local Workspace fallback when Firebase is not configured
+    const v = validateAuthInputs(nameVal, emailVal, { requireName: true });
+    if (!v.ok) {
+      showLoginError(v.error);
+      return false;
+    }
+    appState.studentName = v.name;
+    appState.studentEmail = v.email;
+    if (typeof PBrainProfile !== "undefined" && PBrainProfile.restoreAccountSnapshotIfMatches) {
+      PBrainProfile.restoreAccountSnapshotIfMatches(v.email, null);
+    }
+    appState.isLoggedIn = true;
+    appState.sessionAuthVersion = 2;
+    appState.historyStack = [];
+    saveAppState();
+    if (typeof recordActivity === "function") {
+      recordActivity(`Signed in as ${appState.studentName}`);
+    }
+    navigateTo("home", false);
+    return true;
+  } catch (err) {
+    showLoginError(err && err.message ? err.message : "Unable to complete sign-in. Please check your connection.");
+    return false;
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+    if (guestBtn) guestBtn.disabled = false;
+    if (googleBtn) googleBtn.disabled = false;
+  }
+}
+
+async function handleGoogleLogin() {
+  showLoginError("");
+  showLoginSuccess("");
+  if (typeof PBrainAuth === "undefined" || !PBrainAuth.isConfigured || !PBrainAuth.isConfigured()) {
+    showLoginError("Firebase Authentication is not configured yet in pbrain-config.js.");
+    return false;
+  }
+  const googleBtn = document.getElementById("loginGoogleBtn");
+  const submitBtn = document.getElementById("loginSubmitBtn");
+  if (googleBtn) googleBtn.disabled = true;
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const user = await PBrainAuth.signInWithGoogle();
+    const passInp = document.getElementById("loginPasswordInput");
+    if (passInp) passInp.value = "";
+    if (user && appState.currentPage === "login") {
+      navigateTo("home", false);
+    }
+    return true;
+  } catch (err) {
+    showLoginError(err && err.message ? err.message : "Google Sign-In could not be completed.");
+    return false;
+  } finally {
+    if (googleBtn) googleBtn.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
 
 let isRestoringRoute = false;
 
@@ -202,20 +493,35 @@ if (typeof window !== "undefined") {
 }
 
 function navigateTo(pageId, pushHistory = true) {
-  if (!PAGE_META[pageId]) pageId = "home";
-  if (pushHistory && appState.currentPage !== pageId) appState.historyStack.push(appState.currentPage);
+  if (!isSessionAuthenticated() && pageId !== "login") {
+    pageId = "login";
+    pushHistory = false;
+  } else if (isSessionAuthenticated() && pageId === "login") {
+    pageId = "home";
+  }
+  if (!PAGE_META[pageId]) pageId = isSessionAuthenticated() ? "home" : "login";
+  if (pushHistory && appState.currentPage !== pageId && pageId !== "login") {
+    appState.historyStack.push(appState.currentPage);
+  }
   appState.currentPage = pageId;
   saveAppState();
   syncUrlHash(pushHistory);
+
+  if (typeof document !== "undefined" && document.body) {
+    document.body.classList.toggle("auth-locked", pageId === "login");
+  }
 
   document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
   const target = document.getElementById(`page-${pageId}`);
   if (target) target.classList.add("active");
 
   const meta = PAGE_META[pageId];
-  document.getElementById("topBarTitle").textContent = meta.title;
-  document.getElementById("topBarSubtitle").textContent = meta.sub;
-  document.getElementById("appTopBar").classList.toggle("visible-bar", pageId !== "home");
+  const titleEl = document.getElementById("topBarTitle");
+  const subEl = document.getElementById("topBarSubtitle");
+  const topBarEl = document.getElementById("appTopBar");
+  if (titleEl) titleEl.textContent = meta.title;
+  if (subEl) subEl.textContent = meta.sub;
+  if (topBarEl) topBarEl.classList.toggle("visible-bar", pageId !== "home" && pageId !== "login");
   const learnCompBtn = document.getElementById("learnHeaderCompilerBtn");
   if (learnCompBtn) learnCompBtn.style.display = pageId === "learn" ? "inline-flex" : "none";
   document.querySelectorAll(".non-learn-action").forEach(el => {
@@ -225,8 +531,10 @@ function navigateTo(pageId, pushHistory = true) {
   document.querySelectorAll(".nav-btn, .rail-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === meta.tab);
   });
-  document.getElementById("mainViewport").scrollTop = 0;
+  const viewport = document.getElementById("mainViewport");
+  if (viewport) viewport.scrollTop = 0;
 
+  if (pageId === "login") renderLoginScreen();
   if (pageId === "home") renderHomePage();
   if (pageId === "learn") renderLearnPage();
   if (pageId === "practice") renderPracticePage();
@@ -243,9 +551,13 @@ function navigateTo(pageId, pushHistory = true) {
 }
 
 function restoreFromUrlHash(rawHash, pushHistory = false) {
+  if (!isSessionAuthenticated()) {
+    navigateTo("login", false);
+    return;
+  }
   const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
-  if (!clean) {
-    const fallback = PAGE_META[appState.currentPage] ? appState.currentPage : "home";
+  if (!clean || clean === "login") {
+    const fallback = (PAGE_META[appState.currentPage] && appState.currentPage !== "login") ? appState.currentPage : "home";
     navigateTo(fallback, pushHistory);
     return;
   }
@@ -368,7 +680,16 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
 }
 
 if (typeof window !== "undefined") {
-  window.PBrainApp = { navigateTo, syncUrlHash, buildUrlHash, restoreFromUrlHash };
+  window.PBrainApp = {
+    navigateTo,
+    syncUrlHash,
+    buildUrlHash,
+    restoreFromUrlHash,
+    isSessionAuthenticated,
+    validateAuthInputs,
+    submitStartingLogin,
+    renderLoginScreen
+  };
 }
 
 // Direct Launcher Helpers
@@ -534,8 +855,8 @@ async function handleGlobalSearch(rawQuery) {
   if (!cachedSearchIndex) {
     try { cachedSearchIndex = await PBrainDataLoader.loadSearchIndex(); } catch (_) { cachedSearchIndex = []; }
   }
-
-  const matchedItems = (cachedSearchIndex || []).filter(item =>
+  const searchPool = Array.isArray(cachedSearchIndex) ? cachedSearchIndex : [];
+  const matchedItems = searchPool.filter(item =>
     (item.title || "").toLowerCase().includes(q) || (item.sub || "").toLowerCase().includes(q) || (item.course || "").toLowerCase().includes(q)
   ).slice(0, 14);
   window._pbrainSearchHits = matchedItems;
@@ -556,6 +877,241 @@ async function handleGlobalSearch(rawQuery) {
 
   box.style.display = "grid";
   box.innerHTML = hits.length ? hits.join("") : `<div class="card">No matching topics for "${escapeHtml(q)}" across 1,670+ lessons, DSA &amp; 3D labs.</div>`;
+}
+
+// ============================================================================
+// Web Speech API Voice Search (English + Kannada + Permission & Fallback)
+// ============================================================================
+const PBrainVoiceSearch = (() => {
+  const LANG_MODES = [
+    { code: "en-IN", shortLabel: "EN", label: "English", placeholder: "Search languages, topics, or tap mic..." },
+    { code: "kn-IN", shortLabel: "ಕನ್ನಡ", label: "Kannada", placeholder: "Search topics or speak in ಕನ್ನಡ / English..." }
+  ];
+  let langIdx = 0;
+  let listening = false;
+  let recognition = null;
+  let clearTimer = null;
+
+  function currentLangMode() {
+    return LANG_MODES[langIdx] || LANG_MODES[0];
+  }
+
+  function getSpeechRecognitionCtor() {
+    if (typeof window === "undefined") return null;
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function setStatus(message, kind = "info", autoClearMs = 0) {
+    const banner = document.getElementById("homeVoiceStatus");
+    if (!banner) return;
+    clearTimeout(clearTimer);
+    if (!message) {
+      banner.style.display = "none";
+      banner.textContent = "";
+      banner.className = "voice-status-banner";
+      return;
+    }
+    banner.textContent = message;
+    banner.className = `voice-status-banner ${kind}`;
+    banner.style.display = "block";
+    if (autoClearMs > 0) {
+      clearTimer = setTimeout(() => setStatus("", "info", 0), autoClearMs);
+    }
+  }
+
+  function syncUi() {
+    const micBtn = document.getElementById("homeVoiceSearchBtn");
+    const langBtn = document.getElementById("homeVoiceLangBtn");
+    const inp = document.getElementById("homeSearchInput");
+    const mode = currentLangMode();
+    if (micBtn) {
+      micBtn.classList.toggle("is-listening", listening);
+      micBtn.setAttribute("aria-pressed", String(listening));
+      micBtn.setAttribute("aria-label", listening ? "Stop voice search" : `Start voice search (${mode.label})`);
+    }
+    if (langBtn) {
+      langBtn.textContent = mode.shortLabel;
+      langBtn.classList.toggle("is-kannada", mode.code === "kn-IN");
+      langBtn.title = `Voice language: ${mode.label} (click to switch)`;
+    }
+    if (inp) {
+      inp.placeholder = mode.placeholder;
+    }
+  }
+
+  function stop() {
+    listening = false;
+    try { if (recognition && typeof recognition.stop === "function") recognition.stop(); } catch (_) {}
+    syncUi();
+  }
+
+  function toggleLanguage() {
+    if (listening) stop();
+    langIdx = (langIdx + 1) % LANG_MODES.length;
+    syncUi();
+    setStatus(`Voice input language set to ${currentLangMode().label}. Tap the microphone to speak.`, "info", 3200);
+  }
+
+  async function requestMicrophonePermission() {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      return { ok: true, skippedProbe: true };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (stream && typeof stream.getTracks === "function") {
+        stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      }
+      return { ok: true };
+    } catch (err) {
+      const name = err && err.name ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        return {
+          ok: false,
+          message: "Microphone permission was denied. Allow microphone access in browser settings or use keyboard search above."
+        };
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return {
+          ok: false,
+          message: "No microphone detected on this device. Please type your query in the search bar."
+        };
+      }
+      if (name === "NotReadableError") {
+        return {
+          ok: false,
+          message: "Microphone is busy in another app. Close other audio apps or type in the search bar."
+        };
+      }
+      return {
+        ok: false,
+        message: "Unable to access microphone. Please use normal keyboard search in the bar above."
+      };
+    }
+  }
+
+  async function start() {
+    if (listening) {
+      stop();
+      setStatus("Voice search stopped. You can edit the search bar text or type directly.", "info", 3000);
+      return false;
+    }
+
+    const SpeechCtor = getSpeechRecognitionCtor();
+    const inp = document.getElementById("homeSearchInput");
+    if (!SpeechCtor) {
+      setStatus("Speech recognition is not supported in this browser. Type in the search bar above to search with your keyboard.", "error", 0);
+      if (inp && typeof inp.focus === "function") inp.focus();
+      return false;
+    }
+
+    setStatus(`Requesting microphone permission (${currentLangMode().label})...`, "info", 0);
+    const perm = await requestMicrophonePermission();
+    if (!perm.ok) {
+      setStatus(perm.message, "error", 0);
+      if (inp && typeof inp.focus === "function") inp.focus();
+      return false;
+    }
+
+    try {
+      recognition = new SpeechCtor();
+      const mode = currentLangMode();
+      recognition.lang = mode.code;
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      let receivedTranscript = false;
+      listening = true;
+      syncUi();
+      setStatus(`Listening in ${mode.label}... Speak now.`, "listening", 0);
+
+      recognition.onresult = event => {
+        if (!event || !event.results) return;
+        let combined = "";
+        let hasFinal = false;
+        for (let i = 0; i < event.results.length; i++) {
+          const item = event.results[i];
+          if (item && item[0] && item[0].transcript) {
+            combined += item[0].transcript;
+          }
+          if (item && item.isFinal) hasFinal = true;
+        }
+        const cleaned = combined.trim();
+        if (!cleaned) return;
+        receivedTranscript = true;
+        if (inp) {
+          inp.value = cleaned;
+          if (typeof inp.focus === "function") inp.focus();
+        }
+        handleGlobalSearch(cleaned);
+        if (hasFinal) {
+          setStatus(`Recognized (${mode.label}): "${cleaned}" — you can edit text above anytime.`, "success", 4500);
+        } else {
+          setStatus(`Listening (${mode.label}): "${cleaned}"`, "listening", 0);
+        }
+      };
+
+      recognition.onerror = event => {
+        listening = false;
+        syncUi();
+        const code = (event && event.error) || "unknown";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setStatus("Microphone access blocked. Enable mic permission in browser settings or type in the search bar.", "error", 0);
+        } else if (code === "audio-capture") {
+          setStatus("No working microphone found. Please type your search query above.", "error", 0);
+        } else if (code === "no-speech") {
+          setStatus("No speech detected. Tap the microphone to try again or type above.", "error", 4500);
+        } else if (code === "language-not-supported") {
+          setStatus(`${mode.label} speech recognition is not supported on this device. Switch language or use keyboard search.`, "error", 0);
+        } else if (code === "network") {
+          setStatus("Speech service network error. Check your connection or type in the search bar.", "error", 0);
+        } else {
+          setStatus(`Voice input stopped (${code}). Use keyboard search above as fallback.`, "error", 4500);
+        }
+      };
+
+      recognition.onend = () => {
+        const wasListening = listening;
+        listening = false;
+        syncUi();
+        if (wasListening && !receivedTranscript) {
+          const banner = document.getElementById("homeVoiceStatus");
+          if (banner && !banner.classList.contains("error")) {
+            setStatus("Voice capture ended. Tap the mic to speak again or edit the search bar.", "info", 3500);
+          }
+        }
+      };
+
+      recognition.start();
+      return true;
+    } catch (err) {
+      listening = false;
+      syncUi();
+      setStatus("Could not start voice search in this browser. Type your search in the bar above.", "error", 0);
+      return false;
+    }
+  }
+
+  function init() {
+    syncUi();
+    const micBtn = document.getElementById("homeVoiceSearchBtn");
+    const langBtn = document.getElementById("homeVoiceLangBtn");
+    if (micBtn) micBtn.addEventListener("click", () => { start(); });
+    if (langBtn) langBtn.addEventListener("click", () => { toggleLanguage(); });
+  }
+
+  return {
+    init,
+    start,
+    stop,
+    toggleLanguage,
+    getLanguage: () => currentLangMode().code,
+    isListening: () => listening
+  };
+})();
+
+if (typeof window !== "undefined") {
+  window.PBrainVoiceSearch = PBrainVoiceSearch;
 }
 
 // ============================================================================
@@ -1110,7 +1666,7 @@ if (typeof window !== "undefined") {
     restoreFromUrlHash(location.hash, false);
   });
 
-  window.addEventListener("DOMContentLoaded", () => {
+  window.addEventListener("DOMContentLoaded", async () => {
     const splash = document.getElementById("startingSplash");
     if (splash) {
       const dismissSplash = () => splash.classList.add("hidden");
@@ -1199,7 +1755,31 @@ if (typeof window !== "undefined") {
     document.getElementById("notifDailyBtn").addEventListener("click", () => { notifModal.classList.remove("open"); openQuizSubject("dsa", "MEDIUM"); });
     notifModal.addEventListener("click", e => { if (e.target.id === "notificationsModal") notifModal.classList.remove("open"); });
 
+    const loginForm = document.getElementById("loginForm");
+    if (loginForm) {
+      loginForm.addEventListener("submit", e => {
+        e.preventDefault();
+        submitStartingLogin({ guest: false });
+      });
+    }
+    document.querySelectorAll("[data-auth-mode]").forEach(btn => {
+      btn.addEventListener("click", () => setLoginMode(btn.dataset.authMode));
+    });
+    const loginForgotBtn = document.getElementById("loginForgotBtn");
+    if (loginForgotBtn) {
+      loginForgotBtn.addEventListener("click", () => setLoginMode("reset"));
+    }
+    const loginGoogleBtn = document.getElementById("loginGoogleBtn");
+    if (loginGoogleBtn) {
+      loginGoogleBtn.addEventListener("click", handleGoogleLogin);
+    }
+    const loginGuestBtn = document.getElementById("loginGuestBtn");
+    if (loginGuestBtn) {
+      loginGuestBtn.addEventListener("click", () => submitStartingLogin({ guest: true }));
+    }
+
     document.getElementById("homeSearchInput").addEventListener("input", e => handleGlobalSearch(e.target.value));
+    PBrainVoiceSearch.init();
     document.getElementById("closeReaderBtn").addEventListener("click", () => {
       activeTrackId = null;
       if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close();
@@ -1364,12 +1944,37 @@ if (typeof window !== "undefined") {
   if (typeof PBrainProfile !== "undefined" && PBrainProfile.init) {
     PBrainProfile.init();
   }
+
+  window.onPBrainAuthChanged = user => {
+    renderHomePage();
+    renderLearnPage();
+    renderProgressAndProfile();
+    renderHomeStats();
+    if (user && appState.currentPage === "login") {
+      navigateTo("home", false);
+    } else if (!user && !isSessionAuthenticated() && appState.currentPage !== "login") {
+      navigateTo("login", false);
+    } else if (appState.currentPage === "login") {
+      renderLoginScreen();
+    }
+  };
+  window.onPBrainAuthError = msg => {
+    showLoginError(msg);
+  };
+
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.init) {
+    await PBrainAuth.init();
+  }
+
   if (COMPILER_TEMPLATES[appState.defaultLang]) compilerLang = appState.defaultLang;
   renderHomePage(); renderLearnPage(); loadCompilerPreset(0); renderAlgoVisualLab(); renderProgressAndProfile();
-  if (location.hash && location.hash.length > 1) {
+  if (!isSessionAuthenticated()) {
+    navigateTo("login", false);
+  } else if (location.hash && location.hash.length > 1) {
     restoreFromUrlHash(location.hash, false);
   } else {
-    navigateTo(PAGE_META[appState.currentPage] ? appState.currentPage : "home", false);
+    const startPage = (PAGE_META[appState.currentPage] && appState.currentPage !== "login") ? appState.currentPage : "home";
+    navigateTo(startPage, false);
   }
   });
 }

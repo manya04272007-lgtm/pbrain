@@ -2380,6 +2380,7 @@ const PBrainCourseHub = (() => {
       } else {
         appState.savedHtmlPages.unshift({ id: `hp_${Date.now()}`, title, html: htmlEditorDoc.html, css: htmlEditorDoc.css, updatedAt: Date.now() });
       }
+      if (typeof saveAppState === "function") saveAppState();
       if (typeof recordActivity === "function") recordActivity(`Saved HTML/CSS Page: ${title}`);
       render();
     },
@@ -2459,6 +2460,7 @@ const PBrainCourseHub = (() => {
       const stdin = isLinux ? linuxTerm.stdin : dsSandbox.stdin;
       const title = `${lang.toUpperCase()} Script #${appState.savedSandboxScripts.length + 1}`;
       appState.savedSandboxScripts.unshift({ id: `sc_${Date.now()}`, courseId, lang, title, code, stdin, updatedAt: Date.now() });
+      if (typeof saveAppState === "function") saveAppState();
       if (typeof recordActivity === "function") recordActivity(`Saved ${title} locally`);
       render();
     },

@@ -12,20 +12,21 @@ function normCleanText(v) {
 }
 
 // ============================================================================
-// 1. REAL GEMINI AI STUDIO (ZERO FAKE REPLIES)
+// 1. SECURE SERVER-BACKED AI STUDIO (ZERO BROWSER API KEYS / ZERO FAKE REPLIES)
 // ============================================================================
 const AiStudioModule = (() => {
-  const KEY_STORAGE = "pbrain_gemini_api_key";
+  const BACKEND_URL_STORAGE = "pbrain_ai_backend_url";
+  const REQUEST_TIMEOUT_MS = 45000;
   const MODELS = [
     { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
     { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
     { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash" }
   ];
   const ROLES = [
-    { id: "DSA Mentor", prompt: "You are PBrain's DSA Mentor. Explain algorithms clearly with time/space complexity, step-by-step trace, and clean Java/Python/C++ examples." },
-    { id: "Code Reviewer", prompt: "You are PBrain's Code Reviewer. Diagnose bugs, edge cases, off-by-one errors, security flaws, and propose clean refactored code." },
-    { id: "Interview Coach", prompt: "You are PBrain's Campus Interview Coach. Structure answers concisely for technical interviews, trade-offs, and follow-up questions." },
-    { id: "CS Tutor", prompt: "You are PBrain's Computer Science Tutor covering C, C++, Java, Python, Web, R, Data Science, ML, AI, Cyber Security, and Linux." }
+    { id: "DSA Mentor", roleId: "dsa_mentor" },
+    { id: "Code Reviewer", roleId: "code_reviewer" },
+    { id: "Interview Coach", roleId: "interview_coach" },
+    { id: "CS Tutor", roleId: "cs_tutor" }
   ];
 
   let model = "gemini-2.5-flash";
@@ -33,80 +34,253 @@ const AiStudioModule = (() => {
   let grounding = false;
   let sending = false;
   let statusNotice = "";
+  let renderedCodeBlocks = [];
 
-  function getApiKey() {
-    try { return (localStorage.getItem(KEY_STORAGE) || "").trim(); } catch (_) { return ""; }
+  // Purge any legacy client-side key from older builds
+  try {
+    if (typeof localStorage !== "undefined") localStorage.removeItem("pbrain_gemini_api_key");
+  } catch (_) {}
+
+  function isAllowedBackendUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return false;
+    if (val.startsWith("/")) return true;
+    try {
+      const u = new URL(val);
+      if (u.protocol === "https:") return true;
+      if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return true;
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 
-  function saveApiKey() {
-    const inp = document.getElementById("aiApiKeyInput");
+  function getBackendEndpoint() {
+    if (typeof window !== "undefined" && window.PBRAIN_AI_ENDPOINT) {
+      const globalEp = String(window.PBRAIN_AI_ENDPOINT).trim();
+      if (isAllowedBackendUrl(globalEp)) return globalEp;
+    }
+    try {
+      const stored = (localStorage.getItem(BACKEND_URL_STORAGE) || "").trim();
+      if (isAllowedBackendUrl(stored)) return stored;
+    } catch (_) {}
+    return "";
+  }
+
+  function saveBackendEndpoint() {
+    const inp = document.getElementById("aiBackendUrlInput");
     if (!inp) return;
     const val = inp.value.trim();
+    if (!val) {
+      clearBackendEndpoint();
+      return;
+    }
+    if (!isAllowedBackendUrl(val)) {
+      statusNotice = "Enter a valid HTTPS backend proxy URL (or http://localhost for local testing).";
+      render();
+      return;
+    }
     try {
-      if (val) localStorage.setItem(KEY_STORAGE, val);
-      else localStorage.removeItem(KEY_STORAGE);
+      localStorage.setItem(BACKEND_URL_STORAGE, val);
     } catch (_) {}
     inp.value = "";
-    statusNotice = val ? "Gemini API key saved in browser localStorage." : "Gemini API key cleared.";
+    statusNotice = "Secure AI backend proxy endpoint saved.";
     render();
   }
 
-  function clearApiKey() {
-    try { localStorage.removeItem(KEY_STORAGE); } catch (_) {}
-    statusNotice = "Gemini API key removed from browser localStorage.";
+  function clearBackendEndpoint() {
+    try { localStorage.removeItem(BACKEND_URL_STORAGE); } catch (_) {}
+    statusNotice = "AI backend proxy endpoint disconnected.";
     render();
   }
 
-  async function callGemini(promptText) {
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      throw new Error("Gemini API key required. Enter your Gemini API key above to send real prompts to Google's Gemini API.");
+  function formatInlineMarkdown(escapedLine) {
+    return escapedLine
+      .replace(/`([^`]+)`/g, '<code class="ai-inline-code">$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function formatProseSegment(segment) {
+    const lines = String(segment || "").split(/\r?\n/);
+    const out = [];
+    let inList = false;
+
+    const closeList = () => {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+    };
+
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        closeList();
+        out.push('<div class="ai-md-gap"></div>');
+        continue;
+      }
+      if (/^#{1,3}\s+/.test(trimmed)) {
+        closeList();
+        const headingText = trimmed.replace(/^#{1,3}\s+/, "");
+        out.push(`<div class="ai-md-heading">${formatInlineMarkdown(escapeHtml(headingText))}</div>`);
+        continue;
+      }
+      if (/^[-*]\s+/.test(trimmed)) {
+        if (!inList) {
+          out.push('<ul class="ai-md-list">');
+          inList = true;
+        }
+        const itemText = trimmed.replace(/^[-*]\s+/, "");
+        out.push(`<li>${formatInlineMarkdown(escapeHtml(itemText))}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<div class="ai-md-line">${formatInlineMarkdown(escapeHtml(rawLine))}</div>`);
+    }
+    closeList();
+    return out.join("");
+  }
+
+  function formatAiMarkdown(rawText) {
+    const src = String(rawText || "");
+    const fenceRe = /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```/g;
+    let html = "";
+    let lastIdx = 0;
+    let match;
+
+    while ((match = fenceRe.exec(src)) !== null) {
+      if (match.index > lastIdx) {
+        html += formatProseSegment(src.slice(lastIdx, match.index));
+      }
+      const lang = (match[1] || "code").trim();
+      const code = (match[2] || "").replace(/\s+$/, "");
+      const blockIdx = renderedCodeBlocks.length;
+      renderedCodeBlocks.push(code);
+      html += `
+        <div class="ai-code-block">
+          <div class="ai-code-head">
+            <span class="ai-code-lang">${escapeHtml(lang)}</span>
+            <button class="ai-code-copy-btn" data-code-idx="${blockIdx}" onclick="AiStudioModule.copyCodeBlock(${blockIdx}, this)" type="button">Copy</button>
+          </div>
+          <pre class="ai-code-pre"><code>${escapeHtml(code)}</code></pre>
+        </div>`;
+      lastIdx = fenceRe.lastIndex;
+    }
+
+    if (lastIdx < src.length) {
+      html += formatProseSegment(src.slice(lastIdx));
+    }
+    return html || escapeHtml(src);
+  }
+
+  function copyCodeBlock(idx, btnEl) {
+    const code = renderedCodeBlocks[idx];
+    if (code == null) return false;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+    } catch (_) {}
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.textContent = "Copied!";
+      setTimeout(() => { btnEl.textContent = prev || "Copy"; }, 1400);
+    }
+    return true;
+  }
+
+  async function callBackendProxy(promptText) {
+    const endpoint = getBackendEndpoint();
+    if (!endpoint) {
+      throw new Error(
+        "AI backend proxy is not configured. Deploy your Cloudflare Worker holding GEMINI_API_KEY server-side and set window.PBRAIN_AI_ENDPOINT or the proxy URL above."
+      );
+    }
+
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    let idToken = "";
+    if (fbConfigured && PBrainAuth.getIdToken) {
+      idToken = await PBrainAuth.getIdToken(false);
+      if (!idToken) {
+        throw new Error("Please sign in with your PBrain Firebase account first to use live AI Studio.");
+      }
     }
 
     const roleObj = ROLES.find(r => r.id === role) || ROLES[0];
-    const recent = (appState.aiChats || []).slice(-10).filter(m => m.who === "user" || (m.who === "bot" && !m.isError));
-    const contents = recent.map(m => ({
+    const recent = (appState.aiChats || [])
+      .slice(-10)
+      .filter(m => m.who === "user" || (m.who === "bot" && !m.isError));
+    const messages = recent.map(m => ({
       role: m.who === "user" ? "user" : "model",
-      parts: [{ text: m.text }]
+      text: m.text
     }));
-    // Append current prompt if not already last
-    if (!contents.length || contents[contents.length - 1].role !== "user" || contents[contents.length - 1].parts[0].text !== promptText) {
-      contents.push({ role: "user", parts: [{ text: promptText }] });
+    if (!messages.length || messages[messages.length - 1].role !== "user" || messages[messages.length - 1].text !== promptText) {
+      messages.push({ role: "user", text: promptText });
     }
 
-    const body = {
-      system_instruction: { parts: [{ text: roleObj.prompt }] },
-      contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
+    const payload = {
+      model,
+      roleId: roleObj.roleId,
+      messages,
+      grounding: !!grounding
     };
-    if (grounding) {
-      body.tools = [{ google_search: {} }];
-    }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
+    const sendRequest = async tokenToUse => {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+      const headers = { "Content-Type": "application/json" };
+      if (tokenToUse) headers.Authorization = `Bearer ${tokenToUse}`;
+      try {
+        return await fetch(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          signal: controller ? controller.signal : undefined
+        });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          throw new Error("AI request timed out after 45 seconds. Check your backend endpoint and try again.");
+        }
+        throw new Error(`Network error reaching AI backend (${err && err.message ? err.message : "connection failed"}).`);
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    };
+
+    let res = await sendRequest(idToken);
+    if (res.status === 401 && fbConfigured && PBrainAuth.getIdToken) {
+      const refreshedToken = await PBrainAuth.getIdToken(true).catch(() => "");
+      if (refreshedToken) {
+        res = await sendRequest(refreshedToken);
+      }
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = (data && data.error && data.error.message) || `HTTP ${res.status}`;
-      throw new Error(`Gemini API Error (${res.status}): ${msg}`);
+      if (res.status === 429) {
+        throw new Error("Rate limit reached (429). Please wait a moment before sending another AI request.");
+      }
+      if (res.status === 401) {
+        throw new Error("Authentication required or expired (401). Please sign in again to continue.");
+      }
+      const msg = (data && (data.error && (data.error.message || data.error))) || `HTTP ${res.status}`;
+      throw new Error(`AI Backend Error (${res.status}): ${msg}`);
     }
 
-    const cand = data && data.candidates && data.candidates[0];
-    const text = cand && cand.content && Array.isArray(cand.content.parts)
-      ? cand.content.parts.map(p => p.text || "").join("")
-      : "";
+    let text = "";
+    if (typeof data.reply === "string") text = data.reply;
+    else if (typeof data.text === "string") text = data.text;
+    else if (data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) {
+      text = data.candidates[0].content.parts.map(p => p.text || "").join("");
+    }
+
     if (!text.trim()) {
-      throw new Error("Gemini API returned an empty candidate response.");
+      throw new Error("AI backend returned an empty response.");
     }
 
-    const citations = [];
-    const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
-    if (Array.isArray(chunks)) {
+    const citations = Array.isArray(data.citations) ? data.citations : [];
+    const chunks = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata && data.candidates[0].groundingMetadata.groundingChunks;
+    if (!citations.length && Array.isArray(chunks)) {
       chunks.forEach(ch => {
         if (ch && ch.web && ch.web.uri) {
           citations.push({ title: ch.web.title || ch.web.uri, uri: ch.web.uri });
@@ -119,28 +293,36 @@ const AiStudioModule = (() => {
   function renderKeyBox() {
     const box = document.getElementById("aiKeyStatusCard");
     if (!box) return;
-    const key = getApiKey();
-    const masked = key ? `${key.slice(0, 6)}••••••${key.slice(-4)}` : "";
+    const endpoint = getBackendEndpoint();
+    const isGlobal = !!(typeof window !== "undefined" && window.PBRAIN_AI_ENDPOINT && isAllowedBackendUrl(window.PBRAIN_AI_ENDPOINT));
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    const fbUser = fbConfigured && PBrainAuth.getCurrentUser ? PBrainAuth.getCurrentUser() : null;
+    const authHint = (endpoint && fbConfigured && !fbUser)
+      ? " Sign in with your Firebase account to authorize AI requests."
+      : "";
     box.innerHTML = `
       <div class="section-head">
         <div>
-          <div style="font-weight:800;font-size:0.84rem;">${key ? "✓ Gemini API Connected" : "Connect Your Gemini API Key"}</div>
-          <div class="section-sub">${key
-            ? `Stored locally in this browser (${escapeHtml(masked)}) — calls sent directly to Google Gemini API.`
-            : "No simulated/fake AI replies: configure a Gemini API key from Google AI Studio to chat with live Gemini models."}</div>
+          <div style="font-weight:800;font-size:0.84rem;">${endpoint ? "✓ Secure AI Backend Connected" : "AI Backend Proxy Required"}</div>
+          <div class="section-sub">${endpoint
+            ? `Routing requests through server endpoint (${escapeHtml(endpoint)}) — API credentials remain server-side.${authHint}`
+            : "For security, PBrain never stores GEMINI_API_KEY in browser JS or localStorage. Configure your HTTPS server proxy URL below to enable live AI Studio responses."}</div>
         </div>
-        ${key ? `<button class="btn btn-outline" onclick="AiStudioModule.clearApiKey()" type="button">Disconnect</button>` : ""}
+        ${endpoint && !isGlobal ? `<button class="btn btn-outline" onclick="AiStudioModule.clearBackendEndpoint()" type="button">Disconnect</button>` : ""}
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-        <input class="search-input" id="aiApiKeyInput" type="password" style="flex:1;min-width:200px;" placeholder="${key ? "Paste new key to replace..." : "Paste AIza... Gemini API Key"}" />
-        <button class="btn btn-primary" onclick="AiStudioModule.saveApiKey()" type="button">${key ? "Update Key" : "Save Key"}</button>
-      </div>
-      ${statusNotice ? `<div class="section-sub" style="margin-top:4px;color:var(--blue);font-weight:700;">${escapeHtml(statusNotice)}</div>` : ""}
+      ${!isGlobal ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <input class="search-input" id="aiBackendUrlInput" type="url" style="flex:1;min-width:200px;" placeholder="${endpoint ? "Paste new https:// proxy URL..." : "https://your-service.run.app/api/ai-chat"}" />
+          <button class="btn btn-primary" onclick="AiStudioModule.saveBackendEndpoint()" type="button">${endpoint ? "Update URL" : "Connect Proxy"}</button>
+        </div>` : ""}
+      ${statusNotice ? `<div class="section-sub" style="margin-top:6px;color:var(--blue);font-weight:700;">${escapeHtml(statusNotice)}</div>` : ""}
     `;
   }
 
   function render() {
     renderKeyBox();
+    renderedCodeBlocks = [];
+
     const modelChips = document.getElementById("aiModelChips");
     if (modelChips) {
       modelChips.innerHTML = MODELS.map(m =>
@@ -164,51 +346,76 @@ const AiStudioModule = (() => {
       sendBtn.disabled = sending;
       sendBtn.textContent = sending ? "Thinking..." : "Send Prompt";
     }
+    const promptInp = document.getElementById("aiPromptInput");
+    if (promptInp) {
+      promptInp.disabled = sending;
+    }
 
+    const hasEndpoint = !!getBackendEndpoint();
     const msgs = appState.aiChats && appState.aiChats.length ? appState.aiChats : [
-      { who: "bot", text: getApiKey()
-        ? "PBrain AI Studio is ready with live Google Gemini! Ask any CS, DSA, Debugging, or System Design question below."
-        : "Enter your Google Gemini API key above to activate real AI chat, code debugging, and Search-grounded answers." }
+      {
+        who: "bot",
+        text: hasEndpoint
+          ? "PBrain AI Studio is connected to your backend proxy! Ask any DSA, Debugging, or System Design question below."
+          : "No AI backend proxy is configured yet. Connect an HTTPS backend proxy holding GEMINI_API_KEY above to start chatting — PBrain never fabricates AI responses."
+      }
     ];
+
     const stream = document.getElementById("aiChatStream");
     if (stream) {
-      stream.innerHTML = msgs.map(m => {
+      const bubblesHtml = msgs.map(m => {
         const cites = Array.isArray(m.citations) && m.citations.length
           ? `<div class="ai-citations">${m.citations.slice(0, 6).map(c =>
               `<a class="ai-cite-pill" href="${escapeHtml(c.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.title)} ↗</a>`
             ).join("")}</div>`
           : "";
-        return `<div class="ai-msg ${m.who === "user" ? "user" : "bot"}${m.isError ? " error-msg" : ""}">${escapeHtml(m.text)}${cites}</div>`;
+        const retryHtml = m.isError && m.retryPrompt
+          ? `<div class="ai-retry-row"><button class="btn btn-outline" style="min-height:32px;padding:4px 10px;font-size:0.74rem;" onclick="AiStudioModule.retryLast()" type="button">↻ Retry Prompt</button></div>`
+          : "";
+        const bodyHtml = m.who === "user" ? escapeHtml(m.text) : formatAiMarkdown(m.text);
+        return `<div class="ai-msg ${m.who === "user" ? "user" : "bot"}${m.isError ? " error-msg" : ""}">${bodyHtml}${cites}${retryHtml}</div>`;
       }).join("");
+
+      const loadingHtml = sending
+        ? `<div class="ai-msg bot ai-typing-indicator" aria-live="polite"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span><span>Generating response (${escapeHtml(model)})...</span></div>`
+        : "";
+
+      stream.innerHTML = bubblesHtml + loadingHtml;
       stream.scrollTop = stream.scrollHeight;
     }
   }
 
   return {
     render,
-    saveApiKey,
-    clearApiKey,
+    saveBackendEndpoint,
+    clearBackendEndpoint,
+    getBackendEndpoint,
+    copyCodeBlock,
+    formatAiMarkdown,
     setModel(m) { model = m; render(); },
     setRole(r) { role = r; render(); },
     toggleGrounding() { grounding = !grounding; render(); },
+    isSending: () => sending,
     async send(overrideText) {
-      if (sending) return;
+      if (sending) return false;
       const input = document.getElementById("aiPromptInput");
       const text = (overrideText !== undefined ? overrideText : (input ? input.value : "")).trim();
-      if (!text) return;
+      if (!text) return false;
       if (overrideText === undefined && input) input.value = "";
 
-      if (!getApiKey()) {
-        statusNotice = "Please enter and save a valid Gemini API key above first.";
+      if (!getBackendEndpoint()) {
+        statusNotice = "Configure a secure HTTPS backend proxy URL above to enable AI Studio.";
         appState.aiChats.push({ who: "user", text });
         appState.aiChats.push({
           who: "bot",
           isError: true,
-          text: "No Gemini API key configured. Paste your key in 'Connect Your Gemini API Key' above — PBrain never fabricates AI responses."
+          retryPrompt: text,
+          text: "AI backend proxy is missing. Configure a server endpoint (holding GEMINI_API_KEY server-side) in the panel above — PBrain never stores API keys in browser JS or generates fake AI answers."
         });
+        if (appState.aiChats.length > 30) appState.aiChats = appState.aiChats.slice(-30);
         saveAppState();
         render();
-        return;
+        return false;
       }
 
       appState.aiChats.push({ who: "user", text });
@@ -217,23 +424,47 @@ const AiStudioModule = (() => {
       render();
 
       try {
-        const reply = await callGemini(text);
+        const reply = await callBackendProxy(text);
         appState.aiChats.push({ who: "bot", text: reply.text, citations: reply.citations });
         if (appState.aiChats.length > 30) appState.aiChats = appState.aiChats.slice(-30);
         recordActivity(`AI Studio (${model}): ${text.slice(0, 32)}`);
+        return true;
       } catch (err) {
-        appState.aiChats.push({ who: "bot", isError: true, text: err.message });
+        appState.aiChats.push({
+          who: "bot",
+          isError: true,
+          retryPrompt: text,
+          text: err && err.message ? err.message : "AI request failed."
+        });
         saveAppState();
+        return false;
       } finally {
         sending = false;
         render();
       }
+    },
+    async retryLast() {
+      if (sending) return false;
+      const chats = appState.aiChats || [];
+      for (let i = chats.length - 1; i >= 0; i--) {
+        if (chats[i].isError && chats[i].retryPrompt) {
+          const prompt = chats[i].retryPrompt;
+          appState.aiChats.splice(i, 1);
+          // Also remove preceding duplicate user message so send() appends cleanly once
+          if (i > 0 && appState.aiChats[i - 1] && appState.aiChats[i - 1].who === "user" && appState.aiChats[i - 1].text === prompt) {
+            appState.aiChats.splice(i - 1, 1);
+          }
+          return this.send(prompt);
+        }
+      }
+      return false;
     },
     clear() { appState.aiChats = []; statusNotice = ""; saveAppState(); render(); }
   };
 })();
 
 if (typeof window !== "undefined") {
+  window.AiStudioModule = AiStudioModule;
   window.openAiWithPrompt = (prompt) => {
     navigateTo("ai-studio");
     AiStudioModule.send(prompt);
@@ -470,7 +701,7 @@ const QuizZoneModule = (() => {
       const label = document.getElementById("qzSelectedLabel");
       const subjName = label ? label.textContent.split("•")[0].trim() : "Quiz Zone";
       appState.quizScore += score * 10;
-      appState.quizHistory = [{ subject: subjName, score, total: questions.length, pct }, ...appState.quizHistory].slice(0, 25);
+      appState.quizHistory = [{ subject: subjName, score, total: questions.length, pct, timestampMillis: Date.now() }, ...appState.quizHistory].slice(0, 25);
       recordActivity(`Quiz Zone (${subjName}): ${score}/${questions.length} (${pct}%)`);
       if (typeof PBrainProfile !== "undefined") {
         if (PBrainProfile.recordSavedQuizAttempt && PBrainProfile.resolveQuizMappings) {
@@ -2604,12 +2835,18 @@ const CyberModule = (() => {
     },
     deleteNote(id) {
       const st = ensureCyberState();
+      if (typeof PBrainAuth !== "undefined" && PBrainAuth.markSavedItemDeleted) {
+        PBrainAuth.markSavedItemDeleted(id);
+      }
       st.cyberStudyNotes = st.cyberStudyNotes.filter(n => n.id !== id);
       if (typeof saveAppState === "function") saveAppState();
       render();
     },
     resetProgress() {
       const st = ensureCyberState();
+      if (typeof PBrainAuth !== "undefined" && PBrainAuth.markSavedItemDeleted) {
+        (st.cyberStudyNotes || []).forEach(n => { if (n && n.id) PBrainAuth.markSavedItemDeleted(n.id); });
+      }
       st.completedCyberTopicIds = [];
       st.completedCyberToolIds = [];
       st.completedCyberLinuxIds = [];

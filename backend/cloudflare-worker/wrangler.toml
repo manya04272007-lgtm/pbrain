@@ -1,0 +1,22 @@
+# wrangler.toml — PBrain Gemini AI Proxy (Do Not Commit Secrets)
+name = "pbrain-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0155482660"
+ALLOWED_ORIGINS = "https://manya04272007-lgtm.github.io,https://ais-dev-teczvdtemrwxwnwicbh6cp-991744555034.asia-east1.run.app,https://ais-pre-teczvdtemrwxwnwicbh6cp-991744555034.asia-east1.run.app"
+RATE_LIMIT_PER_MIN = "15"
+IP_RATE_LIMIT_PER_MIN = "30"
+
+# Atomic Durable Object rate limiter (fail-closed if unbound):
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiterDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiterDO"]
+
+# Set secret locally via CLI (never put GEMINI_API_KEY in wrangler.toml or frontend code):
+# npx wrangler secret put GEMINI_API_KEY

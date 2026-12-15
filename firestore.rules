@@ -1,0 +1,205 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isNonNegInt(v) {
+      return v is int && v >= 0;
+    }
+
+    function isValidTimestampOrInt(v) {
+      return (v is int && v >= 0) || v is timestamp;
+    }
+
+    function isBoundedList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isValidAccountSettings(s) {
+      return s is map
+        && s.keys().hasOnly(['autoSaveCodeHistory', 'dailyPracticeReminders'])
+        && (!('autoSaveCodeHistory' in s) || s.autoSaveCodeHistory is bool)
+        && (!('dailyPracticeReminders' in s) || s.dailyPracticeReminders is bool);
+    }
+
+    function isValidPrivacySettings(p) {
+      return p is map
+        && p.keys().hasOnly(['hideEmailInHeader', 'privateActivityMode', 'telemetryEnabled'])
+        && (!('hideEmailInHeader' in p) || p.hideEmailInHeader is bool)
+        && (!('privateActivityMode' in p) || p.privateActivityMode is bool)
+        && (!('telemetryEnabled' in p) || p.telemetryEnabled is bool);
+    }
+
+    function isValidProfile(data, uid) {
+      return data.keys().hasOnly([
+          'uid', 'userId', 'studentName', 'studentEmail', 'college', 'degree',
+          'targetRole', 'bio', 'learningGoal', 'studentTrack', 'defaultLang',
+          'themeMode', 'darkMode', 'cKannadaMode', 'avatarDataUrl',
+          'accountSettings', 'privacySettings', 'localMigratedAt', 'updatedAt'
+        ])
+        && data.keys().hasAll(['uid', 'studentName', 'studentEmail'])
+        && data.uid is string
+        && data.uid == uid
+        && data.studentName is string
+        && data.studentName.size() >= 2
+        && data.studentName.size() <= 80
+        && data.studentEmail is string
+        && data.studentEmail.size() >= 3
+        && data.studentEmail.size() <= 160
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 32))
+        && (!('college' in data) || (data.college is string && data.college.size() <= 160))
+        && (!('degree' in data) || (data.degree is string && data.degree.size() <= 120))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 120))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('learningGoal' in data) || (data.learningGoal is string && data.learningGoal.size() <= 300))
+        && (!('studentTrack' in data) || (data.studentTrack is string && data.studentTrack.size() <= 120))
+        && (!('defaultLang' in data) || (data.defaultLang is string && data.defaultLang.size() <= 32))
+        && (!('themeMode' in data) || data.themeMode in ['system', 'light', 'dark'])
+        && (!('darkMode' in data) || data.darkMode is bool)
+        && (!('cKannadaMode' in data) || data.cKannadaMode is bool)
+        && (!('avatarDataUrl' in data) || data.avatarDataUrl == null || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 220000))
+        && (!('accountSettings' in data) || isValidAccountSettings(data.accountSettings))
+        && (!('privacySettings' in data) || isValidPrivacySettings(data.privacySettings))
+        && (!('localMigratedAt' in data) || isNonNegInt(data.localMigratedAt))
+        && (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
+    }
+
+    function isValidTelemetry(t) {
+      return t is map
+        && t.keys().hasOnly([
+          'totalProgramsExecuted', 'successfulPrograms', 'failedPrograms',
+          'totalPracticeSeconds', 'perLanguageTotalRuns', 'perLanguageSuccessfulRuns',
+          'activeDatesIso', 'quizAttemptsCount', 'quizScoreSumPercent',
+          'solvedPracticeIds', 'recentActivity'
+        ])
+        && (!('totalProgramsExecuted' in t) || isNonNegInt(t.totalProgramsExecuted))
+        && (!('successfulPrograms' in t) || isNonNegInt(t.successfulPrograms))
+        && (!('failedPrograms' in t) || isNonNegInt(t.failedPrograms))
+        && (!('totalPracticeSeconds' in t) || isNonNegInt(t.totalPracticeSeconds))
+        && (!('quizAttemptsCount' in t) || isNonNegInt(t.quizAttemptsCount))
+        && (!('quizScoreSumPercent' in t) || isNonNegInt(t.quizScoreSumPercent))
+        && (!('perLanguageTotalRuns' in t) || (t.perLanguageTotalRuns is map && t.perLanguageTotalRuns.size() <= 30))
+        && (!('perLanguageSuccessfulRuns' in t) || (t.perLanguageSuccessfulRuns is map && t.perLanguageSuccessfulRuns.size() <= 30))
+        && (!('activeDatesIso' in t) || isBoundedList(t.activeDatesIso, 1095))
+        && (!('solvedPracticeIds' in t) || isBoundedList(t.solvedPracticeIds, 1000))
+        && (!('recentActivity' in t) || isBoundedList(t.recentActivity, 25));
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasOnly([
+          'completedTrackIds', 'completedLessonIds', 'lastOpenedLessonByTrack',
+          'bookmarkedTrackIds', 'completedMilestones', 'solvedDsaNumbers',
+          'completedDsaTopicIds', 'completedDsaNotesQuestionIds',
+          'bookmarkedDsaNotesQuestionIds', 'completedDsaNotesTopicIds',
+          'ranAlgoIds', 'exploredJavaFrameworkIds', 'completedMissions',
+          'completedCyberTopicIds', 'completedCyberToolIds', 'completedCyberLinuxIds',
+          'completedCyberNetworkIds', 'completedCyberCryptoIds', 'reviewedCyberQaIds',
+          'solvedPracticeIds', 'completedCampusTopicIds', 'cyberBestQuizPct',
+          'quizScore', 'quizHistory', 'quizScoresByKey', 'telemetry',
+          'deletedSavedItemIds', 'resetEpochMillis', 'updatedAt'
+        ])
+        && (!('completedTrackIds' in data) || isBoundedList(data.completedTrackIds, 100))
+        && (!('completedLessonIds' in data) || isBoundedList(data.completedLessonIds, 2500))
+        && (!('lastOpenedLessonByTrack' in data) || (data.lastOpenedLessonByTrack is map && data.lastOpenedLessonByTrack.size() <= 50))
+        && (!('bookmarkedTrackIds' in data) || isBoundedList(data.bookmarkedTrackIds, 100))
+        && (!('completedMilestones' in data) || isBoundedList(data.completedMilestones, 200))
+        && (!('solvedDsaNumbers' in data) || isBoundedList(data.solvedDsaNumbers, 500))
+        && (!('completedDsaTopicIds' in data) || isBoundedList(data.completedDsaTopicIds, 300))
+        && (!('completedDsaNotesQuestionIds' in data) || isBoundedList(data.completedDsaNotesQuestionIds, 1000))
+        && (!('bookmarkedDsaNotesQuestionIds' in data) || isBoundedList(data.bookmarkedDsaNotesQuestionIds, 1000))
+        && (!('completedDsaNotesTopicIds' in data) || isBoundedList(data.completedDsaNotesTopicIds, 300))
+        && (!('ranAlgoIds' in data) || isBoundedList(data.ranAlgoIds, 200))
+        && (!('exploredJavaFrameworkIds' in data) || isBoundedList(data.exploredJavaFrameworkIds, 200))
+        && (!('completedMissions' in data) || isBoundedList(data.completedMissions, 200))
+        && (!('completedCyberTopicIds' in data) || isBoundedList(data.completedCyberTopicIds, 200))
+        && (!('completedCyberToolIds' in data) || isBoundedList(data.completedCyberToolIds, 200))
+        && (!('completedCyberLinuxIds' in data) || isBoundedList(data.completedCyberLinuxIds, 200))
+        && (!('completedCyberNetworkIds' in data) || isBoundedList(data.completedCyberNetworkIds, 200))
+        && (!('completedCyberCryptoIds' in data) || isBoundedList(data.completedCyberCryptoIds, 200))
+        && (!('reviewedCyberQaIds' in data) || isBoundedList(data.reviewedCyberQaIds, 500))
+        && (!('solvedPracticeIds' in data) || isBoundedList(data.solvedPracticeIds, 1000))
+        && (!('completedCampusTopicIds' in data) || isBoundedList(data.completedCampusTopicIds, 1500))
+        && (!('cyberBestQuizPct' in data) || (data.cyberBestQuizPct is int && data.cyberBestQuizPct >= 0 && data.cyberBestQuizPct <= 100))
+        && (!('quizScore' in data) || isNonNegInt(data.quizScore))
+        && (!('quizHistory' in data) || isBoundedList(data.quizHistory, 100))
+        && (!('quizScoresByKey' in data) || (data.quizScoresByKey is map && data.quizScoresByKey.size() <= 200))
+        && (!('telemetry' in data) || isValidTelemetry(data.telemetry))
+        && (!('deletedSavedItemIds' in data) || (data.deletedSavedItemIds is map && data.deletedSavedItemIds.size() <= 200))
+        && (!('resetEpochMillis' in data) || isNonNegInt(data.resetEpochMillis))
+        && (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
+    }
+
+    function isValidSavedPayload(kind, p, itemId) {
+      return p is map && (
+        (kind == 'html_page'
+          && p.keys().hasOnly(['id', 'title', 'html', 'css', 'updatedAt'])
+          && (!('id' in p) || (p.id is string && p.id == itemId && p.id.size() <= 80))
+          && (!('title' in p) || (p.title is string && p.title.size() <= 160))
+          && (!('html' in p) || (p.html is string && p.html.size() <= 60000))
+          && (!('css' in p) || (p.css is string && p.css.size() <= 40000))
+          && (!('updatedAt' in p) || isNonNegInt(p.updatedAt)))
+        ||
+        (kind == 'sandbox_script'
+          && p.keys().hasOnly(['id', 'courseId', 'lang', 'title', 'code', 'stdin', 'updatedAt'])
+          && (!('id' in p) || (p.id is string && p.id == itemId && p.id.size() <= 80))
+          && (!('courseId' in p) || (p.courseId is string && p.courseId.size() <= 40))
+          && (!('lang' in p) || (p.lang is string && p.lang.size() <= 32))
+          && (!('title' in p) || (p.title is string && p.title.size() <= 160))
+          && (!('code' in p) || (p.code is string && p.code.size() <= 50000))
+          && (!('stdin' in p) || (p.stdin is string && p.stdin.size() <= 10000))
+          && (!('updatedAt' in p) || isNonNegInt(p.updatedAt)))
+        ||
+        (kind == 'cyber_note'
+          && p.keys().hasOnly(['id', 'title', 'tag', 'content', 'isPinned', 'updatedAt'])
+          && (!('id' in p) || (p.id is string && p.id == itemId && p.id.size() <= 80))
+          && (!('title' in p) || (p.title is string && p.title.size() <= 160))
+          && (!('tag' in p) || (p.tag is string && p.tag.size() <= 40))
+          && (!('content' in p) || (p.content is string && p.content.size() <= 30000))
+          && (!('isPinned' in p) || p.isPinned is bool)
+          && (!('updatedAt' in p) || isNonNegInt(p.updatedAt)))
+      );
+    }
+
+    function isValidSavedItem(data, itemId) {
+      return data.keys().hasOnly(['id', 'kind', 'title', 'payload', 'updatedAt'])
+        && data.keys().hasAll(['id', 'kind', 'title', 'payload', 'updatedAt'])
+        && data.id is string && data.id == itemId && data.id.size() >= 1 && data.id.size() <= 80
+        && data.kind in ['html_page', 'sandbox_script', 'cyber_note']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidSavedPayload(data.kind, data.payload, itemId)
+        && isNonNegInt(data.updatedAt);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidProfile(request.resource.data, uid);
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && isValidProfile(request.resource.data, uid);
+      allow delete: if false;
+
+      match /progress/{docId} {
+        allow read: if isOwner(uid) && docId == 'state';
+        allow create, update: if isOwner(uid) && docId == 'state' && isValidProgress(request.resource.data);
+        allow delete: if false;
+      }
+
+      match /savedItems/{itemId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidSavedItem(request.resource.data, itemId);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
