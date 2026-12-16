@@ -261,7 +261,7 @@
               <button class="quick-tile" onclick="filterLearnAndOpen('Languages')" type="button"><span class="tile-badge" style="background:#EFF6FF;color:#2563EB;">&lt;/&gt;</span><span class="tile-title">Languages</span><span class="tile-sub">C, C++, Java, Python, Web</span></button>
               <button class="quick-tile" onclick="openTrackInLearn('ai')" type="button"><span class="tile-badge" style="background:#F3E8FF;color:#7C3AED;">AI</span><span class="tile-title">AI &amp; ML</span><span class="tile-sub">Neural Nets &amp; Data Science</span></button>
               <button class="quick-tile" data-nav="cyber-security" type="button"><span class="tile-badge" style="background:#ECFDF5;color:#059669;">🛡️</span><span class="tile-title">Cyber Security</span><span class="tile-sub">CIA, SHA-256 &amp; Hardening</span></button>
-              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#FFF7ED;color:#EA580C;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">Tech FAQs, HR &amp; Aptitude</span></button>
+              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#FFF7ED;color:#EA580C;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">25 Categories • 1,250 MCQs</span></button>
             </div>
 
             <!-- 9. DSA Visual Studio + AI Studio Launchers (Paired on Desktop) -->
@@ -365,16 +365,20 @@
                     <div class="circle-icon-badge" style="background:#6D28D9;">💼</div>
                     <div>
                       <div class="section-title">Campus Interview Prep</div>
-                      <div class="section-sub">Technical • HR • Aptitude</div>
+                      <div class="section-sub">25 Categories • 1,250 Verified MCQs</div>
                     </div>
                   </div>
                   <button class="see-all-link" data-nav="interview-prep" type="button">See All ›</button>
                 </div>
                 <div class="h-scroll-chips">
-                  <button class="chip" onclick="openInterviewTab('technical')" type="button">Technical</button>
-                  <button class="chip" onclick="openInterviewTab('hr')" type="button">HR</button>
-                  <button class="chip" onclick="openInterviewTab('aptitude')" type="button">Aptitude</button>
-                  <button class="chip" data-nav="dsa" type="button">Coding (37)</button>
+                  <button class="chip" onclick="openInterviewGroup('languages')" type="button">Languages (10)</button>
+                  <button class="chip" onclick="openInterviewGroup('technical')" type="button">Tech Subjects (8)</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('technical_interview', 'all')" type="button">Technical Round</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('hr_interview', 'all')" type="button">HR Round</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('aptitude', 'all')" type="button">Aptitude</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('company_prep', 'all')" type="button">Company Prep</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('sql', 'all')" type="button">SQL</button>
+                  <button class="chip" onclick="openCampusInterviewCategory('dbms', 'all')" type="button">DBMS</button>
                 </div>
               </div>
             </div>

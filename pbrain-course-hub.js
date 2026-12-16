@@ -35,7 +35,21 @@ const PBrainCourseHub = (() => {
   let linuxQuickShellHistory = [];
   let linuxTerm = { lang: "bash", sampleIdx: 0, code: "", stdin: "", running: false, res: null };
   let aiModuleSearch = "";
+  let interviewSearch = "";
   let inlineCompiler = { code: "", stdin: "", running: false, res: null };
+
+  const COURSE_INTERVIEW_MAP = {
+    lang_c: ["c_prog"],
+    lang_cpp: ["cpp_prog"],
+    lang_java: ["java_prog"],
+    lang_python: ["python_prog"],
+    r_programming: ["r_prog"],
+    lang_html_css: ["html", "css", "javascript"],
+    linux: ["linux", "operating_systems"],
+    data_science: ["data_science", "sql", "dbms"],
+    ai: ["ai", "machine_learning"],
+    machine_learning: ["machine_learning", "data_science"]
+  };
 
   const prac = {
     diffFilter: "ALL",
@@ -457,8 +471,12 @@ const PBrainCourseHub = (() => {
     if (quizzes.length) {
       tiles.push({ title: `Course Quizzes (${quizzes.length})`, sub: "Track quiz mastery & save score history", icon: "❓", color: "#d97706", action: "PBrainCourseHub.setTab('quizzes')" });
     }
-    if (interviews.length) {
-      tiles.push({ title: `Interview Prep (${interviews.length})`, sub: "Role-specific Q&A with code takeaways", icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
+    const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
+    if (interviews.length || mappedIvCats.length) {
+      const ivSub = mappedIvCats.length
+        ? `${mappedIvCats.length * 50} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
+        : "Role-specific Q&A with code takeaways";
+      tiles.push({ title: `Interview Prep (${mappedIvCats.length ? `${mappedIvCats.length * 50} MCQs` : interviews.length})`, sub: ivSub, icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
     }
 
     const tilesHtml = `
@@ -1929,8 +1947,9 @@ const PBrainCourseHub = (() => {
     if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
     if (projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
     if (tests.length) tabs.push({ id: "tests", label: `Tests (${tests.length})` });
+    const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
     if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
-    if (interviews.length) tabs.push({ id: "interviews", label: `Interviews (${interviews.length})` });
+    if (interviews.length || mappedIvCats.length) tabs.push({ id: "interviews", label: `Interviews (${mappedIvCats.length ? `${mappedIvCats.length * 50} MCQs` : interviews.length})` });
     if (hasEmbeddedCompiler) tabs.push({ id: "compiler", label: "Compiler" });
 
     if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
@@ -2114,12 +2133,75 @@ const PBrainCourseHub = (() => {
         </div>`;
       }).join("")}</div>`;
     } else if (activeSubTab === "interviews") {
-      bodyHtml += `<div style="display:flex;flex-direction:column;gap:10px;">${interviews.map((iv, idx) => `
-        <div class="sample-box"><div class="section-head"><div style="font-weight:800;font-size:0.86rem;">${idx + 1}. ${escapeHtml(iv.question)}</div><span class="diff-badge">${escapeHtml(iv.category)}</span></div>
-        <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px;white-space:pre-wrap;">${escapeHtml(iv.answer)}</p>
-        ${iv.code ? `<pre class="code-pre" style="margin-top:6px;">${escapeHtml(iv.code)}</pre>` : ""}
-        ${iv.cssSnippet ? `<pre class="code-pre" style="margin-top:6px;">/* CSS */\n${escapeHtml(iv.cssSnippet)}</pre>` : ""}
-        ${iv.takeaway ? `<div class="section-sub" style="margin-top:4px;"><strong>Takeaway:</strong> ${escapeHtml(iv.takeaway)}</div>` : ""}</div>`).join("")}</div>`;
+      const mappedCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
+      const ivMetaList = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategoryMetaList)
+        ? PBrainInterview.getCategoryMetaList()
+        : [];
+      const mappedCardsHtml = mappedCats.length ? `
+        <div class="card iv-course-mcq-banner" style="--iv-accent:${escapeHtml(trackMeta.color || "#2563EB")};">
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <div class="iv-course-kicker">CAMPUS INTERVIEW ZONE • UPDATED MCQ SETS</div>
+              <div class="section-title">${escapeHtml(trackMeta.title)} Interactive Interview MCQs</div>
+              <div class="section-sub">Each section includes 50 verified MCQs, 4 options (A–D), instant evaluation, topic &amp; difficulty filters, explanations, and saved mastery.</div>
+            </div>
+          </div>
+          <div class="iv-course-mcq-grid">
+            ${mappedCats.map(catId => {
+              const cm = ivMetaList.find(x => x.id === catId) || { id: catId, title: catId, icon: "🎯", accent: trackMeta.color || "#2563EB" };
+              const sum = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary)
+                ? PBrainInterview.getCategorySummary(catId)
+                : { total: 50, solved: 0, pct: 0, accuracy: 0 };
+              return `
+                <div class="iv-course-mcq-card" style="--iv-accent:${escapeHtml(cm.accent || "#2563EB")};">
+                  <div class="iv-cat-head">
+                    <div class="iv-cat-icon-wrap">${escapeHtml(cm.icon || "🎯")}</div>
+                    <div class="iv-cat-badges">
+                      <span class="iv-badge-count">${sum.total} MCQs</span>
+                      ${sum.solved > 0 ? `<span class="iv-badge-acc">${sum.accuracy}% acc</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="iv-cat-title">${escapeHtml(cm.title)}</div>
+                  <div class="iv-cat-progress-wrap">
+                    <div class="iv-cat-progress-label">
+                      <span>Solved: ${sum.solved} / ${sum.total}</span>
+                      <span>${sum.pct}%</span>
+                    </div>
+                    <div class="iv-progress-track"><div class="iv-progress-fill" style="width:${sum.pct}%;"></div></div>
+                  </div>
+                  <div class="iv-cat-actions">
+                    <button class="btn btn-primary iv-touch-btn" data-testid="ch_open_iv_${escapeHtml(catId)}" onclick="openCampusInterviewCategory('${escapeHtml(catId)}', 'all')" type="button">Practice ${sum.total} MCQs →</button>
+                    <button class="btn btn-outline iv-touch-btn" onclick="openCampusInterviewCategory('${escapeHtml(catId)}', '${sum.solved > 0 && sum.solved < sum.total ? "resume" : "random"}')" type="button">${sum.solved > 0 && sum.solved < sum.total ? "▶ Resume" : "🎲 Quick 15"}</button>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>` : "";
+
+      const ivQ = interviewSearch.trim().toLowerCase();
+      const filteredIv = interviews.filter(iv => {
+        if (!ivQ) return true;
+        return `${iv.question || ""} ${iv.answer || ""} ${iv.category || ""} ${iv.takeaway || ""}`.toLowerCase().includes(ivQ);
+      });
+
+      const vivaListHtml = interviews.length ? `
+        <div class="card">
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="section-title">${escapeHtml(trackMeta.short)} Reference Viva &amp; Concept Q&amp;As (${filteredIv.length} / ${interviews.length})</div>
+              <div class="section-sub">Quick conceptual questions &amp; code takeaways for ${escapeHtml(trackMeta.title)}</div>
+            </div>
+          </div>
+          <input class="search-input" id="chInterviewSearchInput" style="margin-top:8px;" value="${escapeHtml(interviewSearch)}" placeholder="Search ${interviews.length} ${escapeHtml(trackMeta.short)} Q&amp;As..." oninput="PBrainCourseHub.setInterviewSearch(this.value)" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">${filteredIv.map((iv, idx) => `
+          <div class="sample-box"><div class="section-head"><div style="font-weight:800;font-size:0.86rem;">${idx + 1}. ${escapeHtml(iv.question)}</div><span class="diff-badge">${escapeHtml(iv.category)}</span></div>
+          <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px;white-space:pre-wrap;">${escapeHtml(iv.answer)}</p>
+          ${iv.code ? `<pre class="code-pre" style="margin-top:6px;">${escapeHtml(iv.code)}</pre>` : ""}
+          ${iv.cssSnippet ? `<pre class="code-pre" style="margin-top:6px;">/* CSS */\n${escapeHtml(iv.cssSnippet)}</pre>` : ""}
+          ${iv.takeaway ? `<div class="section-sub" style="margin-top:4px;"><strong>Takeaway:</strong> ${escapeHtml(iv.takeaway)}</div>` : ""}</div>`).join("") || `<div class="card"><div class="section-sub">No matching reference Q&amp;As found.</div></div>`}</div>` : "";
+
+      bodyHtml += `<div style="display:flex;flex-direction:column;gap:12px;">${mappedCardsHtml}${vivaListHtml}</div>`;
     }
 
     modHost.innerHTML = bodyHtml;
@@ -2157,7 +2239,7 @@ const PBrainCourseHub = (() => {
         PBrainVisuals.renderExecutionVisuals(tvh, rState.res);
       }
     }
-    if (focusId && focusId === "chLessonSearchInput") {
+    if (focusId && (focusId === "chLessonSearchInput" || focusId === "chInterviewSearchInput")) {
       const inp = document.getElementById(focusId);
       if (inp) {
         inp.focus();
@@ -2195,6 +2277,7 @@ const PBrainCourseHub = (() => {
       lessonLevelFilter = "ALL";
       lessonModuleFilter = "";
       programSearch = "";
+      interviewSearch = "";
       quizFeedback = {};
       lessonMcqFeedback = {};
       testFillFeedback = {};
@@ -3001,6 +3084,7 @@ const PBrainCourseHub = (() => {
       }
       render();
     },
+    setInterviewSearch(v) { interviewSearch = v || ""; render(); },
     refresh() { render(); }
   };
 })();

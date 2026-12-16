@@ -3835,12 +3835,158 @@ body.dark .iv-score-pct {
   }
 }
 
+/* Individual Section Quick-Switcher, In-Session Search & Course Hub MCQ Integration */
+.iv-sibling-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.iv-sibling-group-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.iv-sibling-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.iv-sibling-chip {
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: border-color 0.14s, background 0.14s;
+}
+.iv-sibling-chip:hover {
+  border-color: var(--blue);
+}
+.iv-sibling-chip.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+.iv-sib-count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+}
+.iv-sibling-chip.active .iv-sib-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
 
+.iv-session-filters-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--iv-accent, var(--blue));
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.iv-cat-section-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.iv-cat-section-copy {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.iv-cat-section-desc {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.iv-cat-section-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.iv-compact-link {
+  min-height: 48px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+.iv-session-search {
+  flex: 1;
+  min-width: 220px;
+  min-height: 48px;
+}
 
+.iv-course-mcq-banner {
+  border-top: 4px solid var(--iv-accent, var(--blue));
+  background: linear-gradient(140deg, var(--tint-blue), var(--bg-surface) 58%);
+}
+.iv-course-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--blue);
+  margin-bottom: 3px;
+}
+.iv-course-mcq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+.iv-course-mcq-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--iv-accent, var(--blue));
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
-
-
-
-
-
-
+@media (max-width: 600px) {
+  .iv-sibling-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .iv-session-search {
+    min-width: 0;
+    width: 100%;
+  }
+  .iv-course-mcq-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -2261,9 +2261,29 @@ const CyberModule = (() => {
           </div>
         ` : `<div class="card"><div class="section-sub">No quiz questions match current level/topic filters.</div></div>`}
 
+        ${(() => {
+          const ivSum = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary)
+            ? PBrainInterview.getCategorySummary("cyber_security")
+            : { total: 50, solved: 0, pct: 0, accuracy: 0 };
+          return `
+            <div class="card iv-course-mcq-banner" style="--iv-accent:#0F766E;">
+              <div class="section-head" style="flex-wrap:wrap;gap:10px;">
+                <div>
+                  <div class="iv-course-kicker">UPDATED CAMPUS INTERVIEW BANK</div>
+                  <div class="section-title">🛡️ Cyber Security Interview MCQs (50 Verified Questions)</div>
+                  <div class="section-sub">Topic &amp; difficulty filters, explanations, score tracker &amp; mastery (${ivSum.solved}/${ivSum.total} solved${ivSum.solved > 0 ? ` • ${ivSum.accuracy}% accuracy` : ""})</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary iv-touch-btn" data-testid="cyber_open_interview_mcq" onclick="openCampusInterviewCategory('cyber_security', 'all')" type="button">Practice 50 Interview MCQs →</button>
+                  <button class="btn btn-outline iv-touch-btn" onclick="openCampusInterviewCategory('cyber_security', 'random')" type="button">🎲 Quick 15</button>
+                </div>
+              </div>
+            </div>`;
+        })()}
+
         <div class="card">
           <div class="section-head">
-            <div class="section-title">Cyber Security Viva &amp; Interview Bank (${filteredQa.length} / ${allQa.length})</div>
+            <div class="section-title">Cyber Security Viva &amp; Interview Reference (${filteredQa.length} / ${allQa.length})</div>
             <span class="diff-badge done">${st.reviewedCyberQaIds.length} Reviewed</span>
           </div>
           <input class="search-input" id="cyberQaSearchInput" value="${escapeHtml(qaSearchQuery)}" placeholder="Search interview &amp; viva questions..." oninput="CyberModule.setQaSearch(this.value)" />
@@ -2974,7 +2994,8 @@ const CyberModule = (() => {
 // ============================================================================
 const InterviewModule = (() => {
   let data = null;
-  let tab = "mcq"; // mcq | technical | hr | coding
+  let tab = "mcq"; // mcq | faq_guides | coding
+  let guideSubFilter = "all"; // all | technical | hr
   let activeChallengeIdx = 0;
   let activeLang = "PYTHON";
   let selectedItemKey = null; // null = directory grid; string = dedicated full-page topic view
@@ -3005,7 +3026,9 @@ const InterviewModule = (() => {
 
   function getFilteredItems(targetTab) {
     const all = (data && data.interviewTechnicalHr) || [];
-    const byTab = all.filter(item => String(item.tab || "technical").toLowerCase().includes(targetTab));
+    const byTab = (!targetTab || targetTab === "all")
+      ? all
+      : all.filter(item => String(item.tab || "technical").toLowerCase().includes(targetTab));
     const q = searchQ.trim().toLowerCase();
     return byTab.filter(item => {
       const diffOk = difficultyFilter === "ALL" || String(item.difficulty || "").toUpperCase().includes(difficultyFilter);
@@ -3017,17 +3040,29 @@ const InterviewModule = (() => {
     });
   }
 
-  function render() {
+  function syncTabs() {
+    const ivState = (typeof PBrainInterview !== "undefined" && PBrainInterview.getState) ? PBrainInterview.getState() : null;
+    const activeCat = tab === "mcq" && ivState ? ivState.activeCategoryId : null;
+
     const tabsEl = document.getElementById("interviewTabs");
     if (tabsEl) {
+      const faqCount = (data && data.interviewTechnicalHr ? data.interviewTechnicalHr.length : 14);
+      const chalCount = (data && data.codingChallenges ? data.codingChallenges.length : 3);
+      const isMcqDirOrOther = tab === "mcq" && !["technical_interview", "hr_interview", "company_prep"].includes(activeCat);
       tabsEl.innerHTML = [
-        { id: "mcq", label: "MCQ Bank (1,250)" },
-        { id: "technical", label: "Technical FAQs" },
-        { id: "hr", label: "HR Behavioral" },
-        { id: "coding", label: `Coding Challenges (${(data && data.codingChallenges ? data.codingChallenges.length : 3)})` }
-      ].map(t => `<button class="chip ${tab === t.id ? "active" : ""}" data-testid="iv_tab_${t.id}" onclick="InterviewModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")
+        { id: "mcq", label: "MCQ Bank (1,250)", active: isMcqDirOrOther, action: "InterviewModule.openDirectory('all')" },
+        { id: "technical_interview", label: "Technical Round (50)", active: activeCat === "technical_interview", action: "InterviewModule.openMcqCategory('technical_interview')" },
+        { id: "hr_interview", label: "HR Round (50)", active: activeCat === "hr_interview", action: "InterviewModule.openMcqCategory('hr_interview')" },
+        { id: "company_prep", label: "Company Prep (50)", active: activeCat === "company_prep", action: "InterviewModule.openMcqCategory('company_prep')" },
+        { id: "faq_guides", label: `FAQ & STAR Guides (${faqCount})`, active: tab === "faq_guides", action: "InterviewModule.setTab('faq_guides', 'all')" },
+        { id: "coding", label: `Coding Challenges (${chalCount})`, active: tab === "coding", action: "InterviewModule.setTab('coding')" }
+      ].map(t => `<button class="chip ${t.active ? "active" : ""}" data-testid="iv_tab_${t.id}" onclick="${t.action}" type="button">${escapeHtml(t.label)}</button>`).join("")
       + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('campus_prep')" type="button">⚡ Campus Practice Zone →</button>`;
     }
+  }
+
+  function render() {
+    syncTabs();
 
     const body = document.getElementById("interviewBody");
     if (!body) return;
@@ -3039,6 +3074,8 @@ const InterviewModule = (() => {
         if (!data) ensureLoaded().then(() => {
           const chChip = document.querySelector("[data-testid='iv_tab_coding']");
           if (chChip && data && data.codingChallenges) chChip.textContent = `Coding Challenges (${data.codingChallenges.length})`;
+          const fqChip = document.querySelector("[data-testid='iv_tab_faq_guides']");
+          if (fqChip && data && data.interviewTechnicalHr) fqChip.textContent = `FAQ & STAR Guides (${data.interviewTechnicalHr.length})`;
         }).catch(() => {});
       } else {
         body.innerHTML = `<div class="card">Campus MCQ Bank module is loading...</div>`;
@@ -3056,14 +3093,7 @@ const InterviewModule = (() => {
     const focusId = activeEl && activeEl.id ? activeEl.id : null;
     const focusSel = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
 
-    if (tab === "aptitude") {
-      selectedItemKey = null;
-      body.innerHTML = (data.aptitude || []).map((q, qi) =>
-        `<div class="card"><div style="font-weight:700;font-size:0.86rem;">Q${qi + 1}. ${escapeHtml(q.question || q.prompt)}</div>
-        <div class="chip-row">${(q.options || []).map((o, oi) => `<button class="btn btn-outline" onclick="InterviewModule.checkApt(${qi},${oi})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
-        <div id="apt-msg-${qi}" class="section-sub" style="font-weight:700;"></div></div>`
-      ).join("");
-    } else if (tab === "coding") {
+    if (tab === "coding") {
       selectedItemKey = null;
       const list = data.codingChallenges || [];
       const ch = list[activeChallengeIdx] || list[0];
@@ -3093,10 +3123,10 @@ const InterviewModule = (() => {
         </div>
       `;
     } else {
-      const targetTab = tab === "hr" ? "hr" : "technical";
-      const allTabItems = (data.interviewTechnicalHr || []).filter(item =>
-        String(item.tab || "technical").toLowerCase().includes(targetTab)
-      );
+      const targetTab = guideSubFilter === "hr" ? "hr" : (guideSubFilter === "technical" ? "technical" : "all");
+      const allTabItems = targetTab === "all"
+        ? (data.interviewTechnicalHr || [])
+        : (data.interviewTechnicalHr || []).filter(item => String(item.tab || "technical").toLowerCase().includes(targetTab));
       const filtered = getFilteredItems(targetTab);
       const doneList = ensureCampusState();
 
@@ -3107,11 +3137,12 @@ const InterviewModule = (() => {
         const item = listRef[activeIdx];
         if (item) {
           const itemKey = String(item.id || `${targetTab}_${activeIdx}`);
+          const itemIsHr = String(item.tab || "").toLowerCase().includes("hr");
           const isDone = doneList.includes(itemKey);
           const prevIt = activeIdx > 0 ? listRef[activeIdx - 1] : null;
           const nextIt = activeIdx < listRef.length - 1 ? listRef[activeIdx + 1] : null;
           const objectives = [
-            `Articulate a clear, structured ${targetTab === "hr" ? "behavioral STAR" : "technical"} explanation for: ${item.question}`,
+            `Articulate a clear, structured ${itemIsHr ? "behavioral STAR" : "technical"} explanation for: ${item.question}`,
             ...(Array.isArray(item.expectedPoints) ? item.expectedPoints.slice(0, 3).map(pt => `Cover key point: ${pt}`) : [])
           ];
           body.innerHTML = `
@@ -3201,13 +3232,21 @@ const InterviewModule = (() => {
         <div class="card">
           <div class="section-head" style="flex-wrap:wrap;gap:8px;">
             <div>
-              <div class="section-title">${targetTab === "hr" ? "HR & Behavioral Interview Topics" : "Technical Interview Topics"} (${allTabItems.length})</div>
-              <div class="section-sub">Click any topic card to open its full learning screen (${doneInTab}/${allTabItems.length} studied)</div>
+              <div class="section-title">Interview FAQ &amp; HR STAR Study Guides (${allTabItems.length})</div>
+              <div class="section-sub">In-depth model answers, interviewer rubrics &amp; STAR frameworks (${doneInTab}/${allTabItems.length} studied)</div>
             </div>
-            <span class="diff-badge done">${doneInTab}/${allTabItems.length} Completed</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-primary iv-touch-btn" onclick="InterviewModule.openMcqCategory('${targetTab === "hr" ? "hr_interview" : "technical_interview"}')" type="button">🎯 Practice ${targetTab === "hr" ? "HR" : "Technical"} 50-MCQ Round →</button>
+              <span class="diff-badge done">${doneInTab}/${allTabItems.length} Completed</span>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
-            <input class="search-input" id="ivTopicSearchInput" style="flex:1;min-width:200px;" value="${escapeHtml(searchQ)}" placeholder="Search ${targetTab === "hr" ? "HR" : "Technical"} interview topics..." oninput="InterviewModule.setSearch(this.value)" />
+          <div class="chip-row" style="margin-top:8px;">
+            <button class="chip ${guideSubFilter === "all" ? "active" : ""}" onclick="InterviewModule.setGuideSubFilter('all')" type="button">All Guides (${(data.interviewTechnicalHr || []).length})</button>
+            <button class="chip ${guideSubFilter === "technical" ? "active" : ""}" onclick="InterviewModule.setGuideSubFilter('technical')" type="button">Technical FAQs</button>
+            <button class="chip ${guideSubFilter === "hr" ? "active" : ""}" onclick="InterviewModule.setGuideSubFilter('hr')" type="button">HR Behavioral (STAR)</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+            <input class="search-input" id="ivTopicSearchInput" style="flex:1;min-width:200px;" value="${escapeHtml(searchQ)}" placeholder="Search FAQ &amp; STAR interview study guides..." oninput="InterviewModule.setSearch(this.value)" />
             <div class="chip-row">
               ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map(df => `<button class="chip ${difficultyFilter === df ? "active" : ""}" onclick="InterviewModule.setDifficulty('${df}')" type="button">${df}</button>`).join("")}
             </div>
@@ -3219,7 +3258,7 @@ const InterviewModule = (() => {
             const itemKey = String(item.id || `${targetTab}_${origIdx >= 0 ? origIdx : idx}`);
             const isDone = doneList.includes(itemKey);
             return `
-              <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="campus_topic_card_${escapeHtml(itemKey)}" onclick="InterviewModule.openItem('${targetTab}', '${escapeHtml(itemKey)}')" type="button">
+              <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="campus_topic_card_${escapeHtml(itemKey)}" onclick="InterviewModule.openItem('${escapeHtml(targetTab)}', '${escapeHtml(itemKey)}')" type="button">
                 <div class="topic-dir-card-top">
                   <span class="topic-dir-num" style="background:${isDone ? "#059669" : "#4F46E5"};">#${(origIdx >= 0 ? origIdx : idx) + 1}</span>
                   <div class="topic-dir-badges">
@@ -3246,37 +3285,87 @@ const InterviewModule = (() => {
 
   return {
     render,
+    syncTabs,
     getState: () => {
       const ivState = typeof PBrainInterview !== "undefined" && PBrainInterview.getState ? PBrainInterview.getState() : null;
       return {
         tab,
+        guideSubFilter,
         selectedItemKey,
+        selectedGroup: tab === "mcq" && ivState ? ivState.selectedGroup : "all",
         activeMcqCategory: tab === "mcq" && ivState ? ivState.activeCategoryId : null,
         inMcqSession: tab === "mcq" && ivState ? !!ivState.inSession : false
       };
     },
-    setTab(t) {
-      if (t === "aptitude") {
-        tab = "mcq";
-        selectedItemKey = null;
-        render();
-        if (typeof PBrainInterview !== "undefined" && PBrainInterview.openCategory) {
-          PBrainInterview.openCategory("aptitude", { mode: "all" });
-        }
+    openDirectory(groupId) {
+      tab = "mcq";
+      selectedItemKey = null;
+      if (typeof PBrainInterview !== "undefined" && PBrainInterview.openGroup) {
+        PBrainInterview.openGroup(groupId || "all");
+      }
+      render();
+      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    },
+    setGroup(groupId) {
+      this.openDirectory(groupId);
+    },
+    setGuideSubFilter(sub) {
+      guideSubFilter = ["all", "technical", "hr"].includes(sub) ? sub : "all";
+      selectedItemKey = null;
+      render();
+    },
+    setTab(t, sub) {
+      const key = String(t || "mcq").trim().toLowerCase();
+      if (key === "technical") {
+        this.openMcqCategory("technical_interview", { mode: "all" });
         return;
       }
-      tab = t || "mcq";
+      if (key === "hr") {
+        this.openMcqCategory("hr_interview", { mode: "all" });
+        return;
+      }
+      if (key === "languages" || key === "placement" || key === "tech_subjects") {
+        this.openDirectory(key === "tech_subjects" ? "technical" : key);
+        return;
+      }
+      if (key === "faq_guides" || key === "technical_faq" || key === "hr_faq") {
+        tab = "faq_guides";
+        guideSubFilter = key === "hr_faq" ? "hr" : (key === "technical_faq" ? "technical" : (sub || "all"));
+        selectedItemKey = null;
+        render();
+        if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        return;
+      }
+      if (key === "coding") {
+        tab = "coding";
+        selectedItemKey = null;
+        render();
+        if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        return;
+      }
+      const resolvedCat = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
+        ? PBrainInterview.resolveCategoryId(t)
+        : null;
+      if (resolvedCat) {
+        this.openMcqCategory(resolvedCat, { mode: "all" });
+        return;
+      }
+      tab = "mcq";
       selectedItemKey = null;
       render();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     openMcqCategory(catId, opts) {
+      const resolved = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
+        ? (PBrainInterview.resolveCategoryId(catId) || catId)
+        : catId;
       tab = "mcq";
       selectedItemKey = null;
-      render();
       if (typeof PBrainInterview !== "undefined" && PBrainInterview.openCategory) {
-        PBrainInterview.openCategory(catId, opts || { mode: "all" });
+        PBrainInterview.openCategory(resolved, opts || { mode: "all" });
       }
+      render();
+      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     setSearch(q) { searchQ = q || ""; render(); },
     setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },
@@ -3285,7 +3374,9 @@ const InterviewModule = (() => {
         this.openMcqCategory(itemKey);
         return;
       }
-      tab = tabName === "hr" ? "hr" : "technical";
+      tab = "faq_guides";
+      if (tabName === "hr" || tabName === "technical") guideSubFilter = tabName;
+      else guideSubFilter = "all";
       selectedItemKey = itemKey || null;
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
@@ -3295,6 +3386,7 @@ const InterviewModule = (() => {
     closeItem() {
       if (tab === "mcq" && typeof PBrainInterview !== "undefined" && PBrainInterview.closeSession) {
         PBrainInterview.closeSession();
+        render();
         return;
       }
       selectedItemKey = null;
@@ -3304,7 +3396,7 @@ const InterviewModule = (() => {
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     stepItem(delta) {
-      const targetTab = tab === "hr" ? "hr" : "technical";
+      const targetTab = guideSubFilter === "hr" ? "hr" : (guideSubFilter === "technical" ? "technical" : "all");
       const list = getFilteredItems(targetTab);
       if (!list.length) return;
       const curIdx = list.findIndex((it, i) => String(it.id || `${targetTab}_${i}`) === String(selectedItemKey));
@@ -3369,22 +3461,6 @@ const InterviewModule = (() => {
         if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
           PBrainProfile.recordPracticeSolved(`iv_${ch.id || activeChallengeIdx}`, ch.title, mapLangKey(activeLang));
         }
-      }
-    },
-    checkApt(qi, oi) {
-      const q = data && data.aptitude && data.aptitude[qi];
-      const msg = document.getElementById(`apt-msg-${qi}`);
-      if (!q || !msg) return;
-      if (oi === q.correctIndex) {
-        msg.style.color = "#059669";
-        msg.textContent = `✓ Correct! ${q.explanation || ""}`;
-        recordActivity("Solved Campus Aptitude drill");
-        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
-          PBrainProfile.recordPracticeSolved(`apt_${qi}`, `Campus Aptitude #${qi + 1}`, "dsa");
-        }
-      } else {
-        msg.style.color = "#e11d48";
-        msg.textContent = `Incorrect — ${q.explanation || ("Answer: " + q.options[q.correctIndex])}`;
       }
     }
   };

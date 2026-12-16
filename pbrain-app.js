@@ -145,7 +145,7 @@ const PAGE_META = {
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
   "linux-terminal": { title: "Linux CLI Simulator", sub: "Sandbox Bash Shell, 10 Missions & 60 Command Guides", tab: "practice" },
-  "interview-prep": { title: "Campus Interview Prep", sub: "Technical FAQs, HR, Aptitude & Coding Challenges", tab: "learn" },
+  "interview-prep": { title: "Campus Interview Prep", sub: "25 Categories • 1,250 Verified MCQs, Guides & Coding", tab: "learn" },
   "mind-fresh": { title: "Mind Fresh Zone", sub: "15 Categories (1,530+ Qs), Memory Grid & Dev Memes", tab: "practice" },
   "roadmap": { title: "Career Learning Roadmaps", sub: "Full Stack, AI Engineer, Systems & Data Science", tab: "learn" },
   "progress": { title: "Your Progress", sub: "Mastery, Analytics, Badges & Coding History", tab: "progress" },
@@ -460,8 +460,11 @@ function buildUrlHash() {
     if (iv && iv.tab === "mcq" && iv.activeMcqCategory) {
       return `#interview-prep/mcq/${encodeURIComponent(iv.activeMcqCategory)}`;
     }
-    if (iv && iv.selectedItemKey) return `#interview-prep/${encodeURIComponent(iv.tab || "technical")}/${encodeURIComponent(iv.selectedItemKey)}`;
-    if (iv && iv.tab) return `#interview-prep/${encodeURIComponent(iv.tab)}`;
+    if (iv && iv.tab === "mcq" && iv.selectedGroup && iv.selectedGroup !== "all") {
+      return `#interview-prep/group/${encodeURIComponent(iv.selectedGroup)}`;
+    }
+    if (iv && iv.selectedItemKey) return `#interview-prep/faq_guides/${encodeURIComponent(iv.selectedItemKey)}`;
+    if (iv && iv.tab && iv.tab !== "mcq") return `#interview-prep/${encodeURIComponent(iv.tab)}`;
     return "#interview-prep";
   }
   if (p === "roadmap") {
@@ -646,12 +649,26 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "interview-prep") {
       navigateTo("interview-prep", pushHistory);
-      if (parts[1] === "mcq" && parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openMcqCategory) {
-        InterviewModule.openMcqCategory(parts[2]);
-      } else if (parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openItem) {
-        InterviewModule.openItem(parts[1] || "technical", parts[2]);
-      } else if (parts[1] && typeof InterviewModule !== "undefined" && InterviewModule.setTab) {
-        InterviewModule.setTab(parts[1]);
+      const seg1 = parts[1] || "";
+      const seg2 = parts[2] || "";
+      const resolvedSeg1 = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
+        ? PBrainInterview.resolveCategoryId(seg1)
+        : null;
+      const resolvedSeg2 = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
+        ? PBrainInterview.resolveCategoryId(seg2)
+        : null;
+      if (seg1 === "mcq" && seg2 && resolvedSeg2 && typeof InterviewModule !== "undefined" && InterviewModule.openMcqCategory) {
+        InterviewModule.openMcqCategory(resolvedSeg2);
+      } else if (seg1 === "mcq") {
+        if (typeof InterviewModule !== "undefined" && InterviewModule.openDirectory) InterviewModule.openDirectory("all");
+      } else if (seg1 === "group" && typeof InterviewModule !== "undefined" && InterviewModule.openDirectory) {
+        InterviewModule.openDirectory(seg2 || "all");
+      } else if (seg2 && (seg1 === "faq_guides" || seg1 === "technical" || seg1 === "hr") && typeof InterviewModule !== "undefined" && InterviewModule.openItem) {
+        InterviewModule.openItem(seg1 === "faq_guides" ? "all" : seg1, seg2);
+      } else if (seg1 && resolvedSeg1 && typeof InterviewModule !== "undefined" && InterviewModule.openMcqCategory) {
+        InterviewModule.openMcqCategory(resolvedSeg1);
+      } else if (seg1 && typeof InterviewModule !== "undefined" && InterviewModule.setTab) {
+        InterviewModule.setTab(seg1);
       }
       return;
     }
@@ -726,7 +743,14 @@ function openDsaProblem(num) {
   PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice"));
 }
 function openRoadmapPath(pathId) { navigateTo("roadmap"); CareerRoadmapModule.selectPath(pathId || "full_stack"); }
-function openInterviewTab(tabId) { navigateTo("interview-prep"); InterviewModule.setTab(tabId || "technical"); }
+function openInterviewTab(tabId) { navigateTo("interview-prep"); InterviewModule.setTab(tabId || "mcq"); }
+function openInterviewGroup(groupId) { navigateTo("interview-prep"); if (InterviewModule.openDirectory) InterviewModule.openDirectory(groupId || "all"); }
+function openCampusInterviewCategory(catId, mode) {
+  navigateTo("interview-prep");
+  if (typeof InterviewModule !== "undefined" && InterviewModule.openMcqCategory) {
+    InterviewModule.openMcqCategory(catId, { mode: mode || "all" });
+  }
+}
 function openPracticeMode(modeId) {
   if (typeof PBrainPractice !== "undefined" && PBrainPractice.setMode) {
     PBrainPractice.setMode(modeId || "coding_problems");
@@ -866,7 +890,20 @@ async function handleGlobalSearch(rawQuery) {
   ).slice(0, 14);
   window._pbrainSearchHits = matchedItems;
 
+  const ivCategories = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategoryMetaList)
+    ? PBrainInterview.getCategoryMetaList()
+    : [];
+  const matchedIvCats = ivCategories.filter(c =>
+    c.title.toLowerCase().includes(q) ||
+    c.short.toLowerCase().includes(q) ||
+    c.id.toLowerCase().includes(q) ||
+    String(c.keywords || "").toLowerCase().includes(q) ||
+    (q.includes("interview") && (c.group === "placement" || c.title.toLowerCase().includes("interview")))
+  ).slice(0, 6);
+
   const hits = [
+    ...matchedIvCats.map(c =>
+      `<button class="quick-tile" type="button" onclick="openCampusInterviewCategory('${escapeHtml(c.id)}', 'all')"><span class="tile-title">${escapeHtml(c.icon)} Interview MCQs: ${escapeHtml(c.title)}</span><span class="tile-sub">50 Verified MCQs • Options, Feedback &amp; Explanations</span></button>`),
     ...ALGORITHMS.filter(a => a.title.toLowerCase().includes(q)).map(a =>
       `<button class="quick-tile" type="button" onclick="navigateTo('java-algorithms')"><span class="tile-title">Graph Lab: ${escapeHtml(a.title)}</span><span class="tile-sub">${escapeHtml(a.subtitle)}</span></button>`),
     ...THREE_D_SCENES.filter(s => s.titleEn.toLowerCase().includes(q) || s.titleKn.includes(q)).map(s =>

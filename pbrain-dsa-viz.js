@@ -1204,6 +1204,7 @@ const PBrainDsaViz = (() => {
               <span class="diff-badge" style="margin-bottom:4px;display:inline-block;">DSA NOTES &amp; INTERVIEW PREPARATION</span>
               <div class="section-title">Most Repeated DSA Interview Questions (${topics.length} Topics • ${qs.length} Qs)</div>
             </div>
+            <button class="btn btn-primary iv-touch-btn" data-testid="dsa_open_interview_mcq" onclick="openCampusInterviewCategory('dsa', 'all')" type="button">🧩 DSA Interview MCQs (50 Qs) →</button>
           </div>
           <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.45;">${escapeHtml(DSA_NOTES_GUIDES.howToUse)}</p>
           <div class="sample-box" style="font-size:0.76rem;color:var(--blue);font-weight:600;margin-top:6px;">${escapeHtml(DSA_NOTES_GUIDES.suggestedOrder)}</div>

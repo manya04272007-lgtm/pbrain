@@ -9,6 +9,98 @@ const PBrainInterview = (() => {
     { id: "placement", label: "Placement Prep", count: 7 }
   ];
 
+  const CATEGORY_META_LIST = [
+    { id: "c_prog", title: "C Programming", short: "C", group: "languages", icon: "C", accent: "#2563EB", keywords: "c programming pointers memory structs" },
+    { id: "cpp_prog", title: "C++ Programming", short: "C++", group: "languages", icon: "C++", accent: "#7C3AED", keywords: "cpp c++ oop stl templates smart pointers" },
+    { id: "java_prog", title: "Java Programming", short: "Java", group: "languages", icon: "☕", accent: "#D97706", keywords: "java jvm collections streams concurrency" },
+    { id: "python_prog", title: "Python Programming", short: "Python", group: "languages", icon: "🐍", accent: "#059669", keywords: "python decorators generators gil comprehensions" },
+    { id: "r_prog", title: "R Programming", short: "R", group: "languages", icon: "📊", accent: "#0284C7", keywords: "r programming dataframes factors apply ggplot2 statistics" },
+    { id: "javascript", title: "JavaScript", short: "JS", group: "languages", icon: "JS", accent: "#CA8A04", keywords: "javascript es6 closures promises event loop async" },
+    { id: "html", title: "HTML", short: "HTML", group: "languages", icon: "<>", accent: "#E11D48", keywords: "html html5 semantic aria forms dom" },
+    { id: "css", title: "CSS", short: "CSS", group: "languages", icon: "🎨", accent: "#0284C7", keywords: "css css3 flexbox grid specificity animations" },
+    { id: "sql", title: "SQL", short: "SQL", group: "languages", icon: "🗄️", accent: "#0F766E", keywords: "sql joins window functions group by subqueries" },
+    { id: "dbms", title: "DBMS", short: "DBMS", group: "languages", icon: "🏛️", accent: "#4F46E5", keywords: "dbms acid normalization b-tree transactions locking" },
+    { id: "dsa", title: "Data Structures & Algorithms", short: "DSA", group: "technical", icon: "🧩", accent: "#4F46E5", keywords: "dsa trees graphs dp sorting stacks queues complexity" },
+    { id: "operating_systems", title: "Operating Systems", short: "OS", group: "technical", icon: "⚙️", accent: "#2563EB", keywords: "os operating systems scheduling deadlock paging threads" },
+    { id: "computer_networks", title: "Computer Networks", short: "CN", group: "technical", icon: "🌐", accent: "#0284C7", keywords: "cn computer networks tcp ip osi dns http tls routing" },
+    { id: "linux", title: "Linux", short: "Linux", group: "technical", icon: "🐧", accent: "#0F766E", keywords: "linux bash permissions grep awk systemd processes" },
+    { id: "data_science", title: "Data Science", short: "Data Sci", group: "technical", icon: "📈", accent: "#059669", keywords: "data science eda statistics feature engineering pandas" },
+    { id: "ai", title: "Artificial Intelligence", short: "AI", group: "technical", icon: "🧠", accent: "#D97706", keywords: "ai artificial intelligence search heuristics agents nlp llm" },
+    { id: "machine_learning", title: "Machine Learning", short: "ML", group: "technical", icon: "🤖", accent: "#E11D48", keywords: "ml machine learning regression trees boosting bias variance" },
+    { id: "cyber_security", title: "Cyber Security", short: "Cyber Sec", group: "technical", icon: "🛡️", accent: "#0F766E", keywords: "cyber security cryptography owasp tls zero trust auth" },
+    { id: "aptitude", title: "Aptitude", short: "Aptitude", group: "placement", icon: "🧮", accent: "#EA580C", keywords: "aptitude percentages ratio work speed probability" },
+    { id: "logical_reasoning", title: "Logical Reasoning", short: "Logical", group: "placement", icon: "🧠", accent: "#7C3AED", keywords: "logical reasoning syllogism puzzles blood relations series" },
+    { id: "quantitative_ability", title: "Quantitative Ability", short: "Quant", group: "placement", icon: "📐", accent: "#2563EB", keywords: "quantitative aptitude algebra geometry permutation mensuration" },
+    { id: "verbal_ability", title: "Verbal Ability", short: "Verbal", group: "placement", icon: "✍️", accent: "#059669", keywords: "verbal ability grammar comprehension synonyms sentence correction" },
+    { id: "technical_interview", title: "Technical Interview", short: "Tech Round", group: "placement", icon: "💻", accent: "#4F46E5", keywords: "technical interview system design architecture debugging oop api" },
+    { id: "hr_interview", title: "HR Interview", short: "HR Round", group: "placement", icon: "🤝", accent: "#DB2777", keywords: "hr interview behavioral star teamwork leadership strengths" },
+    { id: "company_prep", title: "Company Interview Preparation", short: "Company Prep", group: "placement", icon: "🏢", accent: "#0F766E", keywords: "company interview preparation placement rounds coding hr resume" }
+  ];
+
+  const CATEGORY_ALIASES = {
+    c: "c_prog",
+    c_prog: "c_prog",
+    cpp: "cpp_prog",
+    "c++": "cpp_prog",
+    cpp_prog: "cpp_prog",
+    java: "java_prog",
+    java_prog: "java_prog",
+    python: "python_prog",
+    python_prog: "python_prog",
+    r: "r_prog",
+    r_prog: "r_prog",
+    r_programming: "r_prog",
+    js: "javascript",
+    javascript: "javascript",
+    html: "html",
+    html5: "html",
+    css: "css",
+    css3: "css",
+    sql: "sql",
+    dbms: "dbms",
+    dsa: "dsa",
+    os: "operating_systems",
+    operating_systems: "operating_systems",
+    cn: "computer_networks",
+    networks: "computer_networks",
+    computer_networks: "computer_networks",
+    linux: "linux",
+    ds: "data_science",
+    data_science: "data_science",
+    ai: "ai",
+    ml: "machine_learning",
+    machine_learning: "machine_learning",
+    cyber: "cyber_security",
+    cyber_security: "cyber_security",
+    aptitude: "aptitude",
+    logical: "logical_reasoning",
+    logical_reasoning: "logical_reasoning",
+    quant: "quantitative_ability",
+    quantitative: "quantitative_ability",
+    quantitative_aptitude: "quantitative_ability",
+    quantitative_ability: "quantitative_ability",
+    verbal: "verbal_ability",
+    verbal_ability: "verbal_ability",
+    technical_interview: "technical_interview",
+    technical_mcq: "technical_interview",
+    hr_interview: "hr_interview",
+    hr_mcq: "hr_interview",
+    company: "company_prep",
+    company_prep: "company_prep"
+  };
+
+  function resolveCategoryId(raw) {
+    if (!raw) return null;
+    const key = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (CATEGORY_ALIASES[key]) return CATEGORY_ALIASES[key];
+    const direct = CATEGORY_META_LIST.find(c => c.id === key);
+    return direct ? direct.id : null;
+  }
+
+  function getCategoryMetaList() {
+    return CATEGORY_META_LIST.slice();
+  }
+
   let bank = null;
   let loadErr = null;
   let loadingPromise = null;
@@ -17,7 +109,7 @@ const PBrainInterview = (() => {
   let selectedGroup = "all";
   let searchQ = "";
   let difficultyFilter = "ALL";
-  let session = null; // { key, title, catId, mode, topicFilter, diffFilter, ids, index, answers, completed, reviewFilter, startedAt }
+  let session = null; // { key, title, catId, mode, topicFilter, diffFilter, searchQuery, ids, index, answers, completed, reviewFilter, startedAt }
   let pendingOpen = null;
   let activeScope = null;
   let hostRef = null;
@@ -177,15 +269,25 @@ const PBrainInterview = (() => {
     const catAnswers = (scopeState.answersByCat && scopeState.answersByCat[catId]) || {};
     let solved = 0;
     let correct = 0;
-    qs.forEach(q => {
-      if (Object.prototype.hasOwnProperty.call(catAnswers, q.id)) {
-        solved++;
-        if (catAnswers[q.id] === q.correctIndex) correct++;
-      }
-    });
-    const pct = qs.length ? Math.round((solved / qs.length) * 100) : 0;
-    const accuracy = solved ? Math.round((correct / solved) * 100) : 0;
-    return { total: qs.length, solved, correct, pct, accuracy };
+    if (qs.length) {
+      qs.forEach(q => {
+        if (Object.prototype.hasOwnProperty.call(catAnswers, q.id)) {
+          solved++;
+          if (catAnswers[q.id] === q.correctIndex) correct++;
+        }
+      });
+    } else {
+      solved = Object.keys(catAnswers).length;
+    }
+    const total = qs.length || 50;
+    const pct = total ? Math.round((solved / total) * 100) : 0;
+    const accuracy = qs.length && solved ? Math.round((correct / solved) * 100) : 0;
+    return { total, solved, correct, pct, accuracy };
+  }
+
+  function getCategorySummary(catId) {
+    const resolved = resolveCategoryId(catId) || catId;
+    return getCategoryStats(resolved, getScopeState());
   }
 
   function getOverallStats(scopeState) {
@@ -216,6 +318,7 @@ const PBrainInterview = (() => {
         mode: session.mode,
         topicFilter: session.topicFilter || "ALL",
         diffFilter: session.diffFilter || "ALL",
+        searchQuery: session.searchQuery || "",
         ids: session.ids,
         index: session.index,
         answers: session.answers,
@@ -264,9 +367,10 @@ const PBrainInterview = (() => {
       key: saved.key,
       title: saved.title,
       catId: saved.catId || null,
-      mode: saved.mode || "all",
+        mode: saved.mode || "all",
       topicFilter: saved.topicFilter || "ALL",
       diffFilter: saved.diffFilter || "ALL",
+      searchQuery: saved.searchQuery || "",
       ids: validIds,
       index: Math.max(0, Math.min(validIds.length - 1, Number(saved.index) || 0)),
       answers: saved.answers && typeof saved.answers === "object" ? { ...saved.answers } : {},
@@ -276,8 +380,9 @@ const PBrainInterview = (() => {
     };
   }
 
-  function openCategory(catId, opts = {}) {
+  function openCategory(rawCatId, opts = {}) {
     syncScope();
+    const catId = resolveCategoryId(rawCatId) || rawCatId;
     if (!bank) {
       pendingOpen = { catId, opts };
       render();
@@ -285,6 +390,7 @@ const PBrainInterview = (() => {
     }
     const cat = getCategoryById(catId);
     if (!cat) return;
+    selectedGroup = cat.group || selectedGroup;
     const scopeState = getScopeState();
     const mode = opts.mode || "all";
     const pool = (bank.byCategory && bank.byCategory[catId]) || [];
@@ -309,6 +415,7 @@ const PBrainInterview = (() => {
         mode: "resume",
         topicFilter: "ALL",
         diffFilter: "ALL",
+        searchQuery: "",
         ids: pool.map(q => q.id),
         index: firstUnanswered >= 0 ? firstUnanswered : 0,
         answers: { ...catAnswers },
@@ -325,11 +432,12 @@ const PBrainInterview = (() => {
 
     let filtered = pool;
     const topicFilter = opts.topic || "ALL";
-    const diffFilter = opts.difficulty || difficultyFilter || "ALL";
+    const diffFilter = opts.difficulty || (opts.useSearch ? difficultyFilter : "ALL") || "ALL";
+    const sessionQuery = opts.useSearch && searchQ.trim() ? searchQ.trim() : "";
     if (topicFilter !== "ALL") filtered = filtered.filter(q => q.topic === topicFilter);
     if (diffFilter !== "ALL") filtered = filtered.filter(q => q.difficulty === diffFilter);
-    if (opts.useSearch && searchQ.trim()) {
-      const low = searchQ.trim().toLowerCase();
+    if (sessionQuery) {
+      const low = sessionQuery.toLowerCase();
       filtered = filtered.filter(q => matchesFilters(q, low, "ALL"));
     }
     if (!filtered.length) filtered = pool;
@@ -342,6 +450,7 @@ const PBrainInterview = (() => {
       mode: mode === "random" ? "random" : (topicFilter !== "ALL" ? "topic" : "all"),
       topicFilter,
       diffFilter,
+      searchQuery: sessionQuery,
       ids: picked.map(q => q.id),
       index: 0,
       answers: {},
@@ -469,26 +578,40 @@ const PBrainInterview = (() => {
     syncHash();
   }
 
-  function applySessionFilters(topic, diff) {
+  function applySessionFilters(topic, diff, sQuery) {
     if (!session || !bank) return;
     const pool = session.catId
       ? (bank.byCategory[session.catId] || [])
       : bank.questions;
     const nextTopic = topic != null ? topic : (session.topicFilter || "ALL");
     const nextDiff = diff != null ? diff : (session.diffFilter || "ALL");
-    let filtered = pool.filter(q =>
+    const nextSearch = sQuery != null ? String(sQuery) : (session.searchQuery || "");
+    const qLow = nextSearch.trim().toLowerCase();
+    const filtered = pool.filter(q =>
       (nextTopic === "ALL" || q.topic === nextTopic) &&
-      (nextDiff === "ALL" || q.difficulty === nextDiff)
+      matchesFilters(q, qLow, nextDiff)
     );
-    if (!filtered.length) filtered = pool;
     session.topicFilter = nextTopic;
     session.diffFilter = nextDiff;
-    session.mode = nextTopic !== "ALL" ? "topic" : (session.catId ? "all" : session.mode);
+    session.searchQuery = nextSearch;
+    session.mode = (nextTopic !== "ALL" || nextDiff !== "ALL" || qLow) ? "filtered" : (session.catId ? "all" : session.mode);
     session.ids = filtered.map(q => q.id);
     session.index = 0;
     session.completed = false;
     persistCurrentSession();
     render();
+  }
+
+  function clearSessionFilters() {
+    applySessionFilters("ALL", "ALL", "");
+  }
+
+  function openGroup(g) {
+    selectedGroup = ["all", "languages", "technical", "placement"].includes(g) ? g : "all";
+    session = null;
+    scrollTop();
+    render();
+    syncHash();
   }
 
   function selectOption(optIdx) {
@@ -867,6 +990,111 @@ const PBrainInterview = (() => {
       renderSummary(host);
       return;
     }
+    const scopeState = getScopeState();
+    const catObj = session.catId ? getCategoryById(session.catId) : null;
+    const pool = session.catId ? (bank.byCategory[session.catId] || []) : [];
+    const catStats = session.catId ? getCategoryStats(session.catId, scopeState) : null;
+    const siblings = catObj ? bank.categories.filter(c => c.group === catObj.group) : [];
+    const topicCounts = new Map();
+    const diffCounts = { ALL: pool.length, BEGINNER: 0, INTERMEDIATE: 0, ADVANCED: 0 };
+    pool.forEach(item => {
+      topicCounts.set(item.topic, (topicCounts.get(item.topic) || 0) + 1);
+      const dk = String(item.difficulty || "").toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(diffCounts, dk)) diffCounts[dk]++;
+    });
+    const topics = Array.from(topicCounts.keys());
+    const hasSessionFilter = !!(session.catId && ((session.topicFilter && session.topicFilter !== "ALL") || (session.diffFilter && session.diffFilter !== "ALL") || (session.searchQuery && session.searchQuery.trim())));
+    const modeLabel = session.mode === "mock"
+      ? "Mock Interview Test"
+      : session.mode === "random"
+        ? "Random Practice"
+        : session.mode === "filtered"
+          ? "Filtered Drill"
+          : session.mode === "topic"
+            ? "Topic Drill"
+            : session.mode === "resume"
+              ? "Resumed Practice"
+              : "Full Practice";
+
+    const siblingBarHtml = siblings.length ? `
+      <div class="iv-sibling-bar" aria-label="Switch Interview Section">
+        <span class="iv-sibling-group-label">${catObj.group === "languages" ? "Languages (10)" : (catObj.group === "technical" ? "Tech Subjects (8)" : "Placement Prep (7)")}:</span>
+        <div class="iv-sibling-chips">
+          ${siblings.map(sc => {
+            const sst = getCategoryStats(sc.id, scopeState);
+            const isAct = sc.id === session.catId;
+            return `<button class="iv-sibling-chip ${isAct ? "active" : ""}" data-testid="iv_switch_${esc(sc.id)}" onclick="PBrainInterview.openCategory('${esc(sc.id)}', { mode: 'all' })" type="button">
+              <span>${esc(sc.icon || "")} ${esc(sc.title)}</span>
+              <span class="iv-sib-count">${sst.solved}/${sst.total}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>` : "";
+
+    const filtersBarHtml = session.catId ? `
+      <div class="iv-session-filters-wrap" style="--iv-accent:${esc((catObj && catObj.accent) || "#2563EB")};">
+        <div class="iv-cat-section-banner">
+          <div class="iv-cat-section-copy">
+            <div class="iv-cat-section-desc">${esc((catObj && catObj.description) || "")}</div>
+            <div class="iv-cat-section-stats">
+              <span class="iv-stat-chip muted">Category Mastery: ${catStats.solved}/${catStats.total} (${catStats.pct}%)</span>
+              ${catStats.solved > 0 ? `<span class="iv-stat-chip ok">Overall Accuracy: ${catStats.accuracy}%</span>` : ""}
+              ${(session.catId === "technical_interview" || session.catId === "hr_interview") ? `<button class="btn btn-outline iv-compact-link" onclick="InterviewModule.setTab('faq_guides', '${session.catId === "hr_interview" ? "hr" : "technical"}')" type="button">📖 Long-Form Model Answers &amp; STAR Guides →</button>` : ""}
+            </div>
+          </div>
+          ${catStats.solved > 0 ? `<button class="btn btn-outline iv-touch-btn" data-testid="iv_reset_cat_btn" onclick="PBrainInterview.resetCategoryProgress('${esc(session.catId)}')" type="button">↺ Clear Mastery</button>` : ""}
+        </div>
+        <div class="iv-session-filters">
+          <input class="search-input iv-session-search" id="ivSessionSearchInput" data-testid="iv_session_search_input" value="${esc(session.searchQuery || "")}" placeholder="Search within ${esc(session.title)} (${pool.length} Qs)..." oninput="PBrainInterview.setSessionSearch(this.value)" />
+          <label class="iv-filter-label">
+            <span>Topic:</span>
+            <select class="iv-topic-select" data-testid="iv_session_topic_select" onchange="PBrainInterview.setSessionTopic(this.value)">
+              <option value="ALL" ${session.topicFilter === "ALL" ? "selected" : ""}>All Topics (${pool.length})</option>
+              ${topics.map(t => `<option value="${esc(t)}" ${session.topicFilter === t ? "selected" : ""}>${esc(t)} (${topicCounts.get(t)})</option>`).join("")}
+            </select>
+          </label>
+          <div class="iv-diff-row">
+            ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].filter(df => df === "ALL" || diffCounts[df] > 0).map(df => `
+              <button class="iv-diff-btn ${session.diffFilter === df ? "active" : ""}" data-testid="iv_session_diff_${df.toLowerCase()}" onclick="PBrainInterview.setSessionDiff('${df}')" type="button">${df} (${diffCounts[df]})</button>
+            `).join("")}
+          </div>
+          ${hasSessionFilter ? `<button class="btn btn-outline iv-touch-btn" data-testid="iv_clear_filters_btn" onclick="PBrainInterview.clearSessionFilters()" type="button">Clear Filters (${session.ids.length}/${pool.length})</button>` : ""}
+        </div>
+      </div>` : "";
+
+    const headerBarHtml = `
+      <div class="iv-session-bar">
+        <button class="btn btn-outline iv-touch-btn" data-testid="iv_back_categories_btn" onclick="PBrainInterview.closeSession()" type="button">← All Categories</button>
+        <div class="iv-session-meta">
+          <div class="iv-session-title">${catObj ? `${esc(catObj.icon)} ` : ""}${esc(session.title)}</div>
+          <div class="iv-session-subline">
+            <span class="iv-mode-pill">${esc(modeLabel)}</span>
+            ${session.catId ? `<span class="iv-topic-mini">${session.ids.length} of ${pool.length} Qs shown</span>` : ""}
+          </div>
+        </div>
+        <div class="iv-session-top-actions">
+          <button class="btn btn-outline iv-touch-btn" onclick="PBrainInterview.shuffleCurrentSession()" type="button">🎲 Shuffle</button>
+          <button class="btn btn-outline iv-touch-btn" data-testid="iv_retry_session_btn" onclick="PBrainInterview.retrySession()" type="button">↻ Retry</button>
+          <button class="btn btn-primary iv-touch-btn" data-testid="iv_finish_session_btn" onclick="PBrainInterview.finishSession()" type="button">Finish &amp; Score</button>
+        </div>
+      </div>`;
+
+    if (!session.ids.length) {
+      host.innerHTML = `
+        ${headerBarHtml}
+        ${siblingBarHtml}
+        ${filtersBarHtml}
+        <div class="card iv-empty-card" data-testid="iv_empty_filter_card">
+          <div class="section-title">No matching questions in ${esc(session.title)}</div>
+          <div class="section-sub">Try clearing the search text, switching Topic back to All Topics, or selecting ALL difficulty.</div>
+          <div style="margin-top:10px;">
+            <button class="btn btn-primary iv-touch-btn" onclick="PBrainInterview.clearSessionFilters()" type="button">Show All ${pool.length} Questions</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (session.index >= session.ids.length) session.index = 0;
     const qId = session.ids[session.index];
     const q = getQuestionById(qId);
     if (!q) {
@@ -879,42 +1107,11 @@ const PBrainInterview = (() => {
     const isAnswered = chosen !== undefined;
     const isCorrect = isAnswered && chosen === q.correctIndex;
     const qCat = getCategoryById(q.category);
-    const pool = session.catId ? (bank.byCategory[session.catId] || []) : [];
-    const topics = session.catId ? Array.from(new Set(pool.map(item => item.topic))) : [];
-    const modeLabel = session.mode === "mock" ? "Mock Interview Test" : session.mode === "random" ? "Random Practice" : session.mode === "topic" ? "Topic Drill" : session.mode === "resume" ? "Resumed Practice" : "Full Practice";
 
     host.innerHTML = `
-      <div class="iv-session-bar">
-        <button class="btn btn-outline iv-touch-btn" data-testid="iv_back_categories_btn" onclick="PBrainInterview.closeSession()" type="button">← All Categories</button>
-        <div class="iv-session-meta">
-          <div class="iv-session-title">${qCat ? `${esc(qCat.icon)} ` : ""}${esc(session.title)}</div>
-          <div class="iv-session-subline">
-            <span class="iv-mode-pill">${esc(modeLabel)}</span>
-            ${!session.catId && qCat ? `<span class="iv-topic-mini">${esc(qCat.title)}</span>` : ""}
-          </div>
-        </div>
-        <div class="iv-session-top-actions">
-          <button class="btn btn-outline iv-touch-btn" onclick="PBrainInterview.shuffleCurrentSession()" type="button">🎲 Shuffle</button>
-          <button class="btn btn-outline iv-touch-btn" data-testid="iv_retry_session_btn" onclick="PBrainInterview.retrySession()" type="button">↻ Retry</button>
-          <button class="btn btn-primary iv-touch-btn" data-testid="iv_finish_session_btn" onclick="PBrainInterview.finishSession()" type="button">Finish &amp; Score</button>
-        </div>
-      </div>
-
-      ${session.catId ? `
-        <div class="iv-session-filters">
-          <label class="iv-filter-label">
-            <span>Topic:</span>
-            <select class="iv-topic-select" data-testid="iv_session_topic_select" onchange="PBrainInterview.setSessionTopic(this.value)">
-              <option value="ALL" ${session.topicFilter === "ALL" ? "selected" : ""}>All Topics (${pool.length})</option>
-              ${topics.map(t => `<option value="${esc(t)}" ${session.topicFilter === t ? "selected" : ""}>${esc(t)}</option>`).join("")}
-            </select>
-          </label>
-          <div class="iv-diff-row">
-            ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map(df => `
-              <button class="iv-diff-btn ${session.diffFilter === df ? "active" : ""}" onclick="PBrainInterview.setSessionDiff('${df}')" type="button">${df}</button>
-            `).join("")}
-          </div>
-        </div>` : ""}
+      ${headerBarHtml}
+      ${siblingBarHtml}
+      ${filtersBarHtml}
 
       <div class="iv-progress-card">
         <div class="iv-progress-stats">
@@ -1028,11 +1225,15 @@ const PBrainInterview = (() => {
     }
 
     const activeEl = typeof document !== "undefined" ? document.activeElement : null;
-    const focusId = activeEl && activeEl.id === "ivBankSearchInput" ? activeEl.id : null;
+    const focusId = activeEl && (activeEl.id === "ivBankSearchInput" || activeEl.id === "ivSessionSearchInput") ? activeEl.id : null;
     const focusSel = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
 
     if (session) renderActiveSession(host);
     else renderDirectory(host);
+
+    if (typeof InterviewModule !== "undefined" && typeof InterviewModule.syncTabs === "function") {
+      InterviewModule.syncTabs();
+    }
 
     if (focusId) {
       const el = typeof document !== "undefined" ? document.getElementById(focusId) : null;
@@ -1052,6 +1253,10 @@ const PBrainInterview = (() => {
       bank = null;
       render();
     },
+    getCategoryMetaList,
+    resolveCategoryId,
+    hasCategory: (catId) => !!resolveCategoryId(catId),
+    getCategorySummary,
     getState: () => ({
       selectedGroup,
       searchQ,
@@ -1061,11 +1266,14 @@ const PBrainInterview = (() => {
       sessionKey: session ? session.key : null,
       mode: session ? session.mode : null
     }),
-    setGroup(g) { selectedGroup = g || "all"; render(); },
+    setGroup(g) { selectedGroup = g || "all"; render(); syncHash(); },
+    openGroup,
     setSearch(q) { searchQ = q || ""; render(); },
     setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },
-    setSessionTopic(t) { applySessionFilters(t, null); },
-    setSessionDiff(df) { applySessionFilters(null, df); },
+    setSessionTopic(t) { applySessionFilters(t, null, null); },
+    setSessionDiff(df) { applySessionFilters(null, df, null); },
+    setSessionSearch(q) { applySessionFilters(null, null, q); },
+    clearSessionFilters,
     setReviewFilter(rf) { if (session) { session.reviewFilter = rf || "all"; render(); } },
     openCategory,
     startMode,
