@@ -1,0 +1,2280 @@
+{
+  "categories": [
+    {
+      "id": "technical_interview",
+      "group": "placement",
+      "title": "Technical Interview",
+      "icon": "💻",
+      "accent": "#2563EB",
+      "description": "Problem-solving framework, dry-run debugging, complexity trade-offs, system design basics, APIs, caching & testing."
+    },
+    {
+      "id": "hr_interview",
+      "group": "placement",
+      "title": "HR Interview",
+      "icon": "🤝",
+      "accent": "#059669",
+      "description": "STAR behavioral framework, strengths/weaknesses, teamwork, conflict resolution, failure ownership & career goals."
+    },
+    {
+      "id": "company_prep",
+      "group": "placement",
+      "title": "Company Interview Preparation",
+      "icon": "🏢",
+      "accent": "#D97706",
+      "description": "Hiring rounds (OA, LLD, HLD, Hiring Manager), resume defense, edge cases, live coding etiquette & smart questions."
+    }
+  ],
+  "questions": [
+    {
+      "id": "tech_iv_01",
+      "category": "technical_interview",
+      "topic": "Coding Etiquette",
+      "difficulty": "BEGINNER",
+      "question": "What is the best first step immediately after an interviewer gives you a coding problem?",
+      "options": [
+        "Start typing code silently as fast as possible",
+        "Jump straight into O(n) micro-optimizations without examples",
+        "Clarify requirements, input constraints, expected output format, and edge cases before proposing an approach",
+        "Ask for the answer"
+      ],
+      "correctIndex": 2,
+      "explanation": "Clarifying constraints (n size, negatives, duplicates, empty inputs) prevents solving the wrong problem and shows senior engineering communication."
+    },
+    {
+      "id": "tech_iv_02",
+      "category": "technical_interview",
+      "topic": "Complexity & Trade-offs",
+      "difficulty": "BEGINNER",
+      "question": "If you spot a working Brute-Force O(n^2) approach first during a live technical interview, what should you do?",
+      "options": [
+        "Briefly state the brute-force baseline and its complexity, then explain how to optimize it (e.g., via HashMap/Two Pointers) before coding the optimal solution",
+        "Hide it and stay silent for 10 minutes",
+        "Write only brute force and end the interview",
+        "Claim O(n^2) is O(1)"
+      ],
+      "correctIndex": 0,
+      "explanation": "Articulating a clear baseline proves problem understanding and establishes a stepping stone for space-time optimization."
+    },
+    {
+      "id": "tech_iv_03",
+      "category": "technical_interview",
+      "topic": "Debugging & Dry Run",
+      "difficulty": "BEGINNER",
+      "question": "Right after finishing your code on a whiteboard or shared editor, what separates strong candidates from average ones?",
+      "options": [
+        "Immediately saying 'I am done'",
+        "Deleting comments",
+        "Proactively tracing a normal example AND boundary edge cases (empty array, single element, duplicates) line by line to catch off-by-one bugs",
+        "Guessing runtime"
+      ],
+      "correctIndex": 2,
+      "explanation": "Catching your own off-by-one or null edge-case bug during a manual dry run shows thorough engineering discipline."
+    },
+    {
+      "id": "tech_iv_04",
+      "category": "technical_interview",
+      "topic": "System Design Basics",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a backend architecture interview, how does Horizontal Scaling (scaling out) differ from Vertical Scaling (scaling up)?",
+      "options": [
+        "Horizontal puts more RAM in one laptop",
+        "Vertical upgrades a single machine's CPU/RAM (hits hardware limits & single point of failure); Horizontal adds more commodity machines behind a load balancer",
+        "Vertical removes databases",
+        "They are identical"
+      ],
+      "correctIndex": 0,
+      "explanation": "Horizontal scaling requires stateless application tiers and distributed data partitioning, enabling high availability and near-linear growth."
+    },
+    {
+      "id": "tech_iv_05",
+      "category": "technical_interview",
+      "topic": "Caching",
+      "difficulty": "INTERMEDIATE",
+      "question": "In the Cache-Aside (Lazy Loading) pattern with Redis and a database, what happens on a Cache Miss?",
+      "options": [
+        "Return 404 immediately",
+        "Delete the database row",
+        "Read the item from the database, populate the cache with a TTL, and return the item to the caller",
+        "Restart Redis"
+      ],
+      "correctIndex": 2,
+      "explanation": "Cache-Aside keeps only hot requested items in Redis; on writes, applications update the DB and invalidate/update the cached key."
+    },
+    {
+      "id": "tech_iv_06",
+      "category": "technical_interview",
+      "topic": "Caching Hazards",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is a 'Cache Stampede' (Thundering Herd) when a super-popular cached key expires?",
+      "options": [
+        "Thousands of concurrent requests miss the cache at the exact same instant and hammer the database simultaneously with identical expensive queries",
+        "Redis runs out of colors",
+        "Users clear browser cookies",
+        "CSS stops loading"
+      ],
+      "correctIndex": 0,
+      "explanation": "Mitigate cache stampedes with single-flight / mutex locks per key, staggered TTL jitter, or proactive background refresh."
+    },
+    {
+      "id": "tech_iv_07",
+      "category": "technical_interview",
+      "topic": "API Design",
+      "difficulty": "BEGINNER",
+      "question": "In RESTful API design, what is the difference between PUT and PATCH?",
+      "options": [
+        "PATCH deletes the resource",
+        "PUT is only for creating new sessions",
+        "PUT replaces the entire resource representation (idempotently); PATCH applies partial modifications to specific fields",
+        "They are identical"
+      ],
+      "correctIndex": 2,
+      "explanation": "Use PATCH when updating only `avatarUrl` or `status`, and PUT when submitting a full replacement resource payload."
+    },
+    {
+      "id": "tech_iv_08",
+      "category": "technical_interview",
+      "topic": "API Reliability",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should payment or order-creation POST endpoints accept a client-generated `Idempotency-Key` header?",
+      "options": [
+        "So if a mobile client retries a timed-out POST request, the server recognizes the key and returns the original result instead of double-charging the user",
+        "To compress JSON",
+        "To skip authentication",
+        "To speed up SQL joins"
+      ],
+      "correctIndex": 0,
+      "explanation": "Idempotency keys make flaky mobile network retries completely safe for non-idempotent POST actions like payments."
+    },
+    {
+      "id": "tech_iv_09",
+      "category": "technical_interview",
+      "topic": "Async Architecture",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why offload sending confirmation emails, generating PDFs, or resizing videos onto a Message Queue (RabbitMQ / Kafka / SQS) rather than doing them inside the HTTP request?",
+      "options": [
+        "HTTP cannot return JSON after emailing",
+        "Message queues prevent all bugs",
+        "To decouple slow/retryable work from API response latency so users get an instant 202 response while workers handle spikes and retries reliably",
+        "Queues run in browser CSS"
+      ],
+      "correctIndex": 2,
+      "explanation": "Asynchronous queues smooth traffic bursts (load leveling), isolate third-party SMTP/API failures, and support Dead-Letter Queues for retries."
+    },
+    {
+      "id": "tech_iv_10",
+      "category": "technical_interview",
+      "topic": "Testing Pyramid",
+      "difficulty": "BEGINNER",
+      "question": "In the classic Software Testing Pyramid, how are Unit, Integration, and End-to-End (E2E) tests proportioned?",
+      "options": [
+        "Mostly slow flaky E2E UI tests at the base",
+        "Many fast isolated Unit tests at the base, moderate Integration/API tests in the middle, and focused critical-path E2E tests at the top",
+        "Only manual QA clicks",
+        "Equal counts with zero unit tests"
+      ],
+      "correctIndex": 1,
+      "explanation": "Unit tests pinpoint logic regressions in milliseconds; integration tests verify DB/API wiring; E2E tests guard key user journeys."
+    },
+    {
+      "id": "tech_iv_11",
+      "category": "technical_interview",
+      "topic": "Design Patterns",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the Dependency Inversion Principle (the 'D' in SOLID) promote?",
+      "options": [
+        "Use global mutable singletons everywhere",
+        "Delete all interfaces",
+        "Put SQL directly inside UI buttons",
+        "High-level business logic should depend on abstractions/interfaces rather than concrete low-level database or HTTP implementations"
+      ],
+      "correctIndex": 3,
+      "explanation": "Depending on interfaces allows swapping PostgreSQL for an in-memory mock repository cleanly in unit tests."
+    },
+    {
+      "id": "tech_iv_12",
+      "category": "technical_interview",
+      "topic": "Design Patterns",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which GoF design pattern lets you swap algorithms (such as Credit Card vs UPI vs Wallet checkout) cleanly at runtime without giant `if/else` chains?",
+      "options": [
+        "Singleton",
+        "Strategy Pattern",
+        "Prototype Pattern",
+        "Flyweight Pattern"
+      ],
+      "correctIndex": 1,
+      "explanation": "Strategy encapsulates interchangeable behaviors behind a common interface, honoring the Open/Closed Principle."
+    },
+    {
+      "id": "tech_iv_13",
+      "category": "technical_interview",
+      "topic": "Database Scaling",
+      "difficulty": "INTERMEDIATE",
+      "question": "When an application suffers from the 'N+1 Query Problem' in an ORM (fetching 50 orders, then firing 50 separate `SELECT * FROM Users WHERE id = ?` queries), how do you fix it?",
+      "options": [
+        "Disable indexes",
+        "Switch to XML",
+        "Upgrade browser RAM",
+        "Use eager loading / JOIN / `WHERE id IN (...)` batching (or DataLoader) to fetch all 50 users in 1–2 queries total"
+      ],
+      "correctIndex": 3,
+      "explanation": "Eliminating N+1 round trips slashes latency and database connection load dramatically."
+    },
+    {
+      "id": "tech_iv_14",
+      "category": "technical_interview",
+      "topic": "Resilience",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does a 'Circuit Breaker' pattern do when a downstream microservice starts timing out 80% of calls?",
+      "options": [
+        "Keeps retrying infinitely in tight loops",
+        "Trips 'Open' after a failure threshold and fails fast locally for a cooldown window so the struggling service can recover instead of cascading failures",
+        "Reboots the user's phone",
+        "Deletes logs"
+      ],
+      "correctIndex": 1,
+      "explanation": "Open -> Half-Open -> Closed circuit states prevent thread-pool exhaustion and cascading outages across distributed services."
+    },
+    {
+      "id": "tech_iv_15",
+      "category": "technical_interview",
+      "topic": "System Design",
+      "difficulty": "INTERMEDIATE",
+      "question": "When designing a URL Shortener (like bit.ly), how do you avoid collisions and generate short 7-character Base62 slugs cleanly?",
+      "options": [
+        "Store full URLs inside DNS",
+        "Use random 2-letter strings",
+        "Sort URLs alphabetically",
+        "Generate unique auto-increment / distributed IDs (or KGS pre-generated tokens) encoded in Base62 [0-9a-zA-Z], or hash + collision-check"
+      ],
+      "correctIndex": 3,
+      "explanation": "62^7 ≈ 3.5 trillion unique codes! Base62 encoding unique sequence IDs (or pre-allocated range chunks per server) guarantees zero collisions."
+    },
+    {
+      "id": "tech_iv_16",
+      "category": "technical_interview",
+      "topic": "Concurrency",
+      "difficulty": "BEGINNER",
+      "question": "What is the key difference between Concurrency and Parallelism?",
+      "options": [
+        "Concurrency bans async I/O",
+        "Concurrency is structuring a system to handle/interleave multiple tasks at once (possible even on 1 core); Parallelism is physically executing multiple tasks at the exact same instant across multiple cores",
+        "Parallelism requires single-core CPUs",
+        "They are identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rob Pike's classic summary: Concurrency is about dealing with lots of things at once; Parallelism is about doing lots of things at once."
+    },
+    {
+      "id": "tech_iv_17",
+      "category": "technical_interview",
+      "topic": "Git & Workflow",
+      "difficulty": "BEGINNER",
+      "question": "How do `git merge` and `git rebase` differ when integrating changes from `main` into your feature branch?",
+      "options": [
+        "They are identical",
+        "`git rebase` deletes commit messages",
+        "`git merge` pushes straight to production",
+        "`git merge` creates a merge commit preserving exact branching history; `git rebase` replays your local commits cleanly atop the latest `main` for a linear history (never rebase shared public commits)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Golden rule of rebasing: rebase private local feature branches for clean PR diffs, never rewrite history on shared `main`."
+    },
+    {
+      "id": "tech_iv_18",
+      "category": "technical_interview",
+      "topic": "Git & Debugging",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which Git command automates Binary Search across commit history to pinpoint the exact commit that introduced a regression bug?",
+      "options": [
+        "git blame",
+        "git bisect",
+        "git cherry-pick",
+        "git reflog"
+      ],
+      "correctIndex": 1,
+      "explanation": "`git bisect start`, `git bisect bad`, `git bisect good <hash>` checks O(log N) commits to isolate regressions in minutes."
+    },
+    {
+      "id": "tech_iv_19",
+      "category": "technical_interview",
+      "topic": "CI/CD",
+      "difficulty": "BEGINNER",
+      "question": "What does a Blue-Green Deployment strategy achieve during production releases?",
+      "options": [
+        "Changes UI theme colors",
+        "Shuts down servers for 2 hours",
+        "Deploys directly without tests",
+        "Maintains two identical environments (Blue live, Green new); once Green passes smoke tests, router traffic flips cleanly with instant rollback back to Blue if needed"
+      ],
+      "correctIndex": 3,
+      "explanation": "Blue-Green enables near-zero-downtime releases and sub-second rollback compared to in-place server upgrades."
+    },
+    {
+      "id": "tech_iv_20",
+      "category": "technical_interview",
+      "topic": "Observability",
+      "difficulty": "INTERMEDIATE",
+      "question": "What are the 'Three Pillars of Observability' in modern production backends?",
+      "options": [
+        "HTML, CSS, JavaScript",
+        "Git, Docker, Kubernetes",
+        "Logs (structured event records), Metrics (numeric counters/histograms like latency), and Distributed Traces (end-to-end request spans across services)",
+        "Unit, E2E, Manual QA"
+      ],
+      "correctIndex": 2,
+      "explanation": "Metrics alert you something is wrong, Traces show which microservice stalled, and Logs reveal the exact error details."
+    },
+    {
+      "id": "tech_iv_21",
+      "category": "technical_interview",
+      "topic": "SOLID Principles",
+      "difficulty": "BEGINNER",
+      "question": "What does the Single Responsibility Principle (SRP) state?",
+      "options": [
+        "A class or module should have one clear cohesive responsibility (one reason to change)",
+        "A program can only have one file",
+        "A function can accept only one parameter",
+        "All code lives in main()"
+      ],
+      "correctIndex": 0,
+      "explanation": "Separating billing calculation from PDF formatting and email sending keeps classes small, testable, and decoupled."
+    },
+    {
+      "id": "tech_iv_22",
+      "category": "technical_interview",
+      "topic": "Stateless Auth",
+      "difficulty": "INTERMEDIATE",
+      "question": "What trade-off exists between Stateless JWT tokens vs Server-Side Session IDs stored in Redis?",
+      "options": [
+        "Session IDs cannot store user IDs",
+        "JWTs encrypt payloads so clients cannot read them",
+        "Stateless JWTs scale horizontally without central session DB lookups per read, but immediate token revocation before expiry requires short TTLs + refresh-token/blocklist handling",
+        "Redis sessions cannot expire"
+      ],
+      "correctIndex": 2,
+      "explanation": "Short-lived access JWTs (e.g., 15–60 min) paired with revocable refresh tokens or server session lookup capture the best of both worlds."
+    },
+    {
+      "id": "tech_iv_23",
+      "category": "technical_interview",
+      "topic": "Consistent Hashing",
+      "difficulty": "ADVANCED",
+      "question": "Why do distributed caches (like Memcached/Redis clusters) use Consistent Hashing instead of `hash(key) % N`?",
+      "options": [
+        "With `hash(key) % N`, adding or removing 1 node reshuffles nearly ALL keys causing massive cache misses; Consistent Hashing moves only ~1/N keys",
+        "Modulo cannot hash strings",
+        "Consistent Hashing removes replication",
+        "Modulo is O(N^2)"
+      ],
+      "correctIndex": 0,
+      "explanation": "Mapping nodes (with virtual nodes for balance) onto a hash ring minimizes key remapping during cluster scaling or node failures."
+    },
+    {
+      "id": "tech_iv_24",
+      "category": "technical_interview",
+      "topic": "Rate Limiting",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does the Token Bucket rate-limiting algorithm handle brief legitimate traffic bursts compared to a strict Fixed Window?",
+      "options": [
+        "Fixed Window allows zero requests",
+        "Token Bucket drops all bursts",
+        "Token Bucket allows controlled bursts up to bucket capacity using accumulated tokens while capping steady average refill rate, avoiding Fixed Window boundary spikes",
+        "They are identical"
+      ],
+      "correctIndex": 2,
+      "explanation": "Fixed windows suffer 2x bursts straddling minute boundaries (e.g., 11:59:59 and 12:00:01); Token Bucket and Sliding Window smooth limits fairly."
+    },
+    {
+      "id": "tech_iv_25",
+      "category": "technical_interview",
+      "topic": "OOP Design",
+      "difficulty": "BEGINNER",
+      "question": "Why do engineering best practices often advise 'Prefer Composition over Inheritance'?",
+      "options": [
+        "Inheritance exposes parent internals and creates rigid class hierarchies; Composition combines small focused behaviors flexibly at runtime",
+        "Inheritance is invalid in Java/C++",
+        "Composition eliminates all interfaces",
+        "Inheritance uses more CPU instructions always"
+      ],
+      "correctIndex": 0,
+      "explanation": "Has-a composition avoids fragile base-class bugs and deep multi-level inheritance tangles."
+    },
+    {
+      "id": "tech_iv_26",
+      "category": "technical_interview",
+      "topic": "Frontend Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "What are the three Core Web Vitals Google measures for web user experience?",
+      "options": [
+        "HTML, CSS, JS size",
+        "CPU, RAM, Disk",
+        "LCP (Largest Contentful Paint — loading), INP (Interaction to Next Paint — responsiveness), and CLS (Cumulative Layout Shift — visual stability)",
+        "FPS, Ping, Bandwidth"
+      ],
+      "correctIndex": 2,
+      "explanation": "Optimizing hero image priority (LCP), keeping main-thread JS tasks short (INP), and reserving image dimensions (CLS) directly improve UX and SEO."
+    },
+    {
+      "id": "tech_iv_27",
+      "category": "technical_interview",
+      "topic": "Code Review",
+      "difficulty": "BEGINNER",
+      "question": "During a Pull Request (PR) code review, what makes review feedback constructive and high-impact?",
+      "options": [
+        "Focusing on code correctness, edge cases, maintainability, clear rationale ('Consider X because...'), and praising good patterns rather than nitpicking personal style",
+        "Saying 'This code is terrible'",
+        "Approving 2,000-line PRs without reading",
+        "Rewriting the author's PR secretly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Constructive, ego-free reviews strengthen both codebase quality and team psychological safety."
+    },
+    {
+      "id": "tech_iv_28",
+      "category": "technical_interview",
+      "topic": "GraphQL vs REST",
+      "difficulty": "INTERMEDIATE",
+      "question": "What primary problem does GraphQL solve compared to rigid REST endpoints?",
+      "options": [
+        "Removes authentication checks",
+        "Stores databases inside CSS",
+        "Eliminates over-fetching (unused giant fields) and under-fetching (multiple waterfall round-trips) by letting clients specify exact needed fields in one typed query",
+        "Requires zero schema"
+      ],
+      "correctIndex": 2,
+      "explanation": "Trade-off: GraphQL adds N+1 DataLoader complexity and loses simple URL-based HTTP GET CDN caching unless persisted queries are used."
+    },
+    {
+      "id": "tech_iv_29",
+      "category": "technical_interview",
+      "topic": "Memory Leaks",
+      "difficulty": "INTERMEDIATE",
+      "question": "Even in garbage-collected languages like Java or JavaScript, how can memory leaks still happen?",
+      "options": [
+        "Unintentionally retaining live references—such as unremoved DOM/event listeners, cleared timers not called, or unbounded global caches/Maps",
+        "Garbage collectors never free arrays",
+        "Variables declared with `let` inside functions",
+        "Printing to console"
+      ],
+      "correctIndex": 0,
+      "explanation": "GC only reclaims unreachable objects; forgotten listeners, static caches, or unclosed streams keep object graphs reachable indefinitely."
+    },
+    {
+      "id": "tech_iv_30",
+      "category": "technical_interview",
+      "topic": "Bloom Filters",
+      "difficulty": "ADVANCED",
+      "question": "What space-efficient probabilistic property does a Bloom Filter guarantee when checking username availability or DB SSTables?",
+      "options": [
+        "Deletes keys automatically",
+        "False negatives occur frequently, never false positives",
+        "Returns exact stored payloads",
+        "False positives can occur ('maybe in set'), NEVER false negatives ('definitely NOT in set')"
+      ],
+      "correctIndex": 3,
+      "explanation": "If all k hashed bits aren't 1, the key is 100% absent—saving expensive disk/DB lookups before actually querying storage."
+    },
+    {
+      "id": "tech_iv_31",
+      "category": "technical_interview",
+      "topic": "Docker",
+      "difficulty": "BEGINNER",
+      "question": "Why should `COPY package*.json ./` and `RUN npm ci` come BEFORE `COPY . .` in a Dockerfile?",
+      "options": [
+        "Syntax fails otherwise",
+        "To maximize Docker layer caching so editing app source code doesn't re-download and rebuild all dependencies every build",
+        "To make the image larger",
+        "To run npm inside the browser"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ordering layers from least-frequently changed (OS, dependencies) to most-frequently changed (source code) makes CI builds dramatically faster."
+    },
+    {
+      "id": "tech_iv_32",
+      "category": "technical_interview",
+      "topic": "LLD",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Low-Level Object-Oriented Design (e.g., Parking Lot or Elevator System), what should you define right after clarifying use cases?",
+      "options": [
+        "Write CSS colors first",
+        "Pick font sizes",
+        "Deploy to AWS immediately",
+        "Identify core domain entities, relationships, interfaces/enums, and key methods cleanly before implementation details"
+      ],
+      "correctIndex": 3,
+      "explanation": "Clean entity boundaries (ParkingLot, Floor, Spot, Vehicle, Ticket, PricingStrategy) demonstrate modular design and extensibility."
+    },
+    {
+      "id": "tech_iv_33",
+      "category": "technical_interview",
+      "topic": "Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does Async/Non-Blocking Event-Loop I/O (Node.js/Nginx) excel vs Thread-per-Request when serving 20,000 mostly-idle network connections?",
+      "options": [
+        "Never hits blocking bugs",
+        "Uses one or few threads multiplexing I/O readiness without allocating 20,000 1MB thread stacks or paying heavy context-switch overhead",
+        "Eliminates TCP",
+        "Runs CPU-heavy video encoding 100x faster on 1 core"
+      ],
+      "correctIndex": 1,
+      "explanation": "Note the flip side: never block the event loop with synchronous CPU work—offload CPU tasks to worker pools."
+    },
+    {
+      "id": "tech_iv_34",
+      "category": "technical_interview",
+      "topic": "Database Migrations",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you rename a heavily used column in a zero-downtime deployment where old and new app servers run simultaneously?",
+      "options": [
+        "Run `RENAME COLUMN` directly and hope requests don't crash",
+        "Delete the table",
+        "Shut down the database for a day",
+        "Use Expand-and-Contract: add new column -> dual-write both -> backfill old rows -> switch reads -> drop old column once old app version drains"
+      ],
+      "correctIndex": 3,
+      "explanation": "Expand-and-Contract keeps backward compatibility between rolling application instances and schema transitions."
+    },
+    {
+      "id": "tech_iv_35",
+      "category": "technical_interview",
+      "topic": "Serialization",
+      "difficulty": "BEGINNER",
+      "question": "How does JSON compare to binary formats like Protocol Buffers (Protobuf) for internal service-to-service communication?",
+      "options": [
+        "JSON enforces strict backward schema checks automatically",
+        "JSON is human-readable and ubiquitous for public web APIs; Protobuf is schema-enforced, smaller on the wire, and faster to serialize/parse internally",
+        "Protobuf cannot represent integers",
+        "JSON is binary and smaller"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pick JSON for browser/public developer ergonomics; pick Protobuf/gRPC for high-throughput internal microservice contracts."
+    },
+    {
+      "id": "tech_iv_36",
+      "category": "technical_interview",
+      "topic": "Write-Through vs Write-Back",
+      "difficulty": "INTERMEDIATE",
+      "question": "What risk does Write-Back (Write-Behind) caching carry compared to Write-Through caching?",
+      "options": [
+        "Higher write latency",
+        "DB cannot be queried",
+        "Reads are always stale",
+        "Writes are acknowledged quickly in cache before async DB flush—so a sudden cache node crash before flushing risks data loss"
+      ],
+      "correctIndex": 3,
+      "explanation": "Write-Back boosts write throughput and coalesces updates, at the cost of complexity/durability risk unless backed by replicated logs."
+    },
+    {
+      "id": "tech_iv_37",
+      "category": "technical_interview",
+      "topic": "Mocking & Stubbing",
+      "difficulty": "BEGINNER",
+      "question": "In unit testing, why do we mock external payment gateways or real-time clocks?",
+      "options": [
+        "To charge real cards during CI",
+        "To make tests fast, deterministic, offline-capable, and able to simulate rare timeout/error failures safely",
+        "To skip testing business logic",
+        "Because tests cannot call functions"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mocking external boundaries isolates unit behavior while integration tests verify real contract compatibility."
+    },
+    {
+      "id": "tech_iv_38",
+      "category": "technical_interview",
+      "topic": "Clean Code",
+      "difficulty": "BEGINNER",
+      "question": "Why are 'guard clauses' (early `return` on invalid conditions) preferred over deeply nested `if { if { if { ... } } }` pyramids?",
+      "options": [
+        "Guard clauses eliminate functions",
+        "Deeply nested blocks cannot compile",
+        "Early returns skip garbage collection",
+        "They flatten nesting, separate error preconditions cleanly from the happy path, and dramatically improve readability"
+      ],
+      "correctIndex": 3,
+      "explanation": "Checking invalid cases upfront and returning early keeps core logic unindented and easy to reason about."
+    },
+    {
+      "id": "tech_iv_39",
+      "category": "technical_interview",
+      "topic": "Feature Flags",
+      "difficulty": "BEGINNER",
+      "question": "What engineering benefit do Feature Flags (Feature Toggles) provide?",
+      "options": [
+        "Replace Git",
+        "Decouple code deployment from feature release—enabling canary rollouts (1% -> 10% -> 100%) and instant kill-switch disable without redeploying",
+        "Encrypt CSS",
+        "Slow down builds"
+      ],
+      "correctIndex": 1,
+      "explanation": "Feature flags let teams merge safely behind toggles and turn off broken behavior in seconds."
+    },
+    {
+      "id": "tech_iv_40",
+      "category": "technical_interview",
+      "topic": "Search Architecture",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why do full-text search engines (like Elasticsearch/OpenSearch) use an Inverted Index instead of scanning documents with SQL `LIKE '%term%'`?",
+      "options": [
+        "Inverted index maps each normalized term -> sorted list of matching document IDs + positions, returning results in milliseconds across millions of docs",
+        "SQL LIKE uses an inverted index automatically",
+        "Inverted index deletes text",
+        "Elasticsearch runs inside browser localStorage"
+      ],
+      "correctIndex": 0,
+      "explanation": "Leading-wildcard `LIKE '%term%'` forces full table scans, whereas an inverted index performs fast posting-list intersections + BM25 relevance scoring."
+    },
+    {
+      "id": "tech_iv_41",
+      "category": "technical_interview",
+      "topic": "System Design",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Back-of-the-Envelope Estimation during system design, roughly how many seconds are in 1 day (useful for converting Daily Active Users to Queries Per Second)?",
+      "options": [
+        "3,600 seconds",
+        "1,000,000 seconds",
+        "86,400 seconds (rounded neatly to ~10^5 for quick mental QPS math)",
+        "24,000 seconds"
+      ],
+      "correctIndex": 2,
+      "explanation": "Knowing 1 day = 86,400s (~100,000s) lets you estimate immediately: 10M requests/day ≈ 100 QPS average (and ~200–500 peak QPS)."
+    },
+    {
+      "id": "tech_iv_42",
+      "category": "technical_interview",
+      "topic": "Semantic Versioning",
+      "difficulty": "BEGINNER",
+      "question": "In Semantic Versioning (SemVer `MAJOR.MINOR.PATCH`, e.g., `2.4.1`), when MUST the `MAJOR` version number be incremented?",
+      "options": [
+        "When introducing backward-incompatible breaking API changes",
+        "For small typo/bug fixes",
+        "For adding a new optional backward-compatible feature",
+        "Every Friday automatically"
+      ],
+      "correctIndex": 0,
+      "explanation": "MAJOR = breaking changes, MINOR = backward-compatible features, PATCH = backward-compatible bug fixes."
+    },
+    {
+      "id": "tech_iv_43",
+      "category": "technical_interview",
+      "topic": "Two-Phase Commit vs Saga",
+      "difficulty": "ADVANCED",
+      "question": "Why do microservices typically use the Saga Pattern (choreography/orchestration with compensating actions) instead of distributed Two-Phase Commit (2PC)?",
+      "options": [
+        "Saga uses zero databases",
+        "2PC only works on Python",
+        "2PC locks resources across multiple remote services synchronously and stalls if the coordinator crashes, hurting availability and throughput",
+        "Saga eliminates all errors automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sagas execute local ACID transactions per service and trigger compensating rollback steps (e.g., refund reservation) if a later step fails."
+    },
+    {
+      "id": "tech_iv_44",
+      "category": "technical_interview",
+      "topic": "Technical Debt",
+      "difficulty": "BEGINNER",
+      "question": "How should an engineer communicate and prioritize Technical Debt with product stakeholders?",
+      "options": [
+        "Frame tech debt in measurable business impact—slowed delivery velocity, outage/bug risk, or onboarding cost—and pay it down incrementally alongside features",
+        "Demand a 6-month feature freeze without explanation",
+        "Hide it until everything crashes",
+        "Ignore tests forever"
+      ],
+      "correctIndex": 0,
+      "explanation": "Translating refactoring into reduced incident risk and faster future shipping wins stakeholder support."
+    },
+    {
+      "id": "tech_iv_45",
+      "category": "technical_interview",
+      "topic": "Edge Cases",
+      "difficulty": "BEGINNER",
+      "question": "In an integer binary search `mid = (low + high) / 2` in C++/Java, what subtle bug occurs when `low + high` exceeds `INT_MAX`?",
+      "options": [
+        "Memory leak",
+        "Infinite stack recursion on small arrays",
+        "Signed integer overflow (negative/wrong `mid`); prevent it using `mid = low + (high - low) / 2`",
+        "Null pointer exception"
+      ],
+      "correctIndex": 2,
+      "explanation": "`low + (high - low) / 2` never overflows signed 32-bit `int` when both bounds are non-negative."
+    },
+    {
+      "id": "tech_iv_46",
+      "category": "technical_interview",
+      "topic": "CDN & Hashing",
+      "difficulty": "BEGINNER",
+      "question": "Why do modern frontend bundlers emit filenames like `app.8f3a1c.js` (content-hashed filenames)?",
+      "options": [
+        "So browsers/CDNs can cache `app.8f3a1c.js` aggressively for 1 year (`immutable`), yet instantly fetch the brand-new URL whenever code changes",
+        "To hide file extensions",
+        "To shrink JavaScript syntax",
+        "To disable browser devtools"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cache-busting via content hashes gives instant cache invalidation on new deploys with maximum cache hit rate between releases."
+    },
+    {
+      "id": "tech_iv_47",
+      "category": "technical_interview",
+      "topic": "Postmortems",
+      "difficulty": "BEGINNER",
+      "question": "What defines a 'Blameless Postmortem' after a production incident?",
+      "options": [
+        "Pretending no outage happened",
+        "Firing whoever deployed last",
+        "Examining timeline, root causes, and missing systemic safeguards/automation objectively—asking 'how did our process allow this error?' instead of punishing individuals",
+        "Deleting monitoring alerts"
+      ],
+      "correctIndex": 2,
+      "explanation": "Blameless culture encourages honest reporting and permanent systemic guardrails (better canary checks, rollbacks, tests)."
+    },
+    {
+      "id": "tech_iv_48",
+      "category": "technical_interview",
+      "topic": "Web Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "When rendering a feed of 50,000 rows in a web or mobile list, why does Virtualized Windowing improve smoothness vastly over rendering 50,000 DOM nodes?",
+      "options": [
+        "Virtualization renders only the ~15–20 visible items inside/near the scroll viewport and recycles slots as you scroll, slashing DOM memory and layout time",
+        "Virtualization deletes items permanently",
+        "DOM supports only 100 divs max",
+        "Virtualization removes CSS"
+      ],
+      "correctIndex": 0,
+      "explanation": "RecyclerView on Android and virtualized lists on the web keep memory and layout work O(visible viewport) instead of O(N)."
+    },
+    {
+      "id": "tech_iv_49",
+      "category": "technical_interview",
+      "topic": "Timezones",
+      "difficulty": "BEGINNER",
+      "question": "What is the best practice for storing event timestamps in backend databases across global users?",
+      "options": [
+        "Store local formatted strings like '03/04/2026 5pm'",
+        "Ignore Daylight Saving Time",
+        "Store unambiguous UTC timestamps (epoch milliseconds or ISO-8601 UTC / TIMESTAMPTZ) and convert to the user's local timezone only at UI presentation",
+        "Store server's local city time without zone"
+      ],
+      "correctIndex": 2,
+      "explanation": "UTC backend storage avoids DST jumps, ambiguous dates, and multi-region sorting mismatches."
+    },
+    {
+      "id": "tech_iv_50",
+      "category": "technical_interview",
+      "topic": "Interview Strategy",
+      "difficulty": "BEGINNER",
+      "question": "When you genuinely do NOT know the answer to a deep trivia question in a technical interview, what is the strongest honest response?",
+      "options": [
+        "Make up fake confident jargon",
+        "Admit honestly what you haven't worked with directly, reason from related fundamentals you DO know, and explain how you would verify/learn it",
+        "Stay completely silent for 2 minutes",
+        "Blame your college syllabus"
+      ],
+      "correctIndex": 1,
+      "explanation": "Interviewers respect intellectual honesty paired with first-principles reasoning far more than bluffing."
+    },
+    {
+      "id": "hr_01",
+      "category": "hr_interview",
+      "topic": "STAR Method",
+      "difficulty": "BEGINNER",
+      "question": "What do the four letters in the behavioral interview STAR framework represent?",
+      "options": [
+        "Situation, Task, Action, Result",
+        "Start, Think, Act, Repeat",
+        "Strategy, Teamwork, Attitude, Review",
+        "Skills, Tools, Achievements, Results"
+      ],
+      "correctIndex": 0,
+      "explanation": "STAR keeps behavioral stories focused: set brief context (Situation/Task), spend ~60% detailing YOUR concrete Actions, and conclude with measurable Results."
+    },
+    {
+      "id": "hr_02",
+      "category": "hr_interview",
+      "topic": "Introduction",
+      "difficulty": "BEGINNER",
+      "question": "How long and structured should your answer to 'Tell me about yourself' typically be?",
+      "options": [
+        "A 10-minute life story starting from elementary school",
+        "One sentence: 'Everything is on my resume'",
+        "A crisp 60–90 second pitch covering Present (degree/role & key skills), Past (impactful project/internship), and Future (why this role excites you)",
+        "Reading your resume word-for-word"
+      ],
+      "correctIndex": 2,
+      "explanation": "Present -> Past -> Future creates a natural, confident narrative tailored to the company and role."
+    },
+    {
+      "id": "hr_03",
+      "category": "hr_interview",
+      "topic": "Weaknesses",
+      "difficulty": "BEGINNER",
+      "question": "What is the best way to answer 'What is your biggest weakness?'",
+      "options": [
+        "Share a genuine, non-disqualifying growth area AND concrete steps/systems you are actively using to improve it",
+        "Highlight a fatal flaw like 'I hate meeting deadlines'",
+        "Claim you have zero weaknesses",
+        "Give a cliché disguised brag like 'I am a perfectionist who works too hard'"
+      ],
+      "correctIndex": 0,
+      "explanation": "Self-awareness plus concrete improvement actions (e.g., over-scoping early estimates -> breaking tasks into milestones & time-boxing) demonstrates maturity."
+    },
+    {
+      "id": "hr_04",
+      "category": "hr_interview",
+      "topic": "Conflict Resolution",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked 'Tell me about a disagreement with a teammate', what behavior do interviewers look for?",
+      "options": [
+        "Proving you defeated your teammate aggressively",
+        "Avoiding all collaboration permanently",
+        "Listening empathetically to understand their perspective, anchoring discussion in shared project goals/data, prototyping trade-offs, and reaching constructive consensus",
+        "Escalating immediately to HR on every minor detail"
+      ],
+      "correctIndex": 2,
+      "explanation": "Strong engineers focus on the problem and shared user outcome rather than ego."
+    },
+    {
+      "id": "hr_05",
+      "category": "hr_interview",
+      "topic": "Failure & Ownership",
+      "difficulty": "INTERMEDIATE",
+      "question": "How should you frame a story when asked 'Tell me about a time you failed or made a mistake'?",
+      "options": [
+        "Own your part candidly without excuses, describe how you mitigated damage, and highlight the lasting lesson or habit you changed afterward",
+        "Tell a trivial non-work story only",
+        "Say you never made any mistake",
+        "Blame teammates, professors, or unclear instructions"
+      ],
+      "correctIndex": 0,
+      "explanation": "Accountability and measurable learning from mistakes are core signals of trustworthiness and growth mindset."
+    },
+    {
+      "id": "hr_06",
+      "category": "hr_interview",
+      "topic": "Motivation",
+      "difficulty": "BEGINNER",
+      "question": "How should you answer 'Why do you want to join our company?'",
+      "options": [
+        "'Because you pay well and came to campus first'",
+        "Recite their Wikipedia founding year only",
+        "Connect specific things you researched about their products/engineering culture/mission with your genuine skills and career interests",
+        "'Any tech job is fine'"
+      ],
+      "correctIndex": 2,
+      "explanation": "Connecting your specific interests to their real engineering challenges proves intentionality and enthusiasm."
+    },
+    {
+      "id": "hr_07",
+      "category": "hr_interview",
+      "topic": "Teamwork",
+      "difficulty": "BEGINNER",
+      "question": "In behavioral answers about a group project, why is switching from 'We' to clear 'I' statements critical when describing Actions?",
+      "options": [
+        "Interviewers need to know what YOU specifically designed, coded, or resolved rather than vague team efforts",
+        "To sound arrogant",
+        "Because 'we' is grammatically wrong",
+        "To claim solo credit for everyone's work"
+      ],
+      "correctIndex": 0,
+      "explanation": "Acknowledge collaborators warmly, while clearly detailing your personal actions and contributions."
+    },
+    {
+      "id": "hr_08",
+      "category": "hr_interview",
+      "topic": "Pressure & Deadlines",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked how you handle tight deadlines and competing priorities, what demonstrates composure?",
+      "options": [
+        "Pulling random all-nighters without talking to anyone",
+        "Asking someone else to finish your work",
+        "Breaking scope into must-haves vs nice-to-haves, communicating trade-offs early to stakeholders, and executing sequentially with calm focus",
+        "Dropping quality and tests silently"
+      ],
+      "correctIndex": 2,
+      "explanation": "Proactive communication plus scope triage shows reliability under pressure."
+    },
+    {
+      "id": "hr_09",
+      "category": "hr_interview",
+      "topic": "Feedback",
+      "difficulty": "BEGINNER",
+      "question": "What does 'coachability' mean in HR evaluations, and how can you demonstrate it?",
+      "options": [
+        "Welcoming constructive feedback without defensiveness, asking clarifying questions, and visibly applying the guidance right away",
+        "Never asking for help",
+        "Getting defensive on code reviews",
+        "Agreeing blindly without thinking"
+      ],
+      "correctIndex": 0,
+      "explanation": "Campus hires grow fastest when they listen openly to mentors and iterate quickly on feedback."
+    },
+    {
+      "id": "hr_10",
+      "category": "hr_interview",
+      "topic": "Career Goals",
+      "difficulty": "BEGINNER",
+      "question": "What makes a thoughtful response to 'Where do you see yourself in 3–5 years?'",
+      "options": [
+        "'Running my own competitor startup in 6 months'",
+        "'Retired'",
+        "'I have no idea'",
+        "Focusing on deepening engineering craftsmanship, owning impactful product systems, mentoring juniors, and growing in alignment with the role"
+      ],
+      "correctIndex": 3,
+      "explanation": "Balanced ambition anchored in skill mastery, ownership, and team impact shows commitment."
+    },
+    {
+      "id": "hr_11",
+      "category": "hr_interview",
+      "topic": "Questions to Ask",
+      "difficulty": "BEGINNER",
+      "question": "When the HR or hiring manager asks 'Do you have any questions for us?', what is the WORST reply?",
+      "options": [
+        "Asking about onboarding expectations for the first 90 days",
+        "Saying 'No, everything was answered' (missing a chance to show genuine curiosity)",
+        "Asking what the team's biggest current technical challenge is",
+        "Asking how success is measured in the role"
+      ],
+      "correctIndex": 1,
+      "explanation": "Always bring 2–3 thoughtful questions about team culture, mentorship, technical challenges, or growth expectations."
+    },
+    {
+      "id": "hr_12",
+      "category": "hr_interview",
+      "topic": "Integrity",
+      "difficulty": "INTERMEDIATE",
+      "question": "If asked 'Suppose you discover a major bug right before an important client demo, what would you do?', which action aligns with strong engineering integrity?",
+      "options": [
+        "Hide the bug and hope nobody notices",
+        "Cancel the whole project silently",
+        "Blame QA publicly during the demo",
+        "Assess severity immediately, notify the lead/stakeholders transparently with mitigation or fallback options, and document the fix"
+      ],
+      "correctIndex": 3,
+      "explanation": "Early transparency plus constructive mitigation builds deep trust with leaders and clients."
+    },
+    {
+      "id": "hr_13",
+      "category": "hr_interview",
+      "topic": "Adaptability",
+      "difficulty": "INTERMEDIATE",
+      "question": "How should you handle 'Are you open to learning a totally different tech stack (e.g., Go/Kotlin instead of Java/Python)?'",
+      "options": [
+        "Refuse to touch anything outside your favorite language",
+        "Express enthusiasm—explaining that strong CS fundamentals transfer smoothly across languages and giving an example where you picked up a new tool fast",
+        "Say you forgot your first language too",
+        "Demand a raise immediately"
+      ],
+      "correctIndex": 1,
+      "explanation": "Companies hire adaptable problem-solvers who treat languages as tools rather than rigid identities."
+    },
+    {
+      "id": "hr_14",
+      "category": "hr_interview",
+      "topic": "Leadership",
+      "difficulty": "BEGINNER",
+      "question": "Do freshers need a formal 'Team Captain' title to demonstrate leadership in HR interviews?",
+      "options": [
+        "Yes, titles are mandatory",
+        "Leadership means giving orders only",
+        "Only club presidents qualify",
+        "No—ownership, unblocking stuck peers, organizing shared docs/tests, and stepping up proactively during crises all prove leadership without titles"
+      ],
+      "correctIndex": 3,
+      "explanation": "Everyday initiative and lifting team effectiveness show authentic leadership at any level."
+    },
+    {
+      "id": "hr_15",
+      "category": "hr_interview",
+      "topic": "Compensation",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked 'What are your salary expectations?' before receiving an offer, what is a poised approach?",
+      "options": [
+        "Give a hostile ultimatum",
+        "Share a well-researched market range for the role/location while noting overall compensation, growth, and fit matter most",
+        "Say '$1 is fine'",
+        "Refuse to speak further"
+      ],
+      "correctIndex": 1,
+      "explanation": "Researching realistic fresher/junior bands ahead keeps expectations grounded, professional, and collaborative."
+    },
+    {
+      "id": "hr_16",
+      "category": "hr_interview",
+      "topic": "Strengths",
+      "difficulty": "BEGINNER",
+      "question": "What elevates an answer to 'What is your greatest strength?'",
+      "options": [
+        "Listing 10 generic adjectives with zero evidence",
+        "Talking only about hobbies",
+        "Saying 'I am good at everything'",
+        "Naming 1–2 strengths directly relevant to the job backed immediately by a concise mini-story and measurable result"
+      ],
+      "correctIndex": 3,
+      "explanation": "Evidence beats adjectives: 'Systematic debugging—for instance, I traced a race condition in our capstone reducing test flakiness by 90%.'"
+    },
+    {
+      "id": "hr_17",
+      "category": "hr_interview",
+      "topic": "Ambiguity",
+      "difficulty": "INTERMEDIATE",
+      "question": "When an interviewer asks how you handle vague or incomplete task requirements, what approach scores highest?",
+      "options": [
+        "Wait days doing nothing until every line is specified",
+        "Ask focused clarifying questions, write down assumptions, build a small prototype/mock for fast feedback, and iterate",
+        "Guess silently and refuse feedback",
+        "Skip the assignment"
+      ],
+      "correctIndex": 1,
+      "explanation": "Proactive clarification and iterative check-ins turn ambiguous goals into crisp deliverables."
+    },
+    {
+      "id": "hr_18",
+      "category": "hr_interview",
+      "topic": "Relocation & Shifts",
+      "difficulty": "BEGINNER",
+      "question": "If HR checks location or hybrid work flexibility, how should you answer?",
+      "options": [
+        "Say yes to anything even if impossible, then reject the week before joining",
+        "Change the topic",
+        "Argue about office rent",
+        "Answer honestly and clearly upfront after confirming real constraints, avoiding last-minute surprises after offer release"
+      ],
+      "correctIndex": 3,
+      "explanation": "Clear, candid alignment early builds mutual respect and prevents rescinded/awkward offers."
+    },
+    {
+      "id": "hr_19",
+      "category": "hr_interview",
+      "topic": "Project Impact",
+      "difficulty": "BEGINNER",
+      "question": "Which description of a student project sounds stronger in an HR or Hiring Manager conversation?",
+      "options": [
+        "'We made a website using React and Node.'",
+        "'Built a campus study-group matcher serving 250 students, cutting search latency from 1.2s to 180ms via indexed MongoDB queries.'",
+        "'I copied a YouTube tutorial.'",
+        "'I helped with slides.'"
+      ],
+      "correctIndex": 1,
+      "explanation": "Quantifying users, problem solved, and measurable impact immediately distinguishes builders."
+    },
+    {
+      "id": "hr_20",
+      "category": "hr_interview",
+      "topic": "Ethics",
+      "difficulty": "BEGINNER",
+      "question": "Suppose you notice an automated test or assignment metric is inaccurate in your favor during evaluation. What should you do?",
+      "options": [
+        "Report the discrepancy honestly so results stay fair and trustworthy",
+        "Brag about fooling the test",
+        "Delete the test suite",
+        "Exploit it quietly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Integrity in small situations guarantees trustworthiness with sensitive customer data and production systems."
+    },
+    {
+      "id": "hr_21",
+      "category": "hr_interview",
+      "topic": "Why Hire You",
+      "difficulty": "BEGINNER",
+      "question": "How should you frame 'Why should we hire you over other candidates?'",
+      "options": [
+        "Criticize your classmates",
+        "Say you live nearby",
+        "Connect your proven combination of fundamentals, hands-on project ownership, fast learning speed, and genuine alignment with their team needs",
+        "Beg emotionally"
+      ],
+      "correctIndex": 2,
+      "explanation": "Focus positively on the unique value and energy you bring without putting anyone else down."
+    },
+    {
+      "id": "hr_22",
+      "category": "hr_interview",
+      "topic": "Mentoring & Collaboration",
+      "difficulty": "BEGINNER",
+      "question": "If a teammate struggles to finish their module right before a hackathon or project deadline, how should you respond?",
+      "options": [
+        "Offer to pair-debug or divide remaining small tasks calmly while keeping communication supportive and respectful",
+        "Rewrite all their files without telling them",
+        "Complain to everyone else privately",
+        "Do nothing and watch them fail so you look better"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pair debugging and respectful collaboration deliver the team milestone while raising collective capability."
+    },
+    {
+      "id": "hr_23",
+      "category": "hr_interview",
+      "topic": "Gaps or Low Grades",
+      "difficulty": "INTERMEDIATE",
+      "question": "If asked about a low semester grade or resume gap, what works best?",
+      "options": [
+        "Launch into a 10-minute dramatic excuse",
+        "Lie about the transcript",
+        "Explain the context briefly and matter-of-factly, take responsibility, and pivot straight to how your recent projects/consistency demonstrate strong readiness today",
+        "Get defensive"
+      ],
+      "correctIndex": 2,
+      "explanation": "Concise honesty followed by positive upward trajectory reassures interviewers immediately."
+    },
+    {
+      "id": "hr_24",
+      "category": "hr_interview",
+      "topic": "Culture Fit",
+      "difficulty": "BEGINNER",
+      "question": "What does 'Culture Add' / 'Culture Fit' primarily assess in HR rounds?",
+      "options": [
+        "Alignment on core values like ownership, respect, curiosity, customer focus, and collaborative communication",
+        "Speaking speed",
+        "Fashion choices",
+        "Whether everyone shares identical hobbies"
+      ],
+      "correctIndex": 0,
+      "explanation": "Teams want colleagues who elevate engineering standards, communicate empathetically, and add fresh perspectives."
+    },
+    {
+      "id": "hr_25",
+      "category": "hr_interview",
+      "topic": "Remote & Video Etiquette",
+      "difficulty": "BEGINNER",
+      "question": "Before a virtual/Zoom HR or technical interview, which preparation step protects against common avoidable issues?",
+      "options": [
+        "Join 5 minutes late without testing",
+        "Read off a hidden script visibly shifting eyes",
+        "Test mic, camera, stable internet, quiet lighting, neutral framing, and close distracting notifications 10 minutes early",
+        "Keep TV playing behind you"
+      ],
+      "correctIndex": 2,
+      "explanation": "Technical readiness and attentive eye contact make virtual conversations smooth and distraction-free."
+    },
+    {
+      "id": "hr_26",
+      "category": "hr_interview",
+      "topic": "Curiosity",
+      "difficulty": "BEGINNER",
+      "question": "How can you convincingly show 'continuous learning' during an HR interview?",
+      "options": [
+        "Describe a recent technology, bug, or book you explored outside coursework, what you built with it, and what surprised you",
+        "Mention only required homework",
+        "List 40 Buzzwords on your resume you cannot explain",
+        "Say 'I love learning'"
+      ],
+      "correctIndex": 0,
+      "explanation": "Specific curiosity stories prove self-driven growth far better than generic slogans."
+    },
+    {
+      "id": "hr_27",
+      "category": "hr_interview",
+      "topic": "Quantifying Results",
+      "difficulty": "INTERMEDIATE",
+      "question": "In the 'Result' step of a STAR story, what makes the ending memorable?",
+      "options": [
+        "Stopping right after 'it worked'",
+        "Saying 'then everyone clapped'",
+        "Sharing concrete impact (metrics, time saved, fewer errors, user adoption) plus one key takeaway you carried forward",
+        "Changing to another topic abruptly"
+      ],
+      "correctIndex": 2,
+      "explanation": "Metrics + reflection complete the arc cleanly and highlight business awareness."
+    },
+    {
+      "id": "hr_28",
+      "category": "hr_interview",
+      "topic": "Stress Questions",
+      "difficulty": "INTERMEDIATE",
+      "question": "If an interviewer politely challenges one of your project choices ('Isn't SQL overkill there?'), how should you react?",
+      "options": [
+        "Acknowledge their valid perspective calmly, explain the specific constraint behind your choice, and openly discuss when their alternative would indeed be better",
+        "Go silent",
+        "Argue angrily that they are wrong",
+        "Panic and say 'Yes, my project is useless'"
+      ],
+      "correctIndex": 0,
+      "explanation": "Healthy architectural pushback tests grace under scrutiny and appreciation of engineering trade-offs."
+    },
+    {
+      "id": "hr_29",
+      "category": "hr_interview",
+      "topic": "Follow-Up",
+      "difficulty": "BEGINNER",
+      "question": "What is a thoughtful action within 24 hours after completing an important interview round?",
+      "options": [
+        "Send 15 impatient messages asking 'Did I pass?'",
+        "Add the interviewer on personal gaming chats",
+        "Send a brief, polite thank-you note referencing one specific discussion point and reiterating enthusiasm",
+        "Disconnect completely from email for 2 weeks"
+      ],
+      "correctIndex": 2,
+      "explanation": "A concise, personalized follow-up leaves a courteous and memorable final impression."
+    },
+    {
+      "id": "hr_30",
+      "category": "hr_interview",
+      "topic": "Career Transitions",
+      "difficulty": "BEGINNER",
+      "question": "If you come from a non-CS engineering branch (ECE/Mechanical) applying for Software Engineering, how should you frame it?",
+      "options": [
+        "Apologize constantly for not being CS",
+        "Highlight your analytical math/systems foundation alongside concrete CS fundamentals, DSA mastery, and real software projects you built",
+        "Hide your major",
+        "Say software is easier than hardware"
+      ],
+      "correctIndex": 1,
+      "explanation": "Demonstrated coding portfolio + strong analytical rigor turns non-CS background into a compelling strength."
+    },
+    {
+      "id": "hr_31",
+      "category": "hr_interview",
+      "topic": "Prioritization",
+      "difficulty": "INTERMEDIATE",
+      "question": "When handling multiple simultaneous coursework exams and an urgent team bug, what time-management principle works best?",
+      "options": [
+        "Multitask randomly every 3 minutes",
+        "Drop communication with teammates",
+        "Ignore everything until the last hour",
+        "Use Impact vs Urgency triage (Eisenhower Matrix), time-block focused deep-work slots, and communicate realistic ETAs"
+      ],
+      "correctIndex": 3,
+      "explanation": "Structured prioritization prevents burnout and missed commitments."
+    },
+    {
+      "id": "hr_32",
+      "category": "hr_interview",
+      "topic": "Initiative",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which story best illustrates 'Going Above and Beyond' in an internship or project?",
+      "options": [
+        "Following instructions barely on time",
+        "Noticing a recurring manual team pain point (like flaky setup docs or repetitive CSV checks) and automating it cleanly for everyone's benefit",
+        "Working 18 hours/day unnecessarily on unasked cosmetics",
+        "Skipping code reviews to merge faster"
+      ],
+      "correctIndex": 1,
+      "explanation": "Spotting high-leverage improvements that multiply your whole team's productivity shows standout initiative."
+    },
+    {
+      "id": "hr_33",
+      "category": "hr_interview",
+      "topic": "Customer Focus",
+      "difficulty": "BEGINNER",
+      "question": "Why do top tech companies ask software interns behavioral questions about 'Customer Obsession / User Empathy'?",
+      "options": [
+        "Software exists to write fancy syntax only",
+        "Users never see APIs",
+        "Support teams write all code",
+        "Every technical decision (latency, accessibility, clarity, reliability) ultimately exists to solve real user pain—not just impress peers"
+      ],
+      "correctIndex": 3,
+      "explanation": "Connecting code quality to real end-user relief distinguishes product-minded engineers."
+    },
+    {
+      "id": "hr_34",
+      "category": "hr_interview",
+      "topic": "Resilience",
+      "difficulty": "BEGINNER",
+      "question": "How should you answer 'Tell me about a tough technical problem that took days to solve'?",
+      "options": [
+        "Say 'Everything always worked on first try'",
+        "Walk through your systematic debugging hypotheses, tools/logs you inspected, how you isolated root cause, and the fix",
+        "Say 'I copied code from StackOverflow until it stopped crashing'",
+        "Skip describing what failed"
+      ],
+      "correctIndex": 1,
+      "explanation": "Interviewers love hearing methodical hypothesis-driven debugging journeys."
+    },
+    {
+      "id": "hr_35",
+      "category": "hr_interview",
+      "topic": "Work Style",
+      "difficulty": "BEGINNER",
+      "question": "If asked 'Do you prefer working independently or in a team?', what balanced answer works best?",
+      "options": [
+        "'I hate talking to teammates'",
+        "'Neither'",
+        "'I cannot start anything without someone sitting beside me'",
+        "'I enjoy both: deep solo focus for implementing/debugging modules cleanly, paired with collaborative design reviews, pairing, and shared team goals'"
+      ],
+      "correctIndex": 3,
+      "explanation": "Modern engineering requires autonomous execution blended seamlessly with team alignment."
+    },
+    {
+      "id": "hr_36",
+      "category": "hr_interview",
+      "topic": "Preparation",
+      "difficulty": "BEGINNER",
+      "question": "How many strong, versatile STAR stories should you prepare and rehearse ahead of placement season?",
+      "options": [
+        "Zero; improvise completely",
+        "5–7 rich real stories (covering Conflict, Failure, Leadership, Tight Deadline, Tough Technical Challenge, Initiative) adaptable to most prompts",
+        "100 memorized essays",
+        "Just 1 story used for every answer"
+      ],
+      "correctIndex": 1,
+      "explanation": "Having 5–7 well-structured stories lets you pivot smoothly to almost any behavioral prompt naturally."
+    },
+    {
+      "id": "hr_37",
+      "category": "hr_interview",
+      "topic": "Communication",
+      "difficulty": "BEGINNER",
+      "question": "What does 'Think Out Loud' mean when solving puzzles or system scenarios during interviews?",
+      "options": [
+        "Speak non-stop gibberish",
+        "Whisper silently",
+        "Read the question backward",
+        "Narrate your thought process, assumptions, and trade-offs concisely so the interviewer follows your reasoning and can offer timely hints"
+      ],
+      "correctIndex": 3,
+      "explanation": "Clear narration turns an interview into a collaborative engineering pairing session rather than a silent black box."
+    },
+    {
+      "id": "hr_38",
+      "category": "hr_interview",
+      "topic": "Values",
+      "difficulty": "BEGINNER",
+      "question": "What does 'Disagree and Commit' mean in healthy engineering teams?",
+      "options": [
+        "Hold grudges forever when outvoted",
+        "Voice data-backed concerns respectfully during debate; once a final team decision is made, commit wholeheartedly to making it succeed",
+        "Never voice objections",
+        "Sabotage decisions you disliked"
+      ],
+      "correctIndex": 1,
+      "explanation": "It balances healthy constructive dissent before deciding with unified execution afterward."
+    },
+    {
+      "id": "hr_39",
+      "category": "hr_interview",
+      "topic": "Resume Accuracy",
+      "difficulty": "BEGINNER",
+      "question": "What rule should govern every single skill, tool, or project bullet listed on your resume?",
+      "options": [
+        "List every keyword you heard in class to beat filters",
+        "Keep it 5 pages long",
+        "Add friends' projects as your own",
+        "Be prepared to explain, write small examples in, and defend architectural trade-offs for every single item listed"
+      ],
+      "correctIndex": 3,
+      "explanation": "Even one exaggerated bullet exposed under deep questioning undermines credibility on everything else."
+    },
+    {
+      "id": "hr_40",
+      "category": "hr_interview",
+      "topic": "Mentorship",
+      "difficulty": "BEGINNER",
+      "question": "How do you show humility while still highlighting strong achievements in an interview?",
+      "options": [
+        "Downplay your success as pure luck",
+        "Avoid mentioning results completely",
+        "State factual measurable results calmly, credit teammates/mentors where earned, and express eagerness to keep learning",
+        "Boast aggressively"
+      ],
+      "correctIndex": 2,
+      "explanation": "Confident humility presents objective impact without arrogance."
+    },
+    {
+      "id": "hr_41",
+      "category": "hr_interview",
+      "topic": "Decision Making",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked about making a decision with incomplete information, what framework shines?",
+      "options": [
+        "Reversible ('two-way door') vs Irreversible ('one-way door') risk assessment: move fast and iterate on reversible choices; gather extra validation on irreversible ones",
+        "Flip a coin always",
+        "Wait forever for 100% certainty",
+        "Ignore consequences"
+      ],
+      "correctIndex": 0,
+      "explanation": "Distinguishing reversible vs hard-to-reverse choices shows crisp product and engineering judgment."
+    },
+    {
+      "id": "hr_42",
+      "category": "hr_interview",
+      "topic": "Documentation",
+      "difficulty": "BEGINNER",
+      "question": "Why do hiring managers value engineers who write clear READMEs, design docs, and PR descriptions?",
+      "options": [
+        "To avoid writing code",
+        "Because compilers read READMEs",
+        "Good written communication scales decisions asynchronously across remote/hybrid teams and speeds onboarding for future maintainers",
+        "To pad word counts"
+      ],
+      "correctIndex": 2,
+      "explanation": "Writing clearly multiplies the clarity and leverage of every teammate."
+    },
+    {
+      "id": "hr_43",
+      "category": "hr_interview",
+      "topic": "Non-Technical Audience",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked 'Explain a complex technical concept (like an API or Database Index) to a non-technical stakeholder', what works best?",
+      "options": [
+        "Use a relatable everyday analogy (e.g., restaurant waiter for API, book index for DB Index) tied back to user benefit (speed/reliability)",
+        "Draw assembly instructions",
+        "Say 'You wouldn't understand'",
+        "Recite textbook definitions full of acronyms"
+      ],
+      "correctIndex": 0,
+      "explanation": "Translating complexity into crisp analogies shows deep mastery and empathy for cross-functional partners."
+    },
+    {
+      "id": "hr_44",
+      "category": "hr_interview",
+      "topic": "Rejection & Growth",
+      "difficulty": "BEGINNER",
+      "question": "After failing a tough interview round during campus placements, what habit accelerates success in the very next company?",
+      "options": [
+        "Quit practicing for a month",
+        "Ignore fundamentals",
+        "Write down the exact gaps/questions immediately afterward, study those weak spots deeply, and run mock retries",
+        "Blame interviewers on social media"
+      ],
+      "correctIndex": 2,
+      "explanation": "Every interview reveals targeted diagnostics; closing those exact gaps compounds rapidly."
+    },
+    {
+      "id": "hr_45",
+      "category": "hr_interview",
+      "topic": "Work-Life Balance",
+      "difficulty": "BEGINNER",
+      "question": "How should you answer 'How do you recharge outside coding/study?'",
+      "options": [
+        "Share authentic healthy hobbies (sports, music, reading, volunteering) showing balanced energy and sustainable habits",
+        "Refuse to answer",
+        "Say 'I watch memes during work hours'",
+        "Say you never sleep or step away from screens"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sustainable habits prevent burnout and show grounded human personality."
+    },
+    {
+      "id": "hr_46",
+      "category": "hr_interview",
+      "topic": "Diversity & Inclusion",
+      "difficulty": "BEGINNER",
+      "question": "What demonstrates inclusive teamwork in diverse engineering cohorts?",
+      "options": [
+        "Talking over quieter teammates in meetings",
+        "Dismissing unfamiliar suggestions immediately",
+        "Actively inviting quieter members' ideas, respecting differing viewpoints, and sharing credit fairly",
+        "Working only with close friends"
+      ],
+      "correctIndex": 2,
+      "explanation": "Inclusive teammates draw out the strongest ideas from everyone around the table."
+    },
+    {
+      "id": "hr_47",
+      "category": "hr_interview",
+      "topic": "Asking for Help",
+      "difficulty": "BEGINNER",
+      "question": "When stuck on a bug during your first week on the job, what is the golden rule before pinging a senior mentor?",
+      "options": [
+        "Spend focused effort (e.g., 20–30 min) inspecting logs/docs first, then ask clearly with what you tried, expected vs actual output, and exact error details",
+        "Delete the test",
+        "Spend 3 silent days stuck telling nobody",
+        "Ping 'Help it broken' after 10 seconds without reading the error"
+      ],
+      "correctIndex": 0,
+      "explanation": "Balanced self-unblocking + crisp well-researched questions respects seniors' time and prevents multi-day stalls."
+    },
+    {
+      "id": "hr_48",
+      "category": "hr_interview",
+      "topic": "Multiple Offers",
+      "difficulty": "INTERMEDIATE",
+      "question": "If asked honestly 'Are you interviewing with other companies?', what is the standard professional answer?",
+      "options": [
+        "Lie aggressively",
+        "Say you already accepted somewhere else yesterday",
+        "Confirm calmly that you are actively exploring roles matching your skills while reiterating genuine strong interest in this team",
+        "List all secret salary numbers"
+      ],
+      "correctIndex": 2,
+      "explanation": "Recruiters expect active candidates to explore options; transparent timeline updates help them move promptly."
+    },
+    {
+      "id": "hr_49",
+      "category": "hr_interview",
+      "topic": "Ownership",
+      "difficulty": "INTERMEDIATE",
+      "question": "What distinguishes a 'task completer' from an 'owner' mindset?",
+      "options": [
+        "Owners verify end-to-end delivery, edge cases, monitoring, documentation, and user impact beyond just writing lines of code",
+        "Task completers refuse code reviews",
+        "Owners work without tests",
+        "Owners stop as soon as their ticket says Done even if staging breaks"
+      ],
+      "correctIndex": 0,
+      "explanation": "End-to-end ownership is one of the fastest ways campus hires stand out in real teams."
+    },
+    {
+      "id": "hr_50",
+      "category": "hr_interview",
+      "topic": "Closing",
+      "difficulty": "BEGINNER",
+      "question": "What is one great closing question to ask an engineering interviewer at the end of the session?",
+      "options": [
+        "'How much sick leave can I take?'",
+        "'Can we end early?'",
+        "'Who is the weakest engineer here?'",
+        "'What separates a good new grad hire in their first 6 months on your team from an exceptional one?'"
+      ],
+      "correctIndex": 3,
+      "explanation": "Asking what great performance looks like signals ambition, clarity, and coachability."
+    },
+    {
+      "id": "comp_01",
+      "category": "company_prep",
+      "topic": "Hiring Pipeline",
+      "difficulty": "BEGINNER",
+      "question": "What is the typical sequence of campus placement rounds for software roles at major product companies?",
+      "options": [
+        "HR Offer -> Online Test -> Coding",
+        "Online Assessment (Aptitude + Coding) -> Technical Rounds (DSA / CS Core / Projects / Design) -> Hiring Manager / HR Round",
+        "System Design only -> Coffee Chat",
+        "Resume check -> Instant Offer"
+      ],
+      "correctIndex": 1,
+      "explanation": "Clearing the timed Online Assessment (OA) unlocks live Technical interviews followed by Hiring Manager/HR alignment."
+    },
+    {
+      "id": "comp_02",
+      "category": "company_prep",
+      "topic": "Online Assessment",
+      "difficulty": "BEGINNER",
+      "question": "In a 90-minute Online Assessment with 2 coding problems (Medium + Hard), what pacing strategy maximizes selection odds?",
+      "options": [
+        "Spend 80 minutes stuck on the Hard problem with 0/2 submitted",
+        "Rewrite library sorts from scratch unnecessarily",
+        "Leave both half-compiled",
+        "Solve and verify all edge cases on the easier/Medium problem cleanly first (100% test pass), then tackle partial/optimal solutions on the second"
+      ],
+      "correctIndex": 3,
+      "explanation": "Banking full test passes on Problem 1 before tackling Problem 2 protects against zero-score cutoffs."
+    },
+    {
+      "id": "comp_03",
+      "category": "company_prep",
+      "topic": "Resume Defense",
+      "difficulty": "BEGINNER",
+      "question": "When an interviewer picks your flagship project off your resume, which deep-dive question should you be 100% ready for?",
+      "options": [
+        "'What color hex did the navbar use?'",
+        "'Why did you choose database/architecture X over Y, what bottleneck hit first under 10x traffic, and what would you redesign today?'",
+        "'Who installed VS Code?'",
+        "'How many hours did fonts take?'"
+      ],
+      "correctIndex": 1,
+      "explanation": "Expect trade-offs, data modeling choices, failure handling, and scaling bottlenecks on every project listed."
+    },
+    {
+      "id": "comp_04",
+      "category": "company_prep",
+      "topic": "Constraints Reading",
+      "difficulty": "INTERMEDIATE",
+      "question": "In an OA coding problem where N <= 10^5 and time limit is 1 second, what target time complexity is generally required?",
+      "options": [
+        "O(N^2)",
+        "O(N^3)",
+        "O(2^N)",
+        "O(N) or O(N log N)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Modern online judges execute ~10^7–10^8 simple ops/sec: N <= 10^5 implies O(N) or O(N log N) (N^2 = 10^10 will Time Limit Exceed)."
+    },
+    {
+      "id": "comp_05",
+      "category": "company_prep",
+      "topic": "Constraints Reading",
+      "difficulty": "INTERMEDIATE",
+      "question": "If an OA problem sets N <= 20, which algorithmic paradigm is often intended?",
+      "options": [
+        "Only O(1) math formula",
+        "Backtracking, Bitmask DP, or Meet-in-the-Middle (O(2^N) or O(N * 2^N))",
+        "O(N^3) impossible",
+        "Counting Sort strictly"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tiny N <= 20 (2^20 ≈ 10^6) is a classic clue for recursion/backtracking or bitmask dynamic programming."
+    },
+    {
+      "id": "comp_06",
+      "category": "company_prep",
+      "topic": "Edge Cases",
+      "difficulty": "BEGINNER",
+      "question": "Before hitting Submit on an OA coding test, which edge cases prevent Hidden Test failures?",
+      "options": [
+        "Only sample case 1",
+        "Deleting whitespace",
+        "Changing variable names to single letters",
+        "Empty input / n=0 or n=1, all identical values, negative numbers, reverse-sorted order, and 32-bit `int` overflow (use 64-bit `long`/`long long`)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hidden test suites deliberately target extreme bounds (n=1, max values summing past 2^31 - 1, disconnected graphs)."
+    },
+    {
+      "id": "comp_07",
+      "category": "company_prep",
+      "topic": "Amazon Style",
+      "difficulty": "INTERMEDIATE",
+      "question": "Companies with explicit Leadership Principles (such as Amazon's LP rounds) evaluate what alongside coding?",
+      "options": [
+        "Pure DSA speed only",
+        "Specific past STAR examples mapping to Customer Obsession, Ownership, Bias for Action, Dive Deep, and Learn & Be Curious",
+        "Typing WPM",
+        "GPA exclusively"
+      ],
+      "correctIndex": 1,
+      "explanation": "Preparing concrete metric-backed STAR stories per principle is as decisive as solving coding questions."
+    },
+    {
+      "id": "comp_08",
+      "category": "company_prep",
+      "topic": "Service vs Product",
+      "difficulty": "BEGINNER",
+      "question": "How do campus hiring rounds often differ between High-Volume IT Services recruiters vs Core Product Engineering firms?",
+      "options": [
+        "Product firms never ask coding",
+        "They use identical tests",
+        "IT Services skip Aptitude always",
+        "IT Services emphasize Aptitude/Logical/Verbal MCQs + basic programming + SQL/OOP/HR; Product companies weight DSA problem-solving, CS core depth, and LLD/System Design heavily"
+      ],
+      "correctIndex": 3,
+      "explanation": "Balancing Aptitude/CS Core with daily DSA & Project depth prepares you cleanly for both tracks."
+    },
+    {
+      "id": "comp_09",
+      "category": "company_prep",
+      "topic": "Live Coding",
+      "difficulty": "INTERMEDIATE",
+      "question": "During a live coding interview, what should you do if you notice yourself getting stuck mid-way on an optimal algorithm?",
+      "options": [
+        "Freeze silently for 15 minutes",
+        "Summarize what works so far, explain clearly where the bottleneck lies, try a small concrete example by hand, and stay receptive to subtle interviewer nudges",
+        "Close the browser tab",
+        "Blame the problem statement"
+      ],
+      "correctIndex": 1,
+      "explanation": "Working through small examples aloud naturally sparks insights and lets interviewers guide you smoothly."
+    },
+    {
+      "id": "comp_10",
+      "category": "company_prep",
+      "topic": "Machine Coding / LLD",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a 90-minute Machine Coding / LLD round (building e.g. Splitwise or Snake & Ladder in working code), what earns top marks?",
+      "options": [
+        "Clean modular classes/models, clear separation of services vs repositories, working end-to-end demo/driver tests, and extensible design patterns",
+        "Hardcoding inputs",
+        "Over-engineering 20 empty abstract factories with broken code",
+        "Putting all 400 lines inside one giant `main()` function"
+      ],
+      "correctIndex": 0,
+      "explanation": "Working, runnable, cleanly modular code handling core features + demo driver tests beats unfinished grand abstractions."
+    },
+    {
+      "id": "comp_11",
+      "category": "company_prep",
+      "topic": "Debugging Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "Some companies run 'Bug Hunt / Code Review' rounds where you receive an existing buggy repo. What should you inspect first?",
+      "options": [
+        "Reformat indentation across all files",
+        "Delete failing unit tests",
+        "Run the existing test suite / reproduce the failing behavior, read logs/stack traces, and check boundary/null/async race conditions systematically",
+        "Rewrite the app in a different language"
+      ],
+      "correctIndex": 2,
+      "explanation": "Reproducing cleanly and fixing root causes (plus adding a regression test) shows real day-1 workplace skill."
+    },
+    {
+      "id": "comp_12",
+      "category": "company_prep",
+      "topic": "Resume Screening",
+      "difficulty": "BEGINNER",
+      "question": "What helps a fresher's technical resume pass both ATS screening and a 15-second recruiter scan?",
+      "options": [
+        "Single-column clean layout, standard section headers, Action Verb + Tech Stack + Measurable Impact bullets, and live GitHub/deployed demo links",
+        "Paragraph essays",
+        "3 pages of high school certificates",
+        "Fancy multi-column colorful graphics with 5-star skill progress bars"
+      ],
+      "correctIndex": 0,
+      "explanation": "Single-column PDFs parse reliably in ATS systems, and concise impact bullets catch engineering managers' eyes fast."
+    },
+    {
+      "id": "comp_13",
+      "category": "company_prep",
+      "topic": "CS Core Rapid Fire",
+      "difficulty": "BEGINNER",
+      "question": "Which four CS Core subjects appear most reliably in campus technical interview rapid-fire rounds?",
+      "options": [
+        "Graphics, Compilers, Quantum Physics, Assembly",
+        "Only HTML tags",
+        "DSA, DBMS/SQL, Operating Systems, and Computer Networks (plus OOP)",
+        "Hardware Soldering, PCB, CAD, Signal Processing"
+      ],
+      "correctIndex": 2,
+      "explanation": "Strong command of DSA, OOP, DBMS/SQL, OS, and CN covers >85% of campus technical fundamentals."
+    },
+    {
+      "id": "comp_14",
+      "category": "company_prep",
+      "topic": "Modular Arithmetic",
+      "difficulty": "INTERMEDIATE",
+      "question": "When an OA coding problem says 'Return answer modulo 10^9 + 7', why does it specify 1,000,000,007?",
+      "options": [
+        "It is a large prime fitting comfortably inside a signed 32-bit int (and (a*b) fits 64-bit int), allowing modular arithmetic + modular inverses",
+        "Random number",
+        "It disables division bugs",
+        "It is the year the company launched"
+      ],
+      "correctIndex": 0,
+      "explanation": "Remember `(a + b) % MOD`, `(a * b) % MOD` (using 64-bit intermediate), and `((a - b) % MOD + MOD) % MOD` for subtraction."
+    },
+    {
+      "id": "comp_15",
+      "category": "company_prep",
+      "topic": "API & Backend Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a Full-Stack/Backend internship practical round, what non-functional details impress interviewers right away?",
+      "options": [
+        "Hardcoding secrets inside `index.js`",
+        "Disabling CORS checks everywhere",
+        "Input validation, proper HTTP status codes (201/400/404), parameterized SQL, clean error messages, and avoiding N+1 queries",
+        "Returning HTTP 200 on crashes"
+      ],
+      "correctIndex": 2,
+      "explanation": "Security hygiene and clean HTTP semantics signal production readiness."
+    },
+    {
+      "id": "comp_16",
+      "category": "company_prep",
+      "topic": "Group Discussion",
+      "difficulty": "BEGINNER",
+      "question": "In campus Group Discussion (GD) screening rounds, what earns high evaluator scores?",
+      "options": [
+        "Initiating calmly with a clear structured frame, listening and building constructively on peers' points with data/examples, and helping synthesize consensus",
+        "Attacking peers personally",
+        "Staying totally silent",
+        "Shouting louder than all 10 candidates nonstop"
+      ],
+      "correctIndex": 0,
+      "explanation": "Evaluators score structured clarity, active listening, composure, and leadership—not volume."
+    },
+    {
+      "id": "comp_17",
+      "category": "company_prep",
+      "topic": "HLD Frameworks",
+      "difficulty": "INTERMEDIATE",
+      "question": "What 4-step structure keeps a 45-minute High-Level System Design interview well-paced?",
+      "options": [
+        "Jump straight into Redis clusters in minute 1",
+        "Discuss CSS animations only",
+        "1) Clarify Functional & Non-Functional Requirements + Scale -> 2) High-Level APIs & Data Model -> 3) Core Architecture Diagram -> 4) Deep Dives, Bottlenecks & Trade-offs",
+        "Draw 50 boxes without APIs"
+      ],
+      "correctIndex": 2,
+      "explanation": "Clarifying read/write ratio and scale upfront prevents designing a system for the wrong constraints."
+    },
+    {
+      "id": "comp_18",
+      "category": "company_prep",
+      "topic": "Frontend Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Frontend Engineering interviews (building a Typeahead Search, Star Rating, or Accordion live), what essentials do evaluators check beyond happy-path styling?",
+      "options": [
+        "Debouncing, race-condition handling (AbortController / latest request wins), keyboard/ARIA accessibility, and responsive mobile layout",
+        "Using `alert()` dialogs",
+        "Ignoring empty states",
+        "Only rounded corners"
+      ],
+      "correctIndex": 0,
+      "explanation": "Handling async race conditions, empty/error states, and full keyboard accessibility sets top frontend candidates apart."
+    },
+    {
+      "id": "comp_19",
+      "category": "company_prep",
+      "topic": "GitHub Portfolio",
+      "difficulty": "BEGINNER",
+      "question": "What makes a GitHub repository stand out when an engineer clicks your resume link?",
+      "options": [
+        "One giant initial commit 'final_upload_v2' with zero docs",
+        "Empty repo with only node_modules",
+        "Clean folder structure, crisp README with architecture overview, screenshots/GIFs, setup steps, and clear meaningful commits + tests",
+        "Committed `.env` passwords"
+      ],
+      "correctIndex": 2,
+      "explanation": "A clean README + screenshots lets busy reviewers grasp your project's quality in 20 seconds."
+    },
+    {
+      "id": "comp_20",
+      "category": "company_prep",
+      "topic": "Data / ML Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Data Science / ML Engineer company interviews, what should you ALWAYS cover when designing an ML solution (like Fraud or Churn prediction)?",
+      "options": [
+        "Only say 'Use XGBoost'",
+        "Problem framing -> Baseline model -> Target leakage & split strategy -> Offline metrics (PR-AUC/F1) -> Online A/B business metrics & Drift monitoring",
+        "Train on test data",
+        "Skip data cleaning"
+      ],
+      "correctIndex": 1,
+      "explanation": "Production ML rounds assess end-to-end judgment from data hygiene and baselines to deployment monitoring."
+    },
+    {
+      "id": "comp_21",
+      "category": "company_prep",
+      "topic": "Code Quality",
+      "difficulty": "BEGINNER",
+      "question": "During a coding interview, how should you name variables in your algorithm?",
+      "options": [
+        "Use `a, b, c, aa, bb, x1, x2` everywhere",
+        "Rename variables mid-function inconsistently",
+        "Use 40-character Java sentences",
+        "Use clear descriptive names (`left`, `right`, `windowSum`, `freqMap`) that prevent bugs and let the interviewer follow effortlessly"
+      ],
+      "correctIndex": 3,
+      "explanation": "Readable names like `left`/`right` or `visited` eliminate mental tracking errors under interview pressure."
+    },
+    {
+      "id": "comp_22",
+      "category": "company_prep",
+      "topic": "Recursion & Stack",
+      "difficulty": "INTERMEDIATE",
+      "question": "If an interview coding input has tree/graph depth up to N = 10^5, what hazard should you warn the interviewer about with recursive DFS?",
+      "options": [
+        "Recursive DFS runs out of heap memory",
+        "Call-stack overflow (typically ~10^3–10^4 frames in Python/Java defaults); switching to iterative explicit Stack/Queue BFS avoids stack overflow",
+        "Recursion skips root node",
+        "Loops are slower asymptotically"
+      ],
+      "correctIndex": 1,
+      "explanation": "Noting stack-overflow risk on deep 10^5 skewed graphs shows production-aware algorithmic thinking."
+    },
+    {
+      "id": "comp_23",
+      "category": "company_prep",
+      "topic": "SQL Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which three SQL topics appear most frequently in product/analytics company SQL coding rounds?",
+      "options": [
+        "CREATE USER only",
+        "Stored triggers only",
+        "DROP DATABASE",
+        "Top-N per group (Window Functions: DENSE_RANK / ROW_NUMBER), Anti-joins (LEFT JOIN ... IS NULL), and Cohort Retention / Self-Joins"
+      ],
+      "correctIndex": 3,
+      "explanation": "Mastering Window Functions, GROUP BY/HAVING, CTEs, and LEFT anti-joins unlocks nearly all interview SQL problems."
+    },
+    {
+      "id": "comp_24",
+      "category": "company_prep",
+      "topic": "OOP & Language Depth",
+      "difficulty": "BEGINNER",
+      "question": "Why should you stick to ONE strongest programming language (C++, Java, or Python) for DSA interviews rather than switching randomly?",
+      "options": [
+        "Other languages are illegal",
+        "Muscle memory on standard library containers (`unordered_map`/STL, `HashMap`/`PriorityQueue`, `collections`/`heapq`) frees brainpower for solving the algorithm",
+        "STL/Collections cannot be used in interviews",
+        "Typing slows down"
+      ],
+      "correctIndex": 1,
+      "explanation": "Deep mastery of one language's standard library prevents syntax fumbling under a 45-minute clock."
+    },
+    {
+      "id": "comp_25",
+      "category": "company_prep",
+      "topic": "Mobile / Android Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Android / Mobile Engineering company interviews, what topics frequently complement DSA?",
+      "options": [
+        "PHP templates",
+        "SQL stored procedures",
+        "Kernel BIOS assembly",
+        "Lifecycle & state preservation (ViewModel/StateFlow), Jetpack Compose recomposition, coroutines/structured concurrency, offline caching, and RecyclerView/memory leaks"
+      ],
+      "correctIndex": 3,
+      "explanation": "Mobile interviewers test lifecycle correctness, smooth main-thread UI performance, and offline-first architecture."
+    },
+    {
+      "id": "comp_26",
+      "category": "company_prep",
+      "topic": "Security & Cloud Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked how you would secure an AI-powered web app calling Gemini from a frontend client, what architecture is industry standard?",
+      "options": [
+        "Put `GEMINI_API_KEY` directly in frontend JS",
+        "Authenticate users (e.g., Firebase ID Token) -> verify token, enforce CORS/rate limits, and inject server-side API secret inside a backend/edge proxy (Cloudflare Worker / Cloud Function)",
+        "Encode the key in Base64 in `index.html`",
+        "Ask users to disable HTTPS"
+      ],
+      "correctIndex": 1,
+      "explanation": "Never embed private AI keys in client bundles; proxy calls through an authenticated, rate-limited backend worker."
+    },
+    {
+      "id": "comp_27",
+      "category": "company_prep",
+      "topic": "Company Research",
+      "difficulty": "BEGINNER",
+      "question": "What 15-minute pre-interview research gives you a huge edge before speaking with a specific company?",
+      "options": [
+        "Memorizing their stock ticker for 2012",
+        "Checking nothing",
+        "Guessing their CEO's birthday",
+        "Trying their core product/app hands-on, reading recent engineering blog posts, and reviewing their role tech stack & mission"
+      ],
+      "correctIndex": 3,
+      "explanation": "Mentioning a real engineering blog post or UX friction/strength from using their app shows standout genuine interest."
+    },
+    {
+      "id": "comp_28",
+      "category": "company_prep",
+      "topic": "Time & Space Reporting",
+      "difficulty": "BEGINNER",
+      "question": "When asked 'What is the space complexity of your algorithm?', should you include or omit auxiliary recursion stack space?",
+      "options": [
+        "Omit it silently",
+        "Always distinguish auxiliary space (including recursion call stack depth O(h) or O(n)) from output storage clearly",
+        "Say space complexity is always O(1)",
+        "Measure file size in KB"
+      ],
+      "correctIndex": 1,
+      "explanation": "Clarifying 'O(1) heap space, O(h) call-stack space for recursion' demonstrates precision."
+    },
+    {
+      "id": "comp_29",
+      "category": "company_prep",
+      "topic": "Hiring Manager Round",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the Hiring Manager primarily evaluating beyond raw coding in the HM round?",
+      "options": [
+        "Whether you solved LeetCode #42 in 4 minutes",
+        "Exact college rank",
+        "Handwriting neatness",
+        "Ownership depth in past projects, technical curiosity, team fit, communication clarity, and likelihood to grow inside their specific team"
+      ],
+      "correctIndex": 3,
+      "explanation": "Be ready to go deep on your favorite project's toughest engineering trade-off and why you want THIS team."
+    },
+    {
+      "id": "comp_30",
+      "category": "company_prep",
+      "topic": "Take-Home Projects",
+      "difficulty": "BEGINNER",
+      "question": "If a startup gives a 48-hour take-home coding assignment, what three extras separate top submissions?",
+      "options": [
+        "1,000 lines of unused boilerplate",
+        "Missing install instructions",
+        "Clear README with architecture/trade-offs + automated unit/API tests + clean error/empty state handling",
+        "Hardcoded fake success screens"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tests, documentation, and graceful edge-case handling mirror how you'll contribute on the team."
+    },
+    {
+      "id": "comp_31",
+      "category": "company_prep",
+      "topic": "Pattern Recognition",
+      "difficulty": "INTERMEDIATE",
+      "question": "When an array problem asks for 'Shortest path / minimum steps' in a grid or word ladder with uniform step cost, which pattern fits immediately?",
+      "options": [
+        "Breadth-First Search (BFS) with visited tracking",
+        "Union-Find",
+        "Quick Sort",
+        "DFS backtracking"
+      ],
+      "correctIndex": 0,
+      "explanation": "Recognizing BFS on implicit state graphs turns tricky grid/word-transformation problems into straightforward templates."
+    },
+    {
+      "id": "comp_32",
+      "category": "company_prep",
+      "topic": "Pattern Recognition",
+      "difficulty": "INTERMEDIATE",
+      "question": "When a problem asks for 'Minimum/Maximum possible value of X such that condition is feasible' (like shipping capacity or allocating books), which pattern should immediately come to mind?",
+      "options": [
+        "Two Sum HashMap",
+        "Trie",
+        "Binary Search on the Answer Space",
+        "Floyd-Warshall"
+      ],
+      "correctIndex": 2,
+      "explanation": "Monotonic feasibility checks over bounded integers are classic Binary Search on Answer questions in FAANG/product OAs."
+    },
+    {
+      "id": "comp_33",
+      "category": "company_prep",
+      "topic": "Pattern Recognition",
+      "difficulty": "INTERMEDIATE",
+      "question": "When a problem asks for 'Top K frequent elements' or 'Merge K sorted lists', which data structure is your primary tool?",
+      "options": [
+        "Priority Queue / Binary Heap (or Bucket Sort for frequency bounds)",
+        "Trie",
+        "Stack",
+        "Doubly Linked List"
+      ],
+      "correctIndex": 0,
+      "explanation": "Min/Max Heaps solve Top-K and K-way merge problems cleanly in O(N log K)."
+    },
+    {
+      "id": "comp_34",
+      "category": "company_prep",
+      "topic": "Pattern Recognition",
+      "difficulty": "BEGINNER",
+      "question": "When an array problem asks for 'Contiguous subarray sum equals K' (with negative numbers allowed), what pattern solves it in O(n)?",
+      "options": [
+        "Standard non-negative sliding window",
+        "Binary Search",
+        "Prefix Sum + HashMap counting prior prefix frequencies (`prefixSum - K`)",
+        "Sorting first"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sliding window fails when negative numbers exist; Prefix Sum + HashMap works for any integers (positive, zero, negative) in O(n)."
+    },
+    {
+      "id": "comp_35",
+      "category": "company_prep",
+      "topic": "Mock Interviews",
+      "difficulty": "BEGINNER",
+      "question": "Why are timed Mock Interviews far superior to solving problems passively without a timer?",
+      "options": [
+        "Mock interviews simulate speaking aloud, managing anxiety, spotting edge cases without IDE hints, and pacing under real 45-minute limits",
+        "Timers double memory",
+        "Passive reading guarantees fluency",
+        "Mocks eliminate DSA study"
+      ],
+      "correctIndex": 0,
+      "explanation": "Practicing under realistic timed conditions builds calm composure before real campus rounds arrive."
+    },
+    {
+      "id": "comp_36",
+      "category": "company_prep",
+      "topic": "Whiteboard / Codepad",
+      "difficulty": "BEGINNER",
+      "question": "On platforms like HackerRank/CoderPad without autocomplete, how can you keep syntax bugs minimal?",
+      "options": [
+        "Write giant 80-line monolithic loops",
+        "Use global mutable arrays everywhere",
+        "Break logic into clean small helper functions (`isValid()`, `dfs()`, `merge()`) so each piece stays short and easy to verify",
+        "Avoid writing `return` statements"
+      ],
+      "correctIndex": 2,
+      "explanation": "Modular helpers reduce mental load, impress interviewers, and isolate bugs fast."
+    },
+    {
+      "id": "comp_37",
+      "category": "company_prep",
+      "topic": "DevOps / SRE Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "What common scenario question appears in SRE / Cloud / Platform Engineer campus interviews?",
+      "options": [
+        "'Users report our web app suddenly returns 502 Bad Gateway / very slow responses—walk through how you investigate layer by layer (DNS -> LB -> App CPU/Logs -> DB/Connections)'",
+        "Recite ASCII table",
+        "Write HTML marquee tags",
+        "Invert a binary tree in CSS"
+      ],
+      "correctIndex": 0,
+      "explanation": "Structured end-to-end triage using metrics, logs, `ss`, `df`, DB connections, and recent deploys is classic SRE interview gold."
+    },
+    {
+      "id": "comp_38",
+      "category": "company_prep",
+      "topic": "Communication",
+      "difficulty": "BEGINNER",
+      "question": "If an interviewer hints 'Have you considered duplicate elements?', how should you react?",
+      "options": [
+        "Ignore them and keep typing",
+        "Erase all your code",
+        "Pause immediately, thank them, verify how duplicates break your current logic on a concrete sample, and update the condition",
+        "Say duplicates never happen in real life"
+      ],
+      "correctIndex": 2,
+      "explanation": "Hints are checkpoints evaluating responsiveness; picking up hints gracefully keeps the interview strongly positive."
+    },
+    {
+      "id": "comp_39",
+      "category": "company_prep",
+      "topic": "AI Coding Policy",
+      "difficulty": "BEGINNER",
+      "question": "During proctored campus Online Assessments or live interviews, what is the golden rule regarding unapproved AI coding tools or external tabs?",
+      "options": [
+        "Follow strict assessment rules honestly—proctors detect tab switches, copy-paste bursts, and AI patterns, resulting in permanent company blacklisting",
+        "Paste random templates blindly",
+        "Ask someone else to type",
+        "Use hidden extensions secretly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Honest preparation builds lasting skill and protects your campus placement eligibility across every company."
+    },
+    {
+      "id": "comp_40",
+      "category": "company_prep",
+      "topic": "Architecture",
+      "difficulty": "INTERMEDIATE",
+      "question": "When asked 'How would you speed up an API endpoint currently taking 2.5 seconds?', what ordered checklist should you give?",
+      "options": [
+        "Randomly buy 100 servers immediately",
+        "Remove validation",
+        "Turn off HTTPS",
+        "Profile/trace first to locate the bottleneck -> optimize slow SQL/missing indexes & N+1 queries -> cache hot reads (Redis/CDN) -> paginate/compress payloads -> async background non-critical work"
+      ],
+      "correctIndex": 3,
+      "explanation": "Measure before optimizing—fixing one missing index or N+1 loop often cuts 2.5s down to 25ms."
+    },
+    {
+      "id": "comp_41",
+      "category": "company_prep",
+      "topic": "Testing in Interviews",
+      "difficulty": "BEGINNER",
+      "question": "What does writing 2–3 brief assert test cases at the bottom of your CoderPad solution show the interviewer?",
+      "options": [
+        "That you wasted time",
+        "Habitual engineering quality—verifying happy path, boundary cases, and negative/empty cases automatically",
+        "That you forgot recursion",
+        "That you need a compiler"
+      ],
+      "correctIndex": 1,
+      "explanation": "Testing edge cases proactively proves production-minded coding habits."
+    },
+    {
+      "id": "comp_42",
+      "category": "company_prep",
+      "topic": "Fresher Mindset",
+      "difficulty": "BEGINNER",
+      "question": "Why do companies sometimes ask an unfamiliar brainteaser or open-ended estimation question (e.g., 'Estimate daily coffee cups sold near campus')?",
+      "options": [
+        "They already know an exact secret answer",
+        "To test geography trivia",
+        "They want pure random guesses",
+        "They want to observe how you break an ambiguous problem into logical components, state explicit assumptions, and sanity-check numbers cleanly"
+      ],
+      "correctIndex": 3,
+      "explanation": "Structured Fermi estimation evaluates analytical breakdown and communication composure."
+    },
+    {
+      "id": "comp_43",
+      "category": "company_prep",
+      "topic": "Concurrency Rounds",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Java/C++ backend interviews, which synchronization classic commonly appears in coding rounds?",
+      "options": [
+        "Printing Hello World once",
+        "Print FooBar Alternately / Bounded Blocking Queue using Mutex + Condition Variables or Semaphores",
+        "Styling a button",
+        "Sorting 5 ints"
+      ],
+      "correctIndex": 1,
+      "explanation": "Implementing a thread-safe Bounded Blocking Queue demonstrates real mastery of locks, `while` waits, and notifications."
+    },
+    {
+      "id": "comp_44",
+      "category": "company_prep",
+      "topic": "Startup vs Enterprise",
+      "difficulty": "BEGINNER",
+      "question": "How do early-stage startup technical interviews typically differ from giant enterprise tech interviews?",
+      "options": [
+        "Startups never write code",
+        "Startups test only C pointers",
+        "Enterprises ask zero CS questions",
+        "Startups often emphasize end-to-end practical building (debug/build a real API or UI feature, product sense, ownership speed), while large tech leans more standardized on DSA + scalable architecture"
+      ],
+      "correctIndex": 3,
+      "explanation": "Having both solid DSA fundamentals AND real deployed full-stack/mobile shipping ability prepares you for both worlds."
+    },
+    {
+      "id": "comp_45",
+      "category": "company_prep",
+      "topic": "Internship Conversion",
+      "difficulty": "BEGINNER",
+      "question": "During a summer internship, what habits maximize your Pre-Placement Offer (PPO) full-time conversion?",
+      "options": [
+        "Working silently in isolation until week 8",
+        "Regular mentor syncs, writing well-tested clean PRs, documenting your work, helping unblock peers, and delivering a crisp final impact demo",
+        "Skipping team standups",
+        "Waiting until the last week to test"
+      ],
+      "correctIndex": 1,
+      "explanation": "Consistent communication, visible ownership, and clean code reviews earn enthusiastic team PPO votes."
+    },
+    {
+      "id": "comp_46",
+      "category": "company_prep",
+      "topic": "Error Recovery",
+      "difficulty": "BEGINNER",
+      "question": "If you realize halfway through coding your solution that your current data structure doesn't support O(1) deletion cleanly, what should you do?",
+      "options": [
+        "Hide the flaw and hope they miss it",
+        "Delete everything silently",
+        "Panic and exit",
+        "Pause transparently, point out why the requirement breaks O(1), and cleanly pivot to the right structure (e.g., HashMap + Doubly Linked List / swap-with-last trick)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Spotting design flaws early and pivoting calmly demonstrates strong engineering maturity."
+    },
+    {
+      "id": "comp_47",
+      "category": "company_prep",
+      "topic": "DSA Checklists",
+      "difficulty": "BEGINNER",
+      "question": "Before an upcoming company coding round, which high-yield DSA topic group covers ~80% of campus coding questions?",
+      "options": [
+        "Segment Trees with Lazy Propagation & Heavy-Light Decomposition exclusively",
+        "Arrays/Strings (Two Pointers, Sliding Window, Prefix Sums), HashMaps, Stacks/Queues, Trees/BSTs, Graphs (BFS/DFS/Topo/Shortest Path), Heaps, Binary Search & Core DP",
+        "Red-Black Tree delete balancing proofs",
+        "Simplex Linear Programming"
+      ],
+      "correctIndex": 1,
+      "explanation": "Solid fluency in the core 80% patterns beats shaky memorization of esoteric niche tricks."
+    },
+    {
+      "id": "comp_48",
+      "category": "company_prep",
+      "topic": "Offer Evaluation",
+      "difficulty": "BEGINNER",
+      "question": "When comparing two competing entry-level job offers, what factors matter beyond headline CTC?",
+      "options": [
+        "Logo color only",
+        "Shortest orientation video",
+        "Free office snacks exclusively",
+        "Base cash vs unvested equity/bonuses, learning & mentorship quality, real engineering ownership, location/cost-of-living, and long-term career trajectory"
+      ],
+      "correctIndex": 3,
+      "explanation": "Early-career growth compounds fastest where you work with strong mentors on real engineering challenges."
+    },
+    {
+      "id": "comp_49",
+      "category": "company_prep",
+      "topic": "Interview Day Routine",
+      "difficulty": "BEGINNER",
+      "question": "What is the best preparation habit the night before and morning of an important placement interview?",
+      "options": [
+        "Cram 40 brand-new Hard problems until 4:00 AM",
+        "Review your 1-page core notes & resume stories lightly, get 7–8 hours of sleep, hydrate, and warm up with 1 easy problem",
+        "Skip breakfast completely",
+        "Start rebuilding your laptop OS"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sharp rest and calm recall beat sleep-deprived last-minute cramming every single time."
+    },
+    {
+      "id": "comp_50",
+      "category": "company_prep",
+      "topic": "Consistent Prep",
+      "difficulty": "BEGINNER",
+      "question": "What daily study rhythm produces the strongest campus placement readiness over 8–12 weeks?",
+      "options": [
+        "Consistent daily focused practice: 1–2 coding problems (understanding patterns deeply) + 20–30 curated CS/Aptitude MCQs + incremental project polish",
+        "Memorizing solutions without dry-running",
+        "Watching 50 hours of passive videos without solving anything",
+        "14 hours once a month"
+      ],
+      "correctIndex": 0,
+      "explanation": "Active daily recall, spaced repetition on mistakes, and hands-on coding compound steadily into interview confidence."
+    }
+  ]
+}

@@ -1,0 +1,3038 @@
+{
+  "categories": [
+    {
+      "id": "dsa",
+      "group": "technical",
+      "title": "Data Structures & Algorithms",
+      "icon": "🧩",
+      "accent": "#4F46E5",
+      "description": "Complexity analysis, arrays, linked lists, stacks, queues, trees, heaps, graphs, DP, greedy & hashing."
+    },
+    {
+      "id": "operating_systems",
+      "group": "technical",
+      "title": "Operating Systems",
+      "icon": "⚙️",
+      "accent": "#0284C7",
+      "description": "Processes vs threads, CPU scheduling, synchronization, deadlocks, virtual memory, paging & file systems."
+    },
+    {
+      "id": "computer_networks",
+      "group": "technical",
+      "title": "Computer Networks",
+      "icon": "🌐",
+      "accent": "#0D9488",
+      "description": "OSI/TCP-IP layers, TCP vs UDP, HTTP/HTTPS, DNS, subnetting, ARP, routing & congestion control."
+    },
+    {
+      "id": "linux",
+      "group": "technical",
+      "title": "Linux",
+      "icon": "🐧",
+      "accent": "#334155",
+      "description": "Shell commands, file permissions, chmod/chown, processes, signals, pipes, grep/awk/sed & systemd."
+    }
+  ],
+  "questions": [
+    {
+      "id": "dsa_01",
+      "category": "dsa",
+      "topic": "Complexity Analysis",
+      "difficulty": "BEGINNER",
+      "question": "What is the worst-case time complexity of Binary Search on a sorted array of n elements?",
+      "options": [
+        "O(1)",
+        "O(n)",
+        "O(log n)",
+        "O(n log n)"
+      ],
+      "correctIndex": 2,
+      "explanation": "Binary Search halves the search space on every comparison, taking at most floor(log2 n) + 1 steps, which is O(log n)."
+    },
+    {
+      "id": "dsa_02",
+      "category": "dsa",
+      "topic": "Arrays",
+      "difficulty": "BEGINNER",
+      "question": "Which technique finds the maximum sum of any contiguous subarray in O(n) time and O(1) space?",
+      "options": [
+        "Kadane's Algorithm",
+        "Dijkstra's Algorithm",
+        "Merge Sort",
+        "Floyd-Warshall"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kadane's Algorithm scans left to right tracking the best subarray sum ending at the current index: current = max(nums[i], current + nums[i])."
+    },
+    {
+      "id": "dsa_03",
+      "category": "dsa",
+      "topic": "Linked Lists",
+      "difficulty": "BEGINNER",
+      "question": "How does Floyd's Tortoise and Hare algorithm detect a cycle in a singly linked list in O(1) auxiliary space?",
+      "options": [
+        "Stores every visited node in a HashSet",
+        "Reverses the linked list in place",
+        "Uses two pointers moving 1 step and 2 steps per iteration; if a cycle exists, they eventually meet",
+        "Sorts node values first"
+      ],
+      "correctIndex": 2,
+      "explanation": "The fast pointer gains 1 node per step on the slow pointer inside any cycle, guaranteeing they collide without extra memory."
+    },
+    {
+      "id": "dsa_04",
+      "category": "dsa",
+      "topic": "Stacks & Queues",
+      "difficulty": "BEGINNER",
+      "question": "Which data structure is best suited for checking whether parentheses ()[]{} in an expression are balanced?",
+      "options": [
+        "Stack",
+        "Queue",
+        "Binary Search Tree",
+        "Min-Heap"
+      ],
+      "correctIndex": 0,
+      "explanation": "LIFO behavior lets you push opening brackets onto a Stack and verify each closing bracket matches the most recently pushed unmatched opening bracket."
+    },
+    {
+      "id": "dsa_05",
+      "category": "dsa",
+      "topic": "Trees",
+      "difficulty": "BEGINNER",
+      "question": "Which traversal of a Binary Search Tree (BST) visits all node values in non-decreasing sorted order?",
+      "options": [
+        "Preorder",
+        "Postorder",
+        "Inorder (Left, Root, Right)",
+        "Level-order BFS"
+      ],
+      "correctIndex": 2,
+      "explanation": "Because left-subtree keys <= root < right-subtree keys, Inorder traversal (Left -> Root -> Right) outputs BST keys in sorted ascending order."
+    },
+    {
+      "id": "dsa_06",
+      "category": "dsa",
+      "topic": "Heaps",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the time complexity to build a binary heap from an unsorted array of n elements using bottom-up heapify?",
+      "options": [
+        "O(n)",
+        "O(n log n)",
+        "O(log n)",
+        "O(n^2)"
+      ],
+      "correctIndex": 0,
+      "explanation": "Most nodes lie near the bottom of the tree with tiny sift-down heights; the geometric series converges to O(n) total work."
+    },
+    {
+      "id": "dsa_07",
+      "category": "dsa",
+      "topic": "Heaps",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the optimal heap-based strategy to find the k-th largest element in a large stream of n numbers?",
+      "options": [
+        "Sort the entire stream on every arrival",
+        "Maintain a Max-Heap of size k",
+        "Maintain a Min-Heap of size k; the root after processing n elements is the k-th largest",
+        "Use a Stack of size k"
+      ],
+      "correctIndex": 2,
+      "explanation": "A Min-Heap of size k holds the k largest seen elements; its smallest element (at the root) is the k-th largest in O(n log k) time and O(k) space."
+    },
+    {
+      "id": "dsa_08",
+      "category": "dsa",
+      "topic": "Sorting",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which sorting algorithm guarantees O(n log n) worst-case time AND is stable (preserves equal keys' relative order)?",
+      "options": [
+        "Merge Sort",
+        "Quick Sort",
+        "Heap Sort",
+        "Selection Sort"
+      ],
+      "correctIndex": 0,
+      "explanation": "Merge Sort always takes O(n log n) and preserves relative order of equal keys when merging <= elements from the left half first."
+    },
+    {
+      "id": "dsa_09",
+      "category": "dsa",
+      "topic": "Sorting",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does standard Quick Sort degrade to O(n^2) time complexity?",
+      "options": [
+        "On random permutations",
+        "On arrays of size 2",
+        "When poor pivot choices (like always picking first/last element on already-sorted input) create maximally unbalanced 0 vs n-1 partitions",
+        "Never"
+      ],
+      "correctIndex": 2,
+      "explanation": "Randomizing pivot selection or using median-of-three avoids adversarial O(n^2) behavior on sorted or nearly sorted inputs."
+    },
+    {
+      "id": "dsa_10",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "BEGINNER",
+      "question": "Which graph traversal finds the shortest path (minimum number of edges) in an unweighted graph?",
+      "options": [
+        "Depth-First Search (DFS)",
+        "Breadth-First Search (BFS)",
+        "Kruskal's Algorithm",
+        "Topological Sort"
+      ],
+      "correctIndex": 1,
+      "explanation": "BFS explores vertices level by level in increasing edge distance from the source, guaranteeing the shortest unweighted path first."
+    },
+    {
+      "id": "dsa_11",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why can Dijkstra's shortest-path algorithm fail when a graph contains negative edge weights?",
+      "options": [
+        "Because negative weights create syntax errors",
+        "Priority queues reject negative numbers",
+        "Dijkstra only works on trees",
+        "Dijkstra greedily finalizes the closest unvisited node assuming path costs only increase as edges are added"
+      ],
+      "correctIndex": 3,
+      "explanation": "Once Dijkstra pops and settles a vertex, a later negative-weight edge could lower its true distance. Bellman-Ford handles negative weights (and detects negative cycles)."
+    },
+    {
+      "id": "dsa_12",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which types of graphs have a valid Topological Ordering?",
+      "options": [
+        "All undirected graphs",
+        "Only Directed Acyclic Graphs (DAGs)",
+        "Only complete graphs",
+        "Only weighted cyclic graphs"
+      ],
+      "correctIndex": 1,
+      "explanation": "A cycle introduces circular dependency (A before B before A), so topological ordering exists if and only if the directed graph has no cycles (a DAG)."
+    },
+    {
+      "id": "dsa_13",
+      "category": "dsa",
+      "topic": "Disjoint Set",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which two optimizations give Disjoint Set Union (Union-Find) nearly O(1) amortized time per operation (inverse Ackermann alpha(n))?",
+      "options": [
+        "Binary search and memoization",
+        "AVL balancing and hashing",
+        "Bubble sort and recursion",
+        "Path Compression and Union by Rank/Size"
+      ],
+      "correctIndex": 3,
+      "explanation": "Union by Rank/Size keeps trees shallow, and Path Compression flattens parent pointers directly toward the root during find()."
+    },
+    {
+      "id": "dsa_14",
+      "category": "dsa",
+      "topic": "Minimum Spanning Tree",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do Kruskal's and Prim's MST algorithms differ conceptually?",
+      "options": [
+        "Kruskal allows cycles",
+        "Kruskal sorts all edges globally and merges components via Union-Find; Prim grows one tree outward from a start vertex using a priority queue",
+        "Prim only works on directed graphs",
+        "Kruskal finds shortest paths; Prim sorts arrays"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kruskal's edge-centric approach excels on sparse graphs (E log E), while Prim's vertex-centric approach with a heap excels on dense graphs."
+    },
+    {
+      "id": "dsa_15",
+      "category": "dsa",
+      "topic": "Dynamic Programming",
+      "difficulty": "INTERMEDIATE",
+      "question": "What two properties signal that a problem can be solved efficiently with Dynamic Programming?",
+      "options": [
+        "Randomness and greedy choice",
+        "Bipartite structure and prime sizes",
+        "Sorted input and constant space",
+        "Optimal Substructure and Overlapping Subproblems"
+      ],
+      "correctIndex": 3,
+      "explanation": "DP applies when an optimal solution composes optimal sub-solutions (Optimal Substructure) and recursive calls repeatedly solve the exact same states (Overlapping Subproblems)."
+    },
+    {
+      "id": "dsa_16",
+      "category": "dsa",
+      "topic": "Dynamic Programming",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does 0/1 Knapsack differ from Fractional Knapsack?",
+      "options": [
+        "Fractional Knapsack requires O(2^n) time",
+        "Fractional Knapsack allows greedy sorting by value/weight ratio; 0/1 Knapsack requires DP because items are indivisible",
+        "Both are solved identically by BFS",
+        "0/1 Knapsack is solved greedily by weight"
+      ],
+      "correctIndex": 1,
+      "explanation": "Because you cannot split items in 0/1 Knapsack, greedy value-to-weight selection can miss higher-total combinations, requiring DP."
+    },
+    {
+      "id": "dsa_17",
+      "category": "dsa",
+      "topic": "Hashing",
+      "difficulty": "BEGINNER",
+      "question": "Given an array of integers and a target sum, what is the average time complexity of finding Two Sum using a HashMap?",
+      "options": [
+        "O(n^2)",
+        "O(n log n)",
+        "O(log n)",
+        "O(n)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Iterating once while checking if (target - nums[i]) already exists in an O(1)-average HashMap solves Two Sum in O(n) time and O(n) space."
+    },
+    {
+      "id": "dsa_18",
+      "category": "dsa",
+      "topic": "Hashing",
+      "difficulty": "INTERMEDIATE",
+      "question": "What are the two main strategies used by hash tables to resolve key collisions?",
+      "options": [
+        "Stack Overflow and Heapify",
+        "Separate Chaining (linked lists/buckets) and Open Addressing (linear/quadratic probing, double hashing)",
+        "Binary Search and Merge Split",
+        "Bubble Probing and Quick Chaining"
+      ],
+      "correctIndex": 1,
+      "explanation": "Separate Chaining stores colliding entries in bucket lists/trees, whereas Open Addressing probes alternative slots inside the table array itself."
+    },
+    {
+      "id": "dsa_19",
+      "category": "dsa",
+      "topic": "Tries",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is a Trie (Prefix Tree) preferred over a HashSet for autocomplete word suggestions?",
+      "options": [
+        "A Trie uses less memory per character for random numbers",
+        "A Trie sorts integers in O(1)",
+        "A HashSet cannot store strings",
+        "A Trie supports prefix matching (all keys starting with 'pre') in O(L + results) without scanning all stored words"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hash tables only match exact full keys in O(1), whereas a Trie navigates shared character prefixes directly to enumerate matching completions."
+    },
+    {
+      "id": "dsa_20",
+      "category": "dsa",
+      "topic": "LRU Cache",
+      "difficulty": "ADVANCED",
+      "question": "Which combination of data structures implements an LRU (Least Recently Used) Cache with O(1) get() and O(1) put()?",
+      "options": [
+        "Binary Search Tree + Stack",
+        "Array + Min-Heap",
+        "HashMap (key -> node) + Doubly Linked List (recency order)",
+        "Trie + Queue"
+      ],
+      "correctIndex": 2,
+      "explanation": "The HashMap locates nodes in O(1), while the Doubly Linked List moves accessed nodes to the front and evicts the tail node in O(1)."
+    },
+    {
+      "id": "dsa_21",
+      "category": "dsa",
+      "topic": "Sliding Window",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which algorithm pattern solves 'Longest Substring Without Repeating Characters' in O(n) time?",
+      "options": [
+        "Two-pointer Sliding Window with last-seen index map/set",
+        "Divide and Conquer",
+        "Floyd-Warshall",
+        "Binary Search on characters"
+      ],
+      "correctIndex": 0,
+      "explanation": "Expanding the right pointer and jumping the left pointer past any repeated character's previous index inspects each index at most twice: O(n)."
+    },
+    {
+      "id": "dsa_22",
+      "category": "dsa",
+      "topic": "Monotonic Stack",
+      "difficulty": "INTERMEDIATE",
+      "question": "How can you find the Next Greater Element to the right for every element in an array in O(n) total time?",
+      "options": [
+        "Nested loops O(n^2)",
+        "Sort the array first",
+        "Maintain a Monotonic Decreasing Stack of unresolved indices/values",
+        "Use BFS"
+      ],
+      "correctIndex": 2,
+      "explanation": "Each element is pushed and popped from the monotonic stack at most once, resolving next greater elements in O(n) overall time."
+    },
+    {
+      "id": "dsa_23",
+      "category": "dsa",
+      "topic": "Trees",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a balanced Binary Search Tree (such as AVL or Red-Black Tree) with n nodes, what is the worst-case height and search time?",
+      "options": [
+        "O(log n)",
+        "O(n)",
+        "O(1)",
+        "O(sqrt(n))"
+      ],
+      "correctIndex": 0,
+      "explanation": "Self-balancing rotations keep height logarithmic O(log n), preventing worst-case O(n) skewed chains on sorted insertions."
+    },
+    {
+      "id": "dsa_24",
+      "category": "dsa",
+      "topic": "Bit Manipulation",
+      "difficulty": "BEGINNER",
+      "question": "In an array where every integer appears twice except one unique element, how do you find the unique element in O(n) time and O(1) space?",
+      "options": [
+        "Sort first",
+        "Sum all elements",
+        "XOR (^) all elements together; duplicates cancel out (a ^ a = 0), leaving the single element",
+        "Multiply all elements"
+      ],
+      "correctIndex": 2,
+      "explanation": "XOR is commutative and associative with x ^ x = 0 and x ^ 0 = x, so all paired numbers cancel to 0."
+    },
+    {
+      "id": "dsa_25",
+      "category": "dsa",
+      "topic": "Bit Manipulation",
+      "difficulty": "BEGINNER",
+      "question": "For a positive integer n, what does the expression (n & (n - 1)) == 0 test?",
+      "options": [
+        "Whether n is an exact power of 2 (has exactly one set bit)",
+        "Whether n is odd",
+        "Whether n is prime",
+        "Whether n is divisible by 3"
+      ],
+      "correctIndex": 0,
+      "explanation": "n - 1 flips the lowest set bit to 0 and trailing 0s to 1. ANDing yields 0 for n > 0 if and only if n has a single 1-bit."
+    },
+    {
+      "id": "dsa_26",
+      "category": "dsa",
+      "topic": "Strings",
+      "difficulty": "ADVANCED",
+      "question": "Why does the KMP (Knuth-Morris-Pratt) string matching algorithm run in O(n + m) time instead of O(n * m)?",
+      "options": [
+        "It hashes every substring randomly",
+        "It sorts characters alphabetically",
+        "It precomputes an LPS (Longest Prefix Suffix) failure table so the text pointer never backtracks",
+        "It splits text into binary trees"
+      ],
+      "correctIndex": 2,
+      "explanation": "When a mismatch occurs, KMP uses the LPS table to skip already-matched prefix characters without re-scanning text characters."
+    },
+    {
+      "id": "dsa_27",
+      "category": "dsa",
+      "topic": "Queues",
+      "difficulty": "BEGINNER",
+      "question": "How do you implement a FIFO Queue using two Stacks (inStack and outStack) with O(1) amortized enqueue and dequeue?",
+      "options": [
+        "Push new items onto inStack; pop from outStack (pouring inStack -> outStack only when outStack is empty)",
+        "Pour all elements back and forth on every enqueue",
+        "Sort both stacks every push",
+        "Use recursion without a stack"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each item moves at most once into inStack, once into outStack, and once out—giving O(1) amortized cost per operation."
+    },
+    {
+      "id": "dsa_28",
+      "category": "dsa",
+      "topic": "Arrays",
+      "difficulty": "BEGINNER",
+      "question": "What does a Prefix Sum array allow you to compute in O(1) time per query on a static array?",
+      "options": [
+        "Maximum element in [L, R]",
+        "Sorting subarray [L, R]",
+        "Sum of elements in any subarray range [L, R] via prefix[R + 1] - prefix[L]",
+        "Median of [L, R]"
+      ],
+      "correctIndex": 2,
+      "explanation": "Precomputing cumulative sums in O(n) answers arbitrary static range sum queries in O(1)."
+    },
+    {
+      "id": "dsa_29",
+      "category": "dsa",
+      "topic": "Trees",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the Lowest Common Ancestor (LCA) of two nodes u and v in a Binary Search Tree?",
+      "options": [
+        "The deepest node where u and v split onto opposite sides (or one equals the node itself)",
+        "Always the root",
+        "The node with minimum depth among leaves",
+        "The inorder successor of root"
+      ],
+      "correctIndex": 0,
+      "explanation": "In a BST, start at root: if both u,v < node go left; if both > node go right; otherwise node is the split point (LCA) in O(h) time."
+    },
+    {
+      "id": "dsa_30",
+      "category": "dsa",
+      "topic": "Segment Trees",
+      "difficulty": "ADVANCED",
+      "question": "When are Segment Trees or Fenwick Trees (Binary Indexed Trees) needed instead of plain Prefix Sums?",
+      "options": [
+        "When the array is immutable",
+        "To sort linked lists",
+        "Only for string matching",
+        "When you need BOTH dynamic point/range updates AND range queries (e.g., sum/min/max) in O(log n) each"
+      ],
+      "correctIndex": 3,
+      "explanation": "Updating an array element invalidates O(n) prefix sums, whereas Segment/Fenwick trees support both updates and range queries in O(log n)."
+    },
+    {
+      "id": "dsa_31",
+      "category": "dsa",
+      "topic": "Sorting",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the theoretical lower bound for comparison-based sorting of n elements?",
+      "options": [
+        "O(n)",
+        "Omega(n log n)",
+        "Omega(n^2)",
+        "O(log n)"
+      ],
+      "correctIndex": 1,
+      "explanation": "A decision tree for n! permutations must have height >= log2(n!) = Omega(n log n). Non-comparison sorts (Counting/Radix) beat this using integer/digit structure."
+    },
+    {
+      "id": "dsa_32",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "INTERMEDIATE",
+      "question": "How can you check if an undirected graph is Bipartite (2-colorable, no odd-length cycles)?",
+      "options": [
+        "Count edges",
+        "Check if total vertices is even",
+        "Use Floyd-Warshall",
+        "Run BFS/DFS alternating two colors (0 and 1); if any edge connects same-colored vertices, it is NOT bipartite"
+      ],
+      "correctIndex": 3,
+      "explanation": "2-coloring via BFS/DFS detects odd cycles directly in O(V + E) time."
+    },
+    {
+      "id": "dsa_33",
+      "category": "dsa",
+      "topic": "Linked Lists",
+      "difficulty": "BEGINNER",
+      "question": "What is the time and auxiliary space complexity of reversing a singly linked list iteratively?",
+      "options": [
+        "O(n) time, O(n) space",
+        "O(n) time, O(1) space",
+        "O(n^2) time, O(1) space",
+        "O(log n) time, O(1) space"
+      ],
+      "correctIndex": 1,
+      "explanation": "Using three pointers (prev, curr, next) reverses all links in a single O(n) pass with O(1) extra space."
+    },
+    {
+      "id": "dsa_34",
+      "category": "dsa",
+      "topic": "Dynamic Programming",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the time complexity of finding the Longest Common Subsequence (LCS) of two strings of lengths m and n?",
+      "options": [
+        "O(m + n)",
+        "O(m log n)",
+        "O(2^(m+n))",
+        "O(m * n)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Standard 2D DP fills an (m+1) x (n+1) table in O(m * n) time (and space can be optimized to O(min(m, n)))."
+    },
+    {
+      "id": "dsa_35",
+      "category": "dsa",
+      "topic": "Dynamic Programming",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the optimal time complexity to compute Longest Increasing Subsequence (LIS) of an array of length n using Patience Sorting / Binary Search?",
+      "options": [
+        "O(n^2)",
+        "O(n log n)",
+        "O(n)",
+        "O(2^n)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Maintaining smallest possible tail values per subsequence length and updating via binary search (lower_bound) achieves O(n log n)."
+    },
+    {
+      "id": "dsa_36",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Kahn's Algorithm for Topological Sort, how do you detect a directed cycle?",
+      "options": [
+        "All vertices have in-degree 0 initially",
+        "Edges exceed V",
+        "There is a self-loop on node 0 only",
+        "When the queue empties, fewer than V vertices have been output into the topological order"
+      ],
+      "correctIndex": 3,
+      "explanation": "Vertices participating in a directed cycle never reach in-degree 0, so fewer than V total vertices get popped."
+    },
+    {
+      "id": "dsa_37",
+      "category": "dsa",
+      "topic": "Intervals",
+      "difficulty": "INTERMEDIATE",
+      "question": "To merge all overlapping intervals [[start, end], ...], what is the critical first step?",
+      "options": [
+        "Reverse the list",
+        "Sort intervals by start time ascending",
+        "Use a HashMap of start times",
+        "Sort by interval length descending"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sorting intervals by start time puts potentially overlapping intervals adjacent, allowing a single O(n) merge pass (overall O(n log n))."
+    },
+    {
+      "id": "dsa_38",
+      "category": "dsa",
+      "topic": "Greedy",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Activity Selection / Non-Overlapping Intervals (maximize count of compatible intervals), how should intervals be sorted greedily?",
+      "options": [
+        "By start time ascending",
+        "By start time descending",
+        "By duration ascending",
+        "By end time ascending"
+      ],
+      "correctIndex": 3,
+      "explanation": "Picking the activity that finishes earliest leaves maximum remaining time for subsequent non-overlapping activities."
+    },
+    {
+      "id": "dsa_39",
+      "category": "dsa",
+      "topic": "Backtracking",
+      "difficulty": "INTERMEDIATE",
+      "question": "Approximately how many nodes/leaves exist in the search space of generating all permutations of n distinct elements?",
+      "options": [
+        "n^2",
+        "n!",
+        "n log n",
+        "2^n"
+      ],
+      "correctIndex": 1,
+      "explanation": "There are n! distinct permutations of n distinct elements, whereas subsets of n elements have 2^n combinations."
+    },
+    {
+      "id": "dsa_40",
+      "category": "dsa",
+      "topic": "Trees",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which tree representation in an array places node i's children at 2*i + 1 and 2*i + 2 (0-indexed)?",
+      "options": [
+        "Complete Binary Tree / Binary Heap",
+        "Trie",
+        "B+ Tree",
+        "Adjacency List"
+      ],
+      "correctIndex": 0,
+      "explanation": "Complete binary trees (like Binary Heaps) pack densely into a contiguous array with parent (i - 1) / 2 and children 2*i + 1, 2*i + 2 without pointer overhead."
+    },
+    {
+      "id": "dsa_41",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "ADVANCED",
+      "question": "Which algorithm computes All-Pairs Shortest Paths in O(V^3) time using a simple triple loop over intermediate vertices k?",
+      "options": [
+        "Kruskal's",
+        "Kosaraju's",
+        "Floyd-Warshall",
+        "Tarjan's"
+      ],
+      "correctIndex": 2,
+      "explanation": "Floyd-Warshall updates dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]) for every intermediate node k."
+    },
+    {
+      "id": "dsa_42",
+      "category": "dsa",
+      "topic": "Arrays",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the Dutch National Flag (3-way partitioning) algorithm sort in a single O(n) pass and O(1) space?",
+      "options": [
+        "An array containing only 3 distinct keys (such as 0s, 1s, and 2s)",
+        "Arbitrary integers 1..n",
+        "Floating-point matrices",
+        "Linked lists with random pointers"
+      ],
+      "correctIndex": 0,
+      "explanation": "Maintaining low, mid, and high pointers partitions 0s to the front, 1s in the middle, and 2s to the back in one linear scan."
+    },
+    {
+      "id": "dsa_43",
+      "category": "dsa",
+      "topic": "Binary Search on Answer",
+      "difficulty": "INTERMEDIATE",
+      "question": "When can 'Binary Search on Answer' (like Capacity to Ship Packages in D Days or Koko Eating Bananas) be applied?",
+      "options": [
+        "Only when the input array is sorted",
+        "Only on graphs",
+        "Whenever the feasibility check f(x) is monotonic (false...false, true...true) over a numeric answer range",
+        "Whenever numbers are negative"
+      ],
+      "correctIndex": 2,
+      "explanation": "Even if input isn't sorted, monotonicity in the predicate f(mid) lets Binary Search locate the minimum valid capacity/speed in O(n log(range))."
+    },
+    {
+      "id": "dsa_44",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "BEGINNER",
+      "question": "For a sparse graph with V = 10,000 vertices and E = 20,000 edges, why is an Adjacency List strongly preferred over an Adjacency Matrix?",
+      "options": [
+        "Adjacency Matrix uses O(V^2) = 10^8 cells mostly filled with zeros; Adjacency List uses only O(V + E) memory and fast neighbor iteration",
+        "Adjacency Lists check edge existence (u, v) in O(1)",
+        "Matrices cannot store weights",
+        "Lists prevent cycles"
+      ],
+      "correctIndex": 0,
+      "explanation": "Adjacency matrices waste O(V^2) space on sparse graphs, while adjacency lists scale cleanly with O(V + E)."
+    },
+    {
+      "id": "dsa_45",
+      "category": "dsa",
+      "topic": "Trees",
+      "difficulty": "INTERMEDIATE",
+      "question": "Can you uniquely reconstruct a Binary Tree given ONLY its Preorder and Postorder traversals?",
+      "options": [
+        "Always for any binary tree",
+        "Yes if keys are negative",
+        "No, because single-child nodes are ambiguous; you need Inorder paired with Preorder or Postorder",
+        "Yes using BFS"
+      ],
+      "correctIndex": 2,
+      "explanation": "Inorder + Preorder (or Inorder + Postorder) uniquely splits left vs right subtrees. Preorder + Postorder is only unique for Full Binary Trees where every internal node has 0 or 2 children."
+    },
+    {
+      "id": "dsa_46",
+      "category": "dsa",
+      "topic": "Two Pointers",
+      "difficulty": "BEGINNER",
+      "question": "In a sorted array, what is the time and space complexity of finding a pair summing to target using Two Pointers (left=0, right=n-1)?",
+      "options": [
+        "O(n) time, O(1) space",
+        "O(n log n) time, O(n) space",
+        "O(log n) time, O(1) space",
+        "O(n^2) time, O(1) space"
+      ],
+      "correctIndex": 0,
+      "explanation": "Moving left++ if sum < target or right-- if sum > target inspects each element at most once in O(n) time and O(1) space."
+    },
+    {
+      "id": "dsa_47",
+      "category": "dsa",
+      "topic": "Complexity",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the space complexity of recursive DFS on a balanced binary tree of n nodes (due to the call stack)?",
+      "options": [
+        "O(1)",
+        "O(n^2)",
+        "O(log n) on a balanced tree (and O(n) worst-case on a skewed tree)",
+        "O(n log n)"
+      ],
+      "correctIndex": 2,
+      "explanation": "Recursion stack depth equals tree height h: O(log n) if balanced, up to O(n) for a completely skewed chain."
+    },
+    {
+      "id": "dsa_48",
+      "category": "dsa",
+      "topic": "Sorting",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which linear-time sorting algorithm works best when sorting integers known to lie in a small bounded range [0, k]?",
+      "options": [
+        "Counting Sort (O(n + k))",
+        "Quick Sort",
+        "Heap Sort",
+        "Insertion Sort"
+      ],
+      "correctIndex": 0,
+      "explanation": "Counting Sort counts frequencies in an array of size k+1 and reconstructs the sorted order in O(n + k) time."
+    },
+    {
+      "id": "dsa_49",
+      "category": "dsa",
+      "topic": "Dynamic Programming",
+      "difficulty": "BEGINNER",
+      "question": "In Climbing Stairs (you can take 1 or 2 steps at a time), how many distinct ways reach step n?",
+      "options": [
+        "n * 2",
+        "2^n",
+        "Fibonacci recurrence: ways(n) = ways(n - 1) + ways(n - 2)",
+        "n!"
+      ],
+      "correctIndex": 2,
+      "explanation": "You arrive at step n either from step n-1 (one 1-step) or step n-2 (one 2-step), giving the classic Fibonacci DP relation in O(n) time and O(1) space."
+    },
+    {
+      "id": "dsa_50",
+      "category": "dsa",
+      "topic": "Graphs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which algorithm finds Strongly Connected Components (SCCs) in a directed graph in O(V + E) time?",
+      "options": [
+        "Prim's Algorithm",
+        "Kosaraju's or Tarjan's Algorithm",
+        "Bellman-Ford",
+        "Counting Sort"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kosaraju's (two-pass DFS on graph & transpose) and Tarjan's (single-pass DFS with low-link values) find all SCCs in linear O(V + E) time."
+    },
+    {
+      "id": "os_01",
+      "category": "operating_systems",
+      "topic": "Processes & Threads",
+      "difficulty": "BEGINNER",
+      "question": "What is the key resource-sharing difference between two Threads of the same Process vs two separate Processes?",
+      "options": [
+        "Context-switching processes is faster than switching threads",
+        "Processes share the same stack automatically",
+        "Threads share code, heap, and open files of the process (having separate stack & registers), while processes have isolated address spaces",
+        "Threads cannot share heap memory"
+      ],
+      "correctIndex": 2,
+      "explanation": "Threads within a process share virtual address space (heap/globals/open FDs) and keep private stacks/registers, making thread communication and context switching much lighter."
+    },
+    {
+      "id": "os_02",
+      "category": "operating_systems",
+      "topic": "CPU Scheduling",
+      "difficulty": "BEGINNER",
+      "question": "What is the 'Convoy Effect' in First-Come First-Served (FCFS) CPU scheduling?",
+      "options": [
+        "Many short CPU-bound/I/O-bound processes get stuck waiting behind one very long CPU-bound process, inflating average wait time",
+        "Processes starve infinitely even with aging",
+        "All threads share one stack",
+        "CPU switches too quickly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Non-preemptive FCFS lets one long job hog the CPU while shorter ready jobs pile up behind it, hurting turnaround time and device utilization."
+    },
+    {
+      "id": "os_03",
+      "category": "operating_systems",
+      "topic": "CPU Scheduling",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which scheduling algorithm minimizes average waiting time for a known set of job burst lengths (assuming no preemption)?",
+      "options": [
+        "FCFS",
+        "LIFO",
+        "Shortest Job First (SJF)",
+        "Round Robin with tiny quantum"
+      ],
+      "correctIndex": 2,
+      "explanation": "By moving shorter jobs ahead of longer ones, SJF (and its preemptive cousin SRTF) provably achieves the lowest average waiting time, though it risks starving long jobs."
+    },
+    {
+      "id": "os_04",
+      "category": "operating_systems",
+      "topic": "CPU Scheduling",
+      "difficulty": "BEGINNER",
+      "question": "In Round Robin (RR) time-sharing scheduling, what happens if the time quantum q is made excessively tiny (close to context-switch time)?",
+      "options": [
+        "CPU wastes excessive time on frequent context switches, degrading overall efficiency",
+        "Deadlocks vanish",
+        "RR turns into FCFS",
+        "Throughput reaches 100%"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tiny quanta increase overhead from saving/restoring registers and cache flushing; overly large quanta degrade RR toward FCFS responsiveness."
+    },
+    {
+      "id": "os_05",
+      "category": "operating_systems",
+      "topic": "Deadlocks",
+      "difficulty": "BEGINNER",
+      "question": "Which four Coffman conditions MUST ALL hold simultaneously for a Deadlock to occur?",
+      "options": [
+        "Preemption, Starvation, Paging, Swapping",
+        "Spinning, Priority Inversion, Aging, Fairness",
+        "Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait",
+        "Cache Miss, Thrashing, Fork, Exec"
+      ],
+      "correctIndex": 2,
+      "explanation": "Breaking any single one of Mutual Exclusion, Hold-and-Wait, No-Preemption, or Circular Wait (e.g., strict lock ordering) guarantees deadlock prevention."
+    },
+    {
+      "id": "os_06",
+      "category": "operating_systems",
+      "topic": "Deadlocks",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does Banker's Algorithm accomplish in an Operating System?",
+      "options": [
+        "Dynamically avoids deadlocks by checking whether granting a resource request still leaves the system in a Safe State",
+        "Compresses swap files",
+        "Schedules disk arms",
+        "Terminates all processes on boot"
+      ],
+      "correctIndex": 0,
+      "explanation": "Dijkstra's Banker's Algorithm simulates allocating resources and ensures at least one safe completion sequence exists before approving requests."
+    },
+    {
+      "id": "os_07",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a Mutex differ from a Binary/Counting Semaphore?",
+      "options": [
+        "Mutexes do not support blocking",
+        "Semaphores cannot guard critical sections",
+        "A Mutex enforces ownership (only the thread that locked it should unlock it), whereas a Semaphore is a signaling counter that can be signaled by another thread/ISR",
+        "Mutexes allow 10 threads simultaneously"
+      ],
+      "correctIndex": 2,
+      "explanation": "Mutexes carry locking ownership (enabling priority inheritance), while semaphores decouple wait()/signal() synchronization across threads."
+    },
+    {
+      "id": "os_08",
+      "category": "operating_systems",
+      "topic": "Virtual Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "What triggers a Page Fault in a Virtual Memory system?",
+      "options": [
+        "A running process accesses a virtual page whose valid/present bit is 0 (not currently mapped in physical RAM frames)",
+        "L1 cache fills up",
+        "CPU temperature rises",
+        "A syntax error in C"
+      ],
+      "correctIndex": 0,
+      "explanation": "The MMU raises a page fault trap so the OS kernel can load the missing page from disk/swap (or allocate a zeroed page), update the page table, and retry the instruction."
+    },
+    {
+      "id": "os_09",
+      "category": "operating_systems",
+      "topic": "Virtual Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is Thrashing in virtual memory management?",
+      "options": [
+        "Disk platters spinning too slowly",
+        "Running multiple terminals",
+        "Processes spend almost all CPU time swapping pages in and out of disk because total active working sets exceed physical RAM",
+        "Deleting temporary files"
+      ],
+      "correctIndex": 2,
+      "explanation": "When RAM is overcommitted, constant page faults cause CPU utilization to plummet as the OS spends most of its time paging."
+    },
+    {
+      "id": "os_10",
+      "category": "operating_systems",
+      "topic": "Memory Hardware",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the role of the TLB (Translation Lookaside Buffer)?",
+      "options": [
+        "Stores user passwords",
+        "A small, ultra-fast hardware associative cache storing recent virtual-to-physical page translations inside the MMU",
+        "Replaces RAM completely",
+        "Schedules threads on GPU"
+      ],
+      "correctIndex": 1,
+      "explanation": "Without a TLB, every memory instruction would require multiple RAM reads to walk multi-level page tables; the TLB resolves hits in ~1 CPU cycle."
+    },
+    {
+      "id": "os_11",
+      "category": "operating_systems",
+      "topic": "Page Replacement",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which page replacement algorithm suffers from Belady's Anomaly (more RAM frames can paradoxically cause MORE page faults)?",
+      "options": [
+        "Optimal (Belady's MIN)",
+        "LFU",
+        "LRU (Least Recently Used)",
+        "FIFO (First-In First-Out)"
+      ],
+      "correctIndex": 3,
+      "explanation": "FIFO does not satisfy the stack inclusion property, so certain reference strings experience more page faults when adding frames under FIFO, unlike LRU or Optimal."
+    },
+    {
+      "id": "os_12",
+      "category": "operating_systems",
+      "topic": "Memory Allocation",
+      "difficulty": "BEGINNER",
+      "question": "How does Internal Fragmentation differ from External Fragmentation?",
+      "options": [
+        "External fragmentation only occurs inside registers",
+        "Internal fragmentation is wasted unused space INSIDE an allocated fixed partition/page; external fragmentation is scattered free gaps BETWEEN allocations too small for a large contiguous request",
+        "Paging suffers from massive external fragmentation",
+        "They are identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "Paging eliminates external fragmentation (any free frame works), leaving only small internal fragmentation in the last partially filled page."
+    },
+    {
+      "id": "os_13",
+      "category": "operating_systems",
+      "topic": "Process Control",
+      "difficulty": "INTERMEDIATE",
+      "question": "In POSIX/Linux, what does fork() return to the parent process vs the newly created child process?",
+      "options": [
+        "Both receive 0",
+        "Both receive random UUIDs",
+        "Parent receives 0; child receives parent PID",
+        "Parent receives the child's positive PID; child receives 0 (and -1 to parent on error)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Testing `pid == 0` in C lets code branch cleanly into child logic (typically followed by exec()) while the parent holds the child's PID to waitpid()."
+    },
+    {
+      "id": "os_14",
+      "category": "operating_systems",
+      "topic": "Memory Optimization",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is calling fork() fast on modern OSes even for a process using 2 GB of RAM?",
+      "options": [
+        "Because fork() clears all RAM",
+        "Because Copy-on-Write (COW) shares read-only physical memory pages between parent and child, copying a page only if either writes to it",
+        "Because child runs on another computer",
+        "Because fork() uses SSD directly"
+      ],
+      "correctIndex": 1,
+      "explanation": "Copy-on-Write marks shared pages read-only and duplicates individual pages lazily on write—especially efficient when child immediately calls exec()."
+    },
+    {
+      "id": "os_15",
+      "category": "operating_systems",
+      "topic": "Process States",
+      "difficulty": "BEGINNER",
+      "question": "What is a Zombie Process (state Z) in Unix/Linux?",
+      "options": [
+        "A virus running silently",
+        "A process with no parent whose init adopted it (that is an Orphan)",
+        "A process stuck in infinite loop",
+        "A process that has finished execution but still keeps an entry in the process table because its parent hasn't called wait() to collect its exit status"
+      ],
+      "correctIndex": 3,
+      "explanation": "A terminated child waits as a zombie until the parent reads its exit status via wait()/waitpid(). If the parent dies first, the running child is an Orphan adopted by PID 1."
+    },
+    {
+      "id": "os_16",
+      "category": "operating_systems",
+      "topic": "Scheduling Hazards",
+      "difficulty": "ADVANCED",
+      "question": "What is Priority Inversion, and how do real-time kernels resolve it?",
+      "options": [
+        "Sorting threads alphabetically",
+        "Low-priority thread holds a lock needed by a high-priority thread while medium-priority threads preempt the low one; fixed via Priority Inheritance",
+        "Disabling interrupts permanently",
+        "Giving every thread priority 0"
+      ],
+      "correctIndex": 1,
+      "explanation": "Priority Inheritance temporarily boosts the lock-holding low-priority thread to the high-priority waiter's level so it finishes quickly and releases the mutex."
+    },
+    {
+      "id": "os_17",
+      "category": "operating_systems",
+      "topic": "System Calls",
+      "difficulty": "BEGINNER",
+      "question": "Why does an application need a System Call (switching User Mode -> Kernel Mode) to read a file from disk?",
+      "options": [
+        "C programs cannot call functions directly",
+        "User Mode has no stack",
+        "System calls skip disk reads",
+        "Hardware I/O and page tables are privileged; User Mode prevents buggy or malicious programs from corrupting hardware or other processes"
+      ],
+      "correctIndex": 3,
+      "explanation": "Dual-mode CPU execution (Ring 3 User vs Ring 0 Kernel) enforces hardware isolation; trap/syscall instructions safely mediate privileged OS services."
+    },
+    {
+      "id": "os_18",
+      "category": "operating_systems",
+      "topic": "File Systems",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Unix file systems, what does an inode store (and what does it NOT store)?",
+      "options": [
+        "Stores only the filename",
+        "Stores permissions, owner, timestamps, size, and data block pointers; does NOT store the human-readable filename (directory entries map names -> inode numbers)",
+        "Stores only text contents",
+        "Stores CPU registers"
+      ],
+      "correctIndex": 1,
+      "explanation": "Separating filenames (in directories) from metadata (in inodes) enables multiple hard links to point to the exact same underlying inode."
+    },
+    {
+      "id": "os_19",
+      "category": "operating_systems",
+      "topic": "File Systems",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a Hard Link differ from a Symbolic Link (Symlink)?",
+      "options": [
+        "Hard Links can cross different filesystems while Symlinks cannot",
+        "Hard links store paths",
+        "Both become broken when the original filename is unlinked",
+        "A Hard Link points directly to the same inode (data survives if original name is deleted), while a Symlink stores a path string and becomes dangling if the target is removed"
+      ],
+      "correctIndex": 3,
+      "explanation": "A file's data blocks are freed only when both its link count drops to 0 and all open descriptors close, so deleting one hard link preserves the file via remaining hard links."
+    },
+    {
+      "id": "os_20",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "When is a Spinlock preferable to a blocking Mutex?",
+      "options": [
+        "On single-core CPUs for long disk I/O",
+        "Spinlocks save battery on idle loops",
+        "Inside multiprocessor kernels when the lock hold time is ultra-short (shorter than two context switches) and sleeping is disallowed",
+        "For user-space file downloads"
+      ],
+      "correctIndex": 2,
+      "explanation": "Spinlocks busy-wait on another core without sleeping/context-switching, avoiding scheduler overhead for brief critical sections on multi-core systems."
+    },
+    {
+      "id": "os_21",
+      "category": "operating_systems",
+      "topic": "Starvation",
+      "difficulty": "BEGINNER",
+      "question": "What technique prevents low-priority processes from starving forever in a Priority Scheduler?",
+      "options": [
+        "Aging (gradually increasing the priority of processes that wait a long time in the ready queue)",
+        "Disabling preemption",
+        "Reducing RAM size",
+        "Busy waiting"
+      ],
+      "correctIndex": 0,
+      "explanation": "Aging guarantees bounded waiting: even the lowest-priority runnable job eventually rises high enough to execute."
+    },
+    {
+      "id": "os_22",
+      "category": "operating_systems",
+      "topic": "IPC",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which Inter-Process Communication (IPC) mechanism is typically the fastest for transferring large data volumes between two local processes?",
+      "options": [
+        "Named Pipes over disk",
+        "Sending signals",
+        "Shared Memory (mmap / shm), once synchronized",
+        "TCP sockets over loopback"
+      ],
+      "correctIndex": 2,
+      "explanation": "Shared memory maps the same physical RAM pages into both processes' virtual address spaces, eliminating kernel copy overhead after setup."
+    },
+    {
+      "id": "os_23",
+      "category": "operating_systems",
+      "topic": "Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "If a CPU uses 32-bit virtual addresses and a 4 KB (2^12 bytes) page size, how many bits represent the Page Offset?",
+      "options": [
+        "12 bits",
+        "32 bits",
+        "20 bits",
+        "8 bits"
+      ],
+      "correctIndex": 0,
+      "explanation": "log2(4096) = 12 bits specify the byte offset inside a page; the upper 20 bits identify the virtual page number."
+    },
+    {
+      "id": "os_24",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "In the Producer-Consumer (Bounded Buffer) problem, why are two counting semaphores (empty and full) plus a mutex needed?",
+      "options": [
+        "To bypass kernel scheduling",
+        "To double memory consumption",
+        "To track available buffer slots, available items, and mutual exclusion on buffer manipulation without busy waiting",
+        "To sort produced items"
+      ],
+      "correctIndex": 2,
+      "explanation": "'empty' blocks producers when buffer is full, 'full' blocks consumers when empty, and 'mutex' prevents concurrent corruption of buffer pointers."
+    },
+    {
+      "id": "os_25",
+      "category": "operating_systems",
+      "topic": "Concurrency",
+      "difficulty": "BEGINNER",
+      "question": "What is a Race Condition?",
+      "options": [
+        "A bug where program correctness depends on the unpredictable timing/interleaving of multiple threads accessing shared mutable state without synchronization",
+        "A fast sorting algorithm",
+        "A CPU overheating alarm",
+        "Two CPU cores racing to finish faster safely"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unprotected read-modify-write sequences (like counter++) interleave unpredictably, causing lost updates and corrupted invariants."
+    },
+    {
+      "id": "os_26",
+      "category": "operating_systems",
+      "topic": "Context Switch",
+      "difficulty": "BEGINNER",
+      "question": "What state is saved into a Process Control Block (PCB) during a context switch?",
+      "options": [
+        "User source code comments",
+        "Entire hard drive contents",
+        "CPU registers, Program Counter, Stack Pointer, process state, and memory/scheduling metadata",
+        "Web browser bookmarks"
+      ],
+      "correctIndex": 2,
+      "explanation": "The PCB snapshots CPU context and OS accounting pointers so the OS can suspend and later resume the process seamlessly."
+    },
+    {
+      "id": "os_27",
+      "category": "operating_systems",
+      "topic": "Boot Process",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a modern system boot sequence, what is the role of the Bootloader (such as GRUB)?",
+      "options": [
+        "Initializes after BIOS/UEFI firmware to load the OS kernel image (and initramfs) into memory and transfer control to it",
+        "Formats the RAM",
+        "Compiles C source code",
+        "Runs Chrome browser directly"
+      ],
+      "correctIndex": 0,
+      "explanation": "Firmware (BIOS/UEFI) runs POST and invokes the bootloader, which loads the kernel and initial RAM disk before starting user space."
+    },
+    {
+      "id": "os_28",
+      "category": "operating_systems",
+      "topic": "I/O Hardware",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does DMA (Direct Memory Access) boost disk and network I/O performance?",
+      "options": [
+        "DMA deletes interrupts",
+        "DMA speeds up CPU clock rate",
+        "DMA lets I/O controllers transfer data blocks directly to/from RAM without involving the CPU on every byte, interrupting only once finished",
+        "DMA disables RAM caching"
+      ],
+      "correctIndex": 2,
+      "explanation": "By offloading bulk byte transfers from the CPU, the processor stays free to execute other processes concurrently during I/O."
+    },
+    {
+      "id": "os_29",
+      "category": "operating_systems",
+      "topic": "Process States",
+      "difficulty": "BEGINNER",
+      "question": "When a running process requests a slow disk read, which state does the OS transition it to?",
+      "options": [
+        "Blocked / Waiting (until the I/O interrupt signals completion)",
+        "Zombie",
+        "Terminated",
+        "Ready"
+      ],
+      "correctIndex": 0,
+      "explanation": "A Blocked/Waiting process yields the CPU until its awaited I/O or event finishes, when it returns to the Ready queue."
+    },
+    {
+      "id": "os_30",
+      "category": "operating_systems",
+      "topic": "Multilevel Feedback Queue",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a Multilevel Feedback Queue (MLFQ) scheduler distinguish interactive I/O-bound jobs from heavy CPU-bound jobs dynamically?",
+      "options": [
+        "Requires users to manually type job durations",
+        "Uses FIFO exclusively",
+        "Runs everything randomly",
+        "Demotes processes that use up their entire time slice, while keeping interactive processes that yield early for I/O in higher-priority queues"
+      ],
+      "correctIndex": 3,
+      "explanation": "MLFQ rewards short-burst interactive tasks with high responsiveness and demotes long CPU hogs—plus periodic priority boosts prevent starvation."
+    },
+    {
+      "id": "os_31",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why must Condition Variable waits (like pthread_cond_wait) always be wrapped inside a while (!condition) loop instead of an if statement?",
+      "options": [
+        "To prevent infinite loops",
+        "To guard against spurious wakeups and stolen conditions where another thread changes the state before the woken thread re-acquires the mutex",
+        "Because if statements do not compile with mutexes",
+        "To double latency"
+      ],
+      "correctIndex": 1,
+      "explanation": "POSIX/Java/C++ allow spurious wakeups, and another thread may grab the resource first—rechecking inside while guarantees the predicate truly holds."
+    },
+    {
+      "id": "os_32",
+      "category": "operating_systems",
+      "topic": "Memory Leaks",
+      "difficulty": "BEGINNER",
+      "question": "When a short-lived user-space process terminates in a modern OS, what happens to heap memory it forgot to free()?",
+      "options": [
+        "It stays leaked forever until reboot",
+        "It converts into swap permanently",
+        "It corrupts other processes",
+        "The OS reclaims the entire process's virtual address space and physical page frames upon exit (though long-running servers still suffer from leaks while alive)"
+      ],
+      "correctIndex": 3,
+      "explanation": "The kernel tracks and reclaims all memory pages and open descriptors owned by an exiting process—leaks remain critical mainly in long-running daemons."
+    },
+    {
+      "id": "os_33",
+      "category": "operating_systems",
+      "topic": "Page Tables",
+      "difficulty": "ADVANCED",
+      "question": "Why do 64-bit OSes use Multi-Level (Hierarchical) Page Tables instead of a single flat linear page table?",
+      "options": [
+        "Single-level tables cannot use TLBs",
+        "A flat table for a 48/64-bit sparse virtual address space would consume gigabytes per process, whereas multi-level tables allocate inner page-table pages only for used regions",
+        "Multi-level tables skip page offsets",
+        "Multi-level tables run without RAM"
+      ],
+      "correctIndex": 1,
+      "explanation": "Most of a process's 48-bit address space is unmapped; hierarchical 4-level/5-level page tables omit unmapped subtrees to keep metadata tiny."
+    },
+    {
+      "id": "os_34",
+      "category": "operating_systems",
+      "topic": "File Systems",
+      "difficulty": "INTERMEDIATE",
+      "question": "What problem does a Journaling File System (like ext4 or NTFS) solve?",
+      "options": [
+        "Compresses videos faster",
+        "Eliminates RAM buffers",
+        "Prevents all file deletions",
+        "Logs metadata/transaction changes in a journal before applying them in place so crash recovery takes seconds without full slow fsck disk scans"
+      ],
+      "correctIndex": 3,
+      "explanation": "Journaling preserves structural consistency across sudden power loss by replaying or discarding incomplete journal entries on remount."
+    },
+    {
+      "id": "os_35",
+      "category": "operating_systems",
+      "topic": "Threads",
+      "difficulty": "INTERMEDIATE",
+      "question": "In threading models, how does a 1:1 Kernel-Level Thread model improve over a Many-to-One (N:1) User-Level Thread model?",
+      "options": [
+        "1:1 threads never use stacks",
+        "In 1:1, when one thread makes a blocking syscall or runs on another CPU core, other threads continue executing concurrently across multiple cores",
+        "N:1 runs across all CPU cores simultaneously",
+        "1:1 needs zero OS syscalls"
+      ],
+      "correctIndex": 1,
+      "explanation": "Under N:1 user-space threads, one blocking syscall freezes the whole process and only one core is used; 1:1 threads exploit true multicore SMP parallelism."
+    },
+    {
+      "id": "os_36",
+      "category": "operating_systems",
+      "topic": "Virtualization",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do Containers (like Docker) differ fundamentally from full Virtual Machines (VMs)?",
+      "options": [
+        "Containers include an entire separate guest OS kernel per instance",
+        "Containers cannot run Linux binaries",
+        "VMs start faster than containers",
+        "Containers share the host OS kernel using namespaces and cgroups for lightweight process/resource isolation, whereas VMs emulate hardware with separate guest kernels"
+      ],
+      "correctIndex": 3,
+      "explanation": "Linux containers achieve low-overhead isolation via kernel namespaces (PID, net, mount) and cgroups (CPU/RAM caps) without booting a separate OS kernel."
+    },
+    {
+      "id": "os_37",
+      "category": "operating_systems",
+      "topic": "Disk Scheduling",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does the SCAN (Elevator) disk scheduling algorithm avoid starvation seen in SSTF (Shortest Seek Time First)?",
+      "options": [
+        "Services requests strictly randomly",
+        "Moves the disk arm back and forth sweeping across tracks in one direction at a time, servicing requests along the way",
+        "Only reads track 0",
+        "Disables seek movement"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sweeping like an elevator guarantees every track request is served within a bounded sweep, preventing outer-track starvation."
+    },
+    {
+      "id": "os_38",
+      "category": "operating_systems",
+      "topic": "Signals & Interrupts",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between a Hardware Interrupt and a Software Trap/Exception?",
+      "options": [
+        "Traps come from network cards",
+        "They are identical",
+        "Hardware interrupts ignore the CPU",
+        "Hardware interrupts occur asynchronously from external devices (timer, NIC, keyboard), while traps/exceptions occur synchronously due to executing an instruction (syscall, divide-by-zero, page fault)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Asynchronous interrupts arrive independently of the current instruction; synchronous traps happen directly while running a specific instruction."
+    },
+    {
+      "id": "os_39",
+      "category": "operating_systems",
+      "topic": "Memory",
+      "difficulty": "BEGINNER",
+      "question": "When an OS executes a process larger than physical RAM using Demand Paging, what happens?",
+      "options": [
+        "The program fails immediately with OutOfMemory",
+        "Only actively needed pages are loaded into RAM frames while inactive pages remain backed on disk/executable",
+        "The OS compresses the CPU",
+        "Swap disables virtual memory"
+      ],
+      "correctIndex": 1,
+      "explanation": "Demand paging loads pages lazily on first access, letting programs run without fitting every cold code/data page in physical RAM simultaneously."
+    },
+    {
+      "id": "os_40",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "In the Dining Philosophers problem, what simple rule prevents deadlock when grabbing left and right chopsticks?",
+      "options": [
+        "Enforce an asymmetric global lock order (e.g., always acquire the lower-numbered chopstick first)",
+        "Disable eating",
+        "Use faster CPUs",
+        "Everyone picks up the left chopstick first"
+      ],
+      "correctIndex": 0,
+      "explanation": "Breaking symmetry / imposing a global resource acquisition hierarchy eliminates the Circular Wait condition."
+    },
+    {
+      "id": "os_41",
+      "category": "operating_systems",
+      "topic": "Memory Layout",
+      "difficulty": "BEGINNER",
+      "question": "In a typical process virtual memory layout, which two segments grow toward each other dynamically?",
+      "options": [
+        "Text (code) and Data",
+        "TLB and Kernel",
+        "Heap (growing upward via malloc/new) and Call Stack (growing downward)",
+        "BSS and Text"
+      ],
+      "correctIndex": 2,
+      "explanation": "Text/Data/BSS stay fixed near low addresses while Heap grows upward and Stack grows downward toward the middle."
+    },
+    {
+      "id": "os_42",
+      "category": "operating_systems",
+      "topic": "Caching",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is False Sharing in multi-core CPU caches?",
+      "options": [
+        "Two threads on separate cores repeatedly modifying independent variables that happen to reside on the same 64-byte CPU cache line, causing expensive cache-coherence invalidations",
+        "Using separate heaps per thread",
+        "Reading read-only constants concurrently",
+        "Sharing passwords over HTTP"
+      ],
+      "correctIndex": 0,
+      "explanation": "Hardware coherence (MESI) invalidates entire cache lines (typically 64 bytes); padding hot per-thread counters prevents false sharing slowdowns."
+    },
+    {
+      "id": "os_43",
+      "category": "operating_systems",
+      "topic": "I/O Multiplexing",
+      "difficulty": "ADVANCED",
+      "question": "Why does Linux epoll() scale far better than select() or poll() for thousands of concurrent network sockets?",
+      "options": [
+        "epoll requires one thread per socket",
+        "epoll uses UDP only",
+        "select() scans O(N) file descriptors on every call and caps FD_SETSIZE, whereas epoll uses kernel event notification in O(ready events) time",
+        "select() works only on files"
+      ],
+      "correctIndex": 2,
+      "explanation": "epoll maintains the monitored FD set inside the kernel and returns only active ready sockets, solving the C10K scalability bottleneck."
+    },
+    {
+      "id": "os_44",
+      "category": "operating_systems",
+      "topic": "Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Page Replacement, why is LRU (Least Recently Used) generally approximated by the Clock (Second-Chance) algorithm in real OS kernels?",
+      "options": [
+        "Exact LRU requires updating timestamps/lists on every memory reference in hardware, whereas Clock only checks a single hardware Reference Bit lazily on eviction",
+        "Clock produces zero page faults always",
+        "LRU cannot work with 4 KB pages",
+        "Clock ignores dirty bits"
+      ],
+      "correctIndex": 0,
+      "explanation": "Hardware sets a single accessed/reference bit per page cheaply; Clock sweeps frames like a clock hand, giving accessed pages a second chance."
+    },
+    {
+      "id": "os_45",
+      "category": "operating_systems",
+      "topic": "Memory",
+      "difficulty": "BEGINNER",
+      "question": "What is Swapping (Process Swap-Out) vs Paging?",
+      "options": [
+        "Swapping moves an entire process's memory out to backing store, whereas Paging moves individual fixed-size pages between RAM and disk",
+        "Swapping occurs inside L1 cache",
+        "They are strictly identical",
+        "Paging moves entire hard drives"
+      ],
+      "correctIndex": 2,
+      "explanation": "Modern OSes primarily rely on demand paging of individual pages (to/from swap space) rather than swapping whole processes."
+    },
+    {
+      "id": "os_46",
+      "category": "operating_systems",
+      "topic": "Real-Time OS",
+      "difficulty": "INTERMEDIATE",
+      "question": "What distinguishes a Hard Real-Time OS (RTOS) from a General-Purpose OS?",
+      "options": [
+        "Hard RTOS guarantees deterministic, bounded worst-case task completion before strict deadlines (missing a deadline is a system failure)",
+        "General OSes guarantee zero latency",
+        "Hard RTOS always runs faster clock speeds",
+        "Hard RTOS runs only GUI apps"
+      ],
+      "correctIndex": 0,
+      "explanation": "Avionics, pacemakers, and automotive controllers rely on deterministic worst-case scheduling (e.g., Rate Monotonic / EDF) rather than average-case throughput."
+    },
+    {
+      "id": "os_47",
+      "category": "operating_systems",
+      "topic": "Synchronization",
+      "difficulty": "INTERMEDIATE",
+      "question": "What are the three mandatory criteria any solution to the Critical Section problem must satisfy?",
+      "options": [
+        "Speed, Caching, Paging",
+        "Read, Write, Execute",
+        "Mutual Exclusion, Progress, and Bounded Waiting",
+        "Fork, Exec, Wait"
+      ],
+      "correctIndex": 2,
+      "explanation": "Only one thread may enter at a time (Mutual Exclusion), non-waiting threads cannot block others indefinitely (Progress), and waiting threads get a bounded turn (Bounded Waiting)."
+    },
+    {
+      "id": "os_48",
+      "category": "operating_systems",
+      "topic": "Virtual Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the Dirty (Modified) bit in a Page Table Entry tell the OS during page eviction?",
+      "options": [
+        "The page has been modified in RAM since loading and MUST be written back to disk/swap before reusing its physical frame",
+        "The page belongs to the kernel",
+        "The page is read-only text",
+        "The page contains malware"
+      ],
+      "correctIndex": 0,
+      "explanation": "Clean pages (dirty bit = 0) can be discarded immediately without slow disk writes because an identical copy already exists on backing storage."
+    },
+    {
+      "id": "os_49",
+      "category": "operating_systems",
+      "topic": "File Systems",
+      "difficulty": "BEGINNER",
+      "question": "What does the Virtual File System (VFS) layer in Linux provide?",
+      "options": [
+        "RAM encryption",
+        "Only cloud storage",
+        "A single uniform file API (open, read, write, close) across diverse underlying filesystems like ext4, XFS, FAT32, and NFS",
+        "A graphical file explorer"
+      ],
+      "correctIndex": 2,
+      "explanation": "VFS abstracts filesystem implementations behind standard POSIX interfaces so applications work identically regardless of underlying disk format."
+    },
+    {
+      "id": "os_50",
+      "category": "operating_systems",
+      "topic": "Deadlocks",
+      "difficulty": "BEGINNER",
+      "question": "How is a Resource Allocation Graph (RAG) with single-instance resources used to detect deadlock?",
+      "options": [
+        "Check if graph is disconnected",
+        "A cycle in a single-instance RAG is both necessary and sufficient for deadlock",
+        "Count total vertices",
+        "Measure edge weights"
+      ],
+      "correctIndex": 1,
+      "explanation": "When every resource type has exactly one instance, a directed cycle directly implies deadlock. (With multiple instances per type, a cycle is necessary but not sufficient.)"
+    },
+    {
+      "id": "cn_01",
+      "category": "computer_networks",
+      "topic": "OSI Model",
+      "difficulty": "BEGINNER",
+      "question": "In the 7-layer OSI model, at which layer do IP addressing and packet routing primarily operate?",
+      "options": [
+        "Layer 2 — Data Link",
+        "Layer 3 — Network",
+        "Layer 4 — Transport",
+        "Layer 7 — Application"
+      ],
+      "correctIndex": 1,
+      "explanation": "Layer 3 (Network Layer) handles logical IP addressing and end-to-end routing across networks, whereas Layer 2 handles MAC frames on a local link."
+    },
+    {
+      "id": "cn_02",
+      "category": "computer_networks",
+      "topic": "Transport Layer",
+      "difficulty": "BEGINNER",
+      "question": "How does TCP differ fundamentally from UDP?",
+      "options": [
+        "UDP guarantees packet order",
+        "UDP uses a 3-way handshake",
+        "TCP cannot transfer binary bytes",
+        "TCP is connection-oriented with reliable ordered delivery, acknowledgments, and congestion control; UDP is connectionless, lightweight, and best-effort"
+      ],
+      "correctIndex": 3,
+      "explanation": "TCP ensures lossless in-order streams (HTTP, SSH, DB), while UDP minimizes latency/overhead for DNS queries, VoIP, gaming, and QUIC/HTTP3."
+    },
+    {
+      "id": "cn_03",
+      "category": "computer_networks",
+      "topic": "TCP Handshake",
+      "difficulty": "BEGINNER",
+      "question": "What is the exact sequence of flags exchanged during a TCP 3-way connection establishment handshake?",
+      "options": [
+        "ACK -> SYN -> FIN",
+        "SYN -> SYN-ACK -> ACK",
+        "GET -> OK -> CLOSE",
+        "FIN -> ACK -> SYN"
+      ],
+      "correctIndex": 1,
+      "explanation": "Client sends SYN, server replies SYN-ACK, and client confirms with ACK to synchronize initial sequence numbers bidirectionally."
+    },
+    {
+      "id": "cn_04",
+      "category": "computer_networks",
+      "topic": "DNS",
+      "difficulty": "BEGINNER",
+      "question": "What is the primary job of DNS (Domain Name System)?",
+      "options": [
+        "Encrypts HTTP traffic",
+        "Filters spam emails",
+        "Assigns MAC addresses at factories",
+        "Translates human-readable domain names (like pbrain.dev) into IP addresses (A/AAAA records) and service records"
+      ],
+      "correctIndex": 3,
+      "explanation": "DNS acts as the internet's distributed directory mapping domain names to IPv4 (A), IPv6 (AAAA), mail (MX), and alias (CNAME) records."
+    },
+    {
+      "id": "cn_05",
+      "category": "computer_networks",
+      "topic": "HTTP & HTTPS",
+      "difficulty": "BEGINNER",
+      "question": "What does HTTPS add on top of standard HTTP?",
+      "options": [
+        "Static IP addresses",
+        "TLS/SSL encryption, server authentication via certificates, and message integrity over port 443",
+        "Automatic SQL caching",
+        "Faster DNS resolution"
+      ],
+      "correctIndex": 1,
+      "explanation": "HTTPS wraps HTTP inside TLS to protect confidentiality (prevent eavesdropping), integrity (detect tampering), and authenticity (verify server identity)."
+    },
+    {
+      "id": "cn_06",
+      "category": "computer_networks",
+      "topic": "HTTP Status Codes",
+      "difficulty": "BEGINNER",
+      "question": "What do HTTP status code categories 2xx, 3xx, 4xx, and 5xx signify?",
+      "options": [
+        "2xx Server Error, 4xx Success, 5xx Client Error",
+        "2xx Redirect, 3xx Auth Error",
+        "3xx Hardware Error, 4xx Network Error",
+        "2xx Success, 3xx Redirection, 4xx Client Error, 5xx Server Error"
+      ],
+      "correctIndex": 3,
+      "explanation": "200/201/204 indicate success, 301/302/304 redirection/cache, 400/401/403/404 client-side request errors, and 500/502/503 server-side failures."
+    },
+    {
+      "id": "cn_07",
+      "category": "computer_networks",
+      "topic": "HTTP Status Codes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the exact distinction between HTTP 401 Unauthorized and HTTP 403 Forbidden?",
+      "options": [
+        "They are identical",
+        "401 means missing or invalid authentication (client hasn't proven identity yet); 403 means identity is known but lacks permission for the resource",
+        "403 means server crashed; 401 means page moved",
+        "401 is for POST only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Think 401 = Unauthenticated (who are you?), 403 = Unauthorized/Forbidden (I know who you are, and you don't have access)."
+    },
+    {
+      "id": "cn_08",
+      "category": "computer_networks",
+      "topic": "HTTP Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which HTTP methods are Idempotent (repeating the exact same request multiple times leaves the server resource in the same state as once)?",
+      "options": [
+        "POST only",
+        "POST and PATCH always",
+        "Only CONNECT",
+        "GET, PUT, DELETE, HEAD, OPTIONS (whereas POST is NOT guaranteed idempotent)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Repeating DELETE /users/5 or PUT /users/5 leaves the same final state, whereas repeating POST /orders may create duplicate orders."
+    },
+    {
+      "id": "cn_09",
+      "category": "computer_networks",
+      "topic": "Subnetting",
+      "difficulty": "INTERMEDIATE",
+      "question": "In IPv4 CIDR notation, how many usable host IP addresses are available in a /26 subnet?",
+      "options": [
+        "64",
+        "62",
+        "30",
+        "126"
+      ],
+      "correctIndex": 1,
+      "explanation": "A /26 leaves 32 - 26 = 6 host bits -> 2^6 = 64 total addresses, minus 2 (network address and broadcast address) = 62 usable host IPs."
+    },
+    {
+      "id": "cn_10",
+      "category": "computer_networks",
+      "topic": "Protocols & Ports",
+      "difficulty": "BEGINNER",
+      "question": "Which default TCP/UDP port numbers belong to SSH, HTTP, HTTPS, and DNS respectively?",
+      "options": [
+        "22, 80, 443, 53",
+        "23, 80, 8443, 110",
+        "25, 8080, 443, 67",
+        "21, 80, 443, 53"
+      ],
+      "correctIndex": 0,
+      "explanation": "Well-known standard ports: SSH = 22, HTTP = 80, HTTPS = 443, DNS = 53."
+    },
+    {
+      "id": "cn_11",
+      "category": "computer_networks",
+      "topic": "ARP & DHCP",
+      "difficulty": "BEGINNER",
+      "question": "What does ARP (Address Resolution Protocol) resolve?",
+      "options": [
+        "Domain name -> IP address",
+        "Port -> Process ID",
+        "Known IPv4 address -> local Data-Link MAC address on the LAN",
+        "Public IP -> Private IP"
+      ],
+      "correctIndex": 2,
+      "explanation": "To send an Ethernet frame on a local subnet, a host broadcasts an ARP request asking 'Who has IP X.X.X.X? Tell me your MAC address.'"
+    },
+    {
+      "id": "cn_12",
+      "category": "computer_networks",
+      "topic": "DHCP",
+      "difficulty": "BEGINNER",
+      "question": "What are the four DORA steps of DHCP dynamic IP address assignment?",
+      "options": [
+        "Discover, Offer, Request, Acknowledge",
+        "Delete, Override, Reset, Apply",
+        "Dial, Output, Route, Accept",
+        "Detect, Open, Read, Acknowledge"
+      ],
+      "correctIndex": 0,
+      "explanation": "Client broadcasts DHCP Discover -> Server replies Offer -> Client broadcasts Request -> Server finalizes with Acknowledge (lease + subnet mask + gateway + DNS)."
+    },
+    {
+      "id": "cn_13",
+      "category": "computer_networks",
+      "topic": "NAT",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does IPv4 heavily rely on NAT (Network Address Translation) in home and campus routers?",
+      "options": [
+        "To compress images",
+        "To increase MAC address length",
+        "It maps many internal private RFC 1918 IP addresses behind one or few shared public IPv4 addresses via port translation (PAT)",
+        "To replace TLS"
+      ],
+      "correctIndex": 2,
+      "explanation": "NAT/PAT lets thousands of devices on private subnets (192.168.x.x / 10.x.x.x) share scarce public IPv4 addresses."
+    },
+    {
+      "id": "cn_14",
+      "category": "computer_networks",
+      "topic": "TCP Flow & Congestion",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does TCP Flow Control differ from TCP Congestion Control?",
+      "options": [
+        "Flow Control prevents overwhelming a slow receiver (via advertised Receive Window); Congestion Control prevents overwhelming intermediate network routers (via cwnd / slow start)",
+        "They are identical",
+        "Flow control drops UDP packets",
+        "Congestion control only runs at the receiver"
+      ],
+      "correctIndex": 0,
+      "explanation": "Receiver's rwnd protects the endpoint buffer; sender's cwnd (AIMD, Slow Start) adapts to shared network congestion."
+    },
+    {
+      "id": "cn_15",
+      "category": "computer_networks",
+      "topic": "WebSockets",
+      "difficulty": "INTERMEDIATE",
+      "question": "When is WebSocket preferred over standard HTTP polling for chat or live telemetry?",
+      "options": [
+        "Only for downloading static PNGs",
+        "Only when offline",
+        "When low-latency, full-duplex bidirectional communication over a persistent TCP connection is needed without repeated HTTP header overhead",
+        "When encryption is prohibited"
+      ],
+      "correctIndex": 2,
+      "explanation": "After an HTTP Upgrade handshake, WebSocket keeps a lightweight persistent duplex channel where server and client push frames anytime."
+    },
+    {
+      "id": "cn_16",
+      "category": "computer_networks",
+      "topic": "HTTP Evolution",
+      "difficulty": "INTERMEDIATE",
+      "question": "What major performance bottleneck of HTTP/1.1 did HTTP/2 solve, and what transport improvement did HTTP/3 add?",
+      "options": [
+        "HTTP/2 added binary framing & multiplexed streams over one TCP connection; HTTP/3 moved onto QUIC (UDP) to eliminate TCP head-of-line blocking",
+        "HTTP/2 removed HTTPS",
+        "HTTP/3 banned TLS",
+        "HTTP/2 uses ICMP"
+      ],
+      "correctIndex": 0,
+      "explanation": "HTTP/2 multiplexed multiple requests on one TCP socket (fixing app-layer HOL blocking), and HTTP/3/QUIC fixes transport-level packet-loss HOL blocking."
+    },
+    {
+      "id": "cn_17",
+      "category": "computer_networks",
+      "topic": "Switching vs Routing",
+      "difficulty": "BEGINNER",
+      "question": "How does a Layer 2 Network Switch differ from a Layer 3 Router?",
+      "options": [
+        "Switches connect continents directly without IPs",
+        "Switches use IP addresses exclusively",
+        "A Switch forwards frames inside a LAN using a MAC address table; a Router forwards packets across distinct IP networks using routing tables",
+        "Routers cannot filter subnets"
+      ],
+      "correctIndex": 2,
+      "explanation": "Switches operate within a broadcast domain (Layer 2 MAC), whereas Routers interconnect different subnets and form broadcast boundaries (Layer 3 IP)."
+    },
+    {
+      "id": "cn_18",
+      "category": "computer_networks",
+      "topic": "DNS Internals",
+      "difficulty": "INTERMEDIATE",
+      "question": "In recursive DNS resolution when a local resolver's cache is empty, in what order are authoritative servers queried?",
+      "options": [
+        "Root (.) -> TLD (.com/.org) -> Authoritative Name Server",
+        "ISP -> Switch -> HTTP",
+        "Browser -> Router -> ARP -> ICMP",
+        "Authoritative -> TLD -> Root"
+      ],
+      "correctIndex": 0,
+      "explanation": "The recursive resolver walks the DNS hierarchy top-down: Root points to TLD (.com), TLD points to the domain's authoritative nameserver, which returns the IP."
+    },
+    {
+      "id": "cn_19",
+      "category": "computer_networks",
+      "topic": "REST & Caching",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does an HTTP ETag header combined with If-None-Match enable?",
+      "options": [
+        "Encrypting cookies",
+        "Bypassing CORS",
+        "Conditional caching: server returns lightweight 304 Not Modified without resending the full body if the resource hasn't changed",
+        "Deleting browser history"
+      ],
+      "correctIndex": 2,
+      "explanation": "ETags fingerprint resource versions so clients/CDNs can revalidate stale cache entries cheaply with 304 responses."
+    },
+    {
+      "id": "cn_20",
+      "category": "computer_networks",
+      "topic": "CORS",
+      "difficulty": "INTERMEDIATE",
+      "question": "What triggers a browser CORS preflight OPTIONS request before sending a cross-origin API call?",
+      "options": [
+        "Simple GET requests with no custom headers",
+        "Requests using non-simple methods (like PUT/DELETE) or custom headers/JSON Content-Type (application/json)",
+        "Same-origin GET requests",
+        "Loading a local CSS file"
+      ],
+      "correctIndex": 1,
+      "explanation": "Browsers send a preflight OPTIONS check to confirm the target server's Access-Control-Allow-* headers permit non-simple cross-origin requests."
+    },
+    {
+      "id": "cn_21",
+      "category": "computer_networks",
+      "topic": "IPv4 vs IPv6",
+      "difficulty": "BEGINNER",
+      "question": "How many bits long are IPv4 and IPv6 addresses respectively?",
+      "options": [
+        "16-bit and 32-bit",
+        "32-bit and 64-bit",
+        "64-bit and 128-bit",
+        "32-bit and 128-bit"
+      ],
+      "correctIndex": 3,
+      "explanation": "IPv4 uses 32-bit (~4.3 billion) addresses, whereas IPv6 uses 128-bit (~3.4 x 10^38) hexadecimal addresses."
+    },
+    {
+      "id": "cn_22",
+      "category": "computer_networks",
+      "topic": "Diagnostics",
+      "difficulty": "BEGINNER",
+      "question": "Which protocol do ping and traceroute commonly use to test reachability and inspect router hops along a path?",
+      "options": [
+        "SMTP",
+        "ICMP (using Echo Request/Reply and Time Exceeded via incrementing IP TTL)",
+        "FTP",
+        "DHCP"
+      ],
+      "correctIndex": 1,
+      "explanation": "ping sends ICMP Echo Requests; traceroute increments packet TTL starting at 1 so each intermediate router returns ICMP Time Exceeded."
+    },
+    {
+      "id": "cn_23",
+      "category": "computer_networks",
+      "topic": "IP Header",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the purpose of the TTL (Time To Live) field in an IPv4 packet header?",
+      "options": [
+        "Measures latency in milliseconds",
+        "Encrypts payload",
+        "Caches DNS entries",
+        "Prevents routing loops from circulating packets forever by decrementing at each router hop and dropping at 0"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each router decrements TTL by 1; when TTL hits 0, the packet is discarded and an ICMP Time Exceeded message is sent back."
+    },
+    {
+      "id": "cn_24",
+      "category": "computer_networks",
+      "topic": "Load Balancing",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a Layer 4 (Transport) Load Balancer differ from a Layer 7 (Application) Load Balancer?",
+      "options": [
+        "Layer 7 only handles UDP",
+        "Layer 4 routes packets quickly by IP/TCP port without decrypting HTTP; Layer 7 inspects HTTP paths, headers, and cookies for smart routing",
+        "Layer 4 rewrites JSON payloads",
+        "They are identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "L4 load balancers offer ultra-high throughput forwarding TCP streams; L7 load balancers terminate TLS and route based on /api vs /static or auth headers."
+    },
+    {
+      "id": "cn_25",
+      "category": "computer_networks",
+      "topic": "CDN",
+      "difficulty": "BEGINNER",
+      "question": "How does a Content Delivery Network (CDN) reduce web page latency for global users?",
+      "options": [
+        "Upgrades users' home Wi-Fi",
+        "Replaces DNS with MAC tables",
+        "Compresses HTML to UDP",
+        "Caches static assets and edge responses on geographically distributed Edge PoP servers close to users, reducing round-trip distance"
+      ],
+      "correctIndex": 3,
+      "explanation": "By serving cache hits from nearby Edge locations via Anycast routing, CDNs slash RTT and offload origin servers."
+    },
+    {
+      "id": "cn_26",
+      "category": "computer_networks",
+      "topic": "Routing",
+      "difficulty": "INTERMEDIATE",
+      "question": "What distinguishes Distance-Vector routing (e.g., RIP) from Link-State routing (e.g., OSPF)?",
+      "options": [
+        "OSPF uses Bellman-Ford",
+        "Distance-Vector shares neighbor distance tables via Bellman-Ford; Link-State floods topology link states to all routers so each builds a full map and runs Dijkstra",
+        "RIP builds a complete global graph",
+        "Distance-Vector never loops"
+      ],
+      "correctIndex": 1,
+      "explanation": "Link-state protocols like OSPF converge rapidly without count-to-infinity issues because every router sees the full area topology."
+    },
+    {
+      "id": "cn_27",
+      "category": "computer_networks",
+      "topic": "BGP",
+      "difficulty": "ADVANCED",
+      "question": "Which Exterior Gateway Protocol exchanges reachability routes between Autonomous Systems (AS) across the global Internet backbone?",
+      "options": [
+        "OSPF",
+        "RIP",
+        "ARP",
+        "BGP (Border Gateway Protocol)"
+      ],
+      "correctIndex": 3,
+      "explanation": "BGP-4 is the path-vector policy routing protocol connecting ISPs, cloud providers, and enterprise Autonomous Systems worldwide."
+    },
+    {
+      "id": "cn_28",
+      "category": "computer_networks",
+      "topic": "TCP States",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does the side initiating TCP connection close wait in the TIME_WAIT state for 2*MSL (Maximum Segment Lifetime)?",
+      "options": [
+        "To mine hashes",
+        "To ensure delayed duplicate packets from the old connection expire in the network and to handle lost final ACKs cleanly",
+        "To save DNS cache",
+        "To increase port throughput"
+      ],
+      "correctIndex": 1,
+      "explanation": "TIME_WAIT prevents stray in-flight segments from a closed connection from corrupting a newly reopened socket reusing the exact same 4-tuple."
+    },
+    {
+      "id": "cn_29",
+      "category": "computer_networks",
+      "topic": "TLS",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does TLS use Asymmetric (public-key) cryptography during the handshake, then switch to Symmetric (e.g., AES-GCM) keys for bulk traffic?",
+      "options": [
+        "Symmetric keys cannot encrypt HTTP",
+        "Browsers don't support AES",
+        "Asymmetric crypto is faster than AES",
+        "Asymmetric crypto solves key exchange without pre-shared secrets, while symmetric encryption is orders of magnitude faster for encrypting gigabytes of traffic"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hybrid encryption combines ECDHE/RSA authentication & key agreement with fast symmetric AEAD ciphers (AES-GCM or ChaCha20-Poly1305) for data transfer."
+    },
+    {
+      "id": "cn_30",
+      "category": "computer_networks",
+      "topic": "Subnetting",
+      "difficulty": "INTERMEDIATE",
+      "question": "What subnet mask corresponds to CIDR prefix /24 in IPv4?",
+      "options": [
+        "255.255.0.0",
+        "255.0.0.0",
+        "255.255.255.0",
+        "255.255.255.128"
+      ],
+      "correctIndex": 2,
+      "explanation": "/24 has 24 leading 1-bits: three full octets of 255 followed by 0 -> 255.255.255.0."
+    },
+    {
+      "id": "cn_31",
+      "category": "computer_networks",
+      "topic": "Private IP Ranges",
+      "difficulty": "BEGINNER",
+      "question": "Which three IPv4 ranges are reserved by RFC 1918 strictly for private internal networks (not routable on the public Internet)?",
+      "options": [
+        "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16",
+        "8.8.8.0/24, 1.1.1.0/24, 127.0.0.0/8",
+        "192.0.0.0/8, 169.254.0.0/16, 224.0.0.0/4",
+        "172.0.0.0/8, 192.168.0.0/16, 200.0.0.0/8"
+      ],
+      "correctIndex": 0,
+      "explanation": "RFC 1918 reserves 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, and 192.168.0.0–192.168.255.255 for private LANs."
+    },
+    {
+      "id": "cn_32",
+      "category": "computer_networks",
+      "topic": "Loopback",
+      "difficulty": "BEGINNER",
+      "question": "What does sending traffic to 127.0.0.1 (or ::1 in IPv6) do?",
+      "options": [
+        "Sends packets to your Wi-Fi router",
+        "Queries Google DNS",
+        "Routes packets internally within the local host's loopback interface without touching physical network hardware",
+        "Broadcasts to the entire subnet"
+      ],
+      "correctIndex": 2,
+      "explanation": "127.0.0.1/localhost lets client and server processes on the same machine communicate via the kernel's loopback interface."
+    },
+    {
+      "id": "cn_33",
+      "category": "computer_networks",
+      "topic": "Sockets",
+      "difficulty": "INTERMEDIATE",
+      "question": "What 5-tuple uniquely identifies an active TCP connection in the OS network stack?",
+      "options": [
+        "(Protocol, Source IP, Source Port, Destination IP, Destination Port)",
+        "(URL, Cookie, Method, Status, Host)",
+        "(MAC Src, MAC Dst, VLAN, MTU, DNS)",
+        "(Username, Password, Domain, Port, TTL)"
+      ],
+      "correctIndex": 0,
+      "explanation": "Demultiplexing uses (TCP, srcIP, srcPort, dstIP, dstPort) so a web server on port 443 serves thousands of clients simultaneously."
+    },
+    {
+      "id": "cn_34",
+      "category": "computer_networks",
+      "topic": "MTU & Fragmentation",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the standard Ethernet Maximum Transmission Unit (MTU) payload size, and what happens if a router receives an oversized packet with DF=1?",
+      "options": [
+        "1500 bytes; router ignores it silently",
+        "65535 bytes; router compresses it",
+        "1500 bytes; router drops it and sends an ICMP 'Fragmentation Needed' message so Path MTU Discovery adjusts packet size",
+        "512 bytes; router doubles it"
+      ],
+      "correctIndex": 2,
+      "explanation": "Path MTU Discovery (PMTUD) uses Don't Fragment (DF) + ICMP feedback to avoid costly IP fragmentation along the path."
+    },
+    {
+      "id": "cn_35",
+      "category": "computer_networks",
+      "topic": "DNS Records",
+      "difficulty": "BEGINNER",
+      "question": "What is the difference between a DNS A record and a CNAME record?",
+      "options": [
+        "A maps a hostname directly to an IPv4 address; CNAME maps an alias hostname to another canonical domain name",
+        "CNAME maps IP to MAC",
+        "A maps to IPv6; CNAME maps to IPv4",
+        "A is only for email"
+      ],
+      "correctIndex": 0,
+      "explanation": "A points to IPv4 (AAAA points to IPv6), while CNAME creates an alias pointing to another domain name (which then resolves recursively)."
+    },
+    {
+      "id": "cn_36",
+      "category": "computer_networks",
+      "topic": "Proxy vs Reverse Proxy",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a Forward Proxy differ from a Reverse Proxy (such as Nginx or Cloudflare in front of backend servers)?",
+      "options": [
+        "They are identical",
+        "Reverse Proxy runs inside browsers",
+        "A Forward Proxy sits on the client side hiding/controlling client outbound requests; a Reverse Proxy sits in front of servers handling TLS, caching, and load balancing",
+        "Forward Proxy caches database tables"
+      ],
+      "correctIndex": 2,
+      "explanation": "Forward proxies represent clients to the internet; reverse proxies represent backend servers to clients."
+    },
+    {
+      "id": "cn_37",
+      "category": "computer_networks",
+      "topic": "Error Detection",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does Ethernet (Layer 2) use a 32-bit CRC (Cyclic Redundancy Check) in its Frame Check Sequence rather than simple parity bits?",
+      "options": [
+        "CRC detects common single-bit, multi-bit, and burst transmission errors reliably in hardware",
+        "Parity bits fix all burst errors",
+        "CRC encrypts MAC addresses",
+        "CRC reduces bandwidth to 0"
+      ],
+      "correctIndex": 0,
+      "explanation": "Polynomial CRC division catches multi-bit burst noise caused by physical link interference far better than simple parity."
+    },
+    {
+      "id": "cn_38",
+      "category": "computer_networks",
+      "topic": "Multiple Access",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does Wi-Fi (802.11) use CSMA/CA (Collision Avoidance) instead of wired Ethernet's CSMA/CD (Collision Detection)?",
+      "options": [
+        "Wi-Fi uses token rings",
+        "Wi-Fi never drops packets",
+        "Wireless radios cannot easily transmit and listen simultaneously to detect collisions on air, and suffer from the Hidden Terminal problem",
+        "CSMA/CD requires fiber optics"
+      ],
+      "correctIndex": 2,
+      "explanation": "Because RF transceivers cannot detect collisions cleanly while transmitting (plus hidden terminals), 802.11 relies on randomized backoff, ACKs, and optional RTS/CTS."
+    },
+    {
+      "id": "cn_39",
+      "category": "computer_networks",
+      "topic": "HTTP Cookies",
+      "difficulty": "INTERMEDIATE",
+      "question": "What do the HttpOnly, Secure, and SameSite flags protect when set on an authentication cookie?",
+      "options": [
+        "HttpOnly blocks JS document.cookie access (mitigating XSS theft), Secure restricts to HTTPS, and SameSite defends against CSRF",
+        "HttpOnly disables HTTPS",
+        "SameSite exposes cookies globally",
+        "Secure deletes cookies after 1 second"
+      ],
+      "correctIndex": 0,
+      "explanation": "Combining HttpOnly + Secure + SameSite=Lax/Strict gives defense-in-depth for browser session cookies."
+    },
+    {
+      "id": "cn_40",
+      "category": "computer_networks",
+      "topic": "VPN & Tunneling",
+      "difficulty": "BEGINNER",
+      "question": "How does a VPN (Virtual Private Network) protect traffic across untrusted public Wi-Fi?",
+      "options": [
+        "Turns Wi-Fi into wired Ethernet",
+        "Boosts ISP speed above link rate",
+        "Hides MAC addresses globally",
+        "Creates an encrypted tunnel between your device and VPN gateway so local network observers cannot read payloads or destinations"
+      ],
+      "correctIndex": 3,
+      "explanation": "Tunneling protocols like WireGuard or IPSec encapsulate and encrypt IP packets inside encrypted outer packets."
+    },
+    {
+      "id": "cn_41",
+      "category": "computer_networks",
+      "topic": "Congestion Control",
+      "difficulty": "ADVANCED",
+      "question": "During TCP Slow Start, how does the congestion window (cwnd) grow per Round-Trip Time (RTT) before hitting ssthresh or packet loss?",
+      "options": [
+        "Linearly by 1 byte per second",
+        "Exponentially (roughly doubling every RTT as each ACK increases cwnd by 1 MSS)",
+        "Logarithmically",
+        "Decreases by half"
+      ],
+      "correctIndex": 1,
+      "explanation": "Despite the name 'Slow Start', cwnd grows exponentially (1, 2, 4, 8...) until reaching ssthresh, where Congestion Avoidance switches to linear AIMD growth."
+    },
+    {
+      "id": "cn_42",
+      "category": "computer_networks",
+      "topic": "Real-Time Media",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why do live video calls (Zoom/WebRTC) run over UDP instead of TCP?",
+      "options": [
+        "UDP allows higher video resolution by encrypting frames",
+        "UDP requires zero bandwidth",
+        "TCP is blocked on Wi-Fi",
+        "In live calls, waiting for TCP to retransmit a lost old packet stalls all newer audio/video frames (jitter); skipping stale frames over UDP keeps conversation real-time"
+      ],
+      "correctIndex": 3,
+      "explanation": "Real-time interactive media prefers timely playback over 100% retransmission of outdated frames."
+    },
+    {
+      "id": "cn_43",
+      "category": "computer_networks",
+      "topic": "VLANs",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does an 802.1Q VLAN tag allow network switches to do?",
+      "options": [
+        "Double cable speed",
+        "Logically segment one physical switch into multiple isolated broadcast domains without buying separate physical switches",
+        "Replace DNS servers",
+        "Disable MAC learning"
+      ],
+      "correctIndex": 1,
+      "explanation": "VLANs (IEEE 802.1Q) insert a 4-byte tag isolating departments/guest Wi-Fi into distinct Layer 2 broadcast domains."
+    },
+    {
+      "id": "cn_44",
+      "category": "computer_networks",
+      "topic": "gRPC & APIs",
+      "difficulty": "INTERMEDIATE",
+      "question": "What binary serialization format and transport protocol does gRPC use by default for high-throughput microservices?",
+      "options": [
+        "XML over FTP",
+        "YAML over Telnet",
+        "CSV over UDP",
+        "Protocol Buffers (Protobuf) over HTTP/2"
+      ],
+      "correctIndex": 3,
+      "explanation": "gRPC pairs compact typed Protobuf payloads with HTTP/2 multiplexing and bidirectional streaming."
+    },
+    {
+      "id": "cn_45",
+      "category": "computer_networks",
+      "topic": "Timeouts & Retries",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should networked API clients combine Exponential Backoff with Jitter when retrying failed requests?",
+      "options": [
+        "To consume more CPU",
+        "Exponential backoff lowers load over time, and random jitter spreads retries out to prevent a synchronized 'thundering herd' hammering recovering servers",
+        "Jitter removes TLS certificates",
+        "Backoff makes timeouts instant"
+      ],
+      "correctIndex": 1,
+      "explanation": "Adding randomized jitter stops thousands of clients that failed simultaneously from retrying at the exact same millisecond."
+    },
+    {
+      "id": "cn_46",
+      "category": "computer_networks",
+      "topic": "Addressing",
+      "difficulty": "BEGINNER",
+      "question": "What is a MAC (Media Access Control) address?",
+      "options": [
+        "An IPv6 address",
+        "A Wi-Fi password",
+        "A software port number",
+        "A 48-bit physical Layer 2 hardware identifier burned into a network interface card (NIC) in hex (e.g., AA:BB:CC:11:22:33)"
+      ],
+      "correctIndex": 3,
+      "explanation": "MAC addresses uniquely identify NICs on local Layer 2 segments (switches) and are rewritten at every Layer 3 router hop, unlike end-to-end IP addresses."
+    },
+    {
+      "id": "cn_47",
+      "category": "computer_networks",
+      "topic": "HTTP Headers",
+      "difficulty": "BEGINNER",
+      "question": "Why is the HTTP Host header essential in modern web hosting?",
+      "options": [
+        "It sets page color",
+        "It identifies which domain/virtual host the client wants when multiple websites share one server IP address",
+        "It bypasses DNS",
+        "It stores the user's password"
+      ],
+      "correctIndex": 1,
+      "explanation": "Reverse proxies and web servers use the Host header (plus TLS SNI) to route traffic accurately among co-hosted domains on a single IP."
+    },
+    {
+      "id": "cn_48",
+      "category": "computer_networks",
+      "topic": "Anycast",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does Anycast routing (used by root DNS and Cloudflare) work?",
+      "options": [
+        "Broadcasts every packet to all users",
+        "Sends packets strictly sequentially",
+        "Assigns 10 IPs to one NIC",
+        "Multiple global servers announce the exact same IP prefix via BGP so routers automatically deliver each user to the topologically nearest healthy location"
+      ],
+      "correctIndex": 3,
+      "explanation": "Anycast gives automatic geographic proximity and seamless failover when one edge location goes offline."
+    },
+    {
+      "id": "cn_49",
+      "category": "computer_networks",
+      "topic": "Email Protocols",
+      "difficulty": "BEGINNER",
+      "question": "Which protocol sends/relays outgoing email between mail servers, vs which protocols retrieve mail into a client?",
+      "options": [
+        "IMAP sends mail; SMTP retrieves mail",
+        "SMTP sends mail; IMAP and POP3 retrieve mail",
+        "HTTP sends mail; DNS stores inboxes",
+        "FTP sends mail"
+      ],
+      "correctIndex": 1,
+      "explanation": "SMTP (ports 25/587/465) pushes/relays messages; IMAP (syncs folders across devices) and POP3 download messages for recipients."
+    },
+    {
+      "id": "cn_50",
+      "category": "computer_networks",
+      "topic": "Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the Bandwidth-Delay Product (BDP) of a network link?",
+      "options": [
+        "Link bandwidth * Round-Trip Time (RTT), representing the maximum amount of unacknowledged in-flight data needed to keep the pipe full",
+        "Packet loss divided by jitter",
+        "Number of hops squared",
+        "DNS lookup time"
+      ],
+      "correctIndex": 0,
+      "explanation": "High-speed transcontinental links have huge BDP, requiring large TCP window scaling to avoid stalling while waiting for ACKs."
+    },
+    {
+      "id": "linux_01",
+      "category": "linux",
+      "topic": "Permissions",
+      "difficulty": "BEGINNER",
+      "question": "What permissions does chmod 754 script.sh grant to Owner, Group, and Others respectively?",
+      "options": [
+        "Everyone gets full write access",
+        "Owner: r-x, Group: rwx, Others: --x",
+        "Owner: rwx (7), Group: r-x (5), Others: r-- (4)",
+        "Owner: rw-, Group: r--, Others: ---"
+      ],
+      "correctIndex": 2,
+      "explanation": "Octal bits are Read=4, Write=2, Execute=1. 7=4+2+1 (rwx), 5=4+1 (r-x), and 4=r--."
+    },
+    {
+      "id": "linux_02",
+      "category": "linux",
+      "topic": "Redirection & Pipes",
+      "difficulty": "BEGINNER",
+      "question": "In bash, what is the difference between > output.txt and >> output.txt?",
+      "options": [
+        "> overwrites (truncates) output.txt; >> appends stdout to the end of output.txt without erasing existing lines",
+        ">> deletes the file first",
+        "> appends; >> overwrites",
+        ">> redirects stderr only"
+      ],
+      "correctIndex": 0,
+      "explanation": "> creates or truncates the target file before writing, whereas >> preserves existing file contents and appends at the end."
+    },
+    {
+      "id": "linux_03",
+      "category": "linux",
+      "topic": "Redirection",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does cmd > run.log 2>&1 accomplish in a POSIX shell?",
+      "options": [
+        "Runs cmd twice",
+        "Pipes run.log to stdin",
+        "Redirects stdout (fd 1) to run.log and then redirects stderr (fd 2) to the same destination as stdout",
+        "Sends stderr to the screen only"
+      ],
+      "correctIndex": 2,
+      "explanation": "Fd 1 is stdout and fd 2 is stderr; writing 2>&1 after > run.log captures both standard output and errors cleanly into one log file."
+    },
+    {
+      "id": "linux_04",
+      "category": "linux",
+      "topic": "Text Processing",
+      "difficulty": "BEGINNER",
+      "question": "Which command searches recursively inside ./src for lines containing \"ERROR\" (case-insensitive) and prints line numbers?",
+      "options": [
+        "grep -rin \"ERROR\" ./src",
+        "cat -n ./src",
+        "find ./src -rm ERROR",
+        "ls -la ./src ERROR"
+      ],
+      "correctIndex": 0,
+      "explanation": "-r recurses directories, -i ignores case, and -n prefixes matching lines with their line numbers."
+    },
+    {
+      "id": "linux_05",
+      "category": "linux",
+      "topic": "Processes & Signals",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the critical difference between kill -15 <pid> (SIGTERM) and kill -9 <pid> (SIGKILL)?",
+      "options": [
+        "They send identical signals",
+        "SIGKILL saves open files first",
+        "SIGTERM politely asks the process to shut down cleanly (can be caught for cleanup/flushing); SIGKILL forcibly kills it immediately in the kernel and cannot be caught",
+        "SIGTERM reboots Linux"
+      ],
+      "correctIndex": 2,
+      "explanation": "Always try SIGTERM (default for kill) first so apps can close DB connections cleanly; reserve SIGKILL (-9) for hung processes ignoring SIGTERM."
+    },
+    {
+      "id": "linux_06",
+      "category": "linux",
+      "topic": "Finding Files",
+      "difficulty": "BEGINNER",
+      "question": "Which command finds all .log files inside /var/log modified in the last 7 days?",
+      "options": [
+        "find /var/log -name \"*.log\" -mtime -7",
+        "locate -7 *.log",
+        "ls -mtime 7 /var/log",
+        "grep -f *.log /var/log"
+      ],
+      "correctIndex": 0,
+      "explanation": "find traverses directories live supporting -name globs and -mtime -N (modified fewer than N*24 hours ago)."
+    },
+    {
+      "id": "linux_07",
+      "category": "linux",
+      "topic": "System Monitoring",
+      "difficulty": "BEGINNER",
+      "question": "How do you inspect live trailing additions to a growing server log file /var/log/app.log?",
+      "options": [
+        "head -n 10 /var/log/app.log",
+        "chmod +f /var/log/app.log",
+        "tail -f /var/log/app.log",
+        "wc -l /var/log/app.log"
+      ],
+      "correctIndex": 2,
+      "explanation": "tail -f (follow) prints the end of the file and streams new lines in real time as processes append them."
+    },
+    {
+      "id": "linux_08",
+      "category": "linux",
+      "topic": "Ownership",
+      "difficulty": "BEGINNER",
+      "question": "Which command changes both owner and group of /srv/app recursively to user deploy and group www-data?",
+      "options": [
+        "chown -R deploy:www-data /srv/app",
+        "chgrp deploy /srv/app",
+        "usermod -R deploy /srv/app",
+        "chmod -R deploy:www-data /srv/app"
+      ],
+      "correctIndex": 0,
+      "explanation": "chown user:group updates file ownership, and -R applies it recursively across subdirectories."
+    },
+    {
+      "id": "linux_09",
+      "category": "linux",
+      "topic": "Disk & Storage",
+      "difficulty": "BEGINNER",
+      "question": "How do df -h and du -sh * differ when troubleshooting a full Linux disk?",
+      "options": [
+        "df shows RAM usage",
+        "du formats drives; df deletes files",
+        "df -h shows overall free/used space per mounted filesystem; du -sh * summarizes disk space consumed by each folder/file in the current directory",
+        "They report identical numbers always"
+      ],
+      "correctIndex": 2,
+      "explanation": "Run df -h first to locate which mount is 100% full, then drill down with du -sh * to pinpoint which folders consume space."
+    },
+    {
+      "id": "linux_10",
+      "category": "linux",
+      "topic": "Shell Scripting",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a bash script, what does set -euo pipefail at the top do?",
+      "options": [
+        "Enables parallel execution",
+        "Exits on non-zero command status (-e), treats unset variables as errors (-u), and fails pipelines if any command fails (pipefail)",
+        "Encrypts the script",
+        "Disables stderr"
+      ],
+      "correctIndex": 1,
+      "explanation": "set -euo pipefail (strict mode) prevents scripts from silently continuing after failed commands or empty uninitialized variables."
+    },
+    {
+      "id": "linux_11",
+      "category": "linux",
+      "topic": "Networking Tools",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which modern Linux command quickly lists listening TCP/UDP ports and the processes bound to them?",
+      "options": [
+        "ls -p",
+        "chmod -l",
+        "df -p",
+        "ss -tulnp"
+      ],
+      "correctIndex": 3,
+      "explanation": "ss (socket statistics, replacing older netstat) with -tulnp shows TCP/UDP listening sockets, numeric ports, and owning process PIDs."
+    },
+    {
+      "id": "linux_12",
+      "category": "linux",
+      "topic": "Text Tools",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a pipeline, what are awk and sed each best suited for?",
+      "options": [
+        "awk edits binary images; sed manages systemd",
+        "sed excels at stream line editing/regex substitutions (s/old/new/g); awk excels at column/field parsing and reporting ($1, $2)",
+        "Both only count lines",
+        "sed requires Python"
+      ],
+      "correctIndex": 1,
+      "explanation": "Use sed for inline pattern replacement/line filtering and awk for structured column extraction, sums, and formatted reports."
+    },
+    {
+      "id": "linux_13",
+      "category": "linux",
+      "topic": "Systemd",
+      "difficulty": "BEGINNER",
+      "question": "Which command restarts the nginx service and checks its current status/logs on modern systemd Linux distributions?",
+      "options": [
+        "cron restart nginx",
+        "ls /etc/nginx",
+        "apt restart nginx",
+        "systemctl restart nginx && systemctl status nginx"
+      ],
+      "correctIndex": 3,
+      "explanation": "systemctl manages systemd units (start, stop, restart, enable, status), while journalctl -u nginx inspects its logs."
+    },
+    {
+      "id": "linux_14",
+      "category": "linux",
+      "topic": "Archiving",
+      "difficulty": "BEGINNER",
+      "question": "What does tar -czvf backup.tar.gz ./project do?",
+      "options": [
+        "Extracts backup.tar.gz",
+        "Creates (-c) a gzip-compressed (-z) verbose (-v) tar archive file (-f) named backup.tar.gz from ./project",
+        "Uploads backup via SSH",
+        "Deletes ./project"
+      ],
+      "correctIndex": 1,
+      "explanation": "-c creates, -z filters through gzip, -v lists processed files, and -f names the archive file (-xzvf extracts it)."
+    },
+    {
+      "id": "linux_15",
+      "category": "linux",
+      "topic": "Environment",
+      "difficulty": "BEGINNER",
+      "question": "What does the $PATH environment variable control?",
+      "options": [
+        "Current working directory only",
+        "User home folder permissions",
+        "Maximum RAM limit",
+        "Colon-separated list of directories the shell searches in order when resolving an executable command name"
+      ],
+      "correctIndex": 3,
+      "explanation": "When you type `python3`, the shell checks each directory in $PATH (like /usr/local/bin:/usr/bin) until it finds an executable binary."
+    },
+    {
+      "id": "linux_16",
+      "category": "linux",
+      "topic": "Shebang",
+      "difficulty": "BEGINNER",
+      "question": "What is the purpose of #!/usr/bin/env bash as the very first line of a shell script?",
+      "options": [
+        "It is an ignored decorative banner",
+        "The shebang tells the kernel which interpreter binary should execute the file when run directly (./script.sh)",
+        "It grants root permissions",
+        "It compiles bash to C"
+      ],
+      "correctIndex": 1,
+      "explanation": "Using /usr/bin/env locates the interpreter cleanly via $PATH across distributions where bash or python3 paths vary."
+    },
+    {
+      "id": "linux_17",
+      "category": "linux",
+      "topic": "Special Directories",
+      "difficulty": "BEGINNER",
+      "question": "What is /proc in the Linux filesystem hierarchy?",
+      "options": [
+        "A backup folder of user photos",
+        "A cache of deleted files",
+        "The bootloader partition",
+        "A virtual pseudo-filesystem exposed by the kernel containing live process info (/proc/<pid>) and system/CPU stats"
+      ],
+      "correctIndex": 3,
+      "explanation": "Files like /proc/cpuinfo, /proc/meminfo, and /proc/1234/fd dynamically expose kernel and process state on demand."
+    },
+    {
+      "id": "linux_18",
+      "category": "linux",
+      "topic": "Job Control",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why can a script started with `python3 train.py &` still die when your SSH terminal disconnects, and how does `nohup` or `tmux` fix that?",
+      "options": [
+        "Background jobs run out of RAM",
+        "Closing the shell sends SIGHUP to child jobs; `nohup` ignores SIGHUP while `tmux`/`screen` detaches persistent sessions completely",
+        "& runs synchronously",
+        "SSH deletes files on exit"
+      ],
+      "correctIndex": 1,
+      "explanation": "SIGHUP terminates terminal-attached jobs on disconnect unless detached via nohup, disown, systemd, or a terminal multiplexer like tmux."
+    },
+    {
+      "id": "linux_19",
+      "category": "linux",
+      "topic": "Links",
+      "difficulty": "BEGINNER",
+      "question": "Which command creates a symbolic link named current pointing to release_v2?",
+      "options": [
+        "cp -s release_v2 current",
+        "touch -l current release_v2",
+        "mv -l release_v2 current",
+        "ln -s release_v2 current"
+      ],
+      "correctIndex": 3,
+      "explanation": "ln -s <target> <link_name> creates a symbolic link; omitting -s creates a hard link."
+    },
+    {
+      "id": "linux_20",
+      "category": "linux",
+      "topic": "Exit Codes",
+      "difficulty": "BEGINNER",
+      "question": "In Linux/POSIX convention, what does an exit code ($?) of 0 indicate vs a non-zero exit code?",
+      "options": [
+        "0 means background job",
+        "1 indicates success; 0 indicates crash",
+        "0 indicates success; any non-zero value (1–255) indicates failure/error",
+        "Exit codes are always negative"
+      ],
+      "correctIndex": 2,
+      "explanation": "Shell operators like && and || inspect $? directly: `cmd1 && cmd2` runs cmd2 only if cmd1 exited with 0."
+    },
+    {
+      "id": "linux_21",
+      "category": "linux",
+      "topic": "Scheduling",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a crontab entry `30 2 * * 1 /usr/local/bin/backup.sh`, when does backup.sh run?",
+      "options": [
+        "At 02:30 AM every Monday (minute=30, hour=2, day=*, month=*, weekday=1)",
+        "Once per year",
+        "Every 2nd of the month at 3:01",
+        "Every 30 seconds"
+      ],
+      "correctIndex": 0,
+      "explanation": "Cron fields are: minute (0-59), hour (0-23), day of month (1-31), month (1-12), day of week (0/7=Sun, 1=Mon)."
+    },
+    {
+      "id": "linux_22",
+      "category": "linux",
+      "topic": "Shell Variables",
+      "difficulty": "BEGINNER",
+      "question": "How do single quotes ('...') differ from double quotes (\"...\") in Bash?",
+      "options": [
+        "They are identical",
+        "Double quotes treat $var literally",
+        "Single quotes preserve every character literally (no $var expansion); double quotes allow variable/command expansion while preventing word splitting",
+        "Single quotes expand $HOME"
+      ],
+      "correctIndex": 2,
+      "explanation": "Always double-quote \"$var\" to preserve spaces safely while still expanding variables; use single quotes when passing literal regex/awk strings."
+    },
+    {
+      "id": "linux_23",
+      "category": "linux",
+      "topic": "Privilege Escalation",
+      "difficulty": "BEGINNER",
+      "question": "What does `sudo` do compared to logging in directly as `root`?",
+      "options": [
+        "Grants temporary authorized per-command root privilege using the user's own password with audit logging in /var/log/auth.log",
+        "Disables all file permissions permanently",
+        "Turns off SELinux",
+        "Shares root passwords with all users"
+      ],
+      "correctIndex": 0,
+      "explanation": "sudo limits blast radius via /etc/sudoers rules and logs exactly which user ran which privileged command."
+    },
+    {
+      "id": "linux_24",
+      "category": "linux",
+      "topic": "xargs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is `find . -name \"*.tmp\" -print0 | xargs -0 rm` safer than `rm $(find . -name \"*.tmp\")`?",
+      "options": [
+        "xargs skips subdirectories",
+        "xargs compresses files first",
+        "-print0 and -0 separate paths with NUL bytes so filenames containing spaces or newlines won't break or delete wrong paths",
+        "rm ignores spaces automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "NUL-delimited piping handles arbitrary spaces/special characters in filenames cleanly and batches long argument lists safely."
+    },
+    {
+      "id": "linux_25",
+      "category": "linux",
+      "topic": "Directory Permissions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the execute bit (x) mean on a Linux DIRECTORY (as opposed to a regular file)?",
+      "options": [
+        "Allows entering/traversing the directory (cd) and accessing file metadata/inodes inside it",
+        "Automatically executes all scripts inside",
+        "Allows deleting the directory name",
+        "Allows running the directory as a binary"
+      ],
+      "correctIndex": 0,
+      "explanation": "On a directory: r lists filenames, w creates/renames/deletes entries, and x permits traversing into the directory."
+    },
+    {
+      "id": "linux_26",
+      "category": "linux",
+      "topic": "Special Permissions",
+      "difficulty": "ADVANCED",
+      "question": "Why does `/tmp` typically have permissions `drwxrwxrwt` (the Sticky Bit `t`, octal 1777)?",
+      "options": [
+        "To keep deleted files forever",
+        "To run everything as root",
+        "So any user can create temp files there, but only the file's owner (or directory owner/root) can delete or rename their own files",
+        "To make /tmp read-only"
+      ],
+      "correctIndex": 2,
+      "explanation": "Without the sticky bit on a world-writable folder like /tmp, any user could delete another user's temporary files."
+    },
+    {
+      "id": "linux_27",
+      "category": "linux",
+      "topic": "Sorting & Counting",
+      "difficulty": "BEGINNER",
+      "question": "Why must you run `sort` before `uniq -c` to count duplicate lines across a file?",
+      "options": [
+        "uniq only collapses ADJACENT duplicate lines",
+        "uniq deletes unsorted files",
+        "sort counts lines automatically",
+        "uniq works only on numbers"
+      ],
+      "correctIndex": 0,
+      "explanation": "uniq compares neighboring lines only, so `sort file.txt | uniq -c | sort -nr` is the classic frequency histogram pipeline."
+    },
+    {
+      "id": "linux_28",
+      "category": "linux",
+      "topic": "SSH",
+      "difficulty": "BEGINNER",
+      "question": "When using SSH key authentication, which key stays strictly secret on your laptop and which key is appended on the remote server?",
+      "options": [
+        "Keys are optional for passwords",
+        "Public key stays secret; private key goes on the server",
+        "Private key (~/.ssh/id_ed25519) stays secret locally; Public key (.pub) goes into remote ~/.ssh/authorized_keys",
+        "Both keys go into GitHub public repos"
+      ],
+      "correctIndex": 2,
+      "explanation": "Never share or upload your private key; the remote server verifies your signature using the matching public key in authorized_keys."
+    },
+    {
+      "id": "linux_29",
+      "category": "linux",
+      "topic": "Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "When inspecting `free -h`, why is the `available` memory column more accurate than `free` memory for knowing how much RAM apps can still use?",
+      "options": [
+        "Linux uses unused RAM dynamically for disk page caches (buff/cache) that are instantly reclaimed whenever applications need memory",
+        "free includes swap",
+        "available ignores kernel memory",
+        "buff/cache cannot be freed"
+      ],
+      "correctIndex": 0,
+      "explanation": "Seeing tiny 'free' RAM is normal on healthy Linux servers because the kernel caches disk reads in RAM and gives it right back on demand."
+    },
+    {
+      "id": "linux_30",
+      "category": "linux",
+      "topic": "Process Tools",
+      "difficulty": "BEGINNER",
+      "question": "Which command finds what process currently holds an open handle on a locked file or port (often explaining 'Device or resource busy' on umount)?",
+      "options": [
+        "touch",
+        "uname -a",
+        "mkdir",
+        "lsof (or fuser)"
+      ],
+      "correctIndex": 3,
+      "explanation": "lsof (List Open Files) shows processes holding files, sockets, and deleted-but-still-open large logs."
+    },
+    {
+      "id": "linux_31",
+      "category": "linux",
+      "topic": "Remote Sync",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is `rsync -avz` preferred over `scp -r` for recurring directory backups over the network?",
+      "options": [
+        "scp compresses files into MP4",
+        "rsync uses a delta-transfer algorithm transferring only changed file blocks and preserves symlinks/permissions/timestamps cleanly",
+        "rsync requires no SSH",
+        "scp works only on Windows"
+      ],
+      "correctIndex": 1,
+      "explanation": "rsync skips unchanged files and syncs only modified portions, making incremental syncs dramatically faster."
+    },
+    {
+      "id": "linux_32",
+      "category": "linux",
+      "topic": "Package & CLI",
+      "difficulty": "BEGINNER",
+      "question": "What does `curl -I https://example.com` fetch?",
+      "options": [
+        "Downloads the entire video stream",
+        "Uploads local files",
+        "Runs traceroute",
+        "Sends an HTTP HEAD request displaying only response status and HTTP headers"
+      ],
+      "correctIndex": 3,
+      "explanation": "curl -I (or --head) inspects status codes, Cache-Control, Content-Type, and redirects cleanly without downloading the body."
+    },
+    {
+      "id": "linux_33",
+      "category": "linux",
+      "topic": "Shell Shortcuts",
+      "difficulty": "BEGINNER",
+      "question": "What do Ctrl+C and Ctrl+Z send in an interactive Linux terminal?",
+      "options": [
+        "Both delete the terminal window",
+        "Ctrl+C sends SIGINT (interrupt/terminate foreground job); Ctrl+Z sends SIGTSTP (suspend/pause job to background)",
+        "Ctrl+Z permanently exits bash",
+        "Ctrl+C copies text"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ctrl+C aborts the running foreground command, whereas Ctrl+Z pauses it so you can inspect files and resume with `fg` or `bg`."
+    },
+    {
+      "id": "linux_34",
+      "category": "linux",
+      "topic": "User Info",
+      "difficulty": "BEGINNER",
+      "question": "Where are local user account definitions (username, UID, GID, shell) stored, vs hashed passwords on modern Linux?",
+      "options": [
+        "Both live in /tmp/users",
+        "/bin/passwd stores hashes",
+        "/etc/hosts stores passwords",
+        "/etc/passwd stores user info (world-readable); /etc/shadow stores salted password hashes (root-only)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Moving password hashes out of readable /etc/passwd into restricted /etc/shadow (0640/0000) prevents non-root users from brute-forcing hashes."
+    },
+    {
+      "id": "linux_35",
+      "category": "linux",
+      "topic": "Process Tree",
+      "difficulty": "BEGINNER",
+      "question": "Which command searches all running processes for a matching name or inspects full command lines?",
+      "options": [
+        "cat /proc/meminfo",
+        "ps aux | grep <name> (or pgrep -af <name>)",
+        "uname -r",
+        "pwd"
+      ],
+      "correctIndex": 1,
+      "explanation": "ps aux lists all users' processes cleanly, and pgrep -af lists matching PIDs with full command strings without matching grep itself."
+    },
+    {
+      "id": "linux_36",
+      "category": "linux",
+      "topic": "Text Columns",
+      "difficulty": "BEGINNER",
+      "question": "Which command extracts the 1st and 3rd colon-delimited columns from /etc/passwd?",
+      "options": [
+        "grep -c 1,3 /etc/passwd",
+        "sed -d 1,3 /etc/passwd",
+        "head -c 3 /etc/passwd",
+        "cut -d':' -f1,3 /etc/passwd"
+      ],
+      "correctIndex": 3,
+      "explanation": "cut -d sets the delimiter character and -f picks the target field indices quickly for structured text."
+    },
+    {
+      "id": "linux_37",
+      "category": "linux",
+      "topic": "Kernel Info",
+      "difficulty": "BEGINNER",
+      "question": "Which command prints the running Linux kernel release version and architecture (e.g., x86_64/aarch64)?",
+      "options": [
+        "hostname",
+        "uname -r -m (or uname -a)",
+        "whoami",
+        "uptime"
+      ],
+      "correctIndex": 1,
+      "explanation": "uname -a outputs kernel name, hostname, release, version, and machine CPU architecture."
+    },
+    {
+      "id": "linux_38",
+      "category": "linux",
+      "topic": "Deleted Open Files",
+      "difficulty": "ADVANCED",
+      "question": "Why might `df -h` still show a disk partition 100% full right after you `rm` a 20 GB log file?",
+      "options": [
+        "df updates only hourly",
+        "Linux compressed it into swap",
+        "rm moved it to Desktop",
+        "A running process still holds an open file descriptor to that deleted file, so kernel inode/data blocks stay allocated until that process closes it or restarts"
+      ],
+      "correctIndex": 3,
+      "explanation": "Unlinking removes only the directory name; blocks are freed only when link count == 0 AND open FD count == 0 (inspect with `lsof +L1`)."
+    },
+    {
+      "id": "linux_39",
+      "category": "linux",
+      "topic": "Sourcing Scripts",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does running `source .env.sh` (or `. .env.sh`) differ from `./.env.sh`?",
+      "options": [
+        "They behave identically",
+        "`source` executes commands inside the CURRENT shell process so exported variables persist; `./script` runs in a subshell whose env changes vanish on exit",
+        "`source` compiles C code",
+        "`./script` modifies the parent shell's directory"
+      ],
+      "correctIndex": 1,
+      "explanation": "Use `source` when a script must export environment variables or activate virtual environments (venv) in your active terminal."
+    },
+    {
+      "id": "linux_40",
+      "category": "linux",
+      "topic": "umask",
+      "difficulty": "INTERMEDIATE",
+      "question": "With a default umask of 0022, what permissions do newly created regular files (base 666) and directories (base 777) receive?",
+      "options": [
+        "Files: 644 (rw-r--r--), Directories: 755 (rwxr-xr-x)",
+        "Files: 777, Directories: 000",
+        "Files: 600, Directories: 700",
+        "Files: 666, Directories: 777"
+      ],
+      "correctIndex": 0,
+      "explanation": "umask masks out bits (bitwise AND with ~umask): 666 & ~022 = 644 for files, 777 & ~022 = 755 for directories."
+    },
+    {
+      "id": "linux_41",
+      "category": "linux",
+      "topic": "Standard Streams",
+      "difficulty": "BEGINNER",
+      "question": "What are the three standard file descriptors opened for every POSIX process by default?",
+      "options": [
+        "0: network, 1: disk, 2: screen",
+        "1: stdin, 2: stdout, 3: stderr",
+        "0: stdin, 1: stdout, 2: stderr",
+        "0: stderr, 1: stdin, 2: stdout"
+      ],
+      "correctIndex": 2,
+      "explanation": "FD 0 reads input (stdin), FD 1 writes normal output (stdout), and FD 2 writes diagnostics/errors (stderr)."
+    },
+    {
+      "id": "linux_42",
+      "category": "linux",
+      "topic": "CPU Load",
+      "difficulty": "INTERMEDIATE",
+      "question": "On a 4-core CPU server, what does a 1-minute Load Average of 4.0 typically indicate vs 12.0?",
+      "options": [
+        "4.0 means roughly full saturation (4 runnable/uninterruptible tasks matching 4 cores); 12.0 means heavy queueing/overload (3x capacity)",
+        "4.0 means 4% CPU usage",
+        "12.0 means 12 GB free RAM",
+        "Load average ignores I/O wait"
+      ],
+      "correctIndex": 0,
+      "explanation": "Compare Load Average against total CPU cores: Load <= cores indicates headroom; Load >> cores indicates CPU or uninterruptible I/O bottlenecks."
+    },
+    {
+      "id": "linux_43",
+      "category": "linux",
+      "topic": "File Checksums",
+      "difficulty": "BEGINNER",
+      "question": "Which command computes a cryptographic integrity digest of a downloaded ISO or tarball to verify it wasn't corrupted or tampered with?",
+      "options": [
+        "file file.tar.gz",
+        "wc -c file.tar.gz",
+        "sha256sum file.tar.gz",
+        "stat file.tar.gz"
+      ],
+      "correctIndex": 2,
+      "explanation": "sha256sum computes the SHA-256 fingerprint to compare against the publisher's official checksum."
+    },
+    {
+      "id": "linux_44",
+      "category": "linux",
+      "topic": "Which vs Type",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which command tells you whether a command name (like `cd`, `ls`, or `ll`) is a shell builtin, alias, function, or external binary?",
+      "options": [
+        "type <cmd>",
+        "cat <cmd>",
+        "df <cmd>",
+        "ls <cmd>"
+      ],
+      "correctIndex": 0,
+      "explanation": "`type` (built into bash/zsh) identifies aliases, functions, builtins, and external binary paths accurately."
+    },
+    {
+      "id": "linux_45",
+      "category": "linux",
+      "topic": "Journal Logs",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you inspect recent systemd logs strictly for the `docker` unit since the last boot?",
+      "options": [
+        "ps -u docker",
+        "systemctl cat docker",
+        "journalctl -u docker -b",
+        "tail /etc/docker"
+      ],
+      "correctIndex": 2,
+      "explanation": "-u filters by unit name and -b limits output to the current boot session."
+    },
+    {
+      "id": "linux_46",
+      "category": "linux",
+      "topic": "DNS CLI",
+      "difficulty": "BEGINNER",
+      "question": "Which commands query DNS records (A, MX, TXT, NS) directly from a terminal?",
+      "options": [
+        "dig or nslookup",
+        "ping only",
+        "df",
+        "chmod"
+      ],
+      "correctIndex": 0,
+      "explanation": "dig example.com MX (or +short) gives full, exact DNS answers, TTLs, and authoritative server details."
+    },
+    {
+      "id": "linux_47",
+      "category": "linux",
+      "topic": "Subshells",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does `cd /tmp` inside a pipeline `(cd /tmp && ls)` or `cat file | read line` NOT change the parent shell's directory or variables?",
+      "options": [
+        "Because /tmp is virtual",
+        "Because cd only works interactively",
+        "Because parentheses (...) and pipeline stages execute inside child subshells with copied environments",
+        "Because pipes delete variables"
+      ],
+      "correctIndex": 2,
+      "explanation": "Subshells cannot mutate their parent shell's working directory or variable table; use process substitution `< <(cmd)` when setting variables in the main shell."
+    },
+    {
+      "id": "linux_48",
+      "category": "linux",
+      "topic": "Permissions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the SUID bit (e.g., `-rwsr-xr-x` on `/usr/bin/passwd`) allow?",
+      "options": [
+        "Executes the binary with the effective privileges of the file's OWNER (usually root) rather than the invoking user",
+        "Prevents execution",
+        "Allows anyone to overwrite the binary",
+        "Compresses the binary"
+      ],
+      "correctIndex": 0,
+      "explanation": "SUID enables regular users to run controlled privileged helpers like `passwd` (updating /etc/shadow safely) without full root shell access."
+    },
+    {
+      "id": "linux_49",
+      "category": "linux",
+      "topic": "Text Utilities",
+      "difficulty": "BEGINNER",
+      "question": "Which command counts lines, words, and bytes in a text file or standard input?",
+      "options": [
+        "cmp",
+        "tr",
+        "wc (e.g., wc -l for line count)",
+        "nl"
+      ],
+      "correctIndex": 2,
+      "explanation": "wc -l is the fastest way to count lines returned by grep, find, or CSV files."
+    },
+    {
+      "id": "linux_50",
+      "category": "linux",
+      "topic": "Path Expansion",
+      "difficulty": "BEGINNER",
+      "question": "What does `/dev/null` act as when you redirect command output `cmd > /dev/null 2>&1`?",
+      "options": [
+        "A permanent log file on SSD",
+        "The special character device ('bit bucket') that discards all data written to it and returns EOF on read",
+        "System swap partition",
+        "Root's home directory"
+      ],
+      "correctIndex": 1,
+      "explanation": "Writing to /dev/null silently drops unwanted stdout/stderr output cleanly without filling disk."
+    }
+  ]
+}

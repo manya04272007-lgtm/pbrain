@@ -2974,7 +2974,7 @@ const CyberModule = (() => {
 // ============================================================================
 const InterviewModule = (() => {
   let data = null;
-  let tab = "technical"; // technical | hr | aptitude | coding
+  let tab = "mcq"; // mcq | technical | hr | coding
   let activeChallengeIdx = 0;
   let activeLang = "PYTHON";
   let selectedItemKey = null; // null = directory grid; string = dedicated full-page topic view
@@ -3018,30 +3018,43 @@ const InterviewModule = (() => {
   }
 
   function render() {
+    const tabsEl = document.getElementById("interviewTabs");
+    if (tabsEl) {
+      tabsEl.innerHTML = [
+        { id: "mcq", label: "MCQ Bank (1,250)" },
+        { id: "technical", label: "Technical FAQs" },
+        { id: "hr", label: "HR Behavioral" },
+        { id: "coding", label: `Coding Challenges (${(data && data.codingChallenges ? data.codingChallenges.length : 3)})` }
+      ].map(t => `<button class="chip ${tab === t.id ? "active" : ""}" data-testid="iv_tab_${t.id}" onclick="InterviewModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")
+      + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('campus_prep')" type="button">⚡ Campus Practice Zone →</button>`;
+    }
+
+    const body = document.getElementById("interviewBody");
+    if (!body) return;
+
+    if (tab === "mcq") {
+      selectedItemKey = null;
+      if (typeof PBrainInterview !== "undefined" && PBrainInterview.render) {
+        PBrainInterview.render(body);
+        if (!data) ensureLoaded().then(() => {
+          const chChip = document.querySelector("[data-testid='iv_tab_coding']");
+          if (chChip && data && data.codingChallenges) chChip.textContent = `Coding Challenges (${data.codingChallenges.length})`;
+        }).catch(() => {});
+      } else {
+        body.innerHTML = `<div class="card">Campus MCQ Bank module is loading...</div>`;
+      }
+      return;
+    }
+
     if (!data) {
       ensureLoaded().then(() => render()).catch(() => {});
-      const b = document.getElementById("interviewBody");
-      if (b) b.innerHTML = `<div class="card">Loading interview &amp; coding preparation bank...</div>`;
+      body.innerHTML = `<div class="card">Loading interview &amp; coding preparation bank...</div>`;
       return;
     }
 
     const activeEl = typeof document !== "undefined" ? document.activeElement : null;
     const focusId = activeEl && activeEl.id ? activeEl.id : null;
     const focusSel = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
-
-    const tabsEl = document.getElementById("interviewTabs");
-    if (tabsEl) {
-      tabsEl.innerHTML = [
-        { id: "technical", label: "Technical FAQs" },
-        { id: "hr", label: "HR Behavioral" },
-        { id: "aptitude", label: `Aptitude (${(data.aptitude || []).length})` },
-        { id: "coding", label: `Coding Challenges (${(data.codingChallenges || []).length})` }
-      ].map(t => `<button class="chip ${tab === t.id ? "active" : ""}" onclick="InterviewModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`).join("")
-      + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('campus_prep')" type="button">⚡ Campus Practice Zone →</button>`;
-    }
-
-    const body = document.getElementById("interviewBody");
-    if (!body) return;
 
     if (tab === "aptitude") {
       selectedItemKey = null;
@@ -3233,16 +3246,45 @@ const InterviewModule = (() => {
 
   return {
     render,
-    getState: () => ({ tab, selectedItemKey }),
+    getState: () => {
+      const ivState = typeof PBrainInterview !== "undefined" && PBrainInterview.getState ? PBrainInterview.getState() : null;
+      return {
+        tab,
+        selectedItemKey,
+        activeMcqCategory: tab === "mcq" && ivState ? ivState.activeCategoryId : null,
+        inMcqSession: tab === "mcq" && ivState ? !!ivState.inSession : false
+      };
+    },
     setTab(t) {
-      tab = t;
+      if (t === "aptitude") {
+        tab = "mcq";
+        selectedItemKey = null;
+        render();
+        if (typeof PBrainInterview !== "undefined" && PBrainInterview.openCategory) {
+          PBrainInterview.openCategory("aptitude", { mode: "all" });
+        }
+        return;
+      }
+      tab = t || "mcq";
       selectedItemKey = null;
       render();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
+    openMcqCategory(catId, opts) {
+      tab = "mcq";
+      selectedItemKey = null;
+      render();
+      if (typeof PBrainInterview !== "undefined" && PBrainInterview.openCategory) {
+        PBrainInterview.openCategory(catId, opts || { mode: "all" });
+      }
+    },
     setSearch(q) { searchQ = q || ""; render(); },
     setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },
     openItem(tabName, itemKey) {
+      if (tabName === "mcq" && typeof PBrainInterview !== "undefined" && PBrainInterview.openCategory) {
+        this.openMcqCategory(itemKey);
+        return;
+      }
       tab = tabName === "hr" ? "hr" : "technical";
       selectedItemKey = itemKey || null;
       const vp = document.getElementById("mainViewport");
@@ -3251,6 +3293,10 @@ const InterviewModule = (() => {
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     closeItem() {
+      if (tab === "mcq" && typeof PBrainInterview !== "undefined" && PBrainInterview.closeSession) {
+        PBrainInterview.closeSession();
+        return;
+      }
       selectedItemKey = null;
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;

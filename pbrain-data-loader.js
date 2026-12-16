@@ -19,6 +19,16 @@ const PBrainDataLoader = (() => {
     campus_prep: "./data/career_interview.json"
   };
 
+  const INTERVIEW_BANK_FILES = [
+    "./data/interview_languages_core.json",
+    "./data/interview_languages_web_db.json",
+    "./data/interview_tech_sys.json",
+    "./data/interview_tech_data_sec.json",
+    "./data/interview_placement_apt.json",
+    "./data/interview_placement_rounds.json"
+  ];
+  let interviewBankPromise = null;
+
   async function loadJson(path) {
     if (cache.has(path)) return cache.get(path);
     stats.requests++;
@@ -40,8 +50,39 @@ const PBrainDataLoader = (() => {
     return promise;
   }
 
+  async function loadInterviewBank() {
+    if (interviewBankPromise) return interviewBankPromise;
+    interviewBankPromise = Promise.all(INTERVIEW_BANK_FILES.map(loadJson)).then(chunks => {
+      const catMap = new Map();
+      const qMap = new Map();
+      const byCategory = Object.create(null);
+      chunks.forEach(chunk => {
+        (chunk && Array.isArray(chunk.categories) ? chunk.categories : []).forEach(c => {
+          if (c && c.id && !catMap.has(c.id)) catMap.set(c.id, c);
+        });
+        (chunk && Array.isArray(chunk.questions) ? chunk.questions : []).forEach(q => {
+          if (q && q.id && !qMap.has(q.id)) {
+            qMap.set(q.id, q);
+            if (!byCategory[q.category]) byCategory[q.category] = [];
+            byCategory[q.category].push(q);
+          }
+        });
+      });
+      return {
+        categories: Array.from(catMap.values()),
+        questions: Array.from(qMap.values()),
+        byCategory
+      };
+    }).catch(err => {
+      interviewBankPromise = null;
+      throw err;
+    });
+    return interviewBankPromise;
+  }
+
   return {
     COURSE_FILE_MAP,
+    INTERVIEW_BANK_FILES,
     loadJson,
     loadCourse(courseId) {
       let path = COURSE_FILE_MAP[courseId];
@@ -56,11 +97,13 @@ const PBrainDataLoader = (() => {
     loadCyber() { return loadJson("./data/cyber.json"); },
     loadQuizzes() { return loadJson("./data/quizzes.json"); },
     loadCareerInterview() { return loadJson("./data/career_interview.json"); },
+    loadInterviewBank,
     loadLinux() { return loadJson("./data/linux.json"); },
     loadCoursePractice() { return loadJson("./data/course_practice.json"); },
     loadSearchIndex() { return loadJson("./data/search_index.json"); },
     clearCache() {
       cache.clear();
+      interviewBankPromise = null;
       stats.cachedKeys = [];
       stats.lastError = null;
     },

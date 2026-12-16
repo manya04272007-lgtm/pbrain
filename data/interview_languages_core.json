@@ -1,0 +1,3796 @@
+{
+  "categories": [
+    {
+      "id": "c_prog",
+      "group": "languages",
+      "title": "C Programming",
+      "icon": "C",
+      "accent": "#2563EB",
+      "description": "Pointers, memory allocation, storage classes, arrays, strings, structures, file I/O, preprocessor & undefined behavior."
+    },
+    {
+      "id": "cpp_prog",
+      "group": "languages",
+      "title": "C++ Programming",
+      "icon": "C++",
+      "accent": "#4F46E5",
+      "description": "OOP, virtual functions, RAII, smart pointers, templates, STL containers, move semantics & memory safety."
+    },
+    {
+      "id": "java_prog",
+      "group": "languages",
+      "title": "Java Programming",
+      "icon": "☕",
+      "accent": "#EA580C",
+      "description": "JVM internals, OOP, collections, exception handling, multithreading, streams, generics & garbage collection."
+    },
+    {
+      "id": "python_prog",
+      "group": "languages",
+      "title": "Python Programming",
+      "icon": "🐍",
+      "accent": "#059669",
+      "description": "Data types, mutability, comprehensions, generators, decorators, OOP, exceptions, file I/O & scoping."
+    },
+    {
+      "id": "r_prog",
+      "group": "languages",
+      "title": "R Programming",
+      "icon": "📊",
+      "accent": "#0284C7",
+      "description": "Vectors, factors, data frames, apply family, recycling rules, tidyverse concepts, statistics & scoping."
+    }
+  ],
+  "questions": [
+    {
+      "id": "c_01",
+      "category": "c_prog",
+      "topic": "Variables & Data Types",
+      "difficulty": "BEGINNER",
+      "question": "Which format specifier is used with printf() to print a value of type size_t safely in standard C (C99 and later)?",
+      "options": [
+        "%ld",
+        "%zu",
+        "%d",
+        "%u"
+      ],
+      "correctIndex": 1,
+      "explanation": "In C99 and later, %zu is the portable length modifier and conversion specifier specifically defined for size_t values returned by sizeof or strlen()."
+    },
+    {
+      "id": "c_02",
+      "category": "c_prog",
+      "topic": "Operators & Expressions",
+      "difficulty": "BEGINNER",
+      "question": "What does the following C expression evaluate to?\nint a = 7, b = 2;\ndouble r = a / b;",
+      "options": [
+        "3.5",
+        "Compile-time error",
+        "4.0",
+        "3.0"
+      ],
+      "correctIndex": 3,
+      "explanation": "Because both a and b are int, integer division is performed first (7 / 2 = 3), and then 3 is implicitly converted to double (3.0) on assignment."
+    },
+    {
+      "id": "c_03",
+      "category": "c_prog",
+      "topic": "Operators & Expressions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the output of this C snippet?\nint x = 5, y = 10;\nif (x > 10 && ++y > 10) {}\nprintf(\"%d\", y);",
+      "options": [
+        "11",
+        "10",
+        "0",
+        "Undefined"
+      ],
+      "correctIndex": 1,
+      "explanation": "Logical AND (&&) short-circuits from left to right. Since x > 10 is false, ++y is never evaluated, so y remains 10."
+    },
+    {
+      "id": "c_04",
+      "category": "c_prog",
+      "topic": "Pointers & Arrays",
+      "difficulty": "BEGINNER",
+      "question": "Given int arr[5] = {10, 20, 30, 40, 50};, which expression accesses the value 30?",
+      "options": [
+        "*(arr + 3)",
+        "*arr + 2",
+        "&arr[2]",
+        "*(arr + 2)"
+      ],
+      "correctIndex": 3,
+      "explanation": "arr decays to a pointer to arr[0]. Adding 2 advances by 2 * sizeof(int) bytes to arr[2], so *(arr + 2) yields 30. (*arr + 2 would give 12.)"
+    },
+    {
+      "id": "c_05",
+      "category": "c_prog",
+      "topic": "Pointers & Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between sizeof(ptr) and sizeof(*ptr) when ptr is declared as int *ptr on a 64-bit system with 4-byte int?",
+      "options": [
+        "Both evaluate to 4",
+        "sizeof(ptr) is 8 and sizeof(*ptr) is 4",
+        "sizeof(ptr) is 4 and sizeof(*ptr) is 8",
+        "sizeof(*ptr) causes a dereference crash at runtime"
+      ],
+      "correctIndex": 1,
+      "explanation": "sizeof evaluates types at compile time without dereferencing memory. ptr is a pointer (8 bytes on 64-bit), while *ptr has type int (4 bytes)."
+    },
+    {
+      "id": "c_06",
+      "category": "c_prog",
+      "topic": "Strings",
+      "difficulty": "BEGINNER",
+      "question": "Why must a C character array holding the 5-letter word \"Hello\" have a minimum size of 6 bytes?",
+      "options": [
+        "One byte is reserved for array length",
+        "printf() skips index 0",
+        "Strings are 2-byte aligned",
+        "A null terminator '\\0' must be stored at the end"
+      ],
+      "correctIndex": 3,
+      "explanation": "C strings are null-terminated. Standard functions such as strlen() and printf(\"%s\") scan until they encounter '\\0', which occupies an extra byte."
+    },
+    {
+      "id": "c_07",
+      "category": "c_prog",
+      "topic": "Strings",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is wrong with the following C code?\nchar *s = \"PBrain\";\ns[0] = 'p';",
+      "options": [
+        "Missing header <string.h>",
+        "String literals reside in read-only memory; modifying *s is undefined behavior",
+        "Single quotes cannot be assigned to char",
+        "Array index should start at 1"
+      ],
+      "correctIndex": 1,
+      "explanation": "A string literal pointed to by char *s is typically placed in a read-only segment. Attempting to modify s[0] causes undefined behavior (often a segmentation fault). Use char s[] = \"PBrain\"; to create a writable array."
+    },
+    {
+      "id": "c_08",
+      "category": "c_prog",
+      "topic": "Storage Classes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is printed when fun() is called three times consecutively?\nvoid fun() { static int c = 0; c++; printf(\"%d \", c); }",
+      "options": [
+        "1 1 1",
+        "Garbage values",
+        "0 1 2",
+        "1 2 3"
+      ],
+      "correctIndex": 3,
+      "explanation": "A local static variable is initialized only once and retains its value in static storage between function calls, so c increments to 1, 2, and 3."
+    },
+    {
+      "id": "c_09",
+      "category": "c_prog",
+      "topic": "Storage Classes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What effect does the static keyword have on a global variable declared outside any function in file1.c?",
+      "options": [
+        "Stores it on the stack",
+        "Restricts its linkage to file1.c (internal linkage)",
+        "Makes it constant and read-only",
+        "Shares it automatically with file2.c"
+      ],
+      "correctIndex": 1,
+      "explanation": "At file scope, static gives a global variable or function internal linkage, hiding it from other translation units and preventing linker symbol collisions."
+    },
+    {
+      "id": "c_10",
+      "category": "c_prog",
+      "topic": "Memory Management",
+      "difficulty": "BEGINNER",
+      "question": "Which standard library function allocates a block of heap memory AND zero-initializes all bytes?",
+      "options": [
+        "calloc()",
+        "alloca()",
+        "realloc()",
+        "malloc()"
+      ],
+      "correctIndex": 0,
+      "explanation": "calloc(count, size) allocates count * size bytes on the heap and initializes every bit to zero, whereas malloc() leaves allocated memory uninitialized."
+    },
+    {
+      "id": "c_11",
+      "category": "c_prog",
+      "topic": "Memory Management",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens if you dereference a pointer after calling free(p) without reassigning p?",
+      "options": [
+        "It always returns 0",
+        "It creates a memory leak",
+        "It accesses a dangling pointer, causing undefined behavior",
+        "The OS automatically sets p to NULL"
+      ],
+      "correctIndex": 2,
+      "explanation": "free(p) releases the heap block back to the allocator, leaving p pointing to freed memory (a dangling pointer). Setting p = NULL after free(p) prevents accidental reuse."
+    },
+    {
+      "id": "c_12",
+      "category": "c_prog",
+      "topic": "Memory Management",
+      "difficulty": "ADVANCED",
+      "question": "What is the safest pattern when calling realloc(ptr, new_size)?",
+      "options": [
+        "Assign to a temporary pointer first and check for NULL before overwriting ptr",
+        "Pass &ptr instead of ptr",
+        "Call free(ptr) right before realloc(ptr, new_size)",
+        "Assign directly: ptr = realloc(ptr, new_size);"
+      ],
+      "correctIndex": 0,
+      "explanation": "If realloc() fails, it returns NULL WITHOUT freeing the original block. Overwriting ptr directly loses the only reference to the original allocation, causing a leak."
+    },
+    {
+      "id": "c_13",
+      "category": "c_prog",
+      "topic": "Loops & Control Flow",
+      "difficulty": "BEGINNER",
+      "question": "How many times does the body of a do { ... } while (0); loop execute?",
+      "options": [
+        "0 times",
+        "Depends on compiler flags",
+        "1 time",
+        "Infinite times"
+      ],
+      "correctIndex": 2,
+      "explanation": "A do-while loop checks its condition after the first iteration. Because 0 is false, the body runs exactly once—a common idiom in multi-statement C macros."
+    },
+    {
+      "id": "c_14",
+      "category": "c_prog",
+      "topic": "Control Flow",
+      "difficulty": "BEGINNER",
+      "question": "In a C switch statement, if a matching case omits the break statement, what occurs?",
+      "options": [
+        "Execution falls through into the subsequent case body",
+        "Execution exits the switch automatically",
+        "Only the default block runs",
+        "Compilation fails"
+      ],
+      "correctIndex": 0,
+      "explanation": "C switch cases are jump labels. Without break (or return), control falls directly through into the next case's statements."
+    },
+    {
+      "id": "c_15",
+      "category": "c_prog",
+      "topic": "Functions & Recursion",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is returning the address of a local non-static variable from a C function dangerous?",
+      "options": [
+        "Local variables have internal linkage",
+        "Functions cannot return pointer types in C",
+        "The local variable's stack frame is destroyed when the function returns",
+        "The returned pointer is automatically cast to void*"
+      ],
+      "correctIndex": 2,
+      "explanation": "Automatic local variables live on the stack frame of that function call. Returning &local produces a dangling pointer to reclaimed stack memory."
+    },
+    {
+      "id": "c_16",
+      "category": "c_prog",
+      "topic": "Structures & Unions",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a union differ from a struct in C?",
+      "options": [
+        "All members of a union share the same starting memory address",
+        "Union members must all be the same type",
+        "A union allocates memory on the heap",
+        "A union cannot hold pointers"
+      ],
+      "correctIndex": 0,
+      "explanation": "In a union, all members overlap at offset 0, so its size is at least as large as its largest member. Only one member holds a valid stored value at a time."
+    },
+    {
+      "id": "c_17",
+      "category": "c_prog",
+      "topic": "Structures & Alignment",
+      "difficulty": "ADVANCED",
+      "question": "Assuming 1-byte char, 4-byte int (4-byte aligned), what is the typical sizeof(struct S) for: struct S { char a; int b; char c; };?",
+      "options": [
+        "6 bytes",
+        "8 bytes",
+        "12 bytes",
+        "16 bytes"
+      ],
+      "correctIndex": 2,
+      "explanation": "a takes 1 byte + 3 padding bytes before 4-byte-aligned b (4 bytes), then c takes 1 byte + 3 trailing padding bytes so array elements stay 4-byte aligned: 4 + 4 + 4 = 12 bytes."
+    },
+    {
+      "id": "c_18",
+      "category": "c_prog",
+      "topic": "Preprocessor",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does SQR(3 + 2) expand to given #define SQR(x) x * x, and what value does it produce?",
+      "options": [
+        "11",
+        "Compile error",
+        "13",
+        "25"
+      ],
+      "correctIndex": 0,
+      "explanation": "Macro substitution is purely textual: 3 + 2 * 3 + 2. Because * has higher precedence than +, it evaluates as 3 + 6 + 2 = 11. Parenthesizing ((x) * (x)) fixes this."
+    },
+    {
+      "id": "c_19",
+      "category": "c_prog",
+      "topic": "Preprocessor",
+      "difficulty": "BEGINNER",
+      "question": "Why are #ifndef HEADER_H / #define HEADER_H / #endif guards placed inside C header files?",
+      "options": [
+        "To encrypt header contents",
+        "To inline all functions automatically",
+        "To prevent multiple inclusion of the same declarations in a translation unit",
+        "To speed up runtime malloc calls"
+      ],
+      "correctIndex": 2,
+      "explanation": "Include guards ensure a header is processed only once per .c file even when included indirectly through several headers, preventing redefinition errors."
+    },
+    {
+      "id": "c_20",
+      "category": "c_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the output of this C code?\nint a[] = {2, 4, 6, 8};\nint *p = a;\nprintf(\"%d \", *p++);\nprintf(\"%d\", *p);",
+      "options": [
+        "4 4",
+        "2 4",
+        "2 2",
+        "3 4"
+      ],
+      "correctIndex": 1,
+      "explanation": "Postfix ++ has higher precedence than unary *, but yields the original pointer value. *p++ reads *p (2) and advances p to a[1]; the second printf prints *p (4)."
+    },
+    {
+      "id": "c_21",
+      "category": "c_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the following C snippet print?\nint x = 10;\nprintf(\"%d\", sizeof(x++));\nprintf(\" %d\", x);",
+      "options": [
+        "4 11",
+        "Compile error",
+        "8 11",
+        "4 10"
+      ],
+      "correctIndex": 3,
+      "explanation": "The operand of sizeof (when not a variable-length array) is NOT evaluated at runtime; the compiler inspects only its type (int). Thus x++ never executes and x stays 10."
+    },
+    {
+      "id": "c_22",
+      "category": "c_prog",
+      "topic": "Qualifiers",
+      "difficulty": "ADVANCED",
+      "question": "When is the volatile keyword required on a variable declaration in C?",
+      "options": [
+        "To lock a mutex across threads",
+        "When the variable's value may change asynchronously outside the normal code path (e.g., hardware register or signal handler)",
+        "To force the variable into a CPU register",
+        "To guarantee atomic read-modify-write across CPU cores"
+      ],
+      "correctIndex": 1,
+      "explanation": "volatile tells the compiler not to optimize away or cache reads/writes in a register because external hardware, interrupts, or signal handlers can alter the memory location. It does NOT provide thread atomicity."
+    },
+    {
+      "id": "c_23",
+      "category": "c_prog",
+      "topic": "Pointers & Const",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does const int *p mean in C?",
+      "options": [
+        "p cannot be reassigned, but *p can be modified",
+        "p must point to NULL",
+        "Neither p nor *p can be modified",
+        "The integer pointed to by p cannot be modified through p, though p can point elsewhere"
+      ],
+      "correctIndex": 3,
+      "explanation": "Reading right-to-left: p is a pointer to const int. You can reassign p = &other, but *p = 5 is forbidden. By contrast, int *const p makes the pointer itself constant."
+    },
+    {
+      "id": "c_24",
+      "category": "c_prog",
+      "topic": "File Handling",
+      "difficulty": "BEGINNER",
+      "question": "Which fopen() mode opens an existing binary file for reading and writing without truncating its contents?",
+      "options": [
+        "\"wb+\"",
+        "\"rb+\"",
+        "\"ab\"",
+        "\"w\""
+      ],
+      "correctIndex": 1,
+      "explanation": "\"rb+\" opens an existing binary file for both reading and updating at the start of the file without wiping it. \"wb+\" truncates an existing file to zero bytes."
+    },
+    {
+      "id": "c_25",
+      "category": "c_prog",
+      "topic": "File Handling",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should the return value of fgetc(fp) be stored in an int rather than a char?",
+      "options": [
+        "fgetc returns two characters at once",
+        "fgetc returns a file descriptor",
+        "char cannot be compared with constants",
+        "EOF is typically -1 and cannot be distinguished from byte 0xFF if stored in an unsigned or 8-bit char"
+      ],
+      "correctIndex": 3,
+      "explanation": "fgetc() returns unsigned char cast to int (0..255) or EOF (-1). Storing it in a char risks confusing a valid 0xFF byte with EOF (or missing EOF altogether if char is unsigned)."
+    },
+    {
+      "id": "c_26",
+      "category": "c_prog",
+      "topic": "Debugging & Errors",
+      "difficulty": "BEGINNER",
+      "question": "Spot the bug in:\nif (status = 0) {\n    printf(\"OK\");\n}",
+      "options": [
+        "Missing semicolon after if",
+        "Assignment operator (=) is used instead of equality (==), so the condition is always false (0)",
+        "printf cannot take \"OK\"",
+        "0 is treated as true in C"
+      ],
+      "correctIndex": 1,
+      "explanation": "status = 0 assigns 0 to status and evaluates to 0 (false), so the block never executes and status is overwritten. Use == for comparison."
+    },
+    {
+      "id": "c_27",
+      "category": "c_prog",
+      "topic": "Debugging & Safety",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why was gets() removed from the C11 standard?",
+      "options": [
+        "It only worked on binary files",
+        "It requires dynamic memory allocation",
+        "It cannot read spaces",
+        "It performs no bounds checking and invites buffer overflow vulnerabilities"
+      ],
+      "correctIndex": 3,
+      "explanation": "gets() reads until a newline without knowing the destination buffer's capacity. Always use fgets(buf, sizeof(buf), stdin) instead."
+    },
+    {
+      "id": "c_28",
+      "category": "c_prog",
+      "topic": "Bitwise Operations",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you clear (set to 0) only the k-th bit (0-indexed) of an unsigned integer n?",
+      "options": [
+        "n |= (1U << k)",
+        "n &= ~(1U << k)",
+        "n ^= (1U << k)",
+        "n >>= k"
+      ],
+      "correctIndex": 1,
+      "explanation": "1U << k produces a mask with bit k set to 1. Bitwise NOT (~) flips it so bit k is 0 and all other bits are 1; ANDing preserves every bit except bit k."
+    },
+    {
+      "id": "c_29",
+      "category": "c_prog",
+      "topic": "Bitwise Operations",
+      "difficulty": "INTERMEDIATE",
+      "question": "For a positive integer n, what property does (n & (n - 1)) == 0 check?",
+      "options": [
+        "Whether n is even",
+        "Whether n has an odd number of set bits",
+        "Whether n is prime",
+        "Whether n is an exact power of 2"
+      ],
+      "correctIndex": 3,
+      "explanation": "Subtracting 1 clears the lowest set bit and flips all trailing zeros to 1s. A power of 2 has exactly one set bit, so n & (n - 1) becomes 0."
+    },
+    {
+      "id": "c_30",
+      "category": "c_prog",
+      "topic": "Function Pointers",
+      "difficulty": "ADVANCED",
+      "question": "What does the declaration int (*fp)(int, int); represent in C?",
+      "options": [
+        "A function returning a pointer to int",
+        "A syntax error",
+        "A pointer to a function that takes two ints and returns an int",
+        "An array of two integers"
+      ],
+      "correctIndex": 2,
+      "explanation": "Parentheses around (*fp) bind the asterisk to fp before the parameter list, declaring fp as a pointer to a function taking (int, int) and returning int."
+    },
+    {
+      "id": "c_31",
+      "category": "c_prog",
+      "topic": "Undefined Behavior",
+      "difficulty": "ADVANCED",
+      "question": "Why is the expression i = i++ + ++i; problematic in C?",
+      "options": [
+        "It modifies i multiple times without an intervening sequence point, causing undefined behavior",
+        "It overflows the stack",
+        "It always produces 0",
+        "++ only works on floats"
+      ],
+      "correctIndex": 0,
+      "explanation": "Modifying the same scalar object more than once without sequencing (or reading it unsequenced with a side effect) yields undefined behavior; different compilers can produce different results."
+    },
+    {
+      "id": "c_32",
+      "category": "c_prog",
+      "topic": "Arrays & Functions",
+      "difficulty": "BEGINNER",
+      "question": "Inside void process(int a[]), what does sizeof(a) evaluate to?",
+      "options": [
+        "Total byte size of the caller's array",
+        "The number of elements in a",
+        "The size of an int* pointer",
+        "Compile error"
+      ],
+      "correctIndex": 2,
+      "explanation": "In a function parameter list, int a[] is adjusted by the compiler to int *a. Therefore sizeof(a) returns the size of a pointer, which is why C functions take length separately."
+    },
+    {
+      "id": "c_33",
+      "category": "c_prog",
+      "topic": "Void Pointers",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which operation is NOT allowed directly on a void * pointer in standard ISO C?",
+      "options": [
+        "Dereferencing it with *p without casting to a typed pointer",
+        "Comparing two void * pointers for equality",
+        "Passing it to a function like qsort()",
+        "Assigning NULL to it"
+      ],
+      "correctIndex": 0,
+      "explanation": "A void * has no associated object size or type, so the compiler does not know how many bytes to read on *p. Cast it to a concrete pointer type first."
+    },
+    {
+      "id": "c_34",
+      "category": "c_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the output of:\nchar str[] = \"abc\\0def\";\nprintf(\"%zu %zu\", strlen(str), sizeof(str));",
+      "options": [
+        "7 8",
+        "6 7",
+        "3 8",
+        "3 4"
+      ],
+      "correctIndex": 2,
+      "explanation": "strlen(str) stops at the first '\\0' after 'c', returning 3. sizeof(str) counts all 8 bytes in the character array including the embedded '\\0' and implicit trailing '\\0'."
+    },
+    {
+      "id": "c_35",
+      "category": "c_prog",
+      "topic": "Enums",
+      "difficulty": "BEGINNER",
+      "question": "In enum Status { INIT = 1, RUNNING, DONE = 5, FAIL };, what integer values do RUNNING and FAIL have?",
+      "options": [
+        "RUNNING = 2, FAIL = 6",
+        "RUNNING = 0, FAIL = 1",
+        "RUNNING = 2, FAIL = 3",
+        "Compile error"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each enumerator without an explicit value takes the previous enumerator's value plus 1: INIT=1 -> RUNNING=2, DONE=5 -> FAIL=6."
+    },
+    {
+      "id": "c_36",
+      "category": "c_prog",
+      "topic": "Memory Layout",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a typical C process memory layout, where are uninitialized global and static variables stored?",
+      "options": [
+        "Stack segment",
+        "Code/Text segment",
+        "BSS segment",
+        "Heap segment"
+      ],
+      "correctIndex": 2,
+      "explanation": "Uninitialized (or zero-initialized) globals and statics reside in the BSS segment, which the OS/runtime zero-initializes before main() starts."
+    },
+    {
+      "id": "c_37",
+      "category": "c_prog",
+      "topic": "Command-Line Arguments",
+      "difficulty": "BEGINNER",
+      "question": "If you run ./app data.txt 42 from a shell, what are argc and argv[0] inside main(int argc, char *argv[])?",
+      "options": [
+        "argc = 3, argv[0] = \"./app\"",
+        "argc = 4, argv[0] = \"\"",
+        "argc = 2, argv[0] = \"42\"",
+        "argc = 2, argv[0] = \"data.txt\""
+      ],
+      "correctIndex": 0,
+      "explanation": "argv[0] holds the program invocation name (\"./app\"), argv[1] is \"data.txt\", and argv[2] is \"42\", making argc equal to 3."
+    },
+    {
+      "id": "c_38",
+      "category": "c_prog",
+      "topic": "Typedef & Pointers",
+      "difficulty": "INTERMEDIATE",
+      "question": "Given typedef int* IntPtr; IntPtr a, b;, what are the types of a and b?",
+      "options": [
+        "a is int* and b is int",
+        "Syntax error",
+        "Both a and b are int*",
+        "Both a and b are int"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unlike a #define macro, typedef creates a true type alias. Both a and b are declared as int* (whereas #define IntPtr int* would make b an int)."
+    },
+    {
+      "id": "c_39",
+      "category": "c_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the following C code output?\nint mat[2][3] = {{1, 2, 3}, {4, 5, 6}};\nprintf(\"%d\", *(*(mat + 1) + 2));",
+      "options": [
+        "6",
+        "4",
+        "5",
+        "3"
+      ],
+      "correctIndex": 0,
+      "explanation": "*(mat + 1) selects row 1 ({4, 5, 6}), and adding 2 points to element index 2 of that row, yielding mat[1][2] = 6."
+    },
+    {
+      "id": "c_40",
+      "category": "c_prog",
+      "topic": "Library Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "When copying overlapping memory regions (e.g., shifting elements right inside the same array), which C library function is guaranteed safe?",
+      "options": [
+        "memcpy()",
+        "strncpy()",
+        "strcpy()",
+        "memmove()"
+      ],
+      "correctIndex": 3,
+      "explanation": "memcpy() has undefined behavior when source and destination overlap. memmove() handles overlapping memory safely as if copying through a temporary buffer."
+    },
+    {
+      "id": "c_41",
+      "category": "c_prog",
+      "topic": "Advanced C",
+      "difficulty": "ADVANCED",
+      "question": "What does the C99 restrict keyword on pointer parameters like void add(int *restrict a, int *restrict b) promise the compiler?",
+      "options": [
+        "Both pointers are NULL-checked automatically",
+        "The pointed-to memory regions do not alias/overlap during that scope",
+        "The pointers point to read-only memory",
+        "The pointers cannot be incremented"
+      ],
+      "correctIndex": 1,
+      "explanation": "restrict is an optimization contract telling the compiler that for the pointer's lifetime, no other pointer accesses the same object, enabling vectorization and register caching."
+    },
+    {
+      "id": "c_42",
+      "category": "c_prog",
+      "topic": "Debugging & Errors",
+      "difficulty": "BEGINNER",
+      "question": "Why does scanf(\"%d\", x); cause a crash or warning when x is an int?",
+      "options": [
+        "scanf requires %ld for int",
+        "x must be initialized to 1 first",
+        "scanf only works on strings",
+        "scanf needs the memory address &x to store the parsed integer"
+      ],
+      "correctIndex": 3,
+      "explanation": "C passes arguments by value. scanf() must receive &x (an int*) so it knows where in memory to write the input number."
+    },
+    {
+      "id": "c_43",
+      "category": "c_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is printed by:\nunsigned int u = 0;\nu--;\nprintf(\"%d\", u > 0);",
+      "options": [
+        "0",
+        "1",
+        "-1",
+        "Compile error"
+      ],
+      "correctIndex": 1,
+      "explanation": "Unsigned integer underflow wraps modulo 2^N to UINT_MAX (e.g., 4294967295), which is strictly greater than 0, so u > 0 evaluates to 1."
+    },
+    {
+      "id": "c_44",
+      "category": "c_prog",
+      "topic": "Compilation Pipeline",
+      "difficulty": "BEGINNER",
+      "question": "What is the correct order of stages when gcc compiles main.c into an executable binary?",
+      "options": [
+        "Linker -> Assembler -> Compiler -> Preprocessor",
+        "Compiler -> Preprocessor -> Linker -> Assembler",
+        "Assembler -> Preprocessor -> Compiler -> Linker",
+        "Preprocessor -> Compiler -> Assembler -> Linker"
+      ],
+      "correctIndex": 3,
+      "explanation": "First the Preprocessor expands #include/#define, then the Compiler translates C to assembly, the Assembler produces object code (.o), and the Linker resolves symbols into an executable."
+    },
+    {
+      "id": "c_45",
+      "category": "c_prog",
+      "topic": "Loops & Strings",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does this C loop return for s = \"abcde\"?\nint f(const char *s) {\n    const char *p = s;\n    while (*p) p++;\n    return (int)(p - s);\n}",
+      "options": [
+        "4",
+        "5",
+        "6",
+        "0"
+      ],
+      "correctIndex": 1,
+      "explanation": "p advances until *p == '\\0' (at s + 5). Pointer subtraction (p - s) returns the number of char elements between them, which is 5—equivalent to strlen(s)."
+    },
+    {
+      "id": "c_46",
+      "category": "c_prog",
+      "topic": "File Handling",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which C standard function resets the file position indicator to the beginning of a stream AND clears its error and EOF flags?",
+      "options": [
+        "fseek(fp, 0, SEEK_END)",
+        "fflush(fp)",
+        "ftell(fp)",
+        "rewind(fp)"
+      ],
+      "correctIndex": 3,
+      "explanation": "rewind(fp) repositions the stream to offset 0 and clears both the end-of-file and error indicators for fp."
+    },
+    {
+      "id": "c_47",
+      "category": "c_prog",
+      "topic": "Bitfields",
+      "difficulty": "ADVANCED",
+      "question": "Why are C struct bit-fields discouraged when writing portable binary network protocols?",
+      "options": [
+        "Bit-fields cannot hold unsigned types",
+        "Bit order (MSB vs LSB) and padding within storage units are implementation-defined",
+        "Bit-fields always allocate on the heap",
+        "sizeof cannot be applied to structs with bit-fields"
+      ],
+      "correctIndex": 1,
+      "explanation": "The C standard leaves bit-field packing direction and boundary alignment implementation-defined, so bitwise masks/shifts on fixed-width integers (uint32_t) are used for portable wire formats."
+    },
+    {
+      "id": "c_48",
+      "category": "c_prog",
+      "topic": "Practical Scenarios",
+      "difficulty": "INTERMEDIATE",
+      "question": "You want a safe helper to duplicate a string in C99 (without non-standard extensions). Which sequence is correct?",
+      "options": [
+        "char *d = malloc(strlen(s)); strcpy(d, s);",
+        "char *d = calloc(1, sizeof(s));",
+        "char d[strlen(s)]; return d;",
+        "char *d = malloc(strlen(s) + 1); if (d) strcpy(d, s);"
+      ],
+      "correctIndex": 3,
+      "explanation": "You must allocate strlen(s) + 1 bytes to leave room for the '\\0' terminator, check malloc() for NULL, and then copy."
+    },
+    {
+      "id": "c_49",
+      "category": "c_prog",
+      "topic": "Operators & Precedence",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the ternary expression int m = (a > b) ? (a > c ? a : c) : (b > c ? b : c); compute?",
+      "options": [
+        "The minimum of a, b, and c",
+        "The maximum of a, b, and c",
+        "The median of a, b, and c",
+        "The sum of a and c"
+      ],
+      "correctIndex": 1,
+      "explanation": "If a > b, it returns the larger of a and c; otherwise it returns the larger of b and c—computing the maximum of all three values."
+    },
+    {
+      "id": "c_50",
+      "category": "c_prog",
+      "topic": "Dynamic 2D Arrays",
+      "difficulty": "ADVANCED",
+      "question": "If you allocate an R x C 2D matrix in C as int **m = malloc(R * sizeof(int*)); and allocate each m[i] individually, in what order must you free it?",
+      "options": [
+        "Free each m[i] in a loop first, then call free(m)",
+        "free(m) first, then free each m[i]",
+        "Call realloc(m, 0) once",
+        "free(m) only"
+      ],
+      "correctIndex": 0,
+      "explanation": "Freeing m first makes reading m[i] a use-after-free bug. Always free every row m[i] before freeing the outer pointer array m."
+    },
+    {
+      "id": "cpp_01",
+      "category": "cpp_prog",
+      "topic": "OOP & Constructors",
+      "difficulty": "BEGINNER",
+      "question": "When must you initialize a class member using a constructor initializer list instead of inside the constructor body?",
+      "options": [
+        "When the member is public",
+        "Only when using multiple inheritance",
+        "When the member is a double",
+        "When the member is const, a reference (&), or a class with no default constructor"
+      ],
+      "correctIndex": 3,
+      "explanation": "const members, references, and members lacking default constructors must be initialized before the constructor body executes, which requires the member initializer list."
+    },
+    {
+      "id": "cpp_02",
+      "category": "cpp_prog",
+      "topic": "Polymorphism",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should a polymorphic base class declare its destructor as virtual?",
+      "options": [
+        "To make objects allocate faster",
+        "So deleting a derived object through a Base* pointer invokes the Derived destructor before Base's",
+        "To prevent inheritance",
+        "To allow static members in the base class"
+      ],
+      "correctIndex": 1,
+      "explanation": "Deleting a Derived instance via Base* when Base::~Base() is non-virtual causes undefined behavior and skips ~Derived(), leaking derived resources."
+    },
+    {
+      "id": "cpp_03",
+      "category": "cpp_prog",
+      "topic": "Polymorphism",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens in C++ if you assign a Derived object by value into a Base variable (Base b = derivedObj;)?",
+      "options": [
+        "Virtual dispatch still calls Derived methods on b",
+        "Compilation fails",
+        "b holds a reference to derivedObj",
+        "Object slicing occurs: Derived-specific members and vptr are lost"
+      ],
+      "correctIndex": 3,
+      "explanation": "Passing or copying by value into a Base object slices off the Derived portion and sets b's dynamic type to Base. Use Base& or smart pointers for polymorphism."
+    },
+    {
+      "id": "cpp_04",
+      "category": "cpp_prog",
+      "topic": "Smart Pointers & RAII",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which C++ smart pointer enforces sole (exclusive) ownership and cannot be copied, only moved?",
+      "options": [
+        "std::shared_ptr",
+        "std::unique_ptr",
+        "std::weak_ptr",
+        "std::auto_ptr"
+      ],
+      "correctIndex": 1,
+      "explanation": "std::unique_ptr models exclusive ownership with virtually zero overhead: its copy constructor/assignment are deleted, and ownership transfers explicitly via std::move()."
+    },
+    {
+      "id": "cpp_05",
+      "category": "cpp_prog",
+      "topic": "Smart Pointers",
+      "difficulty": "ADVANCED",
+      "question": "What problem does std::weak_ptr solve when paired with std::shared_ptr?",
+      "options": [
+        "Faster pointer arithmetic",
+        "Stack allocation of dynamic arrays",
+        "Thread synchronization without mutexes",
+        "Breaking circular reference cycles that would otherwise prevent reference counts from reaching zero"
+      ],
+      "correctIndex": 3,
+      "explanation": "If two objects hold std::shared_ptr references to each other, neither reference count drops to 0. Making one back-reference a std::weak_ptr observes without incrementing the strong reference count."
+    },
+    {
+      "id": "cpp_06",
+      "category": "cpp_prog",
+      "topic": "References vs Pointers",
+      "difficulty": "BEGINNER",
+      "question": "Which statement accurately distinguishes a C++ lvalue reference (int& r) from a pointer (int* p)?",
+      "options": [
+        "A reference can be NULL, whereas a pointer cannot",
+        "A reference must be initialized when declared and cannot be rebound to another object",
+        "Pointers cannot point to stack variables",
+        "References consume 64 bytes of memory"
+      ],
+      "correctIndex": 1,
+      "explanation": "A reference acts as an alias for an existing object—it must be initialized on declaration and always refers to that same object, whereas pointers can be reassigned and can be nullptr."
+    },
+    {
+      "id": "cpp_07",
+      "category": "cpp_prog",
+      "topic": "STL Containers",
+      "difficulty": "BEGINNER",
+      "question": "What is the average time complexity of lookup in std::unordered_map vs std::map?",
+      "options": [
+        "O(1) worst-case for both",
+        "O(log n) for both",
+        "O(n) for unordered_map, O(1) for map",
+        "O(1) average for unordered_map, O(log n) for map"
+      ],
+      "correctIndex": 3,
+      "explanation": "std::unordered_map uses a hash table (O(1) average lookup), while std::map uses a balanced binary search tree such as a Red-Black tree (O(log n) guaranteed and sorted keys)."
+    },
+    {
+      "id": "cpp_08",
+      "category": "cpp_prog",
+      "topic": "STL Containers",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does v.emplace_back(args...) improve upon v.push_back(T(args...)) for a std::vector<T>?",
+      "options": [
+        "emplace_back sorts the vector automatically",
+        "emplace_back constructs T directly in place inside the vector's buffer, avoiding a temporary copy/move",
+        "push_back only accepts primitive ints",
+        "emplace_back never triggers reallocation"
+      ],
+      "correctIndex": 1,
+      "explanation": "emplace_back forwards constructor arguments directly to placement new in the vector's storage, avoiding creating and moving/copying a temporary object."
+    },
+    {
+      "id": "cpp_09",
+      "category": "cpp_prog",
+      "topic": "STL Iterators",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens to existing iterators into a std::vector when push_back() exceeds its current capacity()?",
+      "options": [
+        "Only end() is invalidated",
+        "The program throws std::bad_alloc immediately",
+        "Iterators automatically re-point to the new buffer",
+        "All iterators, pointers, and references to its elements are invalidated"
+      ],
+      "correctIndex": 3,
+      "explanation": "When size exceeds capacity, std::vector allocates a larger contiguous buffer and moves/copies elements there, invalidating all prior iterators, pointers, and references."
+    },
+    {
+      "id": "cpp_10",
+      "category": "cpp_prog",
+      "topic": "Move Semantics",
+      "difficulty": "ADVANCED",
+      "question": "What does std::move(x) actually do at runtime?",
+      "options": [
+        "Copies x to the heap",
+        "Immediately zeroes out x",
+        "Unconditionally casts x to an rvalue reference so move constructors/assignments can be selected",
+        "Frees dynamic memory held by x"
+      ],
+      "correctIndex": 2,
+      "explanation": "std::move does not move anything by itself; it is a compile-time static_cast to T&& enabling overload resolution to pick a move constructor or move assignment operator."
+    },
+    {
+      "id": "cpp_11",
+      "category": "cpp_prog",
+      "topic": "Rule of Three / Five",
+      "difficulty": "INTERMEDIATE",
+      "question": "According to the Rule of Five in modern C++, if a class manually manages a raw resource and defines a custom destructor, copy constructor, or copy assignment, what else should it usually define?",
+      "options": [
+        "Move constructor and move assignment operator",
+        "Only a default constructor",
+        "At least five static methods",
+        "A friend class"
+      ],
+      "correctIndex": 0,
+      "explanation": "Declaring a custom destructor or copy operation suppresses implicit move generation. Defining all five (or using Rule of Zero with smart pointers) ensures safe, efficient resource ownership."
+    },
+    {
+      "id": "cpp_12",
+      "category": "cpp_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the output of this C++ program?\nstruct Base { virtual void show() { cout << \"B\"; } };\nstruct Der : Base { void show() override { cout << \"D\"; } };\nint main() { Base *p = new Der(); p->show(); delete p; }",
+      "options": [
+        "B",
+        "BD",
+        "D",
+        "Compile error"
+      ],
+      "correctIndex": 2,
+      "explanation": "show() is virtual in Base and overridden in Der. Dynamic dispatch via the vtable calls Der::show(), printing D."
+    },
+    {
+      "id": "cpp_13",
+      "category": "cpp_prog",
+      "topic": "Output Prediction",
+      "difficulty": "BEGINNER",
+      "question": "What does this C++ code print?\nint x = 5;\nauto f = [x]() mutable { x += 3; return x; };\ncout << f() << \" \" << x;",
+      "options": [
+        "8 5",
+        "8 8",
+        "5 5",
+        "Compile error"
+      ],
+      "correctIndex": 0,
+      "explanation": "x is captured by value into the lambda closure. Marking the lambda mutable allows modifying the lambda's internal copy (returning 8), while the outer x remains 5."
+    },
+    {
+      "id": "cpp_14",
+      "category": "cpp_prog",
+      "topic": "Inheritance & Diamond",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does C++ resolve the Diamond Problem when D inherits from both B and C, which both inherit from A?",
+      "options": [
+        "By declaring D as final",
+        "Using friend functions",
+        "Using virtual inheritance (class B : virtual public A)",
+        "C++ forbids inheriting from two classes"
+      ],
+      "correctIndex": 2,
+      "explanation": "Virtual inheritance ensures B and C share a single common subobject of A inside D rather than duplicating A's members and creating ambiguity."
+    },
+    {
+      "id": "cpp_15",
+      "category": "cpp_prog",
+      "topic": "Keywords",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the purpose of the explicit keyword on a single-argument constructor like Box(int size)?",
+      "options": [
+        "Prevents unintended implicit conversions from int to Box",
+        "Forces the object onto the heap",
+        "Makes the constructor inline",
+        "Allows overriding in subclasses"
+      ],
+      "correctIndex": 0,
+      "explanation": "Without explicit, a function taking Box could silently accept 10 by implicitly constructing Box(10). Marking it explicit requires Box(10) to be written explicitly."
+    },
+    {
+      "id": "cpp_16",
+      "category": "cpp_prog",
+      "topic": "Const Correctness",
+      "difficulty": "BEGINNER",
+      "question": "What does placing const after a member function's parameter list (int getSize() const) guarantee?",
+      "options": [
+        "The return value cannot be stored",
+        "The method can only be called once",
+        "The method will not modify non-mutable member variables of *this",
+        "The function executes at compile time"
+      ],
+      "correctIndex": 2,
+      "explanation": "A const member function treats this as const T*, allowing it to be called on const objects and preventing accidental mutation of member state (except mutable fields)."
+    },
+    {
+      "id": "cpp_17",
+      "category": "cpp_prog",
+      "topic": "Exception Handling",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is it best practice in C++ to catch exceptions by const reference (catch (const std::exception& e))?",
+      "options": [
+        "Catching by value causes object slicing and unnecessary copies",
+        "Catching by pointer leaks stack frames",
+        "Reference catches skip destructors",
+        "It converts checked exceptions into unchecked ones"
+      ],
+      "correctIndex": 0,
+      "explanation": "Catching a derived exception like std::runtime_error by std::exception value slices off the derived type and message override. Catching by const& preserves polymorphism without copying."
+    },
+    {
+      "id": "cpp_18",
+      "category": "cpp_prog",
+      "topic": "Exception Safety & RAII",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is RAII (Resource Acquisition Is Initialization) in C++?",
+      "options": [
+        "Using malloc/free inside constructors only",
+        "Running garbage collection on idle CPU threads",
+        "Binding the lifetime of a resource (memory, mutex, file) to a stack object's constructor and destructor",
+        "Allocating all objects statically"
+      ],
+      "correctIndex": 2,
+      "explanation": "With RAII (e.g., std::lock_guard, std::unique_ptr, std::ifstream), deterministic stack unwinding invokes destructors automatically—even if an exception is thrown."
+    },
+    {
+      "id": "cpp_19",
+      "category": "cpp_prog",
+      "topic": "Templates",
+      "difficulty": "INTERMEDIATE",
+      "question": "When are C++ function templates instantiated and type-checked for a specific type like MyType?",
+      "options": [
+        "At compile time when the template is instantiated with MyType",
+        "At runtime via reflection",
+        "By the OS dynamic linker",
+        "Only when virtual is used"
+      ],
+      "correctIndex": 0,
+      "explanation": "C++ templates use compile-time code generation (monomorphization): the compiler generates specialized machine code for each distinct type argument used."
+    },
+    {
+      "id": "cpp_20",
+      "category": "cpp_prog",
+      "topic": "Casting",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which C++ cast performs a checked runtime downcast along an inheritance hierarchy (returning nullptr for pointers if invalid)?",
+      "options": [
+        "static_cast",
+        "reinterpret_cast",
+        "const_cast",
+        "dynamic_cast"
+      ],
+      "correctIndex": 3,
+      "explanation": "dynamic_cast uses RTTI (Runtime Type Information) on polymorphic types (classes with at least one virtual function) to verify downcasts safely at runtime."
+    },
+    {
+      "id": "cpp_21",
+      "category": "cpp_prog",
+      "topic": "Memory Management",
+      "difficulty": "BEGINNER",
+      "question": "If you allocate an array with int* a = new int[10];, which deallocation operator must you use?",
+      "options": [
+        "free(a);",
+        "delete[] a;",
+        "a.clear();",
+        "delete a;"
+      ],
+      "correctIndex": 1,
+      "explanation": "new[] must always be paired with delete[]. Using scalar delete on an array allocated with new[] is undefined behavior."
+    },
+    {
+      "id": "cpp_22",
+      "category": "cpp_prog",
+      "topic": "Abstract Classes",
+      "difficulty": "BEGINNER",
+      "question": "What makes a C++ class an abstract class that cannot be instantiated directly?",
+      "options": [
+        "Having private constructors only",
+        "Inheriting from std::object",
+        "Using the abstract keyword on the class header",
+        "Declaring at least one pure virtual function (= 0)"
+      ],
+      "correctIndex": 3,
+      "explanation": "C++ does not have an abstract class keyword; instead, any class with at least one pure virtual function (virtual void draw() = 0;) is abstract."
+    },
+    {
+      "id": "cpp_23",
+      "category": "cpp_prog",
+      "topic": "Constexpr & Compile Time",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does constexpr differ from const in C++?",
+      "options": [
+        "constexpr variables can be modified later",
+        "constexpr guarantees evaluation is possible at compile time, whereas const only means read-only after initialization",
+        "const works on functions, constexpr does not",
+        "They are identical in every context"
+      ],
+      "correctIndex": 1,
+      "explanation": "A const int n = getRuntimeInput(); is initialized at runtime and cannot be used as an array size or template argument; constexpr requires a constant expression usable at compile time."
+    },
+    {
+      "id": "cpp_24",
+      "category": "cpp_prog",
+      "topic": "Operators & Overloading",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does C++ differentiate prefix (++x) from postfix (x++) operator overloading in a class?",
+      "options": [
+        "Postfix returns void",
+        "Postfix uses operator++_post()",
+        "Prefix must be a friend function",
+        "Postfix takes a dummy int parameter: Counter operator++(int)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Prefix is declared as T& operator++(), while postfix takes an unused int parameter (T operator++(int)) purely to distinguish the overload signature."
+    },
+    {
+      "id": "cpp_25",
+      "category": "cpp_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens during construction and destruction of Derived d; when Derived inherits from Base?",
+      "options": [
+        "Derived constructor -> Base constructor -> Derived destructor -> Base destructor",
+        "Base constructor -> Derived constructor -> Derived destructor -> Base destructor",
+        "Base constructor -> Derived constructor -> Base destructor -> Derived destructor",
+        "Derived constructor -> Derived destructor only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Base subobjects are constructed before Derived, and destructors execute in strict reverse order (~Derived then ~Base)."
+    },
+    {
+      "id": "cpp_26",
+      "category": "cpp_prog",
+      "topic": "STL Algorithms",
+      "difficulty": "BEGINNER",
+      "question": "Why does std::vector<int> require the erase-remove idiom: v.erase(std::remove(v.begin(), v.end(), 3), v.end());?",
+      "options": [
+        "std::remove sorts the vector first",
+        "std::remove only deletes the first occurrence",
+        "v.erase() cannot delete elements",
+        "std::remove only shifts non-matching elements forward and returns the new logical end without shrinking capacity or size"
+      ],
+      "correctIndex": 3,
+      "explanation": "STL algorithms operate on iterator ranges and cannot resize containers. std::remove packs kept elements to the front and returns an iterator to the trailing leftover range for v.erase() to remove."
+    },
+    {
+      "id": "cpp_27",
+      "category": "cpp_prog",
+      "topic": "STL Containers",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens when you access m[\"missing\"] on a std::map<string, int> m?",
+      "options": [
+        "Throws std::out_of_range",
+        "Inserts key \"missing\" with value-initialized 0 and returns a reference to it",
+        "Returns nullptr",
+        "Returns -1 without modifying m"
+      ],
+      "correctIndex": 1,
+      "explanation": "operator[] on std::map inserts a default-constructed value if the key does not exist. Use m.find(key) or m.contains(key) (C++20) when you only want to check existence."
+    },
+    {
+      "id": "cpp_28",
+      "category": "cpp_prog",
+      "topic": "Strings & Views",
+      "difficulty": "INTERMEDIATE",
+      "question": "What advantage does std::string_view (C++17) provide over const std::string& when passing read-only string arguments?",
+      "options": [
+        "It makes the string mutable",
+        "It compresses long strings",
+        "It null-terminates all slices automatically",
+        "It avoids heap allocation when passed a C string literal or substring slice"
+      ],
+      "correctIndex": 3,
+      "explanation": "Passing \"hello\" to const std::string& creates a temporary std::string (often allocating). std::string_view stores just a pointer + length, avoiding allocations for literals and substrings."
+    },
+    {
+      "id": "cpp_29",
+      "category": "cpp_prog",
+      "topic": "Pointers & nullptr",
+      "difficulty": "BEGINNER",
+      "question": "Why is nullptr preferred over NULL (0) in modern C++?",
+      "options": [
+        "nullptr is faster at runtime",
+        "nullptr has type std::nullptr_t and cannot accidentally match an int overload in function calls",
+        "NULL is a syntax error in C++17",
+        "nullptr frees memory automatically"
+      ],
+      "correctIndex": 1,
+      "explanation": "If you overload f(int) and f(char*), f(NULL) can ambiguously or unexpectedly call f(int) because NULL is 0. f(nullptr) unambiguously selects f(char*)."
+    },
+    {
+      "id": "cpp_30",
+      "category": "cpp_prog",
+      "topic": "Debugging & Errors",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is returning a reference to a local std::string inside a function wrong?\nconst std::string& greet() { std::string s = \"Hi\"; return s; }",
+      "options": [
+        "s is destroyed when greet() exits, leaving a dangling reference",
+        "std::string cannot be returned by reference",
+        "String literals must use char*",
+        "Missing virtual keyword"
+      ],
+      "correctIndex": 0,
+      "explanation": "Local variable s is destroyed at the end of greet(). Return std::string by value instead—RVO/NRVO (copy elision) makes returning by value fast and safe."
+    },
+    {
+      "id": "cpp_31",
+      "category": "cpp_prog",
+      "topic": "Virtual Tables",
+      "difficulty": "ADVANCED",
+      "question": "What happens if you call a virtual function inside a Base class constructor while constructing a Derived object?",
+      "options": [
+        "Derived's override is called safely",
+        "A compiler error always occurs",
+        "Base's version of the virtual function is called because Derived is not yet constructed",
+        "vptr is NULL"
+      ],
+      "correctIndex": 2,
+      "explanation": "During Base's constructor, the object's dynamic type IS Base—Derived members haven't even been initialized yet—so virtual dispatch resolves only up to Base."
+    },
+    {
+      "id": "cpp_32",
+      "category": "cpp_prog",
+      "topic": "File I/O",
+      "difficulty": "BEGINNER",
+      "question": "Which C++ <fstream> stream class is used to open a file solely for writing output?",
+      "options": [
+        "std::ofstream",
+        "std::ifstream",
+        "std::stringstream",
+        "std::istream"
+      ],
+      "correctIndex": 0,
+      "explanation": "std::ofstream stands for output file stream (writing), std::ifstream is for input (reading), and std::fstream supports both."
+    },
+    {
+      "id": "cpp_33",
+      "category": "cpp_prog",
+      "topic": "Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens if a std::thread object goes out of scope while still joinable (neither join() nor detach() was called)?",
+      "options": [
+        "The thread finishes gracefully in the background",
+        "It automatically calls join()",
+        "std::terminate() is called, crashing the program",
+        "The OS pauses the main thread"
+      ],
+      "correctIndex": 2,
+      "explanation": "Destroying a joinable std::thread invokes std::terminate(). Always call join() or detach()—or use C++20's std::jthread which joins automatically on destruction."
+    },
+    {
+      "id": "cpp_34",
+      "category": "cpp_prog",
+      "topic": "Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which C++ type allows lock-free or thread-safe increments on an integer counter without a std::mutex?",
+      "options": [
+        "std::atomic<int>",
+        "volatile int",
+        "mutable int",
+        "register int"
+      ],
+      "correctIndex": 0,
+      "explanation": "std::atomic<int> provides atomic operations (like fetch_add / ++) with memory-ordering guarantees across threads, whereas volatile does NOT prevent data races."
+    },
+    {
+      "id": "cpp_35",
+      "category": "cpp_prog",
+      "topic": "Overriding & Safety",
+      "difficulty": "BEGINNER",
+      "question": "What benefit does adding the override specifier to a derived virtual function provide?",
+      "options": [
+        "Increases runtime speed",
+        "Prevents any further inheritance",
+        "Makes the compiler verify that a matching virtual signature actually exists in a base class",
+        "Makes the function static"
+      ],
+      "correctIndex": 2,
+      "explanation": "If you misspell a method name or subtly mismatch const/parameter types, override produces a compile-time error instead of silently creating a new unrelated method."
+    },
+    {
+      "id": "cpp_36",
+      "category": "cpp_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does this C++ snippet print?\nstd::vector<int> v(3, 7);\nv.push_back(2);\ncout << v.size() << \" \" << v[1];",
+      "options": [
+        "4 7",
+        "3 7",
+        "4 2",
+        "2 7"
+      ],
+      "correctIndex": 0,
+      "explanation": "std::vector<int> v(3, 7) constructs 3 elements initialized to 7. push_back(2) appends a fourth element, so size is 4 and v[1] is 7."
+    },
+    {
+      "id": "cpp_37",
+      "category": "cpp_prog",
+      "topic": "Inline & ODR",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why are function templates normally implemented completely inside .h header files instead of .cpp files?",
+      "options": [
+        "Templates cannot contain semicolons in .cpp files",
+        "Headers are compiled at runtime",
+        "The compiler needs the template definition at every call site to instantiate it for specific types",
+        "Linkers ignore .cpp files"
+      ],
+      "correctIndex": 2,
+      "explanation": "Each translation unit instantiates templates on demand for the concrete types it uses, so the compiler must see the template body in the header."
+    },
+    {
+      "id": "cpp_38",
+      "category": "cpp_prog",
+      "topic": "Friend Functions",
+      "difficulty": "BEGINNER",
+      "question": "Which statement about friend functions in C++ is true?",
+      "options": [
+        "A friend function can access private and protected members of the class granting friendship",
+        "Friendship is inherited by subclasses",
+        "Friendship is symmetric automatically (if A befriends B, B befriends A)",
+        "Friend functions must be members of the class"
+      ],
+      "correctIndex": 0,
+      "explanation": "A friend declaration grants access to private/protected internals, such as for operator<<. Friendship is neither inherited, symmetric, nor transitive."
+    },
+    {
+      "id": "cpp_39",
+      "category": "cpp_prog",
+      "topic": "Destructors & Exceptions",
+      "difficulty": "ADVANCED",
+      "question": "Why should C++ destructors never allow exceptions to escape out of them?",
+      "options": [
+        "Destructors cannot have try/catch blocks",
+        "Exceptions in destructors cause memory leaks only",
+        "If an exception is thrown during stack unwinding for another exception, std::terminate() immediately aborts the program",
+        "Destructors run before constructors"
+      ],
+      "correctIndex": 2,
+      "explanation": "C++ destructors are implicitly noexcept(true) since C++11. Throwing out of a destructor during active stack unwinding terminates the process."
+    },
+    {
+      "id": "cpp_40",
+      "category": "cpp_prog",
+      "topic": "Type Deduction",
+      "difficulty": "INTERMEDIATE",
+      "question": "For const int& ref = x; auto y = ref;, what is the deduced type of y?",
+      "options": [
+        "const int&",
+        "int",
+        "const int*",
+        "int&"
+      ],
+      "correctIndex": 1,
+      "explanation": "auto drops top-level const and references (just like template by-value deduction), so y is a plain int copy unless you write const auto& y = ref;."
+    },
+    {
+      "id": "cpp_41",
+      "category": "cpp_prog",
+      "topic": "STL Priority Queue",
+      "difficulty": "INTERMEDIATE",
+      "question": "By default, what order does std::priority_queue<int> pop elements in?",
+      "options": [
+        "FIFO insertion order",
+        "Sorted ascending",
+        "Smallest element first (Min-Heap)",
+        "Largest element first (Max-Heap)"
+      ],
+      "correctIndex": 3,
+      "explanation": "std::priority_queue defaults to std::less<T>, forming a max-heap where top() returns the largest element. Pass std::greater<int> for a min-heap."
+    },
+    {
+      "id": "cpp_42",
+      "category": "cpp_prog",
+      "topic": "Memory & Structs",
+      "difficulty": "INTERMEDIATE",
+      "question": "When is std::make_shared<T>(args) preferred over std::shared_ptr<T>(new T(args))?",
+      "options": [
+        "make_shared disables reference counting",
+        "make_shared allocates the object and control block in a single heap allocation and is exception-safe",
+        "new T cannot call constructors",
+        "make_shared returns a unique_ptr"
+      ],
+      "correctIndex": 1,
+      "explanation": "std::make_shared combines the object storage and reference-count control block into one allocation, improving cache locality and preventing leaks in multi-argument expressions."
+    },
+    {
+      "id": "cpp_43",
+      "category": "cpp_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is printed by:\nint a = 1, b = 2;\nswap_bad(a, b); // void swap_bad(int x, int y) { int t=x; x=y; y=t; }\ncout << a << \" \" << b;",
+      "options": [
+        "2 1",
+        "Compile error",
+        "0 0",
+        "1 2"
+      ],
+      "correctIndex": 3,
+      "explanation": "swap_bad takes parameters by value (copies), so swapping x and y does not affect caller variables a and b. Use int& x, int& y to swap in place."
+    },
+    {
+      "id": "cpp_44",
+      "category": "cpp_prog",
+      "topic": "Copy Constructor",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why must a class's copy constructor parameter be a reference (MyClass(const MyClass& other)) rather than by value?",
+      "options": [
+        "By-value is slower only",
+        "Passing by value would require calling the copy constructor to copy the argument, creating infinite recursion",
+        "C++ forbids const parameters by value",
+        "References allow NULL arguments"
+      ],
+      "correctIndex": 1,
+      "explanation": "To pass MyClass by value, the compiler would need to invoke the copy constructor first—which would call itself endlessly, so the language makes by-value copy constructors illegal."
+    },
+    {
+      "id": "cpp_45",
+      "category": "cpp_prog",
+      "topic": "STL Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "If you frequently insert and erase elements at BOTH the front and back without needing contiguous memory, which container is typically best?",
+      "options": [
+        "std::vector",
+        "std::set",
+        "std::array",
+        "std::deque"
+      ],
+      "correctIndex": 3,
+      "explanation": "std::deque supports O(1) push_front, pop_front, push_back, pop_back, and O(1) random access via segmented blocks, whereas std::vector is O(n) at the front."
+    },
+    {
+      "id": "cpp_46",
+      "category": "cpp_prog",
+      "topic": "Modern C++",
+      "difficulty": "BEGINNER",
+      "question": "What does structured binding auto [k, v] = pairItem; (C++17) do when iterating over a std::map?",
+      "options": [
+        "Sorts keys alphabetically",
+        "Unpacks the pair's key and value into two named local bindings k and v",
+        "Converts the map to JSON",
+        "Deletes the entry after reading"
+      ],
+      "correctIndex": 1,
+      "explanation": "Structured bindings let you write for (const auto& [k, v] : myMap) cleanly instead of accessing it.first and it.second."
+    },
+    {
+      "id": "cpp_47",
+      "category": "cpp_prog",
+      "topic": "Debugging & Errors",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the error 'undefined reference to vtable for Shape' during linking usually indicate?",
+      "options": [
+        "Shape has too many member variables",
+        "Missing #include <iostream>",
+        "Shape needs a copy constructor",
+        "A non-pure virtual method declared in Shape has no body definition anywhere"
+      ],
+      "correctIndex": 3,
+      "explanation": "The linker emits the vtable in the translation unit defining the first non-inline virtual function (key function). Leaving a virtual method unimplemented (without = 0) leaves the vtable unresolved."
+    },
+    {
+      "id": "cpp_48",
+      "category": "cpp_prog",
+      "topic": "Strings & Streams",
+      "difficulty": "BEGINNER",
+      "question": "Which C++ statement reads an entire line including spaces into std::string line from standard input?",
+      "options": [
+        "cin >> line;",
+        "std::getline(cin, line);",
+        "scanf(\"%s\", line);",
+        "cin.get();"
+      ],
+      "correctIndex": 1,
+      "explanation": "cin >> stops at whitespace. std::getline(std::cin, line) reads the full line up to the newline character."
+    },
+    {
+      "id": "cpp_49",
+      "category": "cpp_prog",
+      "topic": "Namespaces",
+      "difficulty": "BEGINNER",
+      "question": "Why is putting 'using namespace std;' in a header file (.h) considered bad practice?",
+      "options": [
+        "It slows compilation by 10x",
+        "It makes variables static",
+        "It disables templates",
+        "It leaks the entire std namespace into every .cpp file that includes the header, causing subtle name collisions"
+      ],
+      "correctIndex": 3,
+      "explanation": "Any file including that header gets all std symbols pulled into global scope silently, risking ambiguous calls with user types like count, list, or distance."
+    },
+    {
+      "id": "cpp_50",
+      "category": "cpp_prog",
+      "topic": "Practical Scenarios",
+      "difficulty": "ADVANCED",
+      "question": "What does the final keyword on a class (class SecureToken final : public Token) prevent?",
+      "options": [
+        "Modifying member variables",
+        "Allocating SecureToken with new",
+        "Any other class from inheriting from SecureToken",
+        "Calling virtual functions on SecureToken"
+      ],
+      "correctIndex": 2,
+      "explanation": "Marking a class final forbids subclassing it (and lets the compiler devirtualize calls through SecureToken* or SecureToken&)."
+    },
+    {
+      "id": "java_01",
+      "category": "java_prog",
+      "topic": "Java Basics & JVM",
+      "difficulty": "BEGINNER",
+      "question": "What makes Java 'Write Once, Run Anywhere' across Windows, Linux, and macOS?",
+      "options": [
+        "Java compilers compile directly to CPU-specific machine code",
+        "Java translates code to JavaScript at runtime",
+        "javac compiles source into platform-neutral bytecode executed by each OS's JVM",
+        "Every OS includes the same native C headers"
+      ],
+      "correctIndex": 2,
+      "explanation": "Java source (.java) compiles to bytecode (.class), which the platform-specific Java Virtual Machine (JVM) interprets and JIT-compiles to native instructions."
+    },
+    {
+      "id": "java_02",
+      "category": "java_prog",
+      "topic": "Strings & Memory",
+      "difficulty": "BEGINNER",
+      "question": "What is the output of:\nString a = new String(\"PBrain\");\nString b = new String(\"PBrain\");\nSystem.out.println((a == b) + \" \" + a.equals(b));",
+      "options": [
+        "false true",
+        "true true",
+        "true false",
+        "false false"
+      ],
+      "correctIndex": 0,
+      "explanation": "== compares object references (new String creates two distinct heap objects, so false). equals() compares character content, returning true."
+    },
+    {
+      "id": "java_03",
+      "category": "java_prog",
+      "topic": "Strings",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should StringBuilder be used instead of String concatenation (+=) inside a 10,000-iteration loop?",
+      "options": [
+        "StringBuilder stores strings in the Stack",
+        "String cannot hold more than 255 chars",
+        "String is immutable, so repeated += creates O(n^2) temporary String copies",
+        "StringBuilder runs on a background thread"
+      ],
+      "correctIndex": 2,
+      "explanation": "Because Java String is immutable, concatenating in a loop allocates a brand-new String and copies all prior characters on each step. StringBuilder mutates an internal char/byte buffer in O(n) total time."
+    },
+    {
+      "id": "java_04",
+      "category": "java_prog",
+      "topic": "OOP & Final",
+      "difficulty": "BEGINNER",
+      "question": "What does declaring a Java variable as final (e.g., final List<String> list = new ArrayList<>();) prevent?",
+      "options": [
+        "Reassigning list to refer to a different List object",
+        "Calling list.add(\"A\")",
+        "Sorting the list",
+        "Garbage collecting the list"
+      ],
+      "correctIndex": 0,
+      "explanation": "final on a reference variable locks the reference itself—it cannot point to another object—but the object's internal mutable contents can still change via list.add()."
+    },
+    {
+      "id": "java_05",
+      "category": "java_prog",
+      "topic": "Parameter Passing",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which statement accurately describes how Java passes arguments to methods?",
+      "options": [
+        "Primitives are pass-by-value; objects are pass-by-reference",
+        "Everything is pass-by-reference",
+        "Everything in Java is strictly pass-by-value (for objects, the reference value is copied)",
+        "Strings are pass-by-reference, arrays are pass-by-value"
+      ],
+      "correctIndex": 2,
+      "explanation": "Java is strictly pass-by-value. When passing an object, a copy of the reference is passed—you can mutate the object's fields, but reassigning the parameter inside the method does not rebind the caller's variable."
+    },
+    {
+      "id": "java_06",
+      "category": "java_prog",
+      "topic": "Collections",
+      "difficulty": "INTERMEDIATE",
+      "question": "If a class overrides equals() to compare two Student objects by id, which other Object method MUST it also override for HashMap and HashSet to work properly?",
+      "options": [
+        "hashCode()",
+        "toString()",
+        "compareTo()",
+        "clone()"
+      ],
+      "correctIndex": 0,
+      "explanation": "The Java hashCode contract states that equal objects must return identical hashCode() values. Otherwise HashMap/HashSet may place them in different buckets and fail lookups."
+    },
+    {
+      "id": "java_07",
+      "category": "java_prog",
+      "topic": "Collections",
+      "difficulty": "BEGINNER",
+      "question": "What is the internal difference between ArrayList and LinkedList in Java?",
+      "options": [
+        "LinkedList has O(1) random indexing",
+        "ArrayList cannot store duplicates",
+        "ArrayList uses a resizable array (O(1) get by index); LinkedList uses a doubly-linked list (O(n) get by index)",
+        "LinkedList is thread-safe"
+      ],
+      "correctIndex": 2,
+      "explanation": "ArrayList backs elements with a contiguous Object[] array enabling O(1) random access and great cache locality, while LinkedList uses doubly-linked nodes."
+    },
+    {
+      "id": "java_08",
+      "category": "java_prog",
+      "topic": "Exception Handling",
+      "difficulty": "BEGINNER",
+      "question": "How do Checked Exceptions (like IOException) differ from Unchecked Exceptions (like NullPointerException)?",
+      "options": [
+        "Checked exceptions must be handled with try-catch or declared with throws at compile time",
+        "Unchecked exceptions cannot be caught",
+        "Checked exceptions always terminate the JVM",
+        "Unchecked exceptions inherit directly from Error"
+      ],
+      "correctIndex": 0,
+      "explanation": "Checked exceptions descend from Exception (excluding RuntimeException) and are enforced by the compiler via try-catch or throws. RuntimeException subclasses are unchecked."
+    },
+    {
+      "id": "java_09",
+      "category": "java_prog",
+      "topic": "Exception Handling",
+      "difficulty": "INTERMEDIATE",
+      "question": "What advantage does try-with-resources (try (BufferedReader br = new BufferedReader(...))) provide over a manual finally block?",
+      "options": [
+        "It ignores all IOExceptions",
+        "It executes on a daemon thread",
+        "It automatically closes any AutoCloseable resource cleanly even if an exception occurs, avoiding resource leaks",
+        "It retries failed reads automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Introduced in Java 7, try-with-resources guarantees close() is called on declared AutoCloseable resources in reverse order and preserves primary exceptions via suppressed exceptions."
+    },
+    {
+      "id": "java_10",
+      "category": "java_prog",
+      "topic": "Interfaces vs Abstract Classes",
+      "difficulty": "BEGINNER",
+      "question": "Since Java 8, what can an interface contain in addition to abstract methods?",
+      "options": [
+        "Non-final instance state fields",
+        "default and static methods with bodies (and private helper methods since Java 9)",
+        "Protected fields",
+        "Constructors"
+      ],
+      "correctIndex": 1,
+      "explanation": "Java 8 added default and static methods to interfaces, and Java 9 added private helper methods, while interfaces still cannot declare constructors or mutable instance fields."
+    },
+    {
+      "id": "java_11",
+      "category": "java_prog",
+      "topic": "Multithreading",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens if you call t.run() directly on a Thread object instead of t.start()?",
+      "options": [
+        "A new OS thread is started silently",
+        "The thread runs twice",
+        "Throws IllegalThreadStateException",
+        "run() executes synchronously on the current calling thread without creating a new thread"
+      ],
+      "correctIndex": 3,
+      "explanation": "Calling start() asks the JVM to allocate a new call stack and schedule a new thread that invokes run(). Calling run() directly executes like a normal method call on the current thread."
+    },
+    {
+      "id": "java_12",
+      "category": "java_prog",
+      "topic": "Multithreading",
+      "difficulty": "ADVANCED",
+      "question": "What guarantee does Java's volatile keyword give on a shared boolean running flag across threads?",
+      "options": [
+        "Compound operations like count++ become atomic",
+        "Visibility: writes by one thread are flushed to main memory and immediately visible to other threads",
+        "Only one thread can enter the class",
+        "Deadlocks are impossible"
+      ],
+      "correctIndex": 1,
+      "explanation": "volatile guarantees happens-before visibility and prevents instruction reordering for reads/writes, but does NOT make compound actions (count++) atomic—use AtomicInteger or synchronized for that."
+    },
+    {
+      "id": "java_13",
+      "category": "java_prog",
+      "topic": "Collections & Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does removing an element directly with list.remove(...) inside a for-each loop throw ConcurrentModificationException?",
+      "options": [
+        "ArrayList is immutable",
+        "Threads collided",
+        "Garbage collection paused the loop",
+        "Modifying the list structurally while iterating violates the fail-fast modCount check; use Iterator.remove() or removeIf()"
+      ],
+      "correctIndex": 3,
+      "explanation": "Fail-fast iterators track modCount. Calling list.remove() directly changes modCount behind the iterator's back. Using it.remove() or list.removeIf(...) updates safely."
+    },
+    {
+      "id": "java_14",
+      "category": "java_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does this Java snippet output?\nInteger x = 100, y = 100;\nInteger p = 200, q = 200;\nSystem.out.println((x == y) + \" \" + (p == q));",
+      "options": [
+        "true true",
+        "true false",
+        "false true",
+        "false false"
+      ],
+      "correctIndex": 1,
+      "explanation": "Java's Integer cache caches boxed Integer objects from -128 to 127. So 100 reuses the same cached reference (true), whereas 200 allocates two distinct Integer objects (false). Always compare boxed numbers with .equals()."
+    },
+    {
+      "id": "java_15",
+      "category": "java_prog",
+      "topic": "Garbage Collection",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does an object on the Java heap become eligible for Garbage Collection?",
+      "options": [
+        "Right after System.gc() is called, guaranteeing immediate deletion",
+        "Only when the JVM runs out of disk space",
+        "As soon as its constructor finishes",
+        "When it is no longer reachable from any live GC Root (stack locals, static fields, active threads)"
+      ],
+      "correctIndex": 3,
+      "explanation": "JVM garbage collectors trace reachability from GC Roots. Once no live reference chain reaches an object, it becomes eligible for collection (System.gc() is only a hint)."
+    },
+    {
+      "id": "java_16",
+      "category": "java_prog",
+      "topic": "Streams & Lambdas",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does it mean that Java Stream intermediate operations (filter, map) are 'lazy'?",
+      "options": [
+        "They run on background threads only",
+        "They do not execute until a terminal operation (such as collect, count, or forEach) is invoked",
+        "They skip half the elements",
+        "They cache results in SQLite"
+      ],
+      "correctIndex": 1,
+      "explanation": "Intermediate operations build a pipeline description without processing elements; execution begins only when a terminal operation triggers evaluation, enabling short-circuiting like findFirst()."
+    },
+    {
+      "id": "java_17",
+      "category": "java_prog",
+      "topic": "Generics",
+      "difficulty": "ADVANCED",
+      "question": "What is Type Erasure in Java Generics?",
+      "options": [
+        "Type parameters are deleted from source files",
+        "JVM generates a separate class file per type parameter like C++ templates",
+        "Generics work on primitive int directly",
+        "Generics are removed at compile time and replaced with their bounds (or Object), so List<String> and List<Integer> share one runtime class"
+      ],
+      "correctIndex": 3,
+      "explanation": "Java uses type erasure for backward compatibility: compile-time type checks are enforced by javac, then type arguments are erased in bytecode (hence you cannot do new T() or T.class)."
+    },
+    {
+      "id": "java_18",
+      "category": "java_prog",
+      "topic": "Static & Instance",
+      "difficulty": "BEGINNER",
+      "question": "Why can a static method in Java NOT reference 'this' or call a non-static instance method directly?",
+      "options": [
+        "static methods are private",
+        "static methods belong to the class itself and run without requiring an instance object",
+        "this is reserved for interfaces",
+        "static methods return void only"
+      ],
+      "correctIndex": 1,
+      "explanation": "Since a static method can be invoked on the class (ClassName.method()) with no instance created, there is no 'this' object reference in scope."
+    },
+    {
+      "id": "java_19",
+      "category": "java_prog",
+      "topic": "Overloading vs Overriding",
+      "difficulty": "BEGINNER",
+      "question": "Can two methods in the same Java class have the same name and parameter list, differing ONLY in return type?",
+      "options": [
+        "Yes, Java resolves overloading by return type",
+        "Only in interfaces",
+        "Only if one is private",
+        "No, that causes a compile-time duplicate method error"
+      ],
+      "correctIndex": 3,
+      "explanation": "Method overloading in Java depends solely on the method name and parameter list (types/order/count). Differing only by return type is not valid overloading."
+    },
+    {
+      "id": "java_20",
+      "category": "java_prog",
+      "topic": "Modern Java",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does a Java record (e.g., public record Point(int x, int y) {}) automatically provide?",
+      "options": [
+        "Mutable setters for x and y",
+        "A shallow mutable proxy",
+        "Final fields, canonical constructor, accessors (x(), y()), equals(), hashCode(), and toString()",
+        "Automatic SQL table creation"
+      ],
+      "correctIndex": 2,
+      "explanation": "Introduced in Java 16, records concisely model immutable data carriers with compiler-generated constructor, accessor methods, equals, hashCode, and toString."
+    },
+    {
+      "id": "java_21",
+      "category": "java_prog",
+      "topic": "HashMap Internals",
+      "difficulty": "ADVANCED",
+      "question": "Since Java 8, what happens to a HashMap bucket when many keys collide into the same bucket (and capacity >= 64)?",
+      "options": [
+        "The bucket linked list converts into a balanced Red-Black Tree once bucket size reaches 8 (TREEIFY_THRESHOLD)",
+        "HashMap throws StackOverflowError",
+        "Old keys are overwritten",
+        "HashMap switches to linear probing"
+      ],
+      "correctIndex": 0,
+      "explanation": "Java 8 converts heavily collided HashMap buckets from linked lists (O(n) worst case) into balanced trees (O(log n) worst case) once a bin reaches 8 entries and table capacity is >= 64."
+    },
+    {
+      "id": "java_22",
+      "category": "java_prog",
+      "topic": "Comparable vs Comparator",
+      "difficulty": "INTERMEDIATE",
+      "question": "When would you choose Comparator<T> over Comparable<T>?",
+      "options": [
+        "When you need only one default natural ordering inside T",
+        "Comparable cannot sort Strings",
+        "When you want multiple external sorting strategies (e.g., sort Student by GPA or by name) without altering T",
+        "Comparator is faster at runtime by skipping comparisons"
+      ],
+      "correctIndex": 2,
+      "explanation": "Comparable defines one natural order via compareTo() inside the class itself; Comparator defines external, reusable orderings via compare(a, b) or lambdas."
+    },
+    {
+      "id": "java_23",
+      "category": "java_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is printed when calling test()?\nint test() {\n  try { return 1; }\n  finally { return 2; }\n}",
+      "options": [
+        "2",
+        "1",
+        "1 followed by 2",
+        "Compile error"
+      ],
+      "correctIndex": 0,
+      "explanation": "The finally block always runs before the method exits; having a return statement inside finally overrides the return value from try (which is why returning inside finally is discouraged)."
+    },
+    {
+      "id": "java_24",
+      "category": "java_prog",
+      "topic": "Collections",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which Map implementation preserves the exact insertion order of keys?",
+      "options": [
+        "HashMap",
+        "TreeMap",
+        "LinkedHashMap",
+        "Hashtable"
+      ],
+      "correctIndex": 2,
+      "explanation": "LinkedHashMap maintains a doubly-linked list through entries to iterate in insertion order (or access order for LRU caches), while TreeMap sorts by key and HashMap gives no order guarantee."
+    },
+    {
+      "id": "java_25",
+      "category": "java_prog",
+      "topic": "Immutability",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which step is required to design a truly immutable Java class when it holds a java.util.Date field?",
+      "options": [
+        "Make defensive copies of the Date in the constructor AND in the getter",
+        "Mark the class public",
+        "Use protected fields",
+        "Override finalize()"
+      ],
+      "correctIndex": 0,
+      "explanation": "Date is mutable; without defensive copying (new Date(inputDate.getTime())), external callers could mutate the passed-in or returned Date reference and break immutability."
+    },
+    {
+      "id": "java_26",
+      "category": "java_prog",
+      "topic": "Functional Interfaces",
+      "difficulty": "BEGINNER",
+      "question": "What qualifies a Java interface to be used as a Lambda target (@FunctionalInterface)?",
+      "options": [
+        "Zero methods",
+        "At least two default methods",
+        "Exactly one abstract method (SAM)",
+        "Only static methods"
+      ],
+      "correctIndex": 2,
+      "explanation": "A functional interface has exactly one abstract method (Single Abstract Method), regardless of any default or static helper methods it defines."
+    },
+    {
+      "id": "java_27",
+      "category": "java_prog",
+      "topic": "Optional",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key behavioral difference between optional.orElse(computeDefault()) and optional.orElseGet(() -> computeDefault())?",
+      "options": [
+        "orElse() always evaluates computeDefault() eagerly even if optional is present, whereas orElseGet() is lazy",
+        "orElseGet only works on Strings",
+        "orElseGet() throws NoSuchElementException",
+        "They behave identically"
+      ],
+      "correctIndex": 0,
+      "explanation": "Because arguments are evaluated eagerly before calling orElse(), computeDefault() executes every time. Use orElseGet(Supplier) whenever computing the fallback is expensive or has side effects."
+    },
+    {
+      "id": "java_28",
+      "category": "java_prog",
+      "topic": "Access Modifiers",
+      "difficulty": "BEGINNER",
+      "question": "Which Java access level makes a member visible within the same package AND to subclasses in other packages?",
+      "options": [
+        "private",
+        "default (package-private)",
+        "protected",
+        "public"
+      ],
+      "correctIndex": 2,
+      "explanation": "Package-private (no modifier) is visible only inside the same package. protected grants package access plus subclass access across different packages."
+    },
+    {
+      "id": "java_29",
+      "category": "java_prog",
+      "topic": "Enums",
+      "difficulty": "BEGINNER",
+      "question": "Why are Java enums safe to compare with ==?",
+      "options": [
+        "Each enum constant is a singleton instance loaded once per JVM classloader",
+        "Enums are converted to int primitives",
+        "Java compiles enums to String literals",
+        "The compiler rewrites == to equals() only for enums"
+      ],
+      "correctIndex": 0,
+      "explanation": "Enum constants have a fixed, private constructor and exist as singletons, so == comparison is both reference-safe and NullPointerException-safe."
+    },
+    {
+      "id": "java_30",
+      "category": "java_prog",
+      "topic": "Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key advantage of ConcurrentHashMap over Collections.synchronizedMap(new HashMap<>())?",
+      "options": [
+        "ConcurrentHashMap allows null keys and null values",
+        "ConcurrentHashMap preserves sorted order",
+        "synchronizedMap runs without locks",
+        "ConcurrentHashMap allows concurrent reads and fine-grained bucket locking instead of locking the entire map on every access"
+      ],
+      "correctIndex": 3,
+      "explanation": "synchronizedMap wraps the entire map in one mutex lock, serializing even concurrent reads. ConcurrentHashMap uses lock-free reads and per-bucket CAS/synchronized locking for high scalability."
+    },
+    {
+      "id": "java_31",
+      "category": "java_prog",
+      "topic": "Inheritance & Polymorphism",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens in Java when both Parent and Child define a static method void greet() and you call Parent p = new Child(); p.greet();?",
+      "options": [
+        "Child.greet() runs via dynamic dispatch",
+        "Parent.greet() runs because static methods are hidden (resolved by reference type at compile time), not overridden",
+        "Compile-time error",
+        "Throws ClassCastException"
+      ],
+      "correctIndex": 1,
+      "explanation": "Static methods belong to the class, not an instance. They cannot be overridden polymorphically—calling p.greet() resolves at compile time using p's declared type (Parent)."
+    },
+    {
+      "id": "java_32",
+      "category": "java_prog",
+      "topic": "File I/O (NIO.2)",
+      "difficulty": "BEGINNER",
+      "question": "Which modern Java API class introduced in Java 7/11 reads all text from a file concisely in one line: Files.readString(Path.of(\"notes.txt\"))?",
+      "options": [
+        "java.io.Scanner",
+        "java.util.Properties",
+        "java.lang.FileReader",
+        "java.nio.file.Files"
+      ],
+      "correctIndex": 3,
+      "explanation": "java.nio.file.Files provides utility methods like readString, writeString, and lines() using Path objects cleanly."
+    },
+    {
+      "id": "java_33",
+      "category": "java_prog",
+      "topic": "Output Prediction",
+      "difficulty": "BEGINNER",
+      "question": "What does System.out.println(10 + 20 + \"PBrain\" + 10 + 20); print?",
+      "options": [
+        "30PBrain30",
+        "30PBrain1020",
+        "1020PBrain30",
+        "1020PBrain1020"
+      ],
+      "correctIndex": 1,
+      "explanation": "Operators evaluate left-to-right: 10 + 20 adds numerically to 30, then 30 + \"PBrain\" becomes \"30PBrain\", and subsequent + operations concatenate Strings -> \"30PBrain1020\"."
+    },
+    {
+      "id": "java_34",
+      "category": "java_prog",
+      "topic": "Abstraction & Casting",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does Java 16+ pattern matching for instanceof simplify type checking?",
+      "options": [
+        "It removes the need for interfaces",
+        "instanceof now returns an int length",
+        "Explicit casts throw no exceptions anymore",
+        "if (obj instanceof String s) { System.out.println(s.length()); }"
+      ],
+      "correctIndex": 3,
+      "explanation": "Pattern matching for instanceof tests the type and binds the narrowed variable s in one step, eliminating the redundant boilerplate (String) obj cast."
+    },
+    {
+      "id": "java_35",
+      "category": "java_prog",
+      "topic": "Debugging & Errors",
+      "difficulty": "BEGINNER",
+      "question": "What causes an ArrayIndexOutOfBoundsException in Java?",
+      "options": [
+        "Declaring an array of size 0",
+        "Accessing index < 0 or >= array.length",
+        "Storing null in an Object[]",
+        "Using ArrayList instead of array"
+      ],
+      "correctIndex": 1,
+      "explanation": "Java arrays are 0-indexed and bounds-checked at runtime. Any index outside 0 .. array.length - 1 throws ArrayIndexOutOfBoundsException."
+    },
+    {
+      "id": "java_36",
+      "category": "java_prog",
+      "topic": "Serialization",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does marking a field as transient inside a Serializable Java class do?",
+      "options": [
+        "Encrypts the field automatically",
+        "Stores the field in metaspace",
+        "Makes the field shared across threads",
+        "Excludes that field from default Java serialization (reloading it as its default value like null or 0)"
+      ],
+      "correctIndex": 3,
+      "explanation": "transient marks sensitive or non-serializable fields (such as passwords or caches) so ObjectOutputStream skips them during serialization."
+    },
+    {
+      "id": "java_37",
+      "category": "java_prog",
+      "topic": "Multithreading",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should ExecutorService (thread pools) generally be preferred over spawning raw new Thread(...) for every task?",
+      "options": [
+        "ExecutorService ignores exceptions silently",
+        "Thread creation is expensive; pools reuse worker threads and bound concurrency to prevent OOM",
+        "Raw Threads cannot implement Runnable",
+        "ExecutorService runs only on single cores"
+      ],
+      "correctIndex": 1,
+      "explanation": "Spawning unbounded raw threads exhausts stack memory and increases OS context-switching overhead. Thread pools reuse threads, manage queues, and support Future/CompletableFuture results."
+    },
+    {
+      "id": "java_38",
+      "category": "java_prog",
+      "topic": "Collections",
+      "difficulty": "BEGINNER",
+      "question": "Which Set implementation maintains elements in sorted natural order with O(log n) add and contains?",
+      "options": [
+        "HashSet",
+        "LinkedHashSet",
+        "CopyOnWriteArraySet",
+        "TreeSet"
+      ],
+      "correctIndex": 3,
+      "explanation": "TreeSet is backed by a TreeMap (Red-Black tree), keeping all unique elements sorted in O(log n) time."
+    },
+    {
+      "id": "java_39",
+      "category": "java_prog",
+      "topic": "JVM Memory",
+      "difficulty": "INTERMEDIATE",
+      "question": "Where are local primitive variables and method call frames stored in Java?",
+      "options": [
+        "Heap",
+        "Each thread's JVM Stack",
+        "String Pool",
+        "Metaspace"
+      ],
+      "correctIndex": 1,
+      "explanation": "Every JVM thread has its own private stack holding stack frames (local primitives and object references), while the objects themselves reside on the shared Heap."
+    },
+    {
+      "id": "java_40",
+      "category": "java_prog",
+      "topic": "Constructors",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does calling this(args) inside a Java constructor do?",
+      "options": [
+        "Delegates to another overloaded constructor in the same class (and must be the first statement)",
+        "Calls the superclass constructor",
+        "Creates a second object copy",
+        "Deletes the current instance"
+      ],
+      "correctIndex": 0,
+      "explanation": "this(...) invokes an overloaded constructor in the same class to avoid duplicate initialization code, whereas super(...) invokes the parent class constructor."
+    },
+    {
+      "id": "java_41",
+      "category": "java_prog",
+      "topic": "Streams",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the output of:\nList.of(1, 2, 3, 4).stream().filter(n -> n % 2 == 0).map(n -> n * n).reduce(0, Integer::sum);",
+      "options": [
+        "10",
+        "30",
+        "20",
+        "16"
+      ],
+      "correctIndex": 2,
+      "explanation": "filter keeps even numbers [2, 4], map squares them to [4, 16], and reduce sums 0 + 4 + 16 = 20."
+    },
+    {
+      "id": "java_42",
+      "category": "java_prog",
+      "topic": "Exceptions",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which exception type should applications almost never try to catch and recover from?",
+      "options": [
+        "OutOfMemoryError (and other java.lang.Error subclasses)",
+        "FileNotFoundException",
+        "IllegalArgumentException",
+        "ParseException"
+      ],
+      "correctIndex": 0,
+      "explanation": "java.lang.Error (such as OutOfMemoryError or StackOverflowError) indicates serious JVM-level failures outside normal application recovery."
+    },
+    {
+      "id": "java_43",
+      "category": "java_prog",
+      "topic": "Generics & Wildcards",
+      "difficulty": "ADVANCED",
+      "question": "According to PECS (Producer Extends, Consumer Super), which signature lets a method sum numbers from List<Integer> OR List<Double>?",
+      "options": [
+        "List<Number>",
+        "List<? super Number>",
+        "List<? extends Number>",
+        "List<?>"
+      ],
+      "correctIndex": 2,
+      "explanation": "Because Java generics are invariant (List<Integer> is NOT a List<Number>), a method reading/producing Numbers uses the upper-bounded wildcard List<? extends Number>."
+    },
+    {
+      "id": "java_44",
+      "category": "java_prog",
+      "topic": "Modern Java",
+      "difficulty": "INTERMEDIATE",
+      "question": "What do Java 17 'sealed' classes (public sealed class Shape permits Circle, Rect) allow?",
+      "options": [
+        "Restricting which exact classes are allowed to extend or implement the type",
+        "Implicit encryption of bytecode",
+        "Making all fields public",
+        "Automatic database persistence"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sealed classes give explicit control over an inheritance hierarchy so only permitted subclasses can extend them, enabling exhaustive switch pattern matching."
+    },
+    {
+      "id": "java_45",
+      "category": "java_prog",
+      "topic": "String Interning",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does calling str.intern() do in Java?",
+      "options": [
+        "Converts the string to lowercase",
+        "Splits the string into tokens",
+        "Returns the canonical reference to an equal string inside the JVM String Pool",
+        "Allocates a new copy outside the heap"
+      ],
+      "correctIndex": 2,
+      "explanation": "intern() checks the String Constant Pool: if an equal String already exists there, it returns that pooled reference; otherwise it adds this String to the pool and returns it."
+    },
+    {
+      "id": "java_46",
+      "category": "java_prog",
+      "topic": "Java Collections",
+      "difficulty": "BEGINNER",
+      "question": "What happens if you try to call add() on a list created by List.of(\"A\", \"B\")?",
+      "options": [
+        "Throws UnsupportedOperationException because List.of() returns an unmodifiable list",
+        "\"C\" is appended normally",
+        "Replaces \"B\" with \"C\"",
+        "Returns false silently"
+      ],
+      "correctIndex": 0,
+      "explanation": "Factory methods List.of(), Set.of(), and Map.of() (Java 9+) return structurally unmodifiable collections that reject mutations and disallow null elements."
+    },
+    {
+      "id": "java_47",
+      "category": "java_prog",
+      "topic": "Debugging",
+      "difficulty": "BEGINNER",
+      "question": "Why does System.out.println(arr); on an int[] arr print something like [I@6d06d69c?",
+      "options": [
+        "The array is corrupted",
+        "int arrays cannot hold numbers",
+        "Arrays inherit Object.toString() instead of overriding it; use Arrays.toString(arr) to print contents",
+        "The JVM ran out of memory"
+      ],
+      "correctIndex": 2,
+      "explanation": "Arrays are objects in Java and do not override toString(), so printing one shows its type signature ([I) and hash code. Use Arrays.toString(arr) or Arrays.deepToString()."
+    },
+    {
+      "id": "java_48",
+      "category": "java_prog",
+      "topic": "Multithreading",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between Thread.sleep(1000) and object.wait(1000)?",
+      "options": [
+        "wait() releases the object's monitor lock and must be called inside synchronized; sleep() keeps held locks",
+        "sleep() releases all held locks; wait() keeps them",
+        "wait() takes nanoseconds only",
+        "sleep() terminates the thread"
+      ],
+      "correctIndex": 0,
+      "explanation": "wait() must be invoked while holding the target object's monitor lock and releases that lock while waiting for notify()/notifyAll(), whereas Thread.sleep() pauses without releasing any locks."
+    },
+    {
+      "id": "java_49",
+      "category": "java_prog",
+      "topic": "Arithmetic",
+      "difficulty": "BEGINNER",
+      "question": "What is the result of evaluating 5 / 0 vs 5.0 / 0.0 in Java?",
+      "options": [
+        "Both throw ArithmeticException",
+        "Both return 0",
+        "5 / 0 throws ArithmeticException; 5.0 / 0.0 evaluates to Double.POSITIVE_INFINITY",
+        "Compile-time error"
+      ],
+      "correctIndex": 2,
+      "explanation": "Integer division by zero throws ArithmeticException, whereas IEEE 754 floating-point division by 0.0 produces Infinity (or NaN for 0.0 / 0.0)."
+    },
+    {
+      "id": "java_50",
+      "category": "java_prog",
+      "topic": "Practical Scenarios",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is BigDecimal preferred over double for banking and currency calculations in Java?",
+      "options": [
+        "BigDecimal is faster in hardware",
+        "Binary floating-point (double) cannot represent base-10 fractions like 0.10 exactly, causing rounding drift",
+        "double cannot store decimals",
+        "BigDecimal automatically formats currency symbols"
+      ],
+      "correctIndex": 1,
+      "explanation": "In IEEE 754 binary floating-point, 0.1 + 0.2 evaluates to 0.30000000000000004. BigDecimal(String) preserves exact base-10 decimal arithmetic for financial sums."
+    },
+    {
+      "id": "py_01",
+      "category": "python_prog",
+      "topic": "Variables & Mutability",
+      "difficulty": "BEGINNER",
+      "question": "Which of the following Python data types is IMMUTABLE?",
+      "options": [
+        "list",
+        "tuple",
+        "set",
+        "dict"
+      ],
+      "correctIndex": 1,
+      "explanation": "tuple (along with int, float, str, bool, and frozenset) is immutable—once created, its structure cannot be changed in place, unlike list, dict, and set."
+    },
+    {
+      "id": "py_02",
+      "category": "python_prog",
+      "topic": "Functions & Pitfalls",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is printed by:\ndef add_item(x, bucket=[]):\n    bucket.append(x)\n    return bucket\nprint(add_item(1), add_item(2))",
+      "options": [
+        "[1] [2]",
+        "TypeError",
+        "[1] [1, 2]",
+        "[1, 2] [1, 2]"
+      ],
+      "correctIndex": 3,
+      "explanation": "Default arguments are evaluated ONCE when the def statement executes, not on each call. Both calls mutate and return the same list object! Use bucket=None and create [] inside the function."
+    },
+    {
+      "id": "py_03",
+      "category": "python_prog",
+      "topic": "Identity vs Equality",
+      "difficulty": "BEGINNER",
+      "question": "What is the difference between Python's == operator and the 'is' operator?",
+      "options": [
+        "is compares values; == compares memory addresses",
+        "== checks value equality; 'is' checks whether two variables reference the exact same object in memory",
+        "They are interchangeable aliases",
+        "'is' only works for strings"
+      ],
+      "correctIndex": 1,
+      "explanation": "Use == to compare values (e.g., a == b) and 'is' only when checking object identity such as 'if x is None:'."
+    },
+    {
+      "id": "py_04",
+      "category": "python_prog",
+      "topic": "Copying",
+      "difficulty": "INTERMEDIATE",
+      "question": "Given a = [[1, 2], [3, 4]] and b = a.copy(); b[0].append(9), what is the value of a?",
+      "options": [
+        "[[1, 2], [3, 4]]",
+        "Error: nested lists cannot be copied",
+        "[[1, 2], [3, 4], 9]",
+        "[[1, 2, 9], [3, 4]]"
+      ],
+      "correctIndex": 3,
+      "explanation": "list.copy() makes a shallow copy: the outer list is new, but inner lists are still shared references. Use copy.deepcopy(a) to copy nested objects independently."
+    },
+    {
+      "id": "py_05",
+      "category": "python_prog",
+      "topic": "Strings & Slicing",
+      "difficulty": "BEGINNER",
+      "question": "What does \"PBrain\"[::-1] evaluate to in Python?",
+      "options": [
+        "\"PBrain\"",
+        "\"niarBP\"",
+        "\"P\"",
+        "IndexError"
+      ],
+      "correctIndex": 1,
+      "explanation": "Slice syntax [start:stop:step] with step -1 traverses the string from end to start, returning the reversed string \"niarBP\"."
+    },
+    {
+      "id": "py_06",
+      "category": "python_prog",
+      "topic": "Generators",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why are generators (using yield or (x*x for x in range(10**6))) memory-efficient compared to list comprehensions?",
+      "options": [
+        "Generators store compressed integers on disk",
+        "Generators discard odd numbers",
+        "Generators run automatically on GPUs",
+        "Generators compute and yield one item lazily on demand instead of materializing all items in memory at once"
+      ],
+      "correctIndex": 3,
+      "explanation": "A generator yields items one at a time via the iterator protocol, keeping memory usage O(1) even over millions of elements."
+    },
+    {
+      "id": "py_07",
+      "category": "python_prog",
+      "topic": "Dictionaries",
+      "difficulty": "BEGINNER",
+      "question": "Why can a tuple like (1, 2) be used as a dict key in Python, while a list [1, 2] raises TypeError?",
+      "options": [
+        "Lists can only store strings",
+        "Dict keys must be hashable (immutable), and lists are mutable and unhashable",
+        "Tuples are always sorted",
+        "Lists take more RAM"
+      ],
+      "correctIndex": 1,
+      "explanation": "Python dict hashing relies on keys having a stable hash throughout their lifetime. Mutable built-ins like list, dict, and set are unhashable (note: a tuple containing a list is also unhashable)."
+    },
+    {
+      "id": "py_08",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the following Python code output?\na = [1, 2, 3]\nb = a\nb += [4]\nprint(a)",
+      "options": [
+        "[1, 2, 3]",
+        "NameError",
+        "[4]",
+        "[1, 2, 3, 4]"
+      ],
+      "correctIndex": 3,
+      "explanation": "For lists, += performs in-place extension (__iadd__), mutating the single shared list referenced by both a and b. (Whereas b = b + [4] creates a new list.)"
+    },
+    {
+      "id": "py_09",
+      "category": "python_prog",
+      "topic": "Decorators",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is a Python decorator (@timer above def run():) fundamentally?",
+      "options": [
+        "A compiler macro that deletes comments",
+        "A higher-order callable that takes a function and returns a wrapped/enhanced function",
+        "A special comment ignored by Python",
+        "A multi-threading lock"
+      ],
+      "correctIndex": 1,
+      "explanation": "@timer above def run(): is syntactic sugar for run = timer(run), wrapping the original function to add logging, timing, caching, or auth checks."
+    },
+    {
+      "id": "py_10",
+      "category": "python_prog",
+      "topic": "Exceptions",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does the else block in a Python try / except / else / finally construct execute?",
+      "options": [
+        "Only when the try block completes WITHOUT raising any exception",
+        "Whenever an exception IS raised",
+        "Only after an unhandled crash",
+        "Every time, regardless of exceptions (like finally)"
+      ],
+      "correctIndex": 0,
+      "explanation": "else runs only if try succeeded without raising an exception (keeping non-risky success logic out of the try block), while finally always runs."
+    },
+    {
+      "id": "py_11",
+      "category": "python_prog",
+      "topic": "Context Managers",
+      "difficulty": "BEGINNER",
+      "question": "Why is with open(\"data.txt\", \"r\") as f: preferred over f = open(...) without with?",
+      "options": [
+        "with reads binary files faster",
+        "with loads the entire file into a list",
+        "The context manager guarantees f.close() is called automatically when exiting the block, even on exceptions",
+        "open() fails without with"
+      ],
+      "correctIndex": 2,
+      "explanation": "The with statement invokes __enter__ and __exit__ on the file object, ensuring file descriptors are deterministically closed."
+    },
+    {
+      "id": "py_12",
+      "category": "python_prog",
+      "topic": "GIL & Concurrency",
+      "difficulty": "ADVANCED",
+      "question": "What effect does CPython's Global Interpreter Lock (GIL) have on Python programs?",
+      "options": [
+        "Allows only one thread to execute Python bytecode at a time in one process, limiting CPU-bound threads (use multiprocessing for CPU, threading/asyncio for I/O)",
+        "Blocks multiprocessing from using multiple CPU cores",
+        "Disables network sockets",
+        "Prevents garbage collection"
+      ],
+      "correctIndex": 0,
+      "explanation": "In standard CPython, the GIL serializes bytecode execution per process. I/O-bound workloads release the GIL while waiting (so threads/asyncio work well), while CPU-bound workloads scale across cores using multiprocessing."
+    },
+    {
+      "id": "py_13",
+      "category": "python_prog",
+      "topic": "Args & Kwargs",
+      "difficulty": "BEGINNER",
+      "question": "Inside def fn(*args, **kwargs):, what types are args and kwargs?",
+      "options": [
+        "args is a list and kwargs is a set",
+        "Both are dictionaries",
+        "args is a tuple of positional arguments and kwargs is a dict of keyword arguments",
+        "Both are lists"
+      ],
+      "correctIndex": 2,
+      "explanation": "*args packs extra positional arguments into a tuple, while **kwargs packs extra named keyword arguments into a dictionary."
+    },
+    {
+      "id": "py_14",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "BEGINNER",
+      "question": "What does print(7 // 2, -7 // 2) output in Python 3?",
+      "options": [
+        "3 -4",
+        "3 -3",
+        "3.5 -3.5",
+        "4 -4"
+      ],
+      "correctIndex": 0,
+      "explanation": "Python's floor division // rounds toward negative infinity: 7 // 2 = 3, whereas -3.5 floored toward minus infinity is -4."
+    },
+    {
+      "id": "py_15",
+      "category": "python_prog",
+      "topic": "OOP & Dunder Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do __str__ and __repr__ differ on a Python class?",
+      "options": [
+        "__repr__ is only for ints",
+        "__str__ is used inside lists by default",
+        "__str__ is the readable informal display string; __repr__ is the unambiguous developer representation (ideally valid Python)",
+        "They cannot both exist in one class"
+      ],
+      "correctIndex": 2,
+      "explanation": "print(obj) uses __str__ (falling back to __repr__ if __str__ is missing), while interactive prompts, debuggers, and container displays show __repr__."
+    },
+    {
+      "id": "py_16",
+      "category": "python_prog",
+      "topic": "Comprehensions",
+      "difficulty": "BEGINNER",
+      "question": "What does [x * 2 for x in range(5) if x % 2 == 1] produce?",
+      "options": [
+        "[2, 6]",
+        "[0, 2, 4, 6, 8]",
+        "[1, 3]",
+        "[2, 4, 6]"
+      ],
+      "correctIndex": 0,
+      "explanation": "range(5) yields 0, 1, 2, 3, 4; filtering odd numbers leaves 1 and 3; doubling each gives [2, 6]."
+    },
+    {
+      "id": "py_17",
+      "category": "python_prog",
+      "topic": "Scoping (LEGB)",
+      "difficulty": "INTERMEDIATE",
+      "question": "What order does Python follow when resolving variable names?",
+      "options": [
+        "Global -> Local -> Built-in",
+        "Built-in -> Global -> Local",
+        "Local -> Enclosing -> Global -> Built-in (LEGB)",
+        "Class -> Global -> Local"
+      ],
+      "correctIndex": 2,
+      "explanation": "Python checks the Local scope first, then Enclosing nested function scopes, then module Global scope, and finally Built-in names."
+    },
+    {
+      "id": "py_18",
+      "category": "python_prog",
+      "topic": "Debugging & Scope",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does this function raise UnboundLocalError?\nx = 10\ndef f():\n    print(x)\n    x = 20",
+      "options": [
+        "Assigning x = 20 anywhere inside f makes x a local variable throughout f, so print(x) reads it before assignment",
+        "x cannot be an integer",
+        "Global variables are immutable",
+        "print() requires parentheses only in Python 2"
+      ],
+      "correctIndex": 0,
+      "explanation": "Python determines scope at compile time: because x is assigned inside f, x is marked local to f unless declared with global x."
+    },
+    {
+      "id": "py_19",
+      "category": "python_prog",
+      "topic": "Memory Management",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does CPython primarily reclaim unused objects?",
+      "options": [
+        "Manual free() calls only",
+        "Pure mark-and-sweep without reference counts",
+        "Reference counting supplemented by a cyclic garbage collector for reference cycles",
+        "Only when the script exits"
+      ],
+      "correctIndex": 2,
+      "explanation": "Every CPython object tracks its reference count and is freed immediately when the count drops to 0; a cyclic GC periodically detects unreachable object cycles."
+    },
+    {
+      "id": "py_20",
+      "category": "python_prog",
+      "topic": "OOP",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between @staticmethod and @classmethod in a Python class?",
+      "options": [
+        "They are identical",
+        "@classmethod receives cls (the class itself) as first argument; @staticmethod receives neither self nor cls",
+        "@classmethod cannot be inherited",
+        "@staticmethod can modify instance attributes"
+      ],
+      "correctIndex": 1,
+      "explanation": "@classmethod takes cls and works nicely for alternative constructors on subclasses, whereas @staticmethod is a plain utility function namespaced inside the class."
+    },
+    {
+      "id": "py_21",
+      "category": "python_prog",
+      "topic": "Data Structures",
+      "difficulty": "BEGINNER",
+      "question": "What does { } create in Python vs set()?",
+      "options": [
+        "Both create an empty set",
+        "set() creates a frozen list",
+        "{} creates a tuple",
+        "{} creates an empty dict; set() creates an empty set"
+      ],
+      "correctIndex": 3,
+      "explanation": "Because dictionaries existed in Python earlier, {} denotes an empty dictionary. Always use set() to construct an empty set."
+    },
+    {
+      "id": "py_22",
+      "category": "python_prog",
+      "topic": "Sets",
+      "difficulty": "BEGINNER",
+      "question": "Given a = {1, 2, 3} and b = {3, 4, 5}, what does a ^ b return?",
+      "options": [
+        "{3}",
+        "{1, 2, 4, 5}",
+        "{1, 2}",
+        "{1, 2, 3, 4, 5}"
+      ],
+      "correctIndex": 1,
+      "explanation": "The ^ operator on Python sets computes the symmetric difference: elements in either a or b, but not in both ({1, 2, 4, 5})."
+    },
+    {
+      "id": "py_23",
+      "category": "python_prog",
+      "topic": "Modules",
+      "difficulty": "BEGINNER",
+      "question": "Why do Python scripts use the guard if __name__ == \"__main__\":?",
+      "options": [
+        "To speed up imports",
+        "To enable type hints",
+        "To declare global variables",
+        "So test/runner code executes only when run directly as a script, not when imported as a module"
+      ],
+      "correctIndex": 3,
+      "explanation": "When executed directly, __name__ is \"__main__\". When imported by another file, __name__ is the module's name, skipping the main script block."
+    },
+    {
+      "id": "py_24",
+      "category": "python_prog",
+      "topic": "Itertools & Builtins",
+      "difficulty": "BEGINNER",
+      "question": "What does zip([1, 2, 3], ['a', 'b']) yield when converted to a list?",
+      "options": [
+        "[(1, 'a'), (2, 'b'), (3, None)]",
+        "[(1, 'a'), (2, 'b')]",
+        "[(1, 2, 3), ('a', 'b')]",
+        "ValueError"
+      ],
+      "correctIndex": 1,
+      "explanation": "zip() stops as soon as the shortest input iterable is exhausted, yielding [(1, 'a'), (2, 'b')]. (Use itertools.zip_longest to pad with a fillvalue.)"
+    },
+    {
+      "id": "py_25",
+      "category": "python_prog",
+      "topic": "Unpacking",
+      "difficulty": "INTERMEDIATE",
+      "question": "After first, *middle, last = [10, 20, 30, 40, 50], what is middle?",
+      "options": [
+        "20",
+        "SyntaxError",
+        "(20, 30, 40)",
+        "[20, 30, 40]"
+      ],
+      "correctIndex": 3,
+      "explanation": "Extended iterable unpacking with * collects all intermediate elements into a Python list: [20, 30, 40]."
+    },
+    {
+      "id": "py_26",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does this snippet output?\nfuncs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])",
+      "options": [
+        "[0, 1, 2]",
+        "[2, 2, 2]",
+        "[3, 3, 3]",
+        "[0, 0, 0]"
+      ],
+      "correctIndex": 1,
+      "explanation": "Late binding closures look up i when the lambda is CALLED, after the comprehension loop has finished with i == 2, so every function returns 2. Fix with lambda i=i: i."
+    },
+    {
+      "id": "py_27",
+      "category": "python_prog",
+      "topic": "Dictionaries",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does d.get(\"score\", 0) differ from d[\"score\"] when \"score\" is missing?",
+      "options": [
+        "d.get() raises KeyError; d[\"score\"] returns None",
+        "They behave identically",
+        "d.get() also inserts \"score\": 0 into d",
+        "d.get(\"score\", 0) safely returns 0 without raising KeyError"
+      ],
+      "correctIndex": 3,
+      "explanation": "d[key] raises KeyError if absent, while d.get(key, default) returns the default without mutating d (d.setdefault inserts the default if missing)."
+    },
+    {
+      "id": "py_28",
+      "category": "python_prog",
+      "topic": "Loops & Else",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a Python for ... else: loop, when does the else suite execute?",
+      "options": [
+        "Only when break was executed inside the loop",
+        "Only when the loop finishes all iterations normally WITHOUT hitting break",
+        "Only if the iterable was non-empty",
+        "Every iteration"
+      ],
+      "correctIndex": 1,
+      "explanation": "Python's loop-else clause runs when the loop terminates naturally (exhaustion) and is skipped if break exits early—useful for search loops."
+    },
+    {
+      "id": "py_29",
+      "category": "python_prog",
+      "topic": "Data Classes",
+      "difficulty": "BEGINNER",
+      "question": "What benefit does @dataclass (from dataclasses) provide?",
+      "options": [
+        "Automatically persists objects to SQLite",
+        "Converts classes into C extensions",
+        "Makes all methods asynchronous",
+        "Automatically generates __init__, __repr__, and __eq__ from type-annotated fields"
+      ],
+      "correctIndex": 3,
+      "explanation": "@dataclass eliminates boilerplate __init__, __repr__, and __eq__ definitions while supporting defaults, default_factory, and frozen=True immutability."
+    },
+    {
+      "id": "py_30",
+      "category": "python_prog",
+      "topic": "Collections Module",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which collections class is designed for O(1) pops from both ends, making it ideal for queues and BFS?",
+      "options": [
+        "list",
+        "collections.Counter",
+        "collections.deque",
+        "collections.ChainMap"
+      ],
+      "correctIndex": 2,
+      "explanation": "list.pop(0) is O(n) because all elements shift left, whereas collections.deque provides O(1) append/popleft on both ends."
+    },
+    {
+      "id": "py_31",
+      "category": "python_prog",
+      "topic": "OOP & MRO",
+      "difficulty": "ADVANCED",
+      "question": "Which algorithm does Python 3 use to compute Method Resolution Order (MRO) in multiple inheritance?",
+      "options": [
+        "C3 Linearization",
+        "Depth-First Search left-to-right",
+        "Breadth-First Search",
+        "Random hash order"
+      ],
+      "correctIndex": 0,
+      "explanation": "Python uses C3 Linearization (visible via ClassName.__mro__) to guarantee monotonic, consistent super() dispatch in diamond inheritance."
+    },
+    {
+      "id": "py_32",
+      "category": "python_prog",
+      "topic": "Performance & Internals",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does __slots__ = (\"x\", \"y\") inside a Python class accomplish?",
+      "options": [
+        "Encrypts attributes",
+        "Allows unlimited dynamic attributes",
+        "Replaces each instance's per-object __dict__ with fixed slots, reducing memory usage for many instances",
+        "Makes x and y class constants"
+      ],
+      "correctIndex": 2,
+      "explanation": "Defining __slots__ skips allocating a hash-table __dict__ per instance, saving substantial RAM when creating millions of small objects."
+    },
+    {
+      "id": "py_33",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "BEGINNER",
+      "question": "What is the output of:\ns = \"  hello world  \"\nprint(s.strip().title())",
+      "options": [
+        "\"Hello World\"",
+        "\"  Hello World  \"",
+        "\"  hello world\"",
+        "\"Hello\""
+      ],
+      "correctIndex": 0,
+      "explanation": "strip() trims leading/trailing whitespace, and title() capitalizes the first letter of each word, yielding \"Hello World\"."
+    },
+    {
+      "id": "py_34",
+      "category": "python_prog",
+      "topic": "Type Checking",
+      "difficulty": "BEGINNER",
+      "question": "Why is isinstance(x, Animal) usually preferred over type(x) == Animal?",
+      "options": [
+        "type() is deprecated in Python 3",
+        "isinstance() converts x to Animal",
+        "isinstance() properly recognizes subclasses of Animal (like Dog), whereas type(x) == Animal rejects subclasses",
+        "type() returns a string"
+      ],
+      "correctIndex": 2,
+      "explanation": "isinstance(obj, Base) respects inheritance and returns True for instances of subclasses, whereas type(obj) == Base checks only exact class identity."
+    },
+    {
+      "id": "py_35",
+      "category": "python_prog",
+      "topic": "Sorting",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does list.sort() differ from the built-in sorted(iterable) function?",
+      "options": [
+        "list.sort() sorts in place and returns None; sorted() works on any iterable and returns a new list",
+        "sorted() mutates the original list",
+        "list.sort() only sorts strings",
+        "sorted() is O(n^2)"
+      ],
+      "correctIndex": 0,
+      "explanation": "list.sort() mutates the list directly and returns None (to avoid confusion), while sorted() accepts any iterable and returns a brand-new sorted list using Timsort."
+    },
+    {
+      "id": "py_36",
+      "category": "python_prog",
+      "topic": "String Formatting",
+      "difficulty": "BEGINNER",
+      "question": "Which Python f-string expression formats pi = 3.14159 to exactly 2 decimal places?",
+      "options": [
+        "f\"{pi:2d}\"",
+        "f\"{pi%2}\"",
+        "f\"{pi:.2f}\"",
+        "f\"round(pi, 2f)\""
+      ],
+      "correctIndex": 2,
+      "explanation": "Inside an f-string format specifier after the colon, .2f formats a float as fixed-point with 2 decimal digits (\"3.14\")."
+    },
+    {
+      "id": "py_37",
+      "category": "python_prog",
+      "topic": "Boolean Truthiness",
+      "difficulty": "BEGINNER",
+      "question": "What does bool([0]) evaluate to in Python?",
+      "options": [
+        "True",
+        "False",
+        "0",
+        "TypeError"
+      ],
+      "correctIndex": 0,
+      "explanation": "A non-empty container is always truthy in Python regardless of its contents! Only empty containers ([], (), {}, set(), \"\") and numeric zeros are falsy."
+    },
+    {
+      "id": "py_38",
+      "category": "python_prog",
+      "topic": "Decorators",
+      "difficulty": "ADVANCED",
+      "question": "Why should custom Python decorators wrap the inner function with @functools.wraps(func)?",
+      "options": [
+        "To bypass the GIL",
+        "To cache function outputs automatically",
+        "To preserve the wrapped function's original __name__, __doc__, and signature metadata",
+        "To enforce static types"
+      ],
+      "correctIndex": 2,
+      "explanation": "Without @functools.wraps(func), introspecting the decorated function reports the wrapper's name ('wrapper') and loses the original docstring and signature."
+    },
+    {
+      "id": "py_39",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the result of bool(True) + True + False in Python?",
+      "options": [
+        "2",
+        "TypeError",
+        "True",
+        "1"
+      ],
+      "correctIndex": 0,
+      "explanation": "In Python, bool is a subclass of int where True == 1 and False == 0. Therefore 1 + 1 + 0 evaluates to 2."
+    },
+    {
+      "id": "py_40",
+      "category": "python_prog",
+      "topic": "AsyncIO",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens if you call an async def fetch_data() coroutine without awaiting it?",
+      "options": [
+        "It executes synchronously anyway",
+        "SyntaxError",
+        "It spawns an OS thread",
+        "It returns a coroutine object without running its body (and triggers a RuntimeWarning if never awaited)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Calling an async def function constructs a coroutine object; its body only runs when scheduled on an event loop via await, asyncio.run(), or create_task()."
+    },
+    {
+      "id": "py_41",
+      "category": "python_prog",
+      "topic": "Walrus Operator",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the walrus operator (:=) introduced in Python 3.8 allow?",
+      "options": [
+        "In-place matrix multiplication",
+        "Assigning a value to a variable inside an expression (such as while (line := f.readline()):)",
+        "Deep-copying dictionaries",
+        "Integer division"
+      ],
+      "correctIndex": 1,
+      "explanation": "Assignment expressions (:=) bind a variable and evaluate to that value inside if or while conditions, avoiding calling the function twice."
+    },
+    {
+      "id": "py_42",
+      "category": "python_prog",
+      "topic": "Enumerate",
+      "difficulty": "BEGINNER",
+      "question": "What is the Pythonic way to loop over both index (starting at 1) and item of a list items?",
+      "options": [
+        "for i in range(len(items)):",
+        "for val in zip(items):",
+        "for idx, val in items.items():",
+        "for idx, val in enumerate(items, start=1):"
+      ],
+      "correctIndex": 3,
+      "explanation": "enumerate(items, start=1) yields (index, element) pairs cleanly without manual range(len(...)) indexing."
+    },
+    {
+      "id": "py_43",
+      "category": "python_prog",
+      "topic": "OOP Encapsulation",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does prefixing an attribute with double underscores (self.__pin) inside a Python class trigger?",
+      "options": [
+        "OS kernel encryption",
+        "Name mangling to _ClassName__pin to avoid accidental overrides in subclasses",
+        "A compile error if accessed outside the file",
+        "Read-only immutability"
+      ],
+      "correctIndex": 1,
+      "explanation": "Double leading underscores (without double trailing underscores) mangle __pin to _ClassName__pin to reduce subclass attribute collisions; single _pin is the convention for internal/private attributes."
+    },
+    {
+      "id": "py_44",
+      "category": "python_prog",
+      "topic": "File I/O",
+      "difficulty": "BEGINNER",
+      "question": "When opening a file in Python to append new lines without overwriting existing content, which mode should you use?",
+      "options": [
+        "\"w\"",
+        "\"r+\"",
+        "\"x\"",
+        "\"a\""
+      ],
+      "correctIndex": 3,
+      "explanation": "\"w\" truncates existing files; \"a\" opens for appending at the end; \"x\" creates a new file exclusively and fails if it already exists."
+    },
+    {
+      "id": "py_45",
+      "category": "python_prog",
+      "topic": "Practical Scenarios",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the idiomatic way to merge two dictionaries d1 and d2 into a new dict in Python 3.9+ (with d2 values overriding d1 on key conflicts)?",
+      "options": [
+        "d1 + d2",
+        "d1 | d2",
+        "d1 & d2",
+        "d1.append(d2)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Python 3.9 added the dict union operator (d1 | d2) to create a merged dictionary (and d1 |= d2 to update in place)."
+    },
+    {
+      "id": "py_46",
+      "category": "python_prog",
+      "topic": "Virtual Environments",
+      "difficulty": "BEGINNER",
+      "question": "Why do Python developers create a venv (python -m venv .venv) for each project?",
+      "options": [
+        "To make Python run 10x faster",
+        "To bypass syntax checking",
+        "To compile Python to .exe files",
+        "To isolate project-specific package dependencies and versions from global Python packages"
+      ],
+      "correctIndex": 3,
+      "explanation": "Virtual environments prevent version conflicts when Project A needs one version of a library and Project B needs another."
+    },
+    {
+      "id": "py_47",
+      "category": "python_prog",
+      "topic": "Debugging & Exceptions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the risk of writing a bare except: clause instead of except ValueError:?",
+      "options": [
+        "Bare except only catches integers",
+        "Bare except catches KeyboardInterrupt and SystemExit too, hiding bugs and preventing clean Ctrl+C exit",
+        "Bare except is a SyntaxError in Python 3",
+        "Bare except slows down loops"
+      ],
+      "correctIndex": 1,
+      "explanation": "BaseException subclasses like KeyboardInterrupt and SystemExit are caught by bare except:. Catch specific exception classes (or at broadest, except Exception:)."
+    },
+    {
+      "id": "py_48",
+      "category": "python_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does print(any([False, 0, \"\", 5]), all([1, True, []])) print?",
+      "options": [
+        "True True",
+        "False True",
+        "False False",
+        "True False"
+      ],
+      "correctIndex": 3,
+      "explanation": "any() returns True because 5 is truthy; all() returns False because the empty list [] is falsy."
+    },
+    {
+      "id": "py_49",
+      "category": "python_prog",
+      "topic": "Caching",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which standard library decorator automatically memoizes recursive function calls like Fibonacci?",
+      "options": [
+        "@contextlib.contextmanager",
+        "@functools.lru_cache",
+        "@collections.namedtuple",
+        "@itertools.cycle"
+      ],
+      "correctIndex": 1,
+      "explanation": "@functools.lru_cache (or @functools.cache in Python 3.9+) caches return values keyed by arguments, turning exponential recursive Fibonacci into O(n)."
+    },
+    {
+      "id": "py_50",
+      "category": "python_prog",
+      "topic": "Operators",
+      "difficulty": "BEGINNER",
+      "question": "What does chained comparison 1 < x < 10 evaluate to in Python when x = 5?",
+      "options": [
+        "True (evaluated as (1 < x) and (x < 10))",
+        "SyntaxError",
+        "False (because 1 < x is True, and True < 10... wait)",
+        "5"
+      ],
+      "correctIndex": 0,
+      "explanation": "Python natively supports chained comparisons: 1 < x < 10 means (1 < x) and (x < 10) without evaluating x twice, yielding True for x = 5."
+    },
+    {
+      "id": "r_01",
+      "category": "r_prog",
+      "topic": "Data Structures",
+      "difficulty": "BEGINNER",
+      "question": "In R, what happens when you create an atomic vector with c(10, \"PBrain\", TRUE)?",
+      "options": [
+        "Throws an error because types differ",
+        "Elements become a list automatically",
+        "All elements are coerced to character (\"10\", \"PBrain\", \"TRUE\")",
+        "TRUE is dropped"
+      ],
+      "correctIndex": 2,
+      "explanation": "An atomic vector in R must hold a single homogeneous type. R applies implicit coercion along the hierarchy: logical -> integer -> double -> character."
+    },
+    {
+      "id": "r_02",
+      "category": "r_prog",
+      "topic": "Vectors vs Lists",
+      "difficulty": "BEGINNER",
+      "question": "How does a list in R differ from an atomic vector created with c()?",
+      "options": [
+        "A list is heterogeneous and can hold elements of different types and lengths",
+        "A list can only hold numeric values",
+        "Lists are always 1-dimensional matrices",
+        "Lists are 0-indexed while vectors are 1-indexed"
+      ],
+      "correctIndex": 0,
+      "explanation": "R lists (recursive vectors) can mix numbers, characters, data frames, and nested lists in one object, whereas atomic vectors enforce one uniform type."
+    },
+    {
+      "id": "r_03",
+      "category": "r_prog",
+      "topic": "Indexing",
+      "difficulty": "BEGINNER",
+      "question": "Given x <- c(10, 20, 30, 40), what does x[-2] return in R?",
+      "options": [
+        "30",
+        "Error: negative indices are invalid",
+        "c(10, 30, 40)",
+        "c(40, 30)"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unlike Python, negative indices in R EXCLUDE the specified position (1-based). So x[-2] returns all elements except the 2nd: 10, 30, 40."
+    },
+    {
+      "id": "r_04",
+      "category": "r_prog",
+      "topic": "Indexing Operators",
+      "difficulty": "INTERMEDIATE",
+      "question": "For a list lst <- list(a = 1:3, b = \"hi\"), what is the difference between lst[1] and lst[[1]]?",
+      "options": [
+        "lst[1] returns a sublist containing element 1; lst[[1]] extracts the actual integer vector 1:3",
+        "lst[[1]] returns a list; lst[1] returns the vector",
+        "They are identical",
+        "lst[[1]] causes an error on named lists"
+      ],
+      "correctIndex": 0,
+      "explanation": "Single brackets [] always preserve the container type (returning a 1-element list), while double brackets [[]] (or $) unwrap and return the inner element itself."
+    },
+    {
+      "id": "r_05",
+      "category": "r_prog",
+      "topic": "Missing Values",
+      "difficulty": "BEGINNER",
+      "question": "Why does x == NA return NA instead of TRUE in R, and how must you check for missing values?",
+      "options": [
+        "Use x === NA",
+        "Use is.null(x)",
+        "Because NA is undefined; use is.na(x) to test for missing values",
+        "NA only exists in strings"
+      ],
+      "correctIndex": 2,
+      "explanation": "NA represents an unknown value, so any comparison with NA yields NA (unknown). Always use is.na(x), and pass na.rm = TRUE to functions like mean(x, na.rm = TRUE)."
+    },
+    {
+      "id": "r_06",
+      "category": "r_prog",
+      "topic": "NA vs NULL",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do NA and NULL differ in R?",
+      "options": [
+        "NA has length 1 (a placeholder for a missing value); NULL has length 0 (represents absence of an object)",
+        "NULL has length 1; NA has length 0",
+        "They are exact aliases",
+        "NA cannot appear inside vectors"
+      ],
+      "correctIndex": 0,
+      "explanation": "In c(1, NA, 3), NA is an explicit missing element (length 3). In c(1, NULL, 3), NULL vanishes because NULL represents an empty/nonexistent object (length 2)."
+    },
+    {
+      "id": "r_07",
+      "category": "r_prog",
+      "topic": "Vectorization & Recycling",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does c(1, 2, 3, 4) + c(10, 20) evaluate to in R?",
+      "options": [
+        "Error: vector lengths must match",
+        "c(11, 22, 3, 4)",
+        "c(11, 22, 13, 24)",
+        "c(11, 22, NA, NA)"
+      ],
+      "correctIndex": 2,
+      "explanation": "R recycles the shorter vector to match the longer vector's length: c(10, 20) becomes c(10, 20, 10, 20), adding element-wise to produce 11, 22, 13, 24."
+    },
+    {
+      "id": "r_08",
+      "category": "r_prog",
+      "topic": "Apply Family",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between lapply(X, fn) and sapply(X, fn) in R?",
+      "options": [
+        "lapply always returns a list; sapply attempts to simplify the result to a vector or matrix when possible",
+        "sapply works only on strings",
+        "lapply runs on multiple GPUs",
+        "sapply modifies X in place"
+      ],
+      "correctIndex": 0,
+      "explanation": "lapply() reliably returns a list (great for programmatic pipelines), while sapply() tries to simplify output to a vector/matrix if all results have compatible lengths."
+    },
+    {
+      "id": "r_09",
+      "category": "r_prog",
+      "topic": "Factors",
+      "difficulty": "BEGINNER",
+      "question": "What are factors used for in R, and how are they stored internally?",
+      "options": [
+        "Encrypted keys stored as raw bytes",
+        "Complex numbers",
+        "Categorical variables stored internally as integer codes mapped to a fixed set of character levels",
+        "Global environment frames"
+      ],
+      "correctIndex": 2,
+      "explanation": "Factors represent categorical data (nominal or ordered). Internally, R stores integer indices pointing to a levels() character attribute, making statistical modeling clean."
+    },
+    {
+      "id": "r_10",
+      "category": "r_prog",
+      "topic": "Factors Pitfall",
+      "difficulty": "INTERMEDIATE",
+      "question": "If f <- factor(c(\"10\", \"20\", \"30\")), why does as.numeric(f) return c(1, 2, 3) instead of c(10, 20, 30)?",
+      "options": [
+        "Factors sort strings randomly",
+        "as.numeric(f) returns the underlying integer level codes; convert via as.numeric(as.character(f))",
+        "R converts 10 to 1 for percentages",
+        "Because factors are 0-indexed"
+      ],
+      "correctIndex": 1,
+      "explanation": "Directly calling as.numeric() on a factor exposes internal level indices (1, 2, 3). Converting to character first (or levels(f)[f]) recovers the actual numeric values."
+    },
+    {
+      "id": "r_11",
+      "category": "r_prog",
+      "topic": "Data Frames",
+      "difficulty": "BEGINNER",
+      "question": "Internally in R, what is a data.frame?",
+      "options": [
+        "A character matrix",
+        "A hash table",
+        "A C struct array",
+        "A list of equal-length vectors where each vector represents a column"
+      ],
+      "correctIndex": 3,
+      "explanation": "A data.frame is a named list whose elements (columns) are vectors (or factors) all having the exact same length (number of rows)."
+    },
+    {
+      "id": "r_12",
+      "category": "r_prog",
+      "topic": "Assignment Operators",
+      "difficulty": "BEGINNER",
+      "question": "When writing R code, how do <- and = typically differ?",
+      "options": [
+        "There is no <- operator in R",
+        "<- is preferred for top-level variable assignment everywhere; = is standard for naming function arguments (mean(x, na.rm = TRUE))",
+        "= creates global variables inside functions",
+        "<- cannot assign vectors"
+      ],
+      "correctIndex": 1,
+      "explanation": "Using = inside a function call like mean(x = 1:5) sets the parameter x without creating x in the caller's environment, whereas <- assigns a variable in the current environment."
+    },
+    {
+      "id": "r_13",
+      "category": "r_prog",
+      "topic": "Control Flow",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does R's vectorized ifelse(cond, a, b) differ from standard if (cond) a else b?",
+      "options": [
+        "ifelse() cannot return numbers",
+        "ifelse() only works inside loops",
+        "if/else vectorizes automatically",
+        "if/else checks a single scalar boolean; ifelse() operates element-wise across an entire logical vector"
+      ],
+      "correctIndex": 3,
+      "explanation": "Standard if (c) requires c to have length 1 (in R 4.2+ length > 1 errors), whereas ifelse(scores >= 50, \"Pass\", \"Fail\") evaluates across every element."
+    },
+    {
+      "id": "r_14",
+      "category": "r_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does sum(c(TRUE, FALSE, TRUE, TRUE)) return in R?",
+      "options": [
+        "Error: non-numeric argument",
+        "3",
+        "4",
+        "TRUE"
+      ],
+      "correctIndex": 1,
+      "explanation": "In arithmetic operations in R, logical TRUE coerces to 1 and FALSE coerces to 0. Thus sum() counts TRUE entries, returning 3 (and mean() gives the proportion 0.75)."
+    },
+    {
+      "id": "r_15",
+      "category": "r_prog",
+      "topic": "Matrices",
+      "difficulty": "INTERMEDIATE",
+      "question": "In R, how does matrix(1:4, nrow = 2) fill the 2x2 matrix by default?",
+      "options": [
+        "Row-wise (row 1: 1, 2; row 2: 3, 4)",
+        "Reverse order",
+        "Diagonally",
+        "Column-wise (col 1: 1, 2; col 2: 3, 4)"
+      ],
+      "correctIndex": 3,
+      "explanation": "R stores and fills matrices in column-major order by default (byrow = FALSE), so column 1 gets 1, 2 and column 2 gets 3, 4."
+    },
+    {
+      "id": "r_16",
+      "category": "r_prog",
+      "topic": "Matrices & Operators",
+      "difficulty": "INTERMEDIATE",
+      "question": "Given two 2x2 matrices A and B in R, how does A * B differ from A %*% B?",
+      "options": [
+        "Both are identical",
+        "A * B performs element-wise multiplication; A %*% B performs true linear-algebra matrix multiplication",
+        "A %*% B computes the determinant",
+        "A * B performs matrix multiplication"
+      ],
+      "correctIndex": 1,
+      "explanation": "* applies element-by-element multiplication (Hadamard product), while %*% computes standard matrix dot products."
+    },
+    {
+      "id": "r_17",
+      "category": "r_prog",
+      "topic": "Tidyverse & Pipes",
+      "difficulty": "BEGINNER",
+      "question": "What does the native R pipe operator |> (R 4.1+) or magrittr %>% do in x |> mean()?",
+      "options": [
+        "Divides x by mean",
+        "Assigns mean to x",
+        "Creates a parallel worker",
+        "Passes the left-hand result x as the first argument to mean()"
+      ],
+      "correctIndex": 3,
+      "explanation": "The pipe operator chains data transformations readably from left to right: df |> filter(...) |> summarize(...) passes each output into the next call's first argument."
+    },
+    {
+      "id": "r_18",
+      "category": "r_prog",
+      "topic": "dplyr Verbs",
+      "difficulty": "BEGINNER",
+      "question": "In dplyr, which verb adds new computed columns or modifies existing columns while keeping existing columns?",
+      "options": [
+        "select()",
+        "mutate()",
+        "arrange()",
+        "filter()"
+      ],
+      "correctIndex": 1,
+      "explanation": "mutate() creates or updates columns, filter() subsets rows, select() picks columns, and arrange() sorts rows."
+    },
+    {
+      "id": "r_19",
+      "category": "r_prog",
+      "topic": "Scoping",
+      "difficulty": "ADVANCED",
+      "question": "What scoping rule does R use to look up free variables referenced inside a function?",
+      "options": [
+        "Dynamic scoping (caller's environment)",
+        "Alphabetical package search",
+        "Global-only scoping",
+        "Lexical scoping (the environment where the function was defined)"
+      ],
+      "correctIndex": 3,
+      "explanation": "R uses lexical scoping: free variables inside a function are searched in the environment in which the function was created (enabling closures), then parent environments up to global/base."
+    },
+    {
+      "id": "r_20",
+      "category": "r_prog",
+      "topic": "Data Frame Indexing Pitfall",
+      "difficulty": "INTERMEDIATE",
+      "question": "When subsetting a single column of a base R data.frame via df[, 1], why can passing drop = FALSE matter?",
+      "options": [
+        "drop = FALSE deletes rows with NA",
+        "drop = FALSE converts strings to numeric",
+        "Without drop = FALSE, df[, 1] collapses to an atomic vector instead of staying a 1-column data.frame",
+        "It speeds up sorting"
+      ],
+      "correctIndex": 2,
+      "explanation": "Base R's df[, col] defaults to drop = TRUE, simplifying a 1-column slice into a vector—which can break downstream code expecting a data.frame unless drop = FALSE is used."
+    },
+    {
+      "id": "r_21",
+      "category": "r_prog",
+      "topic": "Apply Family",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which R apply function computes a summary function (e.g., mean) grouped by a factor/category vector?",
+      "options": [
+        "tapply(values, groups, mean)",
+        "apply()",
+        "vapply()",
+        "rapply()"
+      ],
+      "correctIndex": 0,
+      "explanation": "tapply() splits values by one or more grouping factors and applies a function to each subset."
+    },
+    {
+      "id": "r_22",
+      "category": "r_prog",
+      "topic": "Apply Family Safety",
+      "difficulty": "ADVANCED",
+      "question": "Why is vapply() safer than sapply() in production R packages?",
+      "options": [
+        "vapply() skips missing values automatically",
+        "vapply() allocates on the stack",
+        "vapply() requires specifying the expected output type/length template (FUN.VALUE) and fails loudly if violated",
+        "sapply() is deprecated"
+      ],
+      "correctIndex": 2,
+      "explanation": "sapply() silently changes return shapes (sometimes a vector, sometimes a list or matrix) depending on input edge cases. vapply() validates output shape strictly."
+    },
+    {
+      "id": "r_23",
+      "category": "r_prog",
+      "topic": "Strings",
+      "difficulty": "BEGINNER",
+      "question": "How does paste0(\"ID_\", 1:3) differ from paste(\"ID_\", 1:3) in R?",
+      "options": [
+        "paste() uses a single space separator by default (\"ID_ 1\"), while paste0() uses sep = \"\" (\"ID_1\")",
+        "paste0 sorts results",
+        "paste0() returns only 1 string",
+        "paste() fails on numbers"
+      ],
+      "correctIndex": 0,
+      "explanation": "paste(..., sep = \" \") inserts spaces between arguments by default; paste0(...) concatenates with zero separator."
+    },
+    {
+      "id": "r_24",
+      "category": "r_prog",
+      "topic": "Functions & Lazy Eval",
+      "difficulty": "ADVANCED",
+      "question": "When are function arguments evaluated in R?",
+      "options": [
+        "Always strictly before entering the function",
+        "At package load time",
+        "Lazily (promise evaluation): only at the moment the parameter is actually used inside the function",
+        "In reverse parameter order"
+      ],
+      "correctIndex": 2,
+      "explanation": "R wraps arguments in promises for lazy evaluation—an unused argument isn't even evaluated, and non-standard evaluation (NSE) in dplyr captures expressions before evaluation."
+    },
+    {
+      "id": "r_25",
+      "category": "r_prog",
+      "topic": "Loops vs Vectorization",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is growing a vector inside a for loop with res <- c(res, i) slow in R for large N?",
+      "options": [
+        "Because of copy-on-modify semantics, each append can reallocate and copy the entire growing vector (O(N^2))",
+        "c() sleeps for 1ms",
+        "for loops run on 1-bit registers",
+        "c() converts numbers to strings"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pre-allocating vector(\"numeric\", N) and indexing res[i] <- ..., or using vectorized operations like 1:N, avoids repeated O(N^2) copying."
+    },
+    {
+      "id": "r_26",
+      "category": "r_prog",
+      "topic": "Object Systems",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which statement correctly describes R's S3 object system?",
+      "options": [
+        "Strict compile-time interfaces like Java",
+        "No inheritance supported",
+        "Informal class attribute dispatch using generic functions such as print() and summary() that invoke method.class()",
+        "Immutable classes only"
+      ],
+      "correctIndex": 2,
+      "explanation": "S3 is R's most widely used OOP system: objects carry a class character vector, and generic functions (UseMethod()) dispatch to method.classname()."
+    },
+    {
+      "id": "r_27",
+      "category": "r_prog",
+      "topic": "Statistics Built-ins",
+      "difficulty": "BEGINNER",
+      "question": "Which R function fits an ordinary least squares (OLS) linear regression model predicting y from x1 and x2?",
+      "options": [
+        "lm(y ~ x1 + x2, data = df)",
+        "glm(y ~ x1 + x2)",
+        "cor(y, x1 + x2)",
+        "t.test(y ~ x1)"
+      ],
+      "correctIndex": 0,
+      "explanation": "lm() fits linear models using R's formula syntax (response ~ predictors), while glm() fits generalized linear models (like logistic regression)."
+    },
+    {
+      "id": "r_28",
+      "category": "r_prog",
+      "topic": "Data Inspection",
+      "difficulty": "BEGINNER",
+      "question": "Which base R function displays a compact structural overview of an object's types, column names, and sample values?",
+      "options": [
+        "class(df)",
+        "ls()",
+        "str(df)",
+        "rm(df)"
+      ],
+      "correctIndex": 2,
+      "explanation": "str() prints compact structure details (type, dimensions, column previews). summary() prints statistical summaries, and ls() lists workspace objects."
+    },
+    {
+      "id": "r_29",
+      "category": "r_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does which(c(FALSE, TRUE, FALSE, TRUE)) return in R?",
+      "options": [
+        "c(2, 4)",
+        "c(FALSE, TRUE)",
+        "2",
+        "c(1, 3)"
+      ],
+      "correctIndex": 0,
+      "explanation": "which() returns the 1-based positions where a logical vector is TRUE, yielding c(2, 4)."
+    },
+    {
+      "id": "r_30",
+      "category": "r_prog",
+      "topic": "File I/O",
+      "difficulty": "BEGINNER",
+      "question": "How does saveRDS(model, \"m.rds\") differ from save(model, file = \"m.RData\")?",
+      "options": [
+        "readRDS loads into global scope automatically",
+        "saveRDS creates a CSV file",
+        "save() only works on numeric vectors",
+        "saveRDS saves a single R object without binding its variable name so readRDS() can assign it to any new name"
+      ],
+      "correctIndex": 3,
+      "explanation": "saveRDS()/readRDS() serialize one object cleanly without name collisions; save()/load() store named symbols directly into an environment."
+    },
+    {
+      "id": "r_31",
+      "category": "r_prog",
+      "topic": "Error Handling",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which function in base R captures errors and warnings cleanly with custom handlers?",
+      "options": [
+        "rescue()",
+        "tryCatch(expr, error = function(e) ..., finally = ...)",
+        "raise()",
+        "catchError()"
+      ],
+      "correctIndex": 1,
+      "explanation": "tryCatch() lets you attach error, warning, message, and finally handlers around an R expression."
+    },
+    {
+      "id": "r_32",
+      "category": "r_prog",
+      "topic": "Operators",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does & differ from && when comparing logical vectors in R?",
+      "options": [
+        "They are identical",
+        "&& works across vectors",
+        "& is bitwise only",
+        "& evaluates element-wise across vectors; && evaluates only single length-1 booleans with short-circuiting"
+      ],
+      "correctIndex": 3,
+      "explanation": "Use & and | for vectorized subsetting (e.g., x > 0 & x < 10) and && and || for scalar if() control flow."
+    },
+    {
+      "id": "r_33",
+      "category": "r_prog",
+      "topic": "Joining Data",
+      "difficulty": "INTERMEDIATE",
+      "question": "In dplyr, which join keeps ALL rows from the left data frame and fills unmatched right columns with NA?",
+      "options": [
+        "inner_join()",
+        "left_join()",
+        "semi_join()",
+        "anti_join()"
+      ],
+      "correctIndex": 1,
+      "explanation": "left_join(x, y) preserves every row in x and matches columns from y (putting NA when absent); semi_join filters x without adding y's columns."
+    },
+    {
+      "id": "r_34",
+      "category": "r_prog",
+      "topic": "Numeric Types",
+      "difficulty": "INTERMEDIATE",
+      "question": "In R, what is typeof(5) vs typeof(5L)?",
+      "options": [
+        "Both are integer",
+        "5L is invalid syntax",
+        "typeof(5) is \"numeric\" and 5L is \"long\"",
+        "typeof(5) is \"double\" and typeof(5L) is \"integer\""
+      ],
+      "correctIndex": 3,
+      "explanation": "Numeric literals without a suffix default to double-precision floating point (\"double\"); appending L explicitly creates an integer."
+    },
+    {
+      "id": "r_35",
+      "category": "r_prog",
+      "topic": "Tibbles vs Data Frames",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a tidyverse tibble improve on a base data.frame?",
+      "options": [
+        "Tibbles use 0-based indexing",
+        "Tibbles never do partial column name matching, don't coerce strings to factors, and always return a tibble on [ ] subsetting",
+        "Tibbles store data only on disk",
+        "Tibbles cannot hold numeric vectors"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tibbles avoid silent surprises of base data.frame such as partial matching on $, unexpected dimension dropping on [ , col], and dumping 10,000 rows to the console."
+    },
+    {
+      "id": "r_36",
+      "category": "r_prog",
+      "topic": "Environments",
+      "difficulty": "ADVANCED",
+      "question": "Unlike lists and vectors in R, what special copying behavior do environments (new.env()) exhibit?",
+      "options": [
+        "Copy-on-modify",
+        "They cannot store functions",
+        "Read-only immutability",
+        "Reference semantics: modifying an environment modifies it in place across all references"
+      ],
+      "correctIndex": 3,
+      "explanation": "Almost all R objects use copy-on-modify, whereas environments are mutable by reference (which is why R6 classes and package namespaces use environments)."
+    },
+    {
+      "id": "r_37",
+      "category": "r_prog",
+      "topic": "Packages",
+      "difficulty": "BEGINNER",
+      "question": "How does library(pkg) differ from require(pkg) inside an R script?",
+      "options": [
+        "library() installs missing packages automatically",
+        "library() throws an error immediately if pkg is missing; require() returns FALSE with a warning",
+        "require() loads faster",
+        "They are strictly identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "In scripts, library() is preferred so execution fails loudly if a dependency isn't installed rather than failing obscurely lines later."
+    },
+    {
+      "id": "r_38",
+      "category": "r_prog",
+      "topic": "ggplot2 Visualization",
+      "difficulty": "BEGINNER",
+      "question": "In ggplot2, what is the role of aes(x = hp, y = mpg, color = factor(cyl))?",
+      "options": [
+        "Saves the plot to PNG",
+        "Computes linear correlation",
+        "Filters rows where cyl == 0",
+        "Maps data columns to visual aesthetics (axes, color, size, shape)"
+      ],
+      "correctIndex": 3,
+      "explanation": "aes() defines aesthetic mappings linking variables in your dataset to visual properties rendered by geom_*() layers."
+    },
+    {
+      "id": "r_39",
+      "category": "r_prog",
+      "topic": "Debugging",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which R function prints the call stack right after an unhandled error occurs?",
+      "options": [
+        "head()",
+        "traceback()",
+        "summary()",
+        "str()"
+      ],
+      "correctIndex": 1,
+      "explanation": "Calling traceback() immediately after an error reveals the sequence of function calls leading up to the failure."
+    },
+    {
+      "id": "r_40",
+      "category": "r_prog",
+      "topic": "Output Prediction",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the length and value of seq(1, 10, by = 3) in R?",
+      "options": [
+        "c(1, 4, 7, 10)",
+        "c(1, 3, 6, 9)",
+        "c(1, 4, 7)",
+        "c(3, 6, 9)"
+      ],
+      "correctIndex": 0,
+      "explanation": "seq(from=1, to=10, by=3) steps by 3 while <= 10, producing 1, 4, 7, 10 (length 4)."
+    },
+    {
+      "id": "r_41",
+      "category": "r_prog",
+      "topic": "Special Numbers",
+      "difficulty": "INTERMEDIATE",
+      "question": "What do 1/0 and 0/0 evaluate to in R?",
+      "options": [
+        "Error and NA",
+        "0 and NULL",
+        "Inf and NaN",
+        "NA and 0"
+      ],
+      "correctIndex": 2,
+      "explanation": "Following IEEE 754 arithmetic, 1/0 yields Inf (positive infinity), while indeterminate 0/0 produces NaN (Not a Number)."
+    },
+    {
+      "id": "r_42",
+      "category": "r_prog",
+      "topic": "Set Operations",
+      "difficulty": "BEGINNER",
+      "question": "Which R function checks whether each element of vector x exists anywhere in vector table?",
+      "options": [
+        "x %in% table",
+        "x == table",
+        "exists(x, table)",
+        "contains(table, x)"
+      ],
+      "correctIndex": 0,
+      "explanation": "%in% returns a logical vector the same length as x indicating membership in table, avoiding vector recycling pitfalls of ==."
+    },
+    {
+      "id": "r_43",
+      "category": "r_prog",
+      "topic": "Memory Optimization",
+      "difficulty": "ADVANCED",
+      "question": "Why does R copy-on-modify NOT copy immediately when you execute y <- x on a 100 MB vector?",
+      "options": [
+        "y is deleted",
+        "R compresses vectors",
+        "x and y initially bind to the exact same memory object until one of them is modified",
+        "y points to disk"
+      ],
+      "correctIndex": 2,
+      "explanation": "R shares the underlying object using reference counting; a copy is triggered lazily only when either x or y is modified while shared."
+    },
+    {
+      "id": "r_44",
+      "category": "r_prog",
+      "topic": "String Matching",
+      "difficulty": "INTERMEDIATE",
+      "question": "In base R, how does grep(\"ai\", vec) differ from grepl(\"ai\", vec)?",
+      "options": [
+        "grep returns matching indices (or values with value = TRUE); grepl returns a logical TRUE/FALSE vector",
+        "grepl is case-insensitive automatically",
+        "grep deletes matches",
+        "grepl returns only the first match"
+      ],
+      "correctIndex": 0,
+      "explanation": "The 'l' in grepl stands for logical: grepl returns a boolean vector usable directly for row filtering, while grep returns integer indices."
+    },
+    {
+      "id": "r_45",
+      "category": "r_prog",
+      "topic": "Reproducibility",
+      "difficulty": "BEGINNER",
+      "question": "Why should set.seed(42) be placed before sample() or rnorm() in data science scripts?",
+      "options": [
+        "To make random numbers truly cryptographic",
+        "To remove NA values",
+        "To initialize the pseudo-random number generator so sampling and train/test splits are reproducible",
+        "To speed up vector allocation"
+      ],
+      "correctIndex": 2,
+      "explanation": "Fixing the RNG seed guarantees anyone re-running the analysis obtains identical samples, model splits, and simulation draws."
+    },
+    {
+      "id": "r_46",
+      "category": "r_prog",
+      "topic": "Matrix Row/Col Operations",
+      "difficulty": "BEGINNER",
+      "question": "When calculating means of every column in a numeric matrix M, which is fastest in R?",
+      "options": [
+        "colMeans(M)",
+        "Nested for loops",
+        "apply(M, 2, mean)",
+        "sapply(M, mean)"
+      ],
+      "correctIndex": 0,
+      "explanation": "colMeans(M) (along with rowMeans, colSums, rowSums) executes directly in optimized compiled C loops, far faster than apply() or R loops."
+    },
+    {
+      "id": "r_47",
+      "category": "r_prog",
+      "topic": "Reshaping Data",
+      "difficulty": "INTERMEDIATE",
+      "question": "In tidyr, which function transforms wide columns (e.g., Jan, Feb, Mar) into long tidy key-value rows (month, sales)?",
+      "options": [
+        "pivot_wider()",
+        "separate()",
+        "pivot_longer()",
+        "bind_cols()"
+      ],
+      "correctIndex": 2,
+      "explanation": "pivot_longer() gathers multiple columns into name/value rows, whereas pivot_wider() spreads rows back out into columns."
+    },
+    {
+      "id": "r_48",
+      "category": "r_prog",
+      "topic": "Sequences Pitfall",
+      "difficulty": "INTERMEDIATE",
+      "question": "If vector x is empty (length(x) == 0), why is for (i in seq_along(x)) safer than for (i in 1:length(x))?",
+      "options": [
+        "1:0 evaluates backwards to c(1, 0) and runs twice, whereas seq_along(x) returns integer(0) and runs 0 times",
+        "seq_along sorts x",
+        "1:length(x) causes a syntax error",
+        "seq_along skips odd indices"
+      ],
+      "correctIndex": 0,
+      "explanation": "When length(x) is 0, 1:0 counts down from 1 to 0, causing unexpected loop iterations! seq_along(x) safely produces an empty sequence."
+    },
+    {
+      "id": "r_49",
+      "category": "r_prog",
+      "topic": "Functions & Superassignment",
+      "difficulty": "ADVANCED",
+      "question": "What does the <<- operator do inside an R function?",
+      "options": [
+        "Bitwise left-shift",
+        "Creates a constant",
+        "Searches outward through parent/enclosing environments to modify an existing binding (or creates one in the global environment)",
+        "Exports a function from a package"
+      ],
+      "correctIndex": 2,
+      "explanation": "<<- walks parent environments looking for a matching variable to update (useful in closures with state, though overusing it for globals harms modularity)."
+    },
+    {
+      "id": "r_50",
+      "category": "r_prog",
+      "topic": "Missing Data Handling",
+      "difficulty": "BEGINNER",
+      "question": "Which function returns a logical vector identifying rows in a data frame df that have zero NA values across all columns?",
+      "options": [
+        "is.null(df)",
+        "complete.cases(df)",
+        "na.fail(df)",
+        "unique(df)"
+      ],
+      "correctIndex": 1,
+      "explanation": "complete.cases(df) returns TRUE for rows with no missing values across any column, enabling clean filtering via df[complete.cases(df), ]."
+    }
+  ]
+}

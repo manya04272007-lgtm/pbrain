@@ -457,6 +457,9 @@ function buildUrlHash() {
   }
   if (p === "interview-prep") {
     const iv = typeof InterviewModule !== "undefined" && InterviewModule.getState ? InterviewModule.getState() : null;
+    if (iv && iv.tab === "mcq" && iv.activeMcqCategory) {
+      return `#interview-prep/mcq/${encodeURIComponent(iv.activeMcqCategory)}`;
+    }
     if (iv && iv.selectedItemKey) return `#interview-prep/${encodeURIComponent(iv.tab || "technical")}/${encodeURIComponent(iv.selectedItemKey)}`;
     if (iv && iv.tab) return `#interview-prep/${encodeURIComponent(iv.tab)}`;
     return "#interview-prep";
@@ -643,7 +646,9 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "interview-prep") {
       navigateTo("interview-prep", pushHistory);
-      if (parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openItem) {
+      if (parts[1] === "mcq" && parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openMcqCategory) {
+        InterviewModule.openMcqCategory(parts[2]);
+      } else if (parts[2] && typeof InterviewModule !== "undefined" && InterviewModule.openItem) {
         InterviewModule.openItem(parts[1] || "technical", parts[2]);
       } else if (parts[1] && typeof InterviewModule !== "undefined" && InterviewModule.setTab) {
         InterviewModule.setTab(parts[1]);
@@ -1730,7 +1735,7 @@ if (typeof window !== "undefined") {
       }
       if (appState.currentPage === "interview-prep" && typeof InterviewModule !== "undefined" && InterviewModule.getState) {
         const iv = InterviewModule.getState();
-        if (iv && iv.selectedItemKey && InterviewModule.closeItem) {
+        if (iv && (iv.selectedItemKey || iv.inMcqSession) && InterviewModule.closeItem) {
           InterviewModule.closeItem();
           return;
         }

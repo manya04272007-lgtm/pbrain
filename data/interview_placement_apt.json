@@ -1,0 +1,3038 @@
+{
+  "categories": [
+    {
+      "id": "aptitude",
+      "group": "placement",
+      "title": "Aptitude",
+      "icon": "🧮",
+      "accent": "#2563EB",
+      "description": "Percentages, profit & loss, ratios, averages, time & work, pipes, mixtures, age problems & simple/compound interest."
+    },
+    {
+      "id": "logical_reasoning",
+      "group": "placement",
+      "title": "Logical Reasoning",
+      "icon": "🧠",
+      "accent": "#7C3AED",
+      "description": "Number/letter series, syllogisms, blood relations, seating arrangement, direction sense, coding-decoding & puzzles."
+    },
+    {
+      "id": "quantitative_ability",
+      "group": "placement",
+      "title": "Quantitative Ability",
+      "icon": "📐",
+      "accent": "#059669",
+      "description": "Number system, divisibility, LCM/HCF, permutations & combinations, probability, speed-time-distance, trains & mensuration."
+    },
+    {
+      "id": "verbal_ability",
+      "group": "placement",
+      "title": "Verbal Ability",
+      "icon": "✍️",
+      "accent": "#EA580C",
+      "description": "Grammar, subject-verb agreement, prepositions, idioms, synonyms/antonyms, sentence improvement & critical reasoning."
+    }
+  ],
+  "questions": [
+    {
+      "id": "apt_01",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "BEGINNER",
+      "question": "A laptop originally priced at Rs. 50,000 receives two successive discounts of 20% and then 10%. What is its final selling price?",
+      "options": [
+        "Rs. 35,000",
+        "Rs. 40,000",
+        "Rs. 37,500",
+        "Rs. 36,000"
+      ],
+      "correctIndex": 3,
+      "explanation": "After 20% off: 50,000 * 0.8 = Rs. 40,000. After another 10% off: 40,000 * 0.9 = Rs. 36,000 (net discount is 28%, not 30%)."
+    },
+    {
+      "id": "apt_02",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "BEGINNER",
+      "question": "A shopkeeper buys an item for Rs. 800 and sells it at a 25% profit. What is the selling price?",
+      "options": [
+        "Rs. 950",
+        "Rs. 1,000",
+        "Rs. 1,025",
+        "Rs. 1,050"
+      ],
+      "correctIndex": 1,
+      "explanation": "Profit = 25% of 800 = 200. Selling price = 800 + 200 = Rs. 1,000."
+    },
+    {
+      "id": "apt_03",
+      "category": "aptitude",
+      "topic": "Time & Work",
+      "difficulty": "BEGINNER",
+      "question": "A can finish a task in 12 days and B can finish the same task in 18 days. Working together, how many days will they take?",
+      "options": [
+        "6.5 days",
+        "15 days",
+        "8.0 days",
+        "7.2 days"
+      ],
+      "correctIndex": 3,
+      "explanation": "Combined 1-day rate = 1/12 + 1/18 = (3 + 2)/36 = 5/36. Total time = 36/5 = 7.2 days."
+    },
+    {
+      "id": "apt_04",
+      "category": "aptitude",
+      "topic": "Pipes & Cisterns",
+      "difficulty": "INTERMEDIATE",
+      "question": "Pipe A fills a tank in 10 hours while drain Pipe B empties the full tank in 15 hours. If both are opened together, how many hours will it take to fill the tank?",
+      "options": [
+        "25 hours",
+        "30 hours",
+        "20 hours",
+        "12 hours"
+      ],
+      "correctIndex": 1,
+      "explanation": "Net 1-hour fill rate = 1/10 - 1/15 = (3 - 2)/30 = 1/30 per hour, so the tank fills in 30 hours."
+    },
+    {
+      "id": "apt_05",
+      "category": "aptitude",
+      "topic": "Averages",
+      "difficulty": "BEGINNER",
+      "question": "The average weight of 10 students is 52 kg. When a teacher joins, the average increases to 54 kg. What is the teacher's weight?",
+      "options": [
+        "64 kg",
+        "76 kg",
+        "70 kg",
+        "74 kg"
+      ],
+      "correctIndex": 3,
+      "explanation": "Sum of 10 students = 520 kg. Sum of 11 people = 11 * 54 = 594 kg. Teacher's weight = 594 - 520 = 74 kg."
+    },
+    {
+      "id": "apt_06",
+      "category": "aptitude",
+      "topic": "Ratios",
+      "difficulty": "BEGINNER",
+      "question": "If A : B = 3 : 4 and B : C = 6 : 5, what is the combined ratio A : B : C?",
+      "options": [
+        "3 : 4 : 5",
+        "9 : 12 : 10",
+        "6 : 8 : 5",
+        "18 : 24 : 15"
+      ],
+      "correctIndex": 1,
+      "explanation": "Scale B to LCM(4, 6) = 12: A:B = 9:12 and B:C = 12:10, giving A : B : C = 9 : 12 : 10."
+    },
+    {
+      "id": "apt_07",
+      "category": "aptitude",
+      "topic": "Simple Interest",
+      "difficulty": "BEGINNER",
+      "question": "In how many years will a principal of Rs. 4,000 earn Rs. 1,200 simple interest at 6% per annum?",
+      "options": [
+        "4 years",
+        "7.5 years",
+        "6 years",
+        "5 years"
+      ],
+      "correctIndex": 3,
+      "explanation": "SI = (P * R * T) / 100 -> 1200 = (4000 * 6 * T) / 100 = 240 * T -> T = 1200 / 240 = 5 years."
+    },
+    {
+      "id": "apt_08",
+      "category": "aptitude",
+      "topic": "Compound Interest",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the compound interest on Rs. 10,000 for 2 years at 10% per annum compounded annually?",
+      "options": [
+        "Rs. 2,000",
+        "Rs. 2,100",
+        "Rs. 2,200",
+        "Rs. 1,900"
+      ],
+      "correctIndex": 1,
+      "explanation": "Amount = 10,000 * (1.1)^2 = 12,100. Compound Interest = 12,100 - 10,000 = Rs. 2,100."
+    },
+    {
+      "id": "apt_09",
+      "category": "aptitude",
+      "topic": "Age Problems",
+      "difficulty": "BEGINNER",
+      "question": "The present ages of Ravi and Kiran are in the ratio 4 : 5. After 6 years, their ages will be in the ratio 5 : 6. What is Ravi's present age?",
+      "options": [
+        "18 years",
+        "30 years",
+        "20 years",
+        "24 years"
+      ],
+      "correctIndex": 3,
+      "explanation": "(4x + 6)/(5x + 6) = 5/6 -> 24x + 36 = 25x + 30 -> x = 6. Ravi's present age = 4 * 6 = 24 years."
+    },
+    {
+      "id": "apt_10",
+      "category": "aptitude",
+      "topic": "Mixtures",
+      "difficulty": "INTERMEDIATE",
+      "question": "A 40-liter mixture contains milk and water in the ratio 3 : 1. How many liters of water must be added so the new ratio becomes 3 : 2?",
+      "options": [
+        "5 liters",
+        "8 liters",
+        "10 liters",
+        "12 liters"
+      ],
+      "correctIndex": 2,
+      "explanation": "Initially Milk = 30 L, Water = 10 L. Keeping Milk = 30 L, ratio 3:2 needs Water = 20 L. Add 20 - 10 = 10 liters of water."
+    },
+    {
+      "id": "apt_11",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "INTERMEDIATE",
+      "question": "If the price of sugar increases by 25%, by what percentage should a household reduce its consumption to keep total expenditure unchanged?",
+      "options": [
+        "20%",
+        "30%",
+        "15%",
+        "25%"
+      ],
+      "correctIndex": 0,
+      "explanation": "Reduction % = [25 / (100 + 25)] * 100 = (25/125)*100 = 20%."
+    },
+    {
+      "id": "apt_12",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "INTERMEDIATE",
+      "question": "If the cost price of 15 pens equals the selling price of 12 pens, what is the profit percentage?",
+      "options": [
+        "20%",
+        "15%",
+        "25%",
+        "30%"
+      ],
+      "correctIndex": 2,
+      "explanation": "SP/CP = 15/12 = 5/4 = 1.25 -> 25% profit."
+    },
+    {
+      "id": "apt_13",
+      "category": "aptitude",
+      "topic": "Partnerships",
+      "difficulty": "INTERMEDIATE",
+      "question": "Aman invests Rs. 6,000 for 12 months and Neha invests Rs. 9,000 for 8 months. In what ratio should they share a year-end profit of Rs. 20,000?",
+      "options": [
+        "1 : 1",
+        "4 : 3",
+        "3 : 2",
+        "2 : 3"
+      ],
+      "correctIndex": 0,
+      "explanation": "Profit share ratio = (6000 * 12) : (9000 * 8) = 72,000 : 72,000 = 1 : 1 (equal)."
+    },
+    {
+      "id": "apt_14",
+      "category": "aptitude",
+      "topic": "Time & Work",
+      "difficulty": "INTERMEDIATE",
+      "question": "If 12 workers can build a wall in 15 days working 8 hours/day, how many workers are needed to finish the same wall in 10 days working 6 hours/day?",
+      "options": [
+        "18",
+        "20",
+        "24",
+        "28"
+      ],
+      "correctIndex": 2,
+      "explanation": "Total man-hours = 12 * 15 * 8 = 1440. Needed workers = 1440 / (10 * 6) = 24 workers."
+    },
+    {
+      "id": "apt_15",
+      "category": "aptitude",
+      "topic": "Averages",
+      "difficulty": "INTERMEDIATE",
+      "question": "A car travels from City X to City Y at 40 km/h and returns along the same route at 60 km/h. What is its average speed for the round trip?",
+      "options": [
+        "48 km/h",
+        "52 km/h",
+        "45 km/h",
+        "50 km/h"
+      ],
+      "correctIndex": 0,
+      "explanation": "For equal distances, average speed is the harmonic mean: 2*40*60 / (40 + 60) = 4800 / 100 = 48 km/h."
+    },
+    {
+      "id": "apt_16",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "INTERMEDIATE",
+      "question": "A dealer sells two watches for Rs. 990 each, gaining 10% on one and losing 10% on the other. What is the net percentage gain or loss?",
+      "options": [
+        "No profit, no loss",
+        "2% loss",
+        "1% loss",
+        "1% gain"
+      ],
+      "correctIndex": 2,
+      "explanation": "When two items have equal SP with equal % gain and loss x%, there is always a net loss of (x^2 / 100)% = 100/100 = 1% loss."
+    },
+    {
+      "id": "apt_17",
+      "category": "aptitude",
+      "topic": "Compound Interest",
+      "difficulty": "INTERMEDIATE",
+      "question": "A sum doubles itself in 6 years at Compound Interest. In how many years will it become 8 times itself at the same rate?",
+      "options": [
+        "18 years",
+        "48 years",
+        "24 years",
+        "12 years"
+      ],
+      "correctIndex": 0,
+      "explanation": "8 = 2^3. Since it multiplies by 2 every 6 years under CI, it becomes 2^3 = 8 times in 3 * 6 = 18 years."
+    },
+    {
+      "id": "apt_18",
+      "category": "aptitude",
+      "topic": "Ratios",
+      "difficulty": "BEGINNER",
+      "question": "Divide Rs. 1,400 among P, Q, and R in the ratio 2 : 3 : 5. How much does R receive?",
+      "options": [
+        "Rs. 420",
+        "Rs. 560",
+        "Rs. 700",
+        "Rs. 800"
+      ],
+      "correctIndex": 2,
+      "explanation": "Total parts = 2 + 3 + 5 = 10. Each part = 1400/10 = 140. R's share = 5 * 140 = Rs. 700."
+    },
+    {
+      "id": "apt_19",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "BEGINNER",
+      "question": "In an exam, a student needs 40% marks to pass. A student scores 180 marks and fails by 20 marks. What are the maximum marks?",
+      "options": [
+        "500",
+        "450",
+        "600",
+        "400"
+      ],
+      "correctIndex": 0,
+      "explanation": "Pass marks = 180 + 20 = 200. Since 40% of Max = 200 -> Max = 200 / 0.4 = 500."
+    },
+    {
+      "id": "apt_20",
+      "category": "aptitude",
+      "topic": "Time & Work",
+      "difficulty": "INTERMEDIATE",
+      "question": "A is twice as fast as B. Together they complete a job in 14 days. How many days would A alone take?",
+      "options": [
+        "28 days",
+        "42 days",
+        "35 days",
+        "21 days"
+      ],
+      "correctIndex": 3,
+      "explanation": "Let B's rate = 1 unit/day and A's rate = 2 units/day. Combined = 3 units/day -> Total work = 3 * 14 = 42 units. A alone takes 42 / 2 = 21 days."
+    },
+    {
+      "id": "apt_21",
+      "category": "aptitude",
+      "topic": "Age Problems",
+      "difficulty": "BEGINNER",
+      "question": "Ten years ago, a father was 3 times as old as his son. Ten years hence, he will be twice as old as his son. What is the son's present age?",
+      "options": [
+        "20 years",
+        "30 years",
+        "25 years",
+        "35 years"
+      ],
+      "correctIndex": 1,
+      "explanation": "Let ages 10 yrs ago be s and 3s. After 20 yrs (10 yrs hence): 3s + 20 = 2(s + 20) -> s = 20. Present son age = 20 + 10 = 30 years."
+    },
+    {
+      "id": "apt_22",
+      "category": "aptitude",
+      "topic": "Alligation",
+      "difficulty": "INTERMEDIATE",
+      "question": "In what ratio must tea costing Rs. 120/kg be mixed with tea costing Rs. 170/kg so the mixture costs Rs. 150/kg?",
+      "options": [
+        "3 : 2",
+        "2 : 5",
+        "1 : 2",
+        "2 : 3"
+      ],
+      "correctIndex": 3,
+      "explanation": "By alligation rule: (170 - 150) : (150 - 120) = 20 : 30 = 2 : 3."
+    },
+    {
+      "id": "apt_23",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "BEGINNER",
+      "question": "What is 15% of 20% of 5,000?",
+      "options": [
+        "100",
+        "150",
+        "200",
+        "250"
+      ],
+      "correctIndex": 1,
+      "explanation": "20% of 5,000 = 1,000. 15% of 1,000 = 150."
+    },
+    {
+      "id": "apt_24",
+      "category": "aptitude",
+      "topic": "Simple Interest",
+      "difficulty": "BEGINNER",
+      "question": "At what annual simple interest rate will Rs. 2,500 grow to Rs. 3,250 in 5 years?",
+      "options": [
+        "4%",
+        "7%",
+        "5%",
+        "6%"
+      ],
+      "correctIndex": 3,
+      "explanation": "SI = 3250 - 2500 = 750. Rate R = (750 * 100) / (2500 * 5) = 75,000 / 12,500 = 6%."
+    },
+    {
+      "id": "apt_25",
+      "category": "aptitude",
+      "topic": "Averages",
+      "difficulty": "BEGINNER",
+      "question": "What is the average of the first 5 prime numbers?",
+      "options": [
+        "5.2",
+        "5.6",
+        "5.8",
+        "6.2"
+      ],
+      "correctIndex": 1,
+      "explanation": "First 5 primes are 2, 3, 5, 7, 11 (1 is not prime). Sum = 28. Average = 28 / 5 = 5.6."
+    },
+    {
+      "id": "apt_26",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "INTERMEDIATE",
+      "question": "A merchant marks goods 40% above cost price and allows a 20% discount on the marked price. What is the net profit percentage?",
+      "options": [
+        "10%",
+        "20%",
+        "15%",
+        "12%"
+      ],
+      "correctIndex": 3,
+      "explanation": "Let CP = 100. MP = 140. SP = 140 * 0.8 = 112. Profit = 12%."
+    },
+    {
+      "id": "apt_27",
+      "category": "aptitude",
+      "topic": "CI vs SI",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between Compound Interest and Simple Interest on Rs. 5,000 for 2 years at 8% per annum?",
+      "options": [
+        "Rs. 24",
+        "Rs. 32",
+        "Rs. 40",
+        "Rs. 64"
+      ],
+      "correctIndex": 1,
+      "explanation": "For 2 years, CI - SI = P * (R/100)^2 = 5000 * (0.08)^2 = 5000 * 0.0064 = Rs. 32."
+    },
+    {
+      "id": "apt_28",
+      "category": "aptitude",
+      "topic": "Time & Work",
+      "difficulty": "INTERMEDIATE",
+      "question": "A and B together earn Rs. 1,800 completing a project. A alone can finish it in 6 days and B alone in 12 days. How much should A receive based on work done?",
+      "options": [
+        "Rs. 900",
+        "Rs. 1,350",
+        "Rs. 1,000",
+        "Rs. 1,200"
+      ],
+      "correctIndex": 3,
+      "explanation": "Efficiency ratio A : B = 1/6 : 1/12 = 2 : 1. A receives (2/3) * 1800 = Rs. 1,200."
+    },
+    {
+      "id": "apt_29",
+      "category": "aptitude",
+      "topic": "Data Sufficiency",
+      "difficulty": "INTERMEDIATE",
+      "question": "In an office of 60 employees, 35 drink tea, 30 drink coffee, and everyone drinks at least one of the two. How many drink BOTH tea and coffee?",
+      "options": [
+        "10",
+        "5",
+        "15",
+        "25"
+      ],
+      "correctIndex": 1,
+      "explanation": "By inclusion-exclusion: |T ∩ C| = 35 + 30 - 60 = 5 employees."
+    },
+    {
+      "id": "apt_30",
+      "category": "aptitude",
+      "topic": "Pipes & Cisterns",
+      "difficulty": "INTERMEDIATE",
+      "question": "Two taps fill a pool in 12 min and 18 min respectively. Both run together for 4 minutes, then the first tap is turned off. How many MORE minutes does the second tap need to fill the rest?",
+      "options": [
+        "8 min",
+        "10 min",
+        "9 min",
+        "6 min"
+      ],
+      "correctIndex": 0,
+      "explanation": "In 4 min together: 4 * (1/12 + 1/18) = 4 * (5/36) = 5/9 filled. Remaining = 4/9. Second tap (rate 1/18 per min) needs (4/9)/(1/18) = 8 more minutes."
+    },
+    {
+      "id": "apt_31",
+      "category": "aptitude",
+      "topic": "Ratios",
+      "difficulty": "BEGINNER",
+      "question": "Two numbers are in the ratio 5 : 7. If 9 is subtracted from each, the ratio becomes 7 : 11. What is the larger original number?",
+      "options": [
+        "28",
+        "35",
+        "42",
+        "49"
+      ],
+      "correctIndex": 2,
+      "explanation": "(5x - 9)/(7x - 9) = 7/11 -> 55x - 99 = 49x - 63 -> 6x = 36 -> x = 6. Larger number = 7 * 6 = 42."
+    },
+    {
+      "id": "apt_32",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "BEGINNER",
+      "question": "A town's population increases by 10% in year 1 and decreases by 10% in year 2. What is the net percentage change?",
+      "options": [
+        "1% decrease",
+        "2% decrease",
+        "1% increase",
+        "0% (no change)"
+      ],
+      "correctIndex": 0,
+      "explanation": "100 -> +10% = 110 -> -10% of 110 (-11) = 99 -> net 1% decrease."
+    },
+    {
+      "id": "apt_33",
+      "category": "aptitude",
+      "topic": "Averages",
+      "difficulty": "INTERMEDIATE",
+      "question": "The average of 5 consecutive odd integers is 27. What is the largest of these 5 numbers?",
+      "options": [
+        "29",
+        "35",
+        "31",
+        "33"
+      ],
+      "correctIndex": 2,
+      "explanation": "The middle (3rd) odd integer equals the average 27, so the 5 consecutive odd numbers are 23, 25, 27, 29, 31. Largest is 31."
+    },
+    {
+      "id": "apt_34",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "INTERMEDIATE",
+      "question": "By selling an article for Rs. 720, a trader loses 10%. At what price must it be sold to gain 20%?",
+      "options": [
+        "Rs. 960",
+        "Rs. 920",
+        "Rs. 1,000",
+        "Rs. 880"
+      ],
+      "correctIndex": 0,
+      "explanation": "90% of CP = 720 -> CP = 800. Target SP (120% of CP) = 800 * 1.2 = Rs. 960."
+    },
+    {
+      "id": "apt_35",
+      "category": "aptitude",
+      "topic": "Mixtures",
+      "difficulty": "INTERMEDIATE",
+      "question": "Milk and water in two vessels A and B are in ratios 4 : 3 and 2 : 3 respectively. In what ratio must quantities from A and B be mixed to get a 50% milk (1 : 1) mixture?",
+      "options": [
+        "2 : 1",
+        "5 : 7",
+        "7 : 5",
+        "3 : 4"
+      ],
+      "correctIndex": 2,
+      "explanation": "Milk fractions: A = 4/7, B = 2/5, Target = 1/2. Alligation diffs: |1/2 - 2/5| = 1/10; |4/7 - 1/2| = 1/14. Ratio A:B = (1/10) : (1/14) = 14 : 10 = 7 : 5."
+    },
+    {
+      "id": "apt_36",
+      "category": "aptitude",
+      "topic": "Time & Work",
+      "difficulty": "INTERMEDIATE",
+      "question": "A can finish a work in 10 days and B in 15 days. If they work on alternate days starting with A, in how many days will the work finish?",
+      "options": [
+        "12 days",
+        "13 days",
+        "12.5 days",
+        "11 days"
+      ],
+      "correctIndex": 0,
+      "explanation": "In one 2-day cycle (A then B), work done = 1/10 + 1/15 = 5/30 = 1/6. So 6 cycles = 12 days complete 100% of the work."
+    },
+    {
+      "id": "apt_37",
+      "category": "aptitude",
+      "topic": "Ratios & Proportions",
+      "difficulty": "BEGINNER",
+      "question": "What is the fourth proportional to 4, 9, and 12?",
+      "options": [
+        "24",
+        "36",
+        "27",
+        "30"
+      ],
+      "correctIndex": 2,
+      "explanation": "4 : 9 :: 12 : x -> 4x = 108 -> x = 27."
+    },
+    {
+      "id": "apt_38",
+      "category": "aptitude",
+      "topic": "Percentages",
+      "difficulty": "INTERMEDIATE",
+      "question": "In an election between two candidates, the winner got 58% of total votes and won by a majority of 2,400 votes. What was the total number of votes cast?",
+      "options": [
+        "15,000",
+        "20,000",
+        "16,000",
+        "12,000"
+      ],
+      "correctIndex": 0,
+      "explanation": "Winner = 58%, Loser = 42%. Margin = 58% - 42% = 16%. 16% of Total = 2,400 -> Total = 2,400 / 0.16 = 15,000."
+    },
+    {
+      "id": "apt_39",
+      "category": "aptitude",
+      "topic": "Averages",
+      "difficulty": "INTERMEDIATE",
+      "question": "The average score of 20 students was calculated as 75, but later one student's mark 86 was found misread as 46. What is the true corrected average?",
+      "options": [
+        "76",
+        "79",
+        "77",
+        "78"
+      ],
+      "correctIndex": 2,
+      "explanation": "Shortfall in sum = 86 - 46 = +40 across 20 students -> +40/20 = +2 on average -> 75 + 2 = 77."
+    },
+    {
+      "id": "apt_40",
+      "category": "aptitude",
+      "topic": "Discount",
+      "difficulty": "BEGINNER",
+      "question": "What single equivalent discount equals three successive discounts of 10%, 20%, and 25%?",
+      "options": [
+        "55%",
+        "46%",
+        "54%",
+        "48%"
+      ],
+      "correctIndex": 1,
+      "explanation": "Remaining fraction = 0.9 * 0.8 * 0.75 = 0.54 (54%). Single discount = 100% - 54% = 46%."
+    },
+    {
+      "id": "apt_41",
+      "category": "aptitude",
+      "topic": "Age Problems",
+      "difficulty": "BEGINNER",
+      "question": "The sum of ages of a mother and daughter is 50 years. Five years ago, the mother's age was 7 times the daughter's age. What is the daughter's present age?",
+      "options": [
+        "8 years",
+        "15 years",
+        "12 years",
+        "10 years"
+      ],
+      "correctIndex": 3,
+      "explanation": "5 years ago, sum of ages = 50 - 10 = 40. Ratio 7 : 1 -> 8 parts = 40 -> daughter 5 yrs ago = 5 -> present age = 5 + 5 = 10 years."
+    },
+    {
+      "id": "apt_42",
+      "category": "aptitude",
+      "topic": "Work & Wages",
+      "difficulty": "INTERMEDIATE",
+      "question": "A takes 15 days, B takes 20 days, and with C's help they complete a job together in 5 days. If total pay is Rs. 2,400, what is C's share?",
+      "options": [
+        "Rs. 800",
+        "Rs. 1,000",
+        "Rs. 900",
+        "Rs. 1,100"
+      ],
+      "correctIndex": 1,
+      "explanation": "In 5 days: A does 5/15 = 1/3, B does 5/20 = 1/4. C does remaining 1 - 1/3 - 1/4 = 5/12. C's share = (5/12)*2400 = Rs. 1,000."
+    },
+    {
+      "id": "apt_43",
+      "category": "aptitude",
+      "topic": "Stocks & Shares",
+      "difficulty": "BEGINNER",
+      "question": "A salary is first decreased by 20% and later increased by 25%. How does the final salary compare to the original?",
+      "options": [
+        "5% higher",
+        "2.5% lower",
+        "5% lower",
+        "Same as original (0% change)"
+      ],
+      "correctIndex": 3,
+      "explanation": "100 * 0.80 = 80; then 80 * 1.25 = 100 — back to the exact starting value."
+    },
+    {
+      "id": "apt_44",
+      "category": "aptitude",
+      "topic": "Simple Interest",
+      "difficulty": "INTERMEDIATE",
+      "question": "A sum of money triples in 16 years at Simple Interest. In how many years will it become 5 times itself at the same SI rate?",
+      "options": [
+        "24 years",
+        "32 years",
+        "28 years",
+        "40 years"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tripling earns 2P interest in 16 yrs (P per 8 yrs). Becoming 5P needs 4P interest -> 4 * 8 = 32 years."
+    },
+    {
+      "id": "apt_45",
+      "category": "aptitude",
+      "topic": "Mixtures",
+      "difficulty": "ADVANCED",
+      "question": "A container holds 50 L of pure milk. 5 L is drawn out and replaced with water; this process is repeated one more time (2 times total). How much milk remains?",
+      "options": [
+        "40.0 L",
+        "42.5 L",
+        "41.0 L",
+        "40.5 L"
+      ],
+      "correctIndex": 3,
+      "explanation": "Remaining milk = 50 * (1 - 5/50)^2 = 50 * (0.9)^2 = 50 * 0.81 = 40.5 liters."
+    },
+    {
+      "id": "apt_46",
+      "category": "aptitude",
+      "topic": "Clocks & Calendars",
+      "difficulty": "INTERMEDIATE",
+      "question": "If January 1, 2026 was a Thursday, what day of the week is January 1, 2027?",
+      "options": [
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Wednesday"
+      ],
+      "correctIndex": 1,
+      "explanation": "2026 is not a leap year (365 days = 52 weeks + 1 odd day), so the date advances by 1 weekday: Thursday + 1 = Friday."
+    },
+    {
+      "id": "apt_47",
+      "category": "aptitude",
+      "topic": "Clocks",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the smaller angle between the hour hand and minute hand of a clock at 3:30?",
+      "options": [
+        "90°",
+        "105°",
+        "60°",
+        "75°"
+      ],
+      "correctIndex": 3,
+      "explanation": "Minute hand at 30 min = 180°. Hour hand at 3:30 = 3*30° + 30*0.5° = 105°. Angle = |180 - 105| = 75°."
+    },
+    {
+      "id": "apt_48",
+      "category": "aptitude",
+      "topic": "Ratios",
+      "difficulty": "BEGINNER",
+      "question": "A bag has coins of Re. 1, Rs. 2, and Rs. 5 in the ratio 4 : 3 : 2 totaling Rs. 100. How many Rs. 5 coins are in the bag?",
+      "options": [
+        "5",
+        "10",
+        "15",
+        "20"
+      ],
+      "correctIndex": 1,
+      "explanation": "Value = 1(4k) + 2(3k) + 5(2k) = 20k = 100 -> k = 5. Number of Rs. 5 coins = 2k = 10."
+    },
+    {
+      "id": "apt_49",
+      "category": "aptitude",
+      "topic": "Data Interpretation",
+      "difficulty": "BEGINNER",
+      "question": "Monthly sales rose from 400 units in Q1 to 540 units in Q2. What is the percentage increase?",
+      "options": [
+        "28%",
+        "40%",
+        "32%",
+        "35%"
+      ],
+      "correctIndex": 3,
+      "explanation": "Increase = 140 on base 400 -> (140 / 400) * 100 = 35%."
+    },
+    {
+      "id": "apt_50",
+      "category": "aptitude",
+      "topic": "Profit & Loss",
+      "difficulty": "BEGINNER",
+      "question": "If a bicycle is bought for Rs. 4,500 and Rs. 500 is spent on repairs before selling it for Rs. 5,750, what is the net profit percentage?",
+      "options": [
+        "12%",
+        "20%",
+        "15%",
+        "18%"
+      ],
+      "correctIndex": 2,
+      "explanation": "Effective CP = 4500 + 500 = 5000. Profit = 750 -> (750 / 5000) * 100 = 15%."
+    },
+    {
+      "id": "lr_01",
+      "category": "logical_reasoning",
+      "topic": "Number Series",
+      "difficulty": "BEGINNER",
+      "question": "Find the next number in the series: 3, 7, 15, 31, 63, ?",
+      "options": [
+        "127",
+        "125",
+        "129",
+        "95"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each term follows (prev * 2) + 1: 63 * 2 + 1 = 127 (equivalently 2^2-1, 2^3-1, ..., 2^7-1)."
+    },
+    {
+      "id": "lr_02",
+      "category": "logical_reasoning",
+      "topic": "Number Series",
+      "difficulty": "INTERMEDIATE",
+      "question": "Find the missing term in the series: 2, 6, 12, 20, 30, ?, 56",
+      "options": [
+        "40",
+        "48",
+        "42",
+        "44"
+      ],
+      "correctIndex": 2,
+      "explanation": "Differences increase by +2 (+4, +6, +8, +10, +12, +14), or n*(n+1): 6*7 = 42."
+    },
+    {
+      "id": "lr_03",
+      "category": "logical_reasoning",
+      "topic": "Coding-Decoding",
+      "difficulty": "BEGINNER",
+      "question": "In a certain code, CODE is written as DPEF. How is BRAIN written in that code?",
+      "options": [
+        "CSBJO",
+        "CSBJM",
+        "AQZHM",
+        "CSBKO"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each letter shifts forward by +1 alphabetically: B->C, R->S, A->B, I->J, N->O => CSBJO."
+    },
+    {
+      "id": "lr_04",
+      "category": "logical_reasoning",
+      "topic": "Coding-Decoding",
+      "difficulty": "INTERMEDIATE",
+      "question": "If APPLE is coded as 50 and BAT as 23 (A=1..Z=26), what is CAT?",
+      "options": [
+        "30",
+        "26",
+        "24",
+        "28"
+      ],
+      "correctIndex": 2,
+      "explanation": "Values sum letter positions: APPLE = 1+16+16+12+5 = 50; BAT = 2+1+20 = 23; CAT = 3+1+20 = 24."
+    },
+    {
+      "id": "lr_05",
+      "category": "logical_reasoning",
+      "topic": "Blood Relations",
+      "difficulty": "BEGINNER",
+      "question": "Pointing to a photograph, Maya says, 'He is the only son of my mother's father.' How is the man in the photo related to Maya?",
+      "options": [
+        "Maternal Uncle",
+        "Father",
+        "Cousin",
+        "Brother"
+      ],
+      "correctIndex": 0,
+      "explanation": "Maya's mother's father is Maya's maternal grandfather; his only son is Maya's mother's brother, i.e., Maternal Uncle."
+    },
+    {
+      "id": "lr_06",
+      "category": "logical_reasoning",
+      "topic": "Blood Relations",
+      "difficulty": "INTERMEDIATE",
+      "question": "A is the brother of B. C is the father of A. D is the sister of E, and E is the daughter of B. Who is D's uncle?",
+      "options": [
+        "C",
+        "B",
+        "A",
+        "E"
+      ],
+      "correctIndex": 2,
+      "explanation": "B is parent of E and D; A is B's brother, so A is D's uncle."
+    },
+    {
+      "id": "lr_07",
+      "category": "logical_reasoning",
+      "topic": "Direction Sense",
+      "difficulty": "BEGINNER",
+      "question": "Arjun walks 10 m North, turns Right and walks 15 m, then turns Right and walks 10 m, then turns Left and walks 5 m. How far and in which direction is he from his starting point?",
+      "options": [
+        "20 m East",
+        "20 m West",
+        "15 m North",
+        "10 m South"
+      ],
+      "correctIndex": 0,
+      "explanation": "North 10 and South 10 cancel vertically; East 15 + Right->South(10) -> Left->East(5) totals 15 + 5 = 20 m East."
+    },
+    {
+      "id": "lr_08",
+      "category": "logical_reasoning",
+      "topic": "Syllogisms",
+      "difficulty": "BEGINNER",
+      "question": "Statements: All laptops are devices. Some devices are expensive.\nConclusions:\nI. Some laptops are expensive.\nII. Some devices are laptops.",
+      "options": [
+        "Only I follows",
+        "Neither follows",
+        "Only II follows",
+        "Both I and II follow"
+      ],
+      "correctIndex": 2,
+      "explanation": "From 'All laptops are devices', 'Some devices are laptops' (Conclusion II) is definitely true. The 'expensive' devices don't have to overlap with laptops, so I doesn't necessarily follow."
+    },
+    {
+      "id": "lr_09",
+      "category": "logical_reasoning",
+      "topic": "Syllogisms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Statements: No pen is a pencil. All pencils are erasers.\nConclusions:\nI. No pen is an eraser.\nII. Some erasers are pencils.",
+      "options": [
+        "Only II follows",
+        "Neither follows",
+        "Both follow",
+        "Only I follows"
+      ],
+      "correctIndex": 0,
+      "explanation": "All pencils inside erasers guarantees some erasers are pencils (II). Pens could still intersect non-pencil erasers, so I does not definitely follow."
+    },
+    {
+      "id": "lr_10",
+      "category": "logical_reasoning",
+      "topic": "Seating Arrangement",
+      "difficulty": "INTERMEDIATE",
+      "question": "Five friends P, Q, R, S, T sit in a row facing North. P sits at the left end. T sits immediately next to P. S sits between R and Q, and Q is at the right end. Who sits in the exact middle?",
+      "options": [
+        "P",
+        "S",
+        "T",
+        "R"
+      ],
+      "correctIndex": 3,
+      "explanation": "Order from left to right: P (1), T (2), R (3), S (4), Q (5) because S is between R and Q with Q at right end. Middle (3rd) is R."
+    },
+    {
+      "id": "lr_11",
+      "category": "logical_reasoning",
+      "topic": "Ordering & Ranking",
+      "difficulty": "BEGINNER",
+      "question": "In a row of students, Meera ranks 14th from the left end and 19th from the right end. How many students are in the row?",
+      "options": [
+        "31",
+        "32",
+        "33",
+        "34"
+      ],
+      "correctIndex": 1,
+      "explanation": "Total = Left rank + Right rank - 1 = 14 + 19 - 1 = 32 students."
+    },
+    {
+      "id": "lr_12",
+      "category": "logical_reasoning",
+      "topic": "Letter Series",
+      "difficulty": "BEGINNER",
+      "question": "Complete the letter pattern: AZ, BY, CX, DW, ?",
+      "options": [
+        "EU",
+        "EW",
+        "FU",
+        "EV"
+      ],
+      "correctIndex": 3,
+      "explanation": "First letter steps forward A,B,C,D,E while second steps backward Z,Y,X,W,V -> EV."
+    },
+    {
+      "id": "lr_13",
+      "category": "logical_reasoning",
+      "topic": "Analogies",
+      "difficulty": "BEGINNER",
+      "question": "Doctor : Stethoscope :: Astronomer : ?",
+      "options": [
+        "Microscope",
+        "Telescope",
+        "Thermometer",
+        "Barometer"
+      ],
+      "correctIndex": 1,
+      "explanation": "A stethoscope is a primary observational instrument of a doctor; a telescope is the primary optical instrument of an astronomer."
+    },
+    {
+      "id": "lr_14",
+      "category": "logical_reasoning",
+      "topic": "Odd One Out",
+      "difficulty": "BEGINNER",
+      "question": "Find the odd number out from: 27, 64, 125, 144, 216",
+      "options": [
+        "27",
+        "216",
+        "64",
+        "144"
+      ],
+      "correctIndex": 3,
+      "explanation": "27 (3^3), 64 (4^3), 125 (5^3), and 216 (6^3) are perfect cubes, while 144 (12^2) is not a cube."
+    },
+    {
+      "id": "lr_15",
+      "category": "logical_reasoning",
+      "topic": "Cube & Dice",
+      "difficulty": "INTERMEDIATE",
+      "question": "A painted 3x3x3 cube is cut into 27 small unit cubes. How many small cubes have paint on ZERO faces (completely unpainted)?",
+      "options": [
+        "6",
+        "1",
+        "8",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "Interior cubes = (n - 2)^3 = (3 - 2)^3 = 1 cube at the dead center."
+    },
+    {
+      "id": "lr_16",
+      "category": "logical_reasoning",
+      "topic": "Truth & Lie Puzzles",
+      "difficulty": "INTERMEDIATE",
+      "question": "Only one of three boxes (Gold, Silver, Bronze) has a key. Labels say:\nGold: 'Key is here.'\nSilver: 'Key is not here.'\nBronze: 'Key is not in Gold.'\nIf AT MOST ONE label is true, where is the key?",
+      "options": [
+        "Gold box",
+        "Cannot be determined",
+        "Bronze box",
+        "Silver box"
+      ],
+      "correctIndex": 3,
+      "explanation": "Test each: If in Gold, Gold=T, Silver=T, Bronze=F (2 true -> invalid). If in Bronze, Gold=F, Silver=T, Bronze=T (2 true -> invalid). If in Silver, Gold=F, Silver=F, Bronze=T (exactly 1 true -> valid!)."
+    },
+    {
+      "id": "lr_17",
+      "category": "logical_reasoning",
+      "topic": "Venn Diagrams",
+      "difficulty": "BEGINNER",
+      "question": "Which Venn relationship accurately represents: Engineers, Coders, and Humans?",
+      "options": [
+        "Three disjoint circles",
+        "Engineers and Coders as two overlapping circles both completely inside the larger circle Humans",
+        "Humans inside Coders",
+        "Engineers completely inside Coders"
+      ],
+      "correctIndex": 1,
+      "explanation": "All human engineers and coders are Humans, and some engineers are coders while some are not."
+    },
+    {
+      "id": "lr_18",
+      "category": "logical_reasoning",
+      "topic": "Statements & Assumptions",
+      "difficulty": "INTERMEDIATE",
+      "question": "Statement: 'Please check your code for memory leaks before pushing to production,' a tech lead told the team.\nAssumption I: Developers know how to inspect memory leaks.\nAssumption II: Memory leaks can affect production stability.",
+      "options": [
+        "Only I is implicit",
+        "Neither is implicit",
+        "Only II is implicit",
+        "Both I and II are implicit"
+      ],
+      "correctIndex": 3,
+      "explanation": "The instruction presupposes both that leaks endanger production and that developers can check for them."
+    },
+    {
+      "id": "lr_19",
+      "category": "logical_reasoning",
+      "topic": "Number Puzzles",
+      "difficulty": "INTERMEDIATE",
+      "question": "Find the wrong number in the sequence: 4, 9, 19, 39, 79, 160",
+      "options": [
+        "9",
+        "160",
+        "79",
+        "19"
+      ],
+      "correctIndex": 1,
+      "explanation": "Pattern is (prev * 2) + 1: 4->9->19->39->79->159. So 160 should be 159."
+    },
+    {
+      "id": "lr_20",
+      "category": "logical_reasoning",
+      "topic": "Data Sufficiency",
+      "difficulty": "INTERMEDIATE",
+      "question": "Question: What is the integer value of x?\nStatement I: x^2 = 16\nStatement II: x is a positive integer.",
+      "options": [
+        "BOTH statements together are required to answer uniquely",
+        "Statement II alone is sufficient",
+        "Neither is sufficient even together",
+        "Statement I alone is sufficient"
+      ],
+      "correctIndex": 0,
+      "explanation": "Statement I gives x = +4 or -4 (not unique). Statement II gives infinitely many positive integers. Together, x = 4 uniquely!"
+    },
+    {
+      "id": "lr_21",
+      "category": "logical_reasoning",
+      "topic": "Direction Sense",
+      "difficulty": "INTERMEDIATE",
+      "question": "One morning after sunrise, Kiran and Deepak stood facing each other. Deepak's shadow fell exactly to his own left. Which direction was Kiran facing?",
+      "options": [
+        "North",
+        "West",
+        "South",
+        "East"
+      ],
+      "correctIndex": 2,
+      "explanation": "At sunrise, sun is East so all shadows fall West. West is to Deepak's left -> Deepak faces North. Facing Deepak directly, Kiran faces South."
+    },
+    {
+      "id": "lr_22",
+      "category": "logical_reasoning",
+      "topic": "Circular Seating",
+      "difficulty": "INTERMEDIATE",
+      "question": "Six friends A, B, C, D, E, F sit around a circular table facing the center. A is opposite D. B is immediately to the right of A. C sits between D and E, and E is immediately to the left of A. Who sits immediately to the right of B?",
+      "options": [
+        "F",
+        "E",
+        "C",
+        "D"
+      ],
+      "correctIndex": 0,
+      "explanation": "Facing the center, 'right' moves counter-clockwise: A -> B -> F -> D (opposite A) -> C -> E (immediately left of A). Thus F sits immediately to the right of B."
+    },
+    {
+      "id": "lr_23",
+      "category": "logical_reasoning",
+      "topic": "Mathematical Operators",
+      "difficulty": "BEGINNER",
+      "question": "If '+' means 'x', '-' means '+', 'x' means '÷', and '÷' means '-', evaluate: 12 x 4 + 3 - 5 ÷ 2",
+      "options": [
+        "10",
+        "16",
+        "12",
+        "14"
+      ],
+      "correctIndex": 2,
+      "explanation": "Translating operators: 12 ÷ 4 x 3 + 5 - 2 = 3 x 3 + 5 - 2 = 9 + 5 - 2 = 12."
+    },
+    {
+      "id": "lr_24",
+      "category": "logical_reasoning",
+      "topic": "Blood Relations",
+      "difficulty": "INTERMEDIATE",
+      "question": "If P + Q means P is sister of Q, P * Q means P is father of Q, and P - Q means P is mother of Q, what does A * B + C - D indicate about A and D?",
+      "options": [
+        "A is D's maternal grandfather",
+        "A is D's brother",
+        "A is D's paternal grandfather",
+        "A is D's father"
+      ],
+      "correctIndex": 0,
+      "explanation": "C is mother of D; B is sister of C; A is father of B (and therefore father of C). So A is D's mother's father = maternal grandfather."
+    },
+    {
+      "id": "lr_25",
+      "category": "logical_reasoning",
+      "topic": "Critical Reasoning",
+      "difficulty": "INTERMEDIATE",
+      "question": "'Every time ice cream sales peak in a city, drowning incidents also rise. Therefore, eating ice cream causes drowning.' What logical fallacy is this?",
+      "options": [
+        "Circular reasoning",
+        "Straw man",
+        "Confusing correlation with causation (ignoring the confounding third variable: hot summer weather)",
+        "Ad hominem"
+      ],
+      "correctIndex": 2,
+      "explanation": "Hot weather causes both higher swimming activity and higher ice cream consumption simultaneously."
+    },
+    {
+      "id": "lr_26",
+      "category": "logical_reasoning",
+      "topic": "Series",
+      "difficulty": "INTERMEDIATE",
+      "question": "Find the next term: B2E, E5H, H8K, K11N, ?",
+      "options": [
+        "N14Q",
+        "M14P",
+        "N13Q",
+        "O14R"
+      ],
+      "correctIndex": 0,
+      "explanation": "First letters +3 (B,E,H,K -> N), middle numbers +3 (2,5,8,11 -> 14), last letters +3 (E,H,K,N -> Q) => N14Q."
+    },
+    {
+      "id": "lr_27",
+      "category": "logical_reasoning",
+      "topic": "Puzzles",
+      "difficulty": "BEGINNER",
+      "question": "A snail climbs up a 10-meter slippery wall by rising 3 meters each day and slipping down 2 meters each night. On which day does it reach the top?",
+      "options": [
+        "10th day",
+        "9th day",
+        "8th day",
+        "7th day"
+      ],
+      "correctIndex": 2,
+      "explanation": "After 7 full days & nights it reaches 7 * (3 - 2) = 7 m. On the 8th day it climbs +3 m to 10 m and reaches the top before slipping!"
+    },
+    {
+      "id": "lr_28",
+      "category": "logical_reasoning",
+      "topic": "Ordering",
+      "difficulty": "BEGINNER",
+      "question": "Five books A, B, C, D, E are stacked. C is above D, E is below A, D is above A, and B is below E. Which book is at the very bottom?",
+      "options": [
+        "B",
+        "E",
+        "D",
+        "A"
+      ],
+      "correctIndex": 0,
+      "explanation": "Top to bottom order: C > D > A > E > B. Book B is at the bottom."
+    },
+    {
+      "id": "lr_29",
+      "category": "logical_reasoning",
+      "topic": "Syllogisms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Statements: Some trees are green. All green things are plants.\nConclusions:\nI. Some trees are plants.\nII. All plants are green.",
+      "options": [
+        "Neither follows",
+        "Only II follows",
+        "Only I follows",
+        "Both follow"
+      ],
+      "correctIndex": 2,
+      "explanation": "Trees that are green must also be plants (I holds). 'All green things are plants' does not imply the converse 'All plants are green' (II fails)."
+    },
+    {
+      "id": "lr_30",
+      "category": "logical_reasoning",
+      "topic": "Coding-Decoding",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a certain code language: 'pit na som' = 'bring me water', 'na jo tod' = 'water is life', 'tub od pit' = 'give me toy'. Which word stands for 'bring'?",
+      "options": [
+        "pit",
+        "som",
+        "na",
+        "tod"
+      ],
+      "correctIndex": 1,
+      "explanation": "'na' is common to 1st & 2nd ('water'); 'pit' is common to 1st & 3rd ('me'). Thus 'som' means 'bring'."
+    },
+    {
+      "id": "lr_31",
+      "category": "logical_reasoning",
+      "topic": "Mirror & Clock",
+      "difficulty": "BEGINNER",
+      "question": "Looking in a mirror, an analog clock without numbers appears to show 4:15. What is the actual time?",
+      "options": [
+        "8:15",
+        "8:45",
+        "7:15",
+        "7:45"
+      ],
+      "correctIndex": 3,
+      "explanation": "Subtract mirror time from 11:60 (12:00): 11:60 - 4:15 = 7:45."
+    },
+    {
+      "id": "lr_32",
+      "category": "logical_reasoning",
+      "topic": "Word Formation",
+      "difficulty": "BEGINNER",
+      "question": "If the letters of the word 'ALGORITHM' are rearranged alphabetically, which letter sits exactly in the middle?",
+      "options": [
+        "I",
+        "L",
+        "M",
+        "H"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sorted letters of ALGORITHM (9 letters): A, G, H, I, L, M, O, R, T. The 5th (middle) letter is L."
+    },
+    {
+      "id": "lr_33",
+      "category": "logical_reasoning",
+      "topic": "Number Grid",
+      "difficulty": "INTERMEDIATE",
+      "question": "In row 1: (4, 5 -> 41); row 2: (6, 3 -> 45); row 3: (7, 2 -> ?). What replaces '?'",
+      "options": [
+        "51",
+        "55",
+        "49",
+        "53"
+      ],
+      "correctIndex": 3,
+      "explanation": "Rule is a^2 + b^2: 4^2 + 5^2 = 16+25=41; 6^2+3^2=36+9=45; 7^2+2^2=49+4=53."
+    },
+    {
+      "id": "lr_34",
+      "category": "logical_reasoning",
+      "topic": "Conditionals",
+      "difficulty": "INTERMEDIATE",
+      "question": "Given the statement: 'If the server crashes, the alert fires.' Which statement is ALWAYS logically equivalent (contrapositive)?",
+      "options": [
+        "If the alert fires, the server crashed",
+        "If the alert does NOT fire, the server did NOT crash",
+        "If the server does not crash, the alert doesn't fire",
+        "Server crashes only on alerts"
+      ],
+      "correctIndex": 1,
+      "explanation": "P -> Q is logically identical to its contrapositive (~Q -> ~P), NOT its converse (Q -> P)."
+    },
+    {
+      "id": "lr_35",
+      "category": "logical_reasoning",
+      "topic": "Handshake Puzzle",
+      "difficulty": "BEGINNER",
+      "question": "At a tech meetup, 12 developers each shake hands once with every other developer. How many total handshakes occur?",
+      "options": [
+        "132",
+        "144",
+        "72",
+        "66"
+      ],
+      "correctIndex": 3,
+      "explanation": "n*(n - 1)/2 = 12 * 11 / 2 = 66 handshakes."
+    },
+    {
+      "id": "lr_36",
+      "category": "logical_reasoning",
+      "topic": "Number Series",
+      "difficulty": "INTERMEDIATE",
+      "question": "Find the missing term: 1, 1, 2, 6, 24, ?, 720",
+      "options": [
+        "96",
+        "120",
+        "100",
+        "144"
+      ],
+      "correctIndex": 1,
+      "explanation": "Factorials: 0!=1, 1!=1, 2!=2, 3!=6, 4!=24, 5!=120, 6!=720."
+    },
+    {
+      "id": "lr_37",
+      "category": "logical_reasoning",
+      "topic": "Dice",
+      "difficulty": "INTERMEDIATE",
+      "question": "A standard die has opposite faces summing to 7. If 3 is on top and 2 is facing you, which number is on the left face (viewing top=3, front=2)?",
+      "options": [
+        "1",
+        "4",
+        "6",
+        "Depends on die chirality (1 or 6)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Opposite to 3 is 4 (bottom) and opposite to 2 is 5 (back). Remaining pair is 1 and 6—standard Western clockwise vs counterclockwise dice differ on whether 1 is left or right!"
+    },
+    {
+      "id": "lr_38",
+      "category": "logical_reasoning",
+      "topic": "Weight Puzzle",
+      "difficulty": "INTERMEDIATE",
+      "question": "You have 8 identical-looking coins, one slightly heavier than the other 7. Using a two-pan balance scale, what is the MINIMUM number of weighings needed in the worst case to guarantee finding the heavy coin?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correctIndex": 1,
+      "explanation": "Weigh 3 vs 3: if unequal, weigh 1 vs 1 from the heavy group of 3 (2 weighings). If 3 vs 3 balance, weigh 1 vs 1 from the leftover 2 (2 weighings total!)."
+    },
+    {
+      "id": "lr_39",
+      "category": "logical_reasoning",
+      "topic": "Calendar",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which year among the following is NOT a leap year?",
+      "options": [
+        "2000",
+        "2040",
+        "2024",
+        "1900"
+      ],
+      "correctIndex": 3,
+      "explanation": "Century years divisible by 100 are leap years ONLY if divisible by 400. 1900 is divisible by 100 but not 400, so 1900 was not a leap year."
+    },
+    {
+      "id": "lr_40",
+      "category": "logical_reasoning",
+      "topic": "Scheduling Puzzle",
+      "difficulty": "INTERMEDIATE",
+      "question": "Three alarms ring every 12, 15, and 20 minutes. If they all ring together at 9:00 AM, at what time will they next ring together?",
+      "options": [
+        "9:30 AM",
+        "9:45 AM",
+        "10:00 AM",
+        "10:20 AM"
+      ],
+      "correctIndex": 2,
+      "explanation": "LCM(12, 15, 20) = 60 minutes -> 9:00 AM + 60 min = 10:00 AM."
+    },
+    {
+      "id": "lr_41",
+      "category": "logical_reasoning",
+      "topic": "Odd One Out",
+      "difficulty": "BEGINNER",
+      "question": "Identify the odd pair among: (5, 25), (7, 49), (9, 81), (11, 132)",
+      "options": [
+        "(11, 132)",
+        "(7, 49)",
+        "(9, 81)",
+        "(5, 25)"
+      ],
+      "correctIndex": 0,
+      "explanation": "The first three are (n, n^2), whereas 11^2 = 121, not 132."
+    },
+    {
+      "id": "lr_42",
+      "category": "logical_reasoning",
+      "topic": "Direction Sense",
+      "difficulty": "INTERMEDIATE",
+      "question": "A clock's minute hand points North at 12:00. If you rotate the clock 90° clockwise on the wall, which direction does the hour hand point at 3:00?",
+      "options": [
+        "North",
+        "East",
+        "South",
+        "West"
+      ],
+      "correctIndex": 2,
+      "explanation": "Normally 3 points East. Rotating the whole clock 90° clockwise moves East -> South."
+    },
+    {
+      "id": "lr_43",
+      "category": "logical_reasoning",
+      "topic": "Seating",
+      "difficulty": "BEGINNER",
+      "question": "In a marathon race, Sneha overtakes the person running in 2nd place right before the finish line. What place does Sneha finish in?",
+      "options": [
+        "2nd place",
+        "4th place",
+        "3rd place",
+        "1st place"
+      ],
+      "correctIndex": 0,
+      "explanation": "If you overtake the person in 2nd place, you take 2nd place—the 1st-place runner is still ahead!"
+    },
+    {
+      "id": "lr_44",
+      "category": "logical_reasoning",
+      "topic": "Deduction",
+      "difficulty": "INTERMEDIATE",
+      "question": "Four projects P, Q, R, S use distinct languages (Java, Python, C++, Go). P does not use Python or Go. Q uses Java. R does not use Go. Which language does S use?",
+      "options": [
+        "Java",
+        "Python",
+        "Go",
+        "C++"
+      ],
+      "correctIndex": 2,
+      "explanation": "Q = Java. P cannot be Java/Python/Go -> P = C++. R cannot be Java/C++/Go -> R = Python. Therefore S must use Go."
+    },
+    {
+      "id": "lr_45",
+      "category": "logical_reasoning",
+      "topic": "Puzzles",
+      "difficulty": "INTERMEDIATE",
+      "question": "Two cars start 120 km apart moving toward each other at 40 km/h and 20 km/h. A drone flies back and forth between them continuously at 90 km/h until they meet. Total distance flown by the drone?",
+      "options": [
+        "180 km",
+        "150 km",
+        "240 km",
+        "120 km"
+      ],
+      "correctIndex": 0,
+      "explanation": "Time until cars meet = 120 / (40 + 20) = 2 hours. In 2 hours at 90 km/h, drone covers 90 * 2 = 180 km."
+    },
+    {
+      "id": "lr_46",
+      "category": "logical_reasoning",
+      "topic": "Letter Series",
+      "difficulty": "BEGINNER",
+      "question": "Find the next letters: A, C, F, J, O, ?",
+      "options": [
+        "S",
+        "T",
+        "U",
+        "V"
+      ],
+      "correctIndex": 2,
+      "explanation": "Position increments: +2 (C), +3 (F), +4 (J), +5 (O), +6 (O=15 -> 21 = U)."
+    },
+    {
+      "id": "lr_47",
+      "category": "logical_reasoning",
+      "topic": "Coding-Decoding",
+      "difficulty": "INTERMEDIATE",
+      "question": "If 'CAT' is coded as 24 and 'DOG' as 26 (using A = 1 .. Z = 26), what is 'FOX' coded as?",
+      "options": [
+        "45",
+        "50",
+        "48",
+        "42"
+      ],
+      "correctIndex": 0,
+      "explanation": "Summing alphabetical positions (A=1..Z=26): CAT = 3+1+20 = 24; DOG = 4+15+7 = 26; FOX = 6+15+24 = 45."
+    },
+    {
+      "id": "lr_48",
+      "category": "logical_reasoning",
+      "topic": "Pigeonhole Principle",
+      "difficulty": "INTERMEDIATE",
+      "question": "A drawer contains 10 black socks and 10 white socks mixed in the dark. What is the MINIMUM number of socks you must pull out to guarantee a matching pair of the same color?",
+      "options": [
+        "2",
+        "12",
+        "3",
+        "11"
+      ],
+      "correctIndex": 2,
+      "explanation": "By the Pigeonhole Principle, with 2 colors, drawing 3 socks guarantees at least 2 share a color."
+    },
+    {
+      "id": "lr_49",
+      "category": "logical_reasoning",
+      "topic": "Number Series",
+      "difficulty": "INTERMEDIATE",
+      "question": "Find the next term in: 5, 11, 23, 47, 95, ?",
+      "options": [
+        "191",
+        "190",
+        "192",
+        "189"
+      ],
+      "correctIndex": 0,
+      "explanation": "Each term = (prev * 2) + 1: 95 * 2 + 1 = 191."
+    },
+    {
+      "id": "lr_50",
+      "category": "logical_reasoning",
+      "topic": "Course of Action",
+      "difficulty": "BEGINNER",
+      "question": "Statement: Many campus placements report candidates failing basic array/string coding tests despite memorizing advanced algorithms.\nBest Course of Action:",
+      "options": [
+        "Ban advanced algorithms completely",
+        "Skip coding rounds",
+        "Ignore campus tests",
+        "Strengthen foundational array, string, loop, and dry-run problem solving practice before advanced topics"
+      ],
+      "correctIndex": 3,
+      "explanation": "Building solid fundamentals addresses the root cause constructively without extreme overreactions."
+    },
+    {
+      "id": "qa_01",
+      "category": "quantitative_ability",
+      "topic": "Permutations & Combinations",
+      "difficulty": "BEGINNER",
+      "question": "In how many distinct ways can the letters of the word 'LEVEL' be arranged?",
+      "options": [
+        "30",
+        "120",
+        "60",
+        "24"
+      ],
+      "correctIndex": 0,
+      "explanation": "'LEVEL' has 5 letters with 'L' appearing twice and 'E' appearing twice: 5! / (2! * 2!) = 120 / 4 = 30 ways."
+    },
+    {
+      "id": "qa_02",
+      "category": "quantitative_ability",
+      "topic": "Combinations",
+      "difficulty": "INTERMEDIATE",
+      "question": "From 6 boys and 4 girls, in how many ways can a committee of 4 members be formed containing at least 1 girl?",
+      "options": [
+        "210",
+        "180",
+        "195",
+        "165"
+      ],
+      "correctIndex": 2,
+      "explanation": "Total committees C(10, 4) = 210. All-boy committees C(6, 4) = 15. With >= 1 girl: 210 - 15 = 195."
+    },
+    {
+      "id": "qa_03",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "BEGINNER",
+      "question": "Two fair six-sided dice are rolled simultaneously. What is the probability that the sum of the two numbers equals 7?",
+      "options": [
+        "1/6",
+        "1/12",
+        "5/36",
+        "7/36"
+      ],
+      "correctIndex": 0,
+      "explanation": "6 favorable outcomes out of 36: (1,6),(2,5),(3,4),(4,3),(5,2),(6,1) -> 6/36 = 1/6."
+    },
+    {
+      "id": "qa_04",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "INTERMEDIATE",
+      "question": "A card is drawn at random from a standard 52-card deck. What is the probability that it is either a King or a Heart?",
+      "options": [
+        "17/52",
+        "1/4",
+        "4/13",
+        "16/52"
+      ],
+      "correctIndex": 2,
+      "explanation": "P(K ∪ H) = 4/52 + 13/52 - 1/52 (King of Hearts counted twice) = 16/52 = 4/13."
+    },
+    {
+      "id": "qa_05",
+      "category": "quantitative_ability",
+      "topic": "Trains & Speed",
+      "difficulty": "BEGINNER",
+      "question": "A train 180 meters long running at 72 km/h crosses a stationary electric pole. How many seconds does it take?",
+      "options": [
+        "9 s",
+        "6 s",
+        "8 s",
+        "12 s"
+      ],
+      "correctIndex": 0,
+      "explanation": "Convert 72 km/h to m/s: 72 * (5/18) = 20 m/s. Time = 180 / 20 = 9 seconds."
+    },
+    {
+      "id": "qa_06",
+      "category": "quantitative_ability",
+      "topic": "Trains & Bridges",
+      "difficulty": "INTERMEDIATE",
+      "question": "A 200 m train moving at 54 km/h crosses a 250 m platform. How long does it take to clear the platform completely?",
+      "options": [
+        "25 s",
+        "35 s",
+        "30 s",
+        "20 s"
+      ],
+      "correctIndex": 2,
+      "explanation": "Speed = 54 * (5/18) = 15 m/s. Distance = 200 + 250 = 450 m. Time = 450 / 15 = 30 seconds."
+    },
+    {
+      "id": "qa_07",
+      "category": "quantitative_ability",
+      "topic": "Boats & Streams",
+      "difficulty": "INTERMEDIATE",
+      "question": "A boat's speed downstream is 18 km/h and upstream is 10 km/h. Find the speed of the boat in still water and speed of the stream.",
+      "options": [
+        "Boat: 14 km/h, Stream: 4 km/h",
+        "Boat: 15 km/h, Stream: 3 km/h",
+        "Boat: 12 km/h, Stream: 6 km/h",
+        "Boat: 14 km/h, Stream: 8 km/h"
+      ],
+      "correctIndex": 0,
+      "explanation": "Boat = (18 + 10)/2 = 14 km/h; Stream = (18 - 10)/2 = 4 km/h."
+    },
+    {
+      "id": "qa_08",
+      "category": "quantitative_ability",
+      "topic": "Number System",
+      "difficulty": "BEGINNER",
+      "question": "What is the remainder when (17^23) is divided by 16?",
+      "options": [
+        "0",
+        "15",
+        "1",
+        "7"
+      ],
+      "correctIndex": 2,
+      "explanation": "17 ≡ 1 (mod 16), so 17^23 ≡ 1^23 = 1 (mod 16)."
+    },
+    {
+      "id": "qa_09",
+      "category": "quantitative_ability",
+      "topic": "HCF & LCM",
+      "difficulty": "BEGINNER",
+      "question": "The HCF and LCM of two numbers are 12 and 360 respectively. If one number is 72, what is the other number?",
+      "options": [
+        "60",
+        "48",
+        "90",
+        "120"
+      ],
+      "correctIndex": 0,
+      "explanation": "Product of two numbers = HCF * LCM -> 72 * x = 12 * 360 -> x = 4320 / 72 = 60."
+    },
+    {
+      "id": "qa_10",
+      "category": "quantitative_ability",
+      "topic": "Unit Digit",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the last (unit) digit of 7^42?",
+      "options": [
+        "1",
+        "3",
+        "7",
+        "9"
+      ],
+      "correctIndex": 3,
+      "explanation": "Unit digits of 7^n cycle with period 4: [7, 9, 3, 1]. 42 mod 4 = 2 -> 2nd position in cycle is 9."
+    },
+    {
+      "id": "qa_11",
+      "category": "quantitative_ability",
+      "topic": "Trailing Zeros",
+      "difficulty": "INTERMEDIATE",
+      "question": "How many trailing zeros are at the end of 100! (100 factorial)?",
+      "options": [
+        "20",
+        "24",
+        "25",
+        "10"
+      ],
+      "correctIndex": 1,
+      "explanation": "Count powers of 5: floor(100/5) + floor(100/25) = 20 + 4 = 24 trailing zeros."
+    },
+    {
+      "id": "qa_12",
+      "category": "quantitative_ability",
+      "topic": "Algebra",
+      "difficulty": "BEGINNER",
+      "question": "If x + 1/x = 5, what is the value of x^2 + 1/x^2?",
+      "options": [
+        "25",
+        "21",
+        "27",
+        "23"
+      ],
+      "correctIndex": 3,
+      "explanation": "(x + 1/x)^2 = x^2 + 1/x^2 + 2 -> 25 - 2 = 23."
+    },
+    {
+      "id": "qa_13",
+      "category": "quantitative_ability",
+      "topic": "Geometry",
+      "difficulty": "BEGINNER",
+      "question": "The area of a circle is 154 cm^2 (using pi ≈ 22/7). What is its circumference?",
+      "options": [
+        "22 cm",
+        "44 cm",
+        "66 cm",
+        "88 cm"
+      ],
+      "correctIndex": 1,
+      "explanation": "(22/7)*r^2 = 154 -> r^2 = 49 -> r = 7 cm. Circumference = 2*(22/7)*7 = 44 cm."
+    },
+    {
+      "id": "qa_14",
+      "category": "quantitative_ability",
+      "topic": "Mensuration",
+      "difficulty": "INTERMEDIATE",
+      "question": "If the radius of a sphere is doubled, by what factor does its volume increase?",
+      "options": [
+        "2 times",
+        "4 times",
+        "6 times",
+        "8 times"
+      ],
+      "correctIndex": 3,
+      "explanation": "Sphere volume V = (4/3)*pi*r^3. Doubling r multiplies volume by 2^3 = 8 times."
+    },
+    {
+      "id": "qa_15",
+      "category": "quantitative_ability",
+      "topic": "Logarithms",
+      "difficulty": "BEGINNER",
+      "question": "Evaluate: log2(32) + log10(1000) - log5(25)",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "correctIndex": 1,
+      "explanation": "5 + 3 - 2 = 6."
+    },
+    {
+      "id": "qa_16",
+      "category": "quantitative_ability",
+      "topic": "Divisibility",
+      "difficulty": "BEGINNER",
+      "question": "For which digit k is the 6-digit number 4583k6 divisible by 11?",
+      "options": [
+        "9",
+        "3",
+        "7",
+        "2"
+      ],
+      "correctIndex": 3,
+      "explanation": "Alternating sum from right: (6 + 3 + 5) - (k + 8 + 4) = 14 - (12 + k) = 2 - k. Setting 2 - k = 0 gives k = 2 (check: 458326 / 11 = 41666)."
+    },
+    {
+      "id": "qa_17",
+      "category": "quantitative_ability",
+      "topic": "Progressions",
+      "difficulty": "BEGINNER",
+      "question": "What is the sum of the first 20 positive odd integers (1 + 3 + 5 + ... + 39)?",
+      "options": [
+        "380",
+        "400",
+        "420",
+        "441"
+      ],
+      "correctIndex": 1,
+      "explanation": "The sum of the first n positive odd numbers equals n^2 = 20^2 = 400."
+    },
+    {
+      "id": "qa_18",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "INTERMEDIATE",
+      "question": "A fair coin is tossed 4 times. What is the probability of getting AT LEAST one Head?",
+      "options": [
+        "1/16",
+        "7/8",
+        "1/2",
+        "15/16"
+      ],
+      "correctIndex": 3,
+      "explanation": "Complement: P(at least 1 Head) = 1 - P(all 4 Tails) = 1 - (1/2)^4 = 1 - 1/16 = 15/16."
+    },
+    {
+      "id": "qa_19",
+      "category": "quantitative_ability",
+      "topic": "Speed & Distance",
+      "difficulty": "INTERMEDIATE",
+      "question": "Walking at 3/4 of his usual speed, a student reaches campus 15 minutes late. What is his usual travel time?",
+      "options": [
+        "30 min",
+        "45 min",
+        "60 min",
+        "75 min"
+      ],
+      "correctIndex": 1,
+      "explanation": "Speed ratio 3/4 -> time ratio 4/3 -> extra time = 1/3 of usual time = 15 min -> usual time = 45 minutes."
+    },
+    {
+      "id": "qa_20",
+      "category": "quantitative_ability",
+      "topic": "Combinatorics",
+      "difficulty": "INTERMEDIATE",
+      "question": "How many 4-digit numbers can be formed using digits {1, 2, 3, 4, 5, 6} without repetition that are divisible by 2?",
+      "options": [
+        "180",
+        "120",
+        "240",
+        "360"
+      ],
+      "correctIndex": 0,
+      "explanation": "Units digit must be even {2, 4, 6} -> 3 choices. Remaining 3 slots take P(5, 3) = 5*4*3 = 60. Total = 3 * 60 = 180."
+    },
+    {
+      "id": "qa_21",
+      "category": "quantitative_ability",
+      "topic": "Quadratic Equations",
+      "difficulty": "BEGINNER",
+      "question": "For what condition on discriminant D = b^2 - 4ac does ax^2 + bx + c = 0 have two equal real roots?",
+      "options": [
+        "D > 0",
+        "D < 0",
+        "D = 0",
+        "a = 0"
+      ],
+      "correctIndex": 2,
+      "explanation": "D = 0 yields repeated real root x = -b / (2a)."
+    },
+    {
+      "id": "qa_22",
+      "category": "quantitative_ability",
+      "topic": "Number System",
+      "difficulty": "INTERMEDIATE",
+      "question": "How many positive divisors (factors) does 72 have?",
+      "options": [
+        "12",
+        "8",
+        "10",
+        "14"
+      ],
+      "correctIndex": 0,
+      "explanation": "Prime factorization 72 = 2^3 * 3^2. Total divisors = (3 + 1) * (2 + 1) = 4 * 3 = 12."
+    },
+    {
+      "id": "qa_23",
+      "category": "quantitative_ability",
+      "topic": "Geometric Progression",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the sum of the infinite geometric series: 1 + 1/2 + 1/4 + 1/8 + ...?",
+      "options": [
+        "1.5",
+        "2.5",
+        "2",
+        "Diverges to infinity"
+      ],
+      "correctIndex": 2,
+      "explanation": "For |r| < 1, S_inf = a / (1 - r) = 1 / (1 - 1/2) = 2."
+    },
+    {
+      "id": "qa_24",
+      "category": "quantitative_ability",
+      "topic": "Permutations",
+      "difficulty": "INTERMEDIATE",
+      "question": "In how many ways can 6 people be seated around a circular table?",
+      "options": [
+        "120",
+        "720",
+        "60",
+        "24"
+      ],
+      "correctIndex": 0,
+      "explanation": "Circular permutations fix one reference seat: (n - 1)! = 5! = 120."
+    },
+    {
+      "id": "qa_25",
+      "category": "quantitative_ability",
+      "topic": "Geometry",
+      "difficulty": "BEGINNER",
+      "question": "A rectangular park 40 m long and 30 m wide has a diagonal footpath straight across it. How long is the footpath?",
+      "options": [
+        "45 m",
+        "55 m",
+        "50 m",
+        "70 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "By Pythagoras: sqrt(40^2 + 30^2) = sqrt(1600 + 900) = sqrt(2500) = 50 m."
+    },
+    {
+      "id": "qa_26",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "INTERMEDIATE",
+      "question": "A bag contains 4 red and 6 blue balls. Two balls are drawn one after another WITHOUT replacement. What is the probability both are red?",
+      "options": [
+        "2/15",
+        "4/25",
+        "1/5",
+        "6/25"
+      ],
+      "correctIndex": 0,
+      "explanation": "(4/10) * (3/9) = 12/90 = 2/15."
+    },
+    {
+      "id": "qa_27",
+      "category": "quantitative_ability",
+      "topic": "Set Theory",
+      "difficulty": "BEGINNER",
+      "question": "How many subsets (including empty set) does a set A = {1, 2, 3, 4, 5} have?",
+      "options": [
+        "10",
+        "25",
+        "32",
+        "64"
+      ],
+      "correctIndex": 2,
+      "explanation": "Power set size = 2^n = 2^5 = 32 subsets."
+    },
+    {
+      "id": "qa_28",
+      "category": "quantitative_ability",
+      "topic": "Speed & Distance",
+      "difficulty": "INTERMEDIATE",
+      "question": "A thief runs at 10 m/s and a policeman chases from 200 m behind at 12 m/s. How long will it take to catch the thief?",
+      "options": [
+        "100 s",
+        "50 s",
+        "80 s",
+        "120 s"
+      ],
+      "correctIndex": 0,
+      "explanation": "Relative speed = 12 - 10 = 2 m/s. Catch-up time = 200 / 2 = 100 seconds."
+    },
+    {
+      "id": "qa_29",
+      "category": "quantitative_ability",
+      "topic": "Trigonometry",
+      "difficulty": "BEGINNER",
+      "question": "From a point 20 m away from the base of a vertical tower, the angle of elevation of the top is 45°. How tall is the tower?",
+      "options": [
+        "10 m",
+        "20*sqrt(3) m",
+        "20 m",
+        "40 m"
+      ],
+      "correctIndex": 2,
+      "explanation": "tan(45°) = height / 20 = 1 -> height = 20 meters."
+    },
+    {
+      "id": "qa_30",
+      "category": "quantitative_ability",
+      "topic": "Exponents",
+      "difficulty": "BEGINNER",
+      "question": "If 2^(x+3) = 64, what is x?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correctIndex": 1,
+      "explanation": "64 = 2^6, so x + 3 = 6 -> x = 3."
+    },
+    {
+      "id": "qa_31",
+      "category": "quantitative_ability",
+      "topic": "Number System",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the least positive number which when divided by 12, 15, and 20 leaves a remainder of 4 in each case?",
+      "options": [
+        "56",
+        "60",
+        "124",
+        "64"
+      ],
+      "correctIndex": 3,
+      "explanation": "LCM(12, 15, 20) + 4 = 60 + 4 = 64."
+    },
+    {
+      "id": "qa_32",
+      "category": "quantitative_ability",
+      "topic": "Functions",
+      "difficulty": "BEGINNER",
+      "question": "If f(x) = 3x - 2 and g(x) = x^2 + 1, what is f(g(2))?",
+      "options": [
+        "10",
+        "13",
+        "17",
+        "15"
+      ],
+      "correctIndex": 1,
+      "explanation": "g(2) = 2^2 + 1 = 5; f(5) = 3(5) - 2 = 13."
+    },
+    {
+      "id": "qa_33",
+      "category": "quantitative_ability",
+      "topic": "Geometry",
+      "difficulty": "BEGINNER",
+      "question": "What is the sum of interior angles of a regular Hexagon (6-sided polygon)?",
+      "options": [
+        "540°",
+        "1080°",
+        "900°",
+        "720°"
+      ],
+      "correctIndex": 3,
+      "explanation": "(n - 2) * 180° = (6 - 2) * 180° = 720°."
+    },
+    {
+      "id": "qa_34",
+      "category": "quantitative_ability",
+      "topic": "Permutations",
+      "difficulty": "INTERMEDIATE",
+      "question": "How many diagonals does a convex Decagon (10-sided polygon) have?",
+      "options": [
+        "50",
+        "35",
+        "45",
+        "40"
+      ],
+      "correctIndex": 1,
+      "explanation": "Diagonals = n*(n - 3)/2 = 10 * 7 / 2 = 35."
+    },
+    {
+      "id": "qa_35",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "INTERMEDIATE",
+      "question": "Two independent servers A and B have uptime probabilities 0.9 and 0.8 respectively. If a service stays up whenever AT LEAST ONE server is up, what is overall availability?",
+      "options": [
+        "0.72",
+        "0.85",
+        "0.99",
+        "0.98"
+      ],
+      "correctIndex": 3,
+      "explanation": "P(up) = 1 - P(both down) = 1 - (0.1 * 0.2) = 1 - 0.02 = 0.98 (98%)."
+    },
+    {
+      "id": "qa_36",
+      "category": "quantitative_ability",
+      "topic": "Arithmetic Progression",
+      "difficulty": "BEGINNER",
+      "question": "Find the 15th term of the Arithmetic Progression: 7, 11, 15, 19, ...",
+      "options": [
+        "59",
+        "63",
+        "67",
+        "71"
+      ],
+      "correctIndex": 1,
+      "explanation": "a_15 = a + (15 - 1)*d = 7 + 14*4 = 7 + 56 = 63."
+    },
+    {
+      "id": "qa_37",
+      "category": "quantitative_ability",
+      "topic": "Mensuration",
+      "difficulty": "INTERMEDIATE",
+      "question": "If the length of a rectangle increases by 20% and its width decreases by 10%, how does its area change?",
+      "options": [
+        "+10%",
+        "-8%",
+        "+12%",
+        "+8%"
+      ],
+      "correctIndex": 3,
+      "explanation": "1.20 * 0.90 = 1.08 -> 8% increase."
+    },
+    {
+      "id": "qa_38",
+      "category": "quantitative_ability",
+      "topic": "Number System",
+      "difficulty": "BEGINNER",
+      "question": "How many prime numbers exist strictly between 10 and 30?",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "correctIndex": 1,
+      "explanation": "Primes in (10, 30): 11, 13, 17, 19, 23, 29 -> 6 prime numbers."
+    },
+    {
+      "id": "qa_39",
+      "category": "quantitative_ability",
+      "topic": "Speed & Races",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a 100 m race, A beats B by 10 m and B beats C by 10 m. By how many meters does A beat C?",
+      "options": [
+        "20 m",
+        "18 m",
+        "21 m",
+        "19 m"
+      ],
+      "correctIndex": 3,
+      "explanation": "When A runs 100 m, B runs 90 m. Ratio B:C = 100:90 = 10:9 -> when B runs 90 m, C runs 81 m. So A beats C by 100 - 81 = 19 meters."
+    },
+    {
+      "id": "qa_40",
+      "category": "quantitative_ability",
+      "topic": "Modular Arithmetic",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the remainder when 2^31 is divided by 5?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correctIndex": 2,
+      "explanation": "2^4 = 16 ≡ 1 (mod 5). 2^31 = (2^4)^7 * 2^3 ≡ 1^7 * 8 = 8 ≡ 3 (mod 5)."
+    },
+    {
+      "id": "qa_41",
+      "category": "quantitative_ability",
+      "topic": "Coordinate Geometry",
+      "difficulty": "BEGINNER",
+      "question": "What is the Euclidean distance between points (1, 2) and (7, 10)?",
+      "options": [
+        "10",
+        "8",
+        "12",
+        "14"
+      ],
+      "correctIndex": 0,
+      "explanation": "sqrt((7 - 1)^2 + (10 - 2)^2) = sqrt(36 + 64) = sqrt(100) = 10."
+    },
+    {
+      "id": "qa_42",
+      "category": "quantitative_ability",
+      "topic": "Algebra",
+      "difficulty": "INTERMEDIATE",
+      "question": "If a + b = 9 and ab = 14, find a^2 + b^2.",
+      "options": [
+        "67",
+        "81",
+        "53",
+        "95"
+      ],
+      "correctIndex": 2,
+      "explanation": "a^2 + b^2 = (a + b)^2 - 2ab = 81 - 28 = 53."
+    },
+    {
+      "id": "qa_43",
+      "category": "quantitative_ability",
+      "topic": "Binary Representation",
+      "difficulty": "BEGINNER",
+      "question": "What is the decimal value of the binary number 101101?",
+      "options": [
+        "45",
+        "43",
+        "47",
+        "53"
+      ],
+      "correctIndex": 0,
+      "explanation": "32 + 0 + 8 + 4 + 0 + 1 = 45."
+    },
+    {
+      "id": "qa_44",
+      "category": "quantitative_ability",
+      "topic": "Combinations",
+      "difficulty": "BEGINNER",
+      "question": "Compute C(8, 2) + C(8, 6).",
+      "options": [
+        "28",
+        "64",
+        "56",
+        "112"
+      ],
+      "correctIndex": 2,
+      "explanation": "C(8, 6) = C(8, 2) = (8 * 7)/2 = 28. Sum = 28 + 28 = 56."
+    },
+    {
+      "id": "qa_45",
+      "category": "quantitative_ability",
+      "topic": "Probability",
+      "difficulty": "INTERMEDIATE",
+      "question": "A non-leap year (365 days) is chosen at random. What is the probability that it contains 53 Sundays?",
+      "options": [
+        "1/7",
+        "2/7",
+        "53/365",
+        "1/365"
+      ],
+      "correctIndex": 0,
+      "explanation": "365 days = 52 full weeks + 1 extra day. That extra day has 1/7 chance of being Sunday."
+    },
+    {
+      "id": "qa_46",
+      "category": "quantitative_ability",
+      "topic": "Mensuration",
+      "difficulty": "INTERMEDIATE",
+      "question": "A cube has total surface area 150 cm^2. What is its volume?",
+      "options": [
+        "100 cm^3",
+        "150 cm^3",
+        "125 cm^3",
+        "216 cm^3"
+      ],
+      "correctIndex": 2,
+      "explanation": "6 * a^2 = 150 -> a^2 = 25 -> a = 5 cm. Volume = 5^3 = 125 cm^3."
+    },
+    {
+      "id": "qa_47",
+      "category": "quantitative_ability",
+      "topic": "Surds",
+      "difficulty": "BEGINNER",
+      "question": "Which value is greater: sqrt(12) + sqrt(3) or sqrt(27)?",
+      "options": [
+        "They are strictly equal",
+        "sqrt(12) + sqrt(3) is greater",
+        "sqrt(27) is greater",
+        "Cannot be compared"
+      ],
+      "correctIndex": 0,
+      "explanation": "sqrt(12) + sqrt(3) = 2*sqrt(3) + sqrt(3) = 3*sqrt(3) = sqrt(27), so they are exactly equal."
+    },
+    {
+      "id": "qa_48",
+      "category": "quantitative_ability",
+      "topic": "Weighted Average",
+      "difficulty": "BEGINNER",
+      "question": "Section A (30 students) averages 80 marks and Section B (20 students) averages 70 marks. What is the combined average across all 50 students?",
+      "options": [
+        "74",
+        "75",
+        "76",
+        "78"
+      ],
+      "correctIndex": 2,
+      "explanation": "(30*80 + 20*70) / 50 = (2400 + 1400) / 50 = 3800 / 50 = 76."
+    },
+    {
+      "id": "qa_49",
+      "category": "quantitative_ability",
+      "topic": "Geometry",
+      "difficulty": "INTERMEDIATE",
+      "question": "If the three angles of a triangle are in the ratio 2 : 3 : 4, what is the largest angle?",
+      "options": [
+        "80°",
+        "60°",
+        "90°",
+        "100°"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sum = 2k + 3k + 4k = 9k = 180° -> k = 20°. Largest = 4 * 20° = 80°."
+    },
+    {
+      "id": "qa_50",
+      "category": "quantitative_ability",
+      "topic": "Speed & Distance",
+      "difficulty": "INTERMEDIATE",
+      "question": "Two trains 140 m and 160 m long run on parallel tracks in opposite directions at 50 km/h and 58 km/h. How many seconds do they take to cross each other?",
+      "options": [
+        "8 s",
+        "15 s",
+        "12 s",
+        "10 s"
+      ],
+      "correctIndex": 3,
+      "explanation": "Relative speed = 50 + 58 = 108 km/h = 30 m/s. Combined length = 140 + 160 = 300 m. Time = 300 / 30 = 10 seconds."
+    },
+    {
+      "id": "verb_01",
+      "category": "verbal_ability",
+      "topic": "Subject-Verb Agreement",
+      "difficulty": "BEGINNER",
+      "question": "Choose the grammatically correct sentence:",
+      "options": [
+        "Neither the manager nor the developers was informed.",
+        "Neither the manager nor the developers has been informed.",
+        "Neither the manager or the developers were informed.",
+        "Neither the manager nor the developers were informed."
+      ],
+      "correctIndex": 3,
+      "explanation": "With 'Neither...nor', the verb agrees with the closer subject ('developers' is plural -> 'were')."
+    },
+    {
+      "id": "verb_02",
+      "category": "verbal_ability",
+      "topic": "Subject-Verb Agreement",
+      "difficulty": "INTERMEDIATE",
+      "question": "Fill in the blank: 'Each of the final-year candidates ____ submitted a portfolio.'",
+      "options": [
+        "have",
+        "has",
+        "were",
+        "are"
+      ],
+      "correctIndex": 1,
+      "explanation": "Indefinite pronouns like 'each', 'every', 'everyone', and 'neither' take a singular verb ('has')."
+    },
+    {
+      "id": "verb_03",
+      "category": "verbal_ability",
+      "topic": "Grammar & Usage",
+      "difficulty": "BEGINNER",
+      "question": "Which sentence uses 'fewer' and 'less' accurately?",
+      "options": [
+        "There are less bugs in this release than yesterday.",
+        "We spent fewer time debugging and had less crashes.",
+        "Please write less lines of code.",
+        "There are fewer bugs in this release, and it uses less memory."
+      ],
+      "correctIndex": 3,
+      "explanation": "Use 'fewer' for countable plural nouns (bugs, lines) and 'less' for uncountable quantities (memory, time)."
+    },
+    {
+      "id": "verb_04",
+      "category": "verbal_ability",
+      "topic": "Prepositions",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'Our microservice architecture complies ____ the latest security audit.'",
+      "options": [
+        "to",
+        "with",
+        "for",
+        "at"
+      ],
+      "correctIndex": 1,
+      "explanation": "The standard prepositional collocation is 'comply with' (whereas 'adhere to' uses 'to')."
+    },
+    {
+      "id": "verb_05",
+      "category": "verbal_ability",
+      "topic": "Synonyms",
+      "difficulty": "BEGINNER",
+      "question": "Choose the closest synonym for 'CONCISE':",
+      "options": [
+        "Verbose",
+        "Redundant",
+        "Ambiguous",
+        "Succinct"
+      ],
+      "correctIndex": 3,
+      "explanation": "Succinct means briefly and clearly expressed—matching concise."
+    },
+    {
+      "id": "verb_06",
+      "category": "verbal_ability",
+      "topic": "Antonyms",
+      "difficulty": "BEGINNER",
+      "question": "Choose the most accurate antonym for 'MITIGATE':",
+      "options": [
+        "Alleviate",
+        "Aggravate",
+        "Soften",
+        "Stabilize"
+      ],
+      "correctIndex": 1,
+      "explanation": "Mitigate means to make less severe; aggravate means to worsen or intensify a problem."
+    },
+    {
+      "id": "verb_07",
+      "category": "verbal_ability",
+      "topic": "Sentence Correction",
+      "difficulty": "INTERMEDIATE",
+      "question": "Identify the error in: 'No sooner did the deployment finished (A) than users (B) started reporting (C) timeout errors (D).'",
+      "options": [
+        "No error",
+        "Part (B): should be 'when'",
+        "Part (C): should be 'start'",
+        "Part (A): should be 'finish' after 'did'"
+      ],
+      "correctIndex": 3,
+      "explanation": "After auxiliary 'did', use the base verb infinitive ('finish', not 'finished'), and 'No sooner... than' is the right pair."
+    },
+    {
+      "id": "verb_08",
+      "category": "verbal_ability",
+      "topic": "Idioms",
+      "difficulty": "BEGINNER",
+      "question": "What does the idiom 'to cut corners' mean in engineering or project reviews?",
+      "options": [
+        "To optimize geometry",
+        "To skip essential steps or quality standards to save time or money recklessly",
+        "To design sharp UI cards",
+        "To finish early with extra tests"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cutting corners refers to taking shortcuts that sacrifice quality, safety, or reliability."
+    },
+    {
+      "id": "verb_09",
+      "category": "verbal_ability",
+      "topic": "Word Choice",
+      "difficulty": "BEGINNER",
+      "question": "Choose the correct pair: 'A sudden server outage can ____ user trust, whereas a transparent postmortem has a positive ____.'",
+      "options": [
+        "effect / affect",
+        "effect / effect",
+        "affect / affect",
+        "affect / effect"
+      ],
+      "correctIndex": 3,
+      "explanation": "Generally 'affect' is the verb (to influence) and 'effect' is the noun (the result/impact)."
+    },
+    {
+      "id": "verb_10",
+      "category": "verbal_ability",
+      "topic": "Modifiers",
+      "difficulty": "INTERMEDIATE",
+      "question": "Fix the dangling modifier: 'Walking into the interview room, the whiteboard looked huge.'",
+      "options": [
+        "No change needed.",
+        "The whiteboard, walking into the interview room, looked huge.",
+        "Walking into the interview room, I noticed the whiteboard looked huge.",
+        "Walking huge, the room had a whiteboard."
+      ],
+      "correctIndex": 2,
+      "explanation": "The participial phrase 'Walking into the interview room' must immediately precede the actual person doing the walking ('I')."
+    },
+    {
+      "id": "verb_11",
+      "category": "verbal_ability",
+      "topic": "Parallelism",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which sentence displays proper parallel structure?",
+      "options": [
+        "She enjoys writing clean code, debugging edge cases, and mentoring juniors.",
+        "She enjoys writing clean code, debugging edge cases, and to mentor juniors.",
+        "She enjoys to write clean code, debugging edge cases, and mentoring juniors.",
+        "She enjoys write clean code, debug edge cases, and mentor juniors."
+      ],
+      "correctIndex": 0,
+      "explanation": "Items in a list should match grammatical form: gerunds 'writing..., debugging..., and mentoring...'."
+    },
+    {
+      "id": "verb_12",
+      "category": "verbal_ability",
+      "topic": "Vocabulary",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'EPHEMERAL' mean (e.g., ephemeral storage or containers)?",
+      "options": [
+        "Permanent forever",
+        "Encrypted with AES",
+        "Lasting for only a brief, temporary duration",
+        "Infinitely scalable"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ephemeral means short-lived or transient—used often in cloud computing for temporary disk/containers."
+    },
+    {
+      "id": "verb_13",
+      "category": "verbal_ability",
+      "topic": "Conditionals",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the correct third-conditional form for a counterfactual past event: 'If we ____ automated tests earlier, the bug would not have reached production.'",
+      "options": [
+        "had written",
+        "wrote",
+        "write",
+        "would write"
+      ],
+      "correctIndex": 0,
+      "explanation": "Third conditional uses past perfect ('had written') in the if-clause paired with 'would have + past participle' in the main clause."
+    },
+    {
+      "id": "verb_14",
+      "category": "verbal_ability",
+      "topic": "One-Word Substitution",
+      "difficulty": "BEGINNER",
+      "question": "A person who speaks or understands multiple languages fluently is called a:",
+      "options": [
+        "Monologue",
+        "Pragmatist",
+        "Polyglot",
+        "Altruist"
+      ],
+      "correctIndex": 2,
+      "explanation": "A polyglot knows several languages (similarly used for polyglot software engineers)."
+    },
+    {
+      "id": "verb_15",
+      "category": "verbal_ability",
+      "topic": "Vocabulary",
+      "difficulty": "BEGINNER",
+      "question": "Select the correct meaning of 'PRAGMATIC':",
+      "options": [
+        "Dealing with things sensibly and realistically based on practical outcomes",
+        "Overly idealistic and impractical",
+        "Stubbornly resistant to change",
+        "Vague and disorganized"
+      ],
+      "correctIndex": 0,
+      "explanation": "A pragmatic engineer picks practical trade-offs tailored to real project constraints rather than dogmatism."
+    },
+    {
+      "id": "verb_16",
+      "category": "verbal_ability",
+      "topic": "Prepositions",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'The team refrained ____ deploying changes on Friday evening.'",
+      "options": [
+        "to",
+        "against",
+        "from",
+        "off"
+      ],
+      "correctIndex": 2,
+      "explanation": "'Refrain' always takes the preposition 'from' followed by a noun or gerund."
+    },
+    {
+      "id": "verb_17",
+      "category": "verbal_ability",
+      "topic": "Pronouns",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the correct pronoun: 'Between you and ____, this architecture handles scaling much better.'",
+      "options": [
+        "me",
+        "I",
+        "myself",
+        "we"
+      ],
+      "correctIndex": 0,
+      "explanation": "'Between' is a preposition requiring the objective case ('me'), not 'I' or 'myself'."
+    },
+    {
+      "id": "verb_18",
+      "category": "verbal_ability",
+      "topic": "Synonyms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the closest synonym for 'UBIQUITOUS':",
+      "options": [
+        "Scarce",
+        "Obsolete",
+        "Omnipresent",
+        "Fragile"
+      ],
+      "correctIndex": 2,
+      "explanation": "Ubiquitous means found everywhere simultaneously (omnipresent)."
+    },
+    {
+      "id": "verb_19",
+      "category": "verbal_ability",
+      "topic": "Antonyms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the best antonym for 'TRANSPARENT' (in corporate/communication context):",
+      "options": [
+        "Opaque",
+        "Candid",
+        "Lucid",
+        "Explicit"
+      ],
+      "correctIndex": 0,
+      "explanation": "Opaque means unclear, obscure, or lacking openness—opposite of transparent."
+    },
+    {
+      "id": "verb_20",
+      "category": "verbal_ability",
+      "topic": "Sentence Improvement",
+      "difficulty": "BEGINNER",
+      "question": "Replace the awkward phrase cleanly: 'We discussed about the database schema for two hours.'",
+      "options": [
+        "discussed on the database schema",
+        "No correction needed",
+        "discussed regarding the database schema",
+        "discussed the database schema"
+      ],
+      "correctIndex": 3,
+      "explanation": "'Discuss' is a transitive verb and does NOT take 'about' after it."
+    },
+    {
+      "id": "verb_21",
+      "category": "verbal_ability",
+      "topic": "Punctuation",
+      "difficulty": "BEGINNER",
+      "question": "Which sentence uses 'its' and 'it's' correctly?",
+      "options": [
+        "The server lost it's connection while its restarting.",
+        "The server lost its connection while it's restarting.",
+        "The server lost its' connection while its restarting.",
+        "Its important that it's cache clears."
+      ],
+      "correctIndex": 1,
+      "explanation": "'its' (no apostrophe) is possessive; 'it's' is strictly the contraction for 'it is' or 'it has'."
+    },
+    {
+      "id": "verb_22",
+      "category": "verbal_ability",
+      "topic": "Idioms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'to hit the ground running' mean when starting a new internship or job?",
+      "options": [
+        "To trip on day one",
+        "To switch teams right away",
+        "To ask for extended leave",
+        "To begin work immediately with high energy and immediate effectiveness"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hitting the ground running means onboarding smoothly and contributing productively right away."
+    },
+    {
+      "id": "verb_23",
+      "category": "verbal_ability",
+      "topic": "Paragraph Ordering",
+      "difficulty": "INTERMEDIATE",
+      "question": "Arrange sentences P, Q, R, S into a coherent paragraph:\nP: As a result, latency spiked for mobile users.\nQ: Yesterday's release accidentally omitted a database index.\nR: Rolling back the migration immediately restored normal response times.\nS: Without the index, user lookups triggered full table scans.",
+      "options": [
+        "Q - P - R - S",
+        "Q - S - P - R",
+        "R - Q - S - P",
+        "S - Q - P - R"
+      ],
+      "correctIndex": 1,
+      "explanation": "Cause (Q: missing index) -> mechanism (S: full table scans) -> effect (P: latency spiked) -> resolution (R: rollback restored times)."
+    },
+    {
+      "id": "verb_24",
+      "category": "verbal_ability",
+      "topic": "Word Choice",
+      "difficulty": "BEGINNER",
+      "question": "Choose the right word: 'The technical interviewer ____ the candidate on her clean system design.'",
+      "options": [
+        "complemented",
+        "complied",
+        "completed",
+        "complimented"
+      ],
+      "correctIndex": 3,
+      "explanation": "'Complimented' means praised; 'complemented' means completed or enhanced well together."
+    },
+    {
+      "id": "verb_25",
+      "category": "verbal_ability",
+      "topic": "Grammar",
+      "difficulty": "INTERMEDIATE",
+      "question": "Fill in the blank: 'Scarcely had the presentation begun ____ the projector rebooted.'",
+      "options": [
+        "than",
+        "when",
+        "then",
+        "that"
+      ],
+      "correctIndex": 1,
+      "explanation": "Hardly/Scarcely pairs strictly with 'when', whereas 'No sooner' pairs with 'than'."
+    },
+    {
+      "id": "verb_26",
+      "category": "verbal_ability",
+      "topic": "Subject-Verb Agreement",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the correct verb: 'The team of five backend engineers ____ migrating the legacy queue this week.'",
+      "options": [
+        "are",
+        "have",
+        "were",
+        "is"
+      ],
+      "correctIndex": 3,
+      "explanation": "The singular head noun is 'team' (acting as one unit), not 'engineers' inside the prepositional phrase."
+    },
+    {
+      "id": "verb_27",
+      "category": "verbal_ability",
+      "topic": "Vocabulary",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'RESILIENT' describe in software and personal traits?",
+      "options": [
+        "Easily broken under stress",
+        "Able to recover quickly and keep functioning smoothly after setbacks or failures",
+        "Resistant to learning",
+        "Rigid and unchangeable"
+      ],
+      "correctIndex": 1,
+      "explanation": "Resilient systems and engineers bounce back gracefully from failures."
+    },
+    {
+      "id": "verb_28",
+      "category": "verbal_ability",
+      "topic": "Active vs Passive",
+      "difficulty": "BEGINNER",
+      "question": "Which sentence is clearer and written in Active Voice for a resume bullet?",
+      "options": [
+        "API latency was reduced by 40% by me.",
+        "Redis caching was being used by our team to be reducing latency.",
+        "40% reduction of API latency happened.",
+        "Reduced API latency by 40% by introducing Redis caching."
+      ],
+      "correctIndex": 3,
+      "explanation": "Strong action-verb active voice ('Reduced API latency by 40%...') reads crisply and highlights measurable impact on resumes."
+    },
+    {
+      "id": "verb_29",
+      "category": "verbal_ability",
+      "topic": "Synonyms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the closest synonym for 'AMBIGUOUS':",
+      "options": [
+        "Crystal-clear",
+        "Equivocal / open to multiple interpretations",
+        "Verified",
+        "Concise"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ambiguous specifications create confusion because requirements can be interpreted in more than one way."
+    },
+    {
+      "id": "verb_30",
+      "category": "verbal_ability",
+      "topic": "Prepositions",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'She is proficient ____ Python, SQL, and distributed systems.'",
+      "options": [
+        "in",
+        "on",
+        "by",
+        "over"
+      ],
+      "correctIndex": 0,
+      "explanation": "'Proficient in' a skill or language is standard English usage."
+    },
+    {
+      "id": "verb_31",
+      "category": "verbal_ability",
+      "topic": "Reading Inference",
+      "difficulty": "INTERMEDIATE",
+      "question": "Passage: 'Automation eliminated repetitive manual server patching, freeing SRE engineers to focus on reliability architecture rather than cutting overall headcount.' What can be inferred?",
+      "options": [
+        "Automation fired all SREs.",
+        "Manual patching was faster than automation.",
+        "Automation shifted human effort toward higher-leverage engineering work.",
+        "Reliability architecture needs no engineers."
+      ],
+      "correctIndex": 2,
+      "explanation": "The passage directly states engineers moved from repetitive tasks to higher-value reliability architecture."
+    },
+    {
+      "id": "verb_32",
+      "category": "verbal_ability",
+      "topic": "Articles",
+      "difficulty": "BEGINNER",
+      "question": "Choose the right article: 'It was ____ honor to present our capstone before ____ university panel.'",
+      "options": [
+        "an / a",
+        "a / an",
+        "an / an",
+        "a / a"
+      ],
+      "correctIndex": 0,
+      "explanation": "'honor' begins with a vowel sound ('on-er') -> 'an honor'; 'university' begins with a 'yoo' consonant sound -> 'a university'."
+    },
+    {
+      "id": "verb_33",
+      "category": "verbal_ability",
+      "topic": "Idioms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'the devil is in the details' warn about?",
+      "options": [
+        "Always skip fine print",
+        "Never write unit tests",
+        "Small, easily overlooked edge cases often cause the biggest problems if ignored",
+        "Hardware always fails first"
+      ],
+      "correctIndex": 2,
+      "explanation": "In software engineering, high-level diagrams look easy until subtle edge cases, nulls, and race conditions surface."
+    },
+    {
+      "id": "verb_34",
+      "category": "verbal_ability",
+      "topic": "Error Spotting",
+      "difficulty": "INTERMEDIATE",
+      "question": "Spot the grammatical error: 'One of my friend (A) who lives in Bengaluru (B) works at a fintech startup (C). No error (D)'",
+      "options": [
+        "Part (A): should be 'friends'",
+        "Part (B): should be 'live'",
+        "Part (C): should be 'work'",
+        "Part (D): No error"
+      ],
+      "correctIndex": 0,
+      "explanation": "The phrase 'One of my friends' always requires the plural noun 'friends' because you are picking one out of multiple friends."
+    },
+    {
+      "id": "verb_35",
+      "category": "verbal_ability",
+      "topic": "Vocabulary",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'COLLABORATIVE' vs 'CONTROVERSIAL' mean? Pick the word meaning 'capable of working harmoniously and productively with others':",
+      "options": [
+        "Contentious",
+        "Convoluted",
+        "Collaborative",
+        "Capricious"
+      ],
+      "correctIndex": 2,
+      "explanation": "Collaborative means cooperative and team-oriented."
+    },
+    {
+      "id": "verb_36",
+      "category": "verbal_ability",
+      "topic": "Antonyms",
+      "difficulty": "BEGINNER",
+      "question": "Choose the antonym of 'ROBUST' (as in 'a robust API'):",
+      "options": [
+        "Fragile",
+        "Sturdy",
+        "Resilient",
+        "Reliable"
+      ],
+      "correctIndex": 0,
+      "explanation": "Robust means strong and fault-tolerant; its opposite is fragile or brittle."
+    },
+    {
+      "id": "verb_37",
+      "category": "verbal_ability",
+      "topic": "Tense Consistency",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'By the time the interview starts tomorrow, I ____ all 50 mock questions.'",
+      "options": [
+        "will finish",
+        "finished",
+        "will have finished",
+        "am finishing"
+      ],
+      "correctIndex": 2,
+      "explanation": "Future perfect ('will have finished') expresses an action completed before a specific future milestone."
+    },
+    {
+      "id": "verb_38",
+      "category": "verbal_ability",
+      "topic": "Synonyms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the synonym of 'METICULOUS' (e.g., meticulous code review):",
+      "options": [
+        "Thorough and painstakingly careful about details",
+        "Careless",
+        "Hasty",
+        "Indifferent"
+      ],
+      "correctIndex": 0,
+      "explanation": "Meticulous means showing extreme attention to precision and detail."
+    },
+    {
+      "id": "verb_39",
+      "category": "verbal_ability",
+      "topic": "Conciseness",
+      "difficulty": "BEGINNER",
+      "question": "Which option eliminates wordy redundancy cleanly without changing meaning?",
+      "options": [
+        "'At this exact point in time, we are currently migrating.'",
+        "'Due to the fact that we are migrating right now at present.'",
+        "'We are now migrating.'",
+        "'In my personal opinion, I think we migrate.'"
+      ],
+      "correctIndex": 2,
+      "explanation": "Good technical writing eliminates filler redundancies like 'at this point in time... currently' and 'in my personal opinion, I think'."
+    },
+    {
+      "id": "verb_40",
+      "category": "verbal_ability",
+      "topic": "Relative Pronouns",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'The engineer ____ solved the memory leak received team kudos.'",
+      "options": [
+        "whom",
+        "who",
+        "which",
+        "whose"
+      ],
+      "correctIndex": 1,
+      "explanation": "Use 'who' as the subject of the relative clause ('she/he solved the leak'); 'whom' serves as an object."
+    },
+    {
+      "id": "verb_41",
+      "category": "verbal_ability",
+      "topic": "Prepositions",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the right preposition: 'Despite ____ heavy exam pressure, he stayed calm.'",
+      "options": [
+        "of",
+        "about",
+        "with",
+        "No preposition needed ('Despite heavy exam pressure...')"
+      ],
+      "correctIndex": 3,
+      "explanation": "Never write 'despite of'; use either 'despite' alone or 'in spite of'."
+    },
+    {
+      "id": "verb_42",
+      "category": "verbal_ability",
+      "topic": "Vocabulary",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'LATENT' mean (e.g., a latent software bug)?",
+      "options": [
+        "Visible on every screen",
+        "Present or existing, yet hidden/dormant until triggered later",
+        "Already fixed",
+        "Impossible to reproduce"
+      ],
+      "correctIndex": 1,
+      "explanation": "A latent defect lies dormant until specific edge-case inputs or loads trigger it."
+    },
+    {
+      "id": "verb_43",
+      "category": "verbal_ability",
+      "topic": "Sentence Completion",
+      "difficulty": "BEGINNER",
+      "question": "Fill in the blank: 'Although the problem looked ____ at first glance, breaking it into smaller functions made it manageable.'",
+      "options": [
+        "trivial",
+        "redundant",
+        "effortless",
+        "daunting"
+      ],
+      "correctIndex": 3,
+      "explanation": "'Although' signals contrast with 'manageable', fitting 'daunting' (intimidating/difficult)."
+    },
+    {
+      "id": "verb_44",
+      "category": "verbal_ability",
+      "topic": "Spelling",
+      "difficulty": "BEGINNER",
+      "question": "Identify the correctly spelled technical/workplace word:",
+      "options": [
+        "Occurence",
+        "Occurrence",
+        "Ocurrence",
+        "Occurrance"
+      ],
+      "correctIndex": 1,
+      "explanation": "'Occurrence' has double 'c' and double 'r'."
+    },
+    {
+      "id": "verb_45",
+      "category": "verbal_ability",
+      "topic": "Idioms",
+      "difficulty": "BEGINNER",
+      "question": "What does 'back to the drawing board' mean?",
+      "options": [
+        "To draw UI icons only",
+        "To present final results",
+        "To cancel the project permanently",
+        "To restart a plan from scratch because an earlier attempt failed"
+      ],
+      "correctIndex": 3,
+      "explanation": "It means going back to rethink and redesign a solution after hitting a major flaw."
+    },
+    {
+      "id": "verb_46",
+      "category": "verbal_ability",
+      "topic": "Logical Connectors",
+      "difficulty": "BEGINNER",
+      "question": "Choose the right transition: 'The prototype passed local unit tests; ____, it timed out under concurrent load.'",
+      "options": [
+        "therefore",
+        "however",
+        "similarly",
+        "moreover"
+      ],
+      "correctIndex": 1,
+      "explanation": "'However' introduces a clear contrast between local success and production load failure."
+    },
+    {
+      "id": "verb_47",
+      "category": "verbal_ability",
+      "topic": "Antonyms",
+      "difficulty": "INTERMEDIATE",
+      "question": "Choose the antonym of 'CANDID' (frank, honest, straightforward feedback):",
+      "options": [
+        "Sincere",
+        "Forthright",
+        "Direct",
+        "Evasive"
+      ],
+      "correctIndex": 3,
+      "explanation": "Candid means open and honest; evasive means dodging direct answers."
+    },
+    {
+      "id": "verb_48",
+      "category": "verbal_ability",
+      "topic": "Grammar",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which sentence is grammatically accurate?",
+      "options": [
+        "The data is stored securely, and each record have a unique ID.",
+        "Every member of the cohort was asked to carry a valid ID.",
+        "Two-thirds of the codebase were rewritten overnight.",
+        "Five miles are a long distance to walk daily."
+      ],
+      "correctIndex": 1,
+      "explanation": "'Every member... was asked...' has proper singular agreement; uncountable 'codebase' takes singular 'was', 'each record' takes 'has', and distance 'Five miles' takes singular 'is'."
+    },
+    {
+      "id": "verb_49",
+      "category": "verbal_ability",
+      "topic": "Tone & Clarity",
+      "difficulty": "BEGINNER",
+      "question": "Which email reply to a recruiter rescheduling an interview is most professional?",
+      "options": [
+        "'Hey why did u move it lol ok whatever'",
+        "'Confirm.'",
+        "'Fine, I guess I have no choice.'",
+        "'Thank you for the update! Tuesday at 3:00 PM works well for me, and I look forward to speaking with the team.'"
+      ],
+      "correctIndex": 3,
+      "explanation": "Professional communication expresses appreciation, confirms the specific slot clearly, and maintains positive tone."
+    },
+    {
+      "id": "verb_50",
+      "category": "verbal_ability",
+      "topic": "Synonyms",
+      "difficulty": "BEGINNER",
+      "question": "Choose the closest synonym for 'ITERATE' in agile product development:",
+      "options": [
+        "Abandon",
+        "Freeze permanently",
+        "Refine repeatedly across cycles",
+        "Copy blindly"
+      ],
+      "correctIndex": 2,
+      "explanation": "To iterate means to build, test, learn, and improve incrementally across cycles."
+    }
+  ]
+}

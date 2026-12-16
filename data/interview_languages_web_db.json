@@ -1,0 +1,3796 @@
+{
+  "categories": [
+    {
+      "id": "javascript",
+      "group": "languages",
+      "title": "JavaScript",
+      "icon": "JS",
+      "accent": "#D97706",
+      "description": "Scope, closures, hoisting, event loop, promises, async/await, prototypes, this binding, DOM events & ES6+."
+    },
+    {
+      "id": "html",
+      "group": "languages",
+      "title": "HTML",
+      "icon": "<>",
+      "accent": "#E11D48",
+      "description": "Semantic tags, accessibility (ARIA), forms & validation, metadata, media elements, tables & document structure."
+    },
+    {
+      "id": "css",
+      "group": "languages",
+      "title": "CSS",
+      "icon": "🎨",
+      "accent": "#0284C7",
+      "description": "Box model, specificity, Flexbox, CSS Grid, positioning, stacking context, responsive media queries & variables."
+    },
+    {
+      "id": "sql",
+      "group": "languages",
+      "title": "SQL",
+      "icon": "🗄️",
+      "accent": "#0D9488",
+      "description": "SELECT queries, JOINs, GROUP BY vs HAVING, subqueries, CTEs, window functions, constraints & indexes."
+    },
+    {
+      "id": "dbms",
+      "group": "languages",
+      "title": "DBMS",
+      "icon": "🏛️",
+      "accent": "#7C3AED",
+      "description": "ACID properties, normalization (1NF–BCNF), keys, ER modeling, B+ trees, concurrency locks & isolation levels."
+    }
+  ],
+  "questions": [
+    {
+      "id": "js_01",
+      "category": "javascript",
+      "topic": "Variables & Scope",
+      "difficulty": "BEGINNER",
+      "question": "Which keyword declares a block-scoped variable whose reference cannot be reassigned after initialization?",
+      "options": [
+        "var",
+        "const",
+        "static",
+        "let"
+      ],
+      "correctIndex": 1,
+      "explanation": "const creates a block-scoped binding that must be initialized at declaration and cannot be reassigned, though properties inside an object declared with const can still be mutated."
+    },
+    {
+      "id": "js_02",
+      "category": "javascript",
+      "topic": "Equality & Coercion",
+      "difficulty": "BEGINNER",
+      "question": "What does the strict equality expression 0 === \"0\" evaluate to in JavaScript?",
+      "options": [
+        "true",
+        "TypeError",
+        "undefined",
+        "false"
+      ],
+      "correctIndex": 3,
+      "explanation": "=== compares both type and value without performing implicit type coercion. Because 0 is a number and \"0\" is a string, 0 === \"0\" returns false."
+    },
+    {
+      "id": "js_03",
+      "category": "javascript",
+      "topic": "Data Types",
+      "difficulty": "BEGINNER",
+      "question": "What does typeof null return in JavaScript?",
+      "options": [
+        "\"null\"",
+        "\"object\"",
+        "\"number\"",
+        "\"undefined\""
+      ],
+      "correctIndex": 1,
+      "explanation": "Due to a historical bug kept for backward compatibility since the earliest version of JavaScript, typeof null evaluates to \"object\" even though null is a primitive value."
+    },
+    {
+      "id": "js_04",
+      "category": "javascript",
+      "topic": "Hoisting & TDZ",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens when you access a let variable before its declaration line inside the same block?",
+      "options": [
+        "It returns undefined",
+        "It falls back to window property",
+        "It returns null",
+        "It throws a ReferenceError due to the Temporal Dead Zone"
+      ],
+      "correctIndex": 3,
+      "explanation": "let and const declarations are hoisted to their block, but remain in the Temporal Dead Zone (TDZ) from the start of the block until the declaration is evaluated, causing a ReferenceError if read early."
+    },
+    {
+      "id": "js_05",
+      "category": "javascript",
+      "topic": "Closures",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is a closure in JavaScript?",
+      "options": [
+        "A syntax error when braces are missing",
+        "A function bundled together with references to its surrounding lexical environment",
+        "A built-in method to seal objects",
+        "A loop that terminates early"
+      ],
+      "correctIndex": 1,
+      "explanation": "A closure lets an inner function remember and access variables from its outer lexical scope even after the outer function has finished executing."
+    },
+    {
+      "id": "js_06",
+      "category": "javascript",
+      "topic": "Closures",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does this loop print to the console?\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+      "options": [
+        "3 3 3",
+        "1 2 3",
+        "0 0 0",
+        "0 1 2"
+      ],
+      "correctIndex": 3,
+      "explanation": "Because let creates a fresh block-scoped binding for each iteration of the for loop, each timer callback closes over its own value of i, printing 0, 1, 2."
+    },
+    {
+      "id": "js_07",
+      "category": "javascript",
+      "topic": "Event Loop",
+      "difficulty": "ADVANCED",
+      "question": "In what order are the logs printed?\nconsole.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');",
+      "options": [
+        "A, B, C, D",
+        "A, D, C, B",
+        "C, A, D, B",
+        "A, D, B, C"
+      ],
+      "correctIndex": 1,
+      "explanation": "Synchronous code runs first (A, D). Next, the microtask queue (Promise .then callbacks) drains completely before the next macrotask (setTimeout), producing A, D, C, B."
+    },
+    {
+      "id": "js_08",
+      "category": "javascript",
+      "topic": "this Binding",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do arrow functions determine the value of this?",
+      "options": [
+        "From the object left of the dot at call time",
+        "Dynamically passed as the first argument",
+        "Always bound to globalThis",
+        "Lexically from the enclosing scope where the arrow function was defined"
+      ],
+      "correctIndex": 3,
+      "explanation": "Arrow functions do not have their own this binding; they capture this lexically from their surrounding non-arrow scope and ignore .call(), .apply(), and .bind()."
+    },
+    {
+      "id": "js_09",
+      "category": "javascript",
+      "topic": "Functions",
+      "difficulty": "BEGINNER",
+      "question": "What is the key difference between Function.prototype.call() and Function.prototype.apply()?",
+      "options": [
+        "call() runs asynchronously; apply() runs synchronously",
+        "call() accepts arguments individually, while apply() accepts arguments as an array or array-like object",
+        "apply() returns a new function without invoking it",
+        "call() only works on arrow functions"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both invoke a function immediately with a specified this value, but call(thisArg, a, b) takes comma-separated arguments whereas apply(thisArg, [a, b]) takes an array."
+    },
+    {
+      "id": "js_10",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "BEGINNER",
+      "question": "Which array method creates a new array containing only elements that pass a test function?",
+      "options": [
+        "filter()",
+        "map()",
+        "forEach()",
+        "reduce()"
+      ],
+      "correctIndex": 0,
+      "explanation": "filter() tests each element with a predicate and returns a new array of all elements for which the callback returns a truthy value, leaving the original array unchanged."
+    },
+    {
+      "id": "js_11",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "BEGINNER",
+      "question": "What does [1, 2, 3].map(x => x * 2) return?",
+      "options": [
+        "6",
+        "[1, 2, 3]",
+        "[2, 4, 6]",
+        "undefined"
+      ],
+      "correctIndex": 2,
+      "explanation": "map() transforms every element using the provided callback and returns a new array of the same length: [2, 4, 6]."
+    },
+    {
+      "id": "js_12",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens if you sort numbers with [10, 2, 1].sort() without passing a compare function?",
+      "options": [
+        "[1, 10, 2]",
+        "[1, 2, 10]",
+        "[10, 2, 1]",
+        "Throws a TypeError"
+      ],
+      "correctIndex": 0,
+      "explanation": "By default, Array.prototype.sort() converts elements to strings and compares UTF-16 code units, so \"10\" comes before \"2\", yielding [1, 10, 2]. Pass (a, b) => a - b for numeric sorting."
+    },
+    {
+      "id": "js_13",
+      "category": "javascript",
+      "topic": "Promises & Async",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which Promise combinator rejects immediately as soon as any input Promise rejects?",
+      "options": [
+        "Promise.allSettled()",
+        "Promise.any()",
+        "Promise.all()",
+        "Promise.resolve()"
+      ],
+      "correctIndex": 2,
+      "explanation": "Promise.all() fulfills only when all Promises fulfill, and short-circuits with the first rejection reason if any Promise rejects. Promise.allSettled() waits for all regardless of rejection."
+    },
+    {
+      "id": "js_14",
+      "category": "javascript",
+      "topic": "Promises & Async",
+      "difficulty": "BEGINNER",
+      "question": "What does an async function always return in JavaScript?",
+      "options": [
+        "A Promise",
+        "A synchronous value",
+        "An iterator",
+        "undefined"
+      ],
+      "correctIndex": 0,
+      "explanation": "An async function always wraps its return value in a resolved Promise (or returns a rejected Promise if an uncaught error is thrown inside it)."
+    },
+    {
+      "id": "js_15",
+      "category": "javascript",
+      "topic": "DOM & Events",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is event delegation in the browser DOM?",
+      "options": [
+        "Stopping all mouse events on the page",
+        "Running DOM events inside a Web Worker",
+        "Attaching a single event listener to a parent element to handle events bubbling up from child elements",
+        "Cloning event listeners onto every text node"
+      ],
+      "correctIndex": 2,
+      "explanation": "Event delegation leverages event bubbling so one listener on an ancestor inspects event.target (or .closest()), saving memory and automatically handling dynamically added child elements."
+    },
+    {
+      "id": "js_16",
+      "category": "javascript",
+      "topic": "DOM & Events",
+      "difficulty": "BEGINNER",
+      "question": "Which method stops an event's default browser action (such as submitting a form or following a link)?",
+      "options": [
+        "event.preventDefault()",
+        "event.stopPropagation()",
+        "event.cancelBubble()",
+        "event.remove()"
+      ],
+      "correctIndex": 0,
+      "explanation": "event.preventDefault() cancels the browser's built-in default behavior for an event, whereas event.stopPropagation() stops the event from bubbling or capturing to other DOM nodes."
+    },
+    {
+      "id": "js_17",
+      "category": "javascript",
+      "topic": "Prototypes",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does JavaScript resolve property access obj.prop when prop is not defined directly on obj?",
+      "options": [
+        "It returns an empty string",
+        "It scans all global variables",
+        "It walks up the prototype chain until it finds prop or reaches null",
+        "It throws a SyntaxError"
+      ],
+      "correctIndex": 2,
+      "explanation": "JavaScript uses prototypal inheritance: if a property is not an own property of obj, the engine checks Object.getPrototypeOf(obj) recursively up the prototype chain until null."
+    },
+    {
+      "id": "js_18",
+      "category": "javascript",
+      "topic": "Objects & Copying",
+      "difficulty": "INTERMEDIATE",
+      "question": "What kind of copy does const copy = { ...original } produce?",
+      "options": [
+        "A shallow copy where nested objects still share references",
+        "A deep copy of all nested objects",
+        "A frozen immutable object",
+        "An array of key-value pairs"
+      ],
+      "correctIndex": 0,
+      "explanation": "Object spread ({ ...obj }) copies only top-level enumerable own properties. Nested objects or arrays inside original remain shared by reference unless deep-cloned with structuredClone()."
+    },
+    {
+      "id": "js_19",
+      "category": "javascript",
+      "topic": "Operators",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the result of 0 ?? 42 compared to 0 || 42?",
+      "options": [
+        "Both evaluate to 42",
+        "0 ?? 42 is 42, while 0 || 42 is 0",
+        "0 ?? 42 is 0, while 0 || 42 is 42",
+        "Both evaluate to 0"
+      ],
+      "correctIndex": 2,
+      "explanation": "The nullish coalescing operator (??) only falls back on null or undefined, preserving 0, false, and \"\". Logical OR (||) falls back on any falsy value including 0."
+    },
+    {
+      "id": "js_20",
+      "category": "javascript",
+      "topic": "Operators",
+      "difficulty": "BEGINNER",
+      "question": "What does optional chaining (user?.profile?.email) return if user.profile is undefined?",
+      "options": [
+        "null",
+        "undefined",
+        "false",
+        "Throws a TypeError"
+      ],
+      "correctIndex": 1,
+      "explanation": "Optional chaining (?.) short-circuits when the left-hand side is null or undefined and evaluates to undefined instead of throwing a TypeError."
+    },
+    {
+      "id": "js_21",
+      "category": "javascript",
+      "topic": "JSON",
+      "difficulty": "BEGINNER",
+      "question": "Which pair of methods converts a JavaScript object to a JSON string and back into an object?",
+      "options": [
+        "JSON.encode() and JSON.decode()",
+        "Object.serialize() and Object.read()",
+        "JSON.toText() and JSON.toObj()",
+        "JSON.stringify() and JSON.parse()"
+      ],
+      "correctIndex": 3,
+      "explanation": "JSON.stringify(value) serializes a JS value into a JSON string, and JSON.parse(text) parses a valid JSON string back into JavaScript values."
+    },
+    {
+      "id": "js_22",
+      "category": "javascript",
+      "topic": "Collections",
+      "difficulty": "INTERMEDIATE",
+      "question": "How is a JavaScript Map superior to a plain object {} for dynamic key-value caches?",
+      "options": [
+        "Map keys can be any value (including objects/functions), and Map has an O(1) .size property without prototype key collisions",
+        "Map automatically persists data to disk",
+        "Map converts all keys to lowercase strings",
+        "Map cannot store undefined values"
+      ],
+      "correctIndex": 1,
+      "explanation": "Plain objects coerce keys to strings/symbols and inherit keys like toString from Object.prototype. Map allows arbitrary key types, preserves insertion order, and exposes .size directly."
+    },
+    {
+      "id": "js_23",
+      "category": "javascript",
+      "topic": "Collections",
+      "difficulty": "BEGINNER",
+      "question": "Which expression removes duplicate primitive values from an array nums = [1, 2, 2, 3]?",
+      "options": [
+        "Array.unique(nums)",
+        "Object.keys(nums)",
+        "nums.distinct()",
+        "[...new Set(nums)]"
+      ],
+      "correctIndex": 3,
+      "explanation": "A Set stores only unique values. Spreading [...new Set(nums)] converts the Set back into an array [1, 2, 3]."
+    },
+    {
+      "id": "js_24",
+      "category": "javascript",
+      "topic": "Modules",
+      "difficulty": "BEGINNER",
+      "question": "How many default exports can a single ES module file have?",
+      "options": [
+        "Unlimited",
+        "At most one default export, plus any number of named exports",
+        "Zero; ES modules only allow named exports",
+        "Exactly two"
+      ],
+      "correctIndex": 1,
+      "explanation": "Each ES module may define at most one export default alongside zero or more named exports."
+    },
+    {
+      "id": "js_25",
+      "category": "javascript",
+      "topic": "Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does debouncing a search input handler accomplish?",
+      "options": [
+        "Encrypts the search query",
+        "Caches DOM nodes automatically",
+        "Runs the handler on every keystroke twice",
+        "Delays invoking the function until a specified pause has passed since the last call"
+      ],
+      "correctIndex": 3,
+      "explanation": "Debouncing resets a timer on each rapid event (like typing) and runs the callback only once the user stops triggering it for N milliseconds, avoiding redundant API calls."
+    },
+    {
+      "id": "js_26",
+      "category": "javascript",
+      "topic": "Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does throttling differ from debouncing?",
+      "options": [
+        "They are identical names for Promise.race",
+        "Throttling executes a function at most once per fixed time interval during continuous events",
+        "Throttling only runs after scrolling stops",
+        "Throttling cancels the function permanently"
+      ],
+      "correctIndex": 1,
+      "explanation": "Throttling guarantees steady execution at most once every N ms while events keep firing (ideal for scroll or resize listeners), whereas debouncing waits for silence."
+    },
+    {
+      "id": "js_27",
+      "category": "javascript",
+      "topic": "Strict Mode",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens in 'use strict' mode if you assign a value to an undeclared variable?",
+      "options": [
+        "It silently creates a global variable",
+        "It converts the variable to const",
+        "It ignores the assignment",
+        "It throws a ReferenceError"
+      ],
+      "correctIndex": 3,
+      "explanation": "Strict mode eliminates silent accidental globals by throwing a ReferenceError when assigning to an undeclared identifier."
+    },
+    {
+      "id": "js_28",
+      "category": "javascript",
+      "topic": "Storage",
+      "difficulty": "BEGINNER",
+      "question": "What is the main difference between localStorage and sessionStorage in browsers?",
+      "options": [
+        "localStorage can store functions directly",
+        "localStorage persists across browser restarts, whereas sessionStorage is cleared when the page tab/session ends",
+        "sessionStorage is shared across all domains",
+        "localStorage is sent automatically in every HTTP header"
+      ],
+      "correctIndex": 1,
+      "explanation": "Both store per-origin string key-value pairs on the client, but localStorage survives closing and reopening the browser while sessionStorage is scoped to a single tab session."
+    },
+    {
+      "id": "js_29",
+      "category": "javascript",
+      "topic": "Destructuring",
+      "difficulty": "BEGINNER",
+      "question": "What is printed by the following ES6 destructuring?\nconst { a, b = 10 } = { a: 3 };\nconsole.log(a + b);",
+      "options": [
+        "3",
+        "10",
+        "NaN",
+        "13"
+      ],
+      "correctIndex": 3,
+      "explanation": "a receives 3 from the object, and because b is undefined on the object, its default value 10 is used, so 3 + 10 = 13."
+    },
+    {
+      "id": "js_30",
+      "category": "javascript",
+      "topic": "Rest & Spread",
+      "difficulty": "INTERMEDIATE",
+      "question": "In function sum(first, ...rest) {}, what type is rest?",
+      "options": [
+        "An arguments object without array methods",
+        "A Set of unique numbers",
+        "A real Array containing all remaining arguments after first",
+        "A plain object"
+      ],
+      "correctIndex": 2,
+      "explanation": "Rest parameters (...rest) collect remaining arguments into an actual Array instance, supporting methods like .reduce() and .map() directly."
+    },
+    {
+      "id": "js_31",
+      "category": "javascript",
+      "topic": "Generators",
+      "difficulty": "ADVANCED",
+      "question": "Which syntax defines a generator function that can pause and resume execution via yield?",
+      "options": [
+        "function* gen() {}",
+        "async function gen() {}",
+        "generator gen() {}",
+        "yield function gen() {}"
+      ],
+      "correctIndex": 0,
+      "explanation": "function* declares a generator function returning a Generator object whose .next() method resumes execution up to the next yield expression."
+    },
+    {
+      "id": "js_32",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does [1, 2, 3, 4].reduce((acc, n) => acc + n, 10) evaluate to?",
+      "options": [
+        "10",
+        "14",
+        "20",
+        "24"
+      ],
+      "correctIndex": 2,
+      "explanation": "Starting with initial accumulator 10, reduce adds 1, 2, 3, and 4 sequentially: 10 + 1 + 2 + 3 + 4 = 20."
+    },
+    {
+      "id": "js_33",
+      "category": "javascript",
+      "topic": "Coercion & Numbers",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is Number.isNaN(value) preferred over the global isNaN(value)?",
+      "options": [
+        "Number.isNaN() only returns true if value is actually of type number and equals NaN, without coercing strings",
+        "isNaN() always returns false",
+        "Number.isNaN() parses integers from strings",
+        "Global isNaN() was removed from browsers"
+      ],
+      "correctIndex": 0,
+      "explanation": "Global isNaN('hello') coerces 'hello' to NaN and returns true. Number.isNaN('hello') checks without coercion and accurately returns false."
+    },
+    {
+      "id": "js_34",
+      "category": "javascript",
+      "topic": "Fetch API",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does a fetch() Promise reject?",
+      "options": [
+        "Whenever the server returns HTTP 404 or 500",
+        "Whenever response body is empty",
+        "Only on network errors or aborted requests (HTTP 404/500 resolve with response.ok === false)",
+        "Only on CORS preflight success"
+      ],
+      "correctIndex": 2,
+      "explanation": "fetch() does not reject on HTTP error status codes like 404 or 500; you must check response.ok (or response.status) after awaiting fetch()."
+    },
+    {
+      "id": "js_35",
+      "category": "javascript",
+      "topic": "Hoisting",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which function definition can be invoked before its line of declaration in the same scope?",
+      "options": [
+        "Function declaration: function greet() {}",
+        "Function expression with const: const greet = function() {}",
+        "Arrow function with let: let greet = () => {}",
+        "Class expression assigned to var"
+      ],
+      "correctIndex": 0,
+      "explanation": "Function declarations are hoisted with their body, allowing calls earlier in the scope. Function expressions assigned to variables obey variable hoisting/TDZ rules."
+    },
+    {
+      "id": "js_36",
+      "category": "javascript",
+      "topic": "Object Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does Object.freeze(obj) do?",
+      "options": [
+        "Deletes all methods on obj",
+        "Deeply clones obj asynchronously",
+        "Prevents adding, deleting, or modifying own properties at the top level of obj",
+        "Converts obj into read-only JSON text"
+      ],
+      "correctIndex": 2,
+      "explanation": "Object.freeze() makes an object shallowly immutable—top-level properties cannot be added, removed, or reassigned (throws a TypeError in strict mode), though nested objects remain mutable unless also frozen."
+    },
+    {
+      "id": "js_37",
+      "category": "javascript",
+      "topic": "Classes",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a JavaScript subclass constructor using extends, what must be called before referencing this?",
+      "options": [
+        "super()",
+        "this.init()",
+        "Object.create(this)",
+        "prototype()"
+      ],
+      "correctIndex": 0,
+      "explanation": "In derived classes, super() invokes the parent constructor and initializes the this binding; referencing this before super() throws a ReferenceError."
+    },
+    {
+      "id": "js_38",
+      "category": "javascript",
+      "topic": "Strings",
+      "difficulty": "BEGINNER",
+      "question": "What does \"pbrain\".slice(1, 4) return?",
+      "options": [
+        "\"pbr\"",
+        "\"brai\"",
+        "\"bra\"",
+        "\"rain\""
+      ],
+      "correctIndex": 2,
+      "explanation": "String.prototype.slice(start, end) extracts characters from index 1 inclusive up to index 4 exclusive (indices 1, 2, 3), returning \"bra\"."
+    },
+    {
+      "id": "js_39",
+      "category": "javascript",
+      "topic": "Strings",
+      "difficulty": "BEGINNER",
+      "question": "How do template literals differ from single/double-quoted strings in ES6?",
+      "options": [
+        "They allow embedded expressions via ${...} and multiline strings using backticks (`)",
+        "They automatically compile SQL queries",
+        "They make strings mutable",
+        "They are twice as slow to parse"
+      ],
+      "correctIndex": 0,
+      "explanation": "Template literals enclosed in backticks (`) natively support multi-line text and expression interpolation with ${expression}."
+    },
+    {
+      "id": "js_40",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "BEGINNER",
+      "question": "Which method returns true if at least one element in an array satisfies a predicate without necessarily checking the rest?",
+      "options": [
+        "every()",
+        "includes()",
+        "find()",
+        "some()"
+      ],
+      "correctIndex": 3,
+      "explanation": "Array.prototype.some() short-circuits and returns true as soon as the callback returns a truthy value for any element."
+    },
+    {
+      "id": "js_41",
+      "category": "javascript",
+      "topic": "Promises & Async",
+      "difficulty": "ADVANCED",
+      "question": "If you need two independent API requests reqA() and reqB() inside an async function to run concurrently rather than sequentially, how should you await them?",
+      "options": [
+        "await reqA(); await reqB();",
+        "await Promise.all([reqA(), reqB()]);",
+        "reqA().then(await reqB());",
+        "new Promise(reqA, reqB)"
+      ],
+      "correctIndex": 1,
+      "explanation": "Sequential awaits pause reqB() until reqA() finishes. Launching both Promises together and awaiting Promise.all([reqA(), reqB()]) executes them in parallel."
+    },
+    {
+      "id": "js_42",
+      "category": "javascript",
+      "topic": "Memory Management",
+      "difficulty": "ADVANCED",
+      "question": "What makes WeakMap useful for associating private metadata with DOM nodes or objects?",
+      "options": [
+        "It accepts primitive strings as keys",
+        "It is iterable with for...of",
+        "It automatically syncs across tabs",
+        "Its keys are weakly held, so objects can be garbage collected once no other references exist"
+      ],
+      "correctIndex": 3,
+      "explanation": "WeakMap holds weak references to object keys—if no other references to an object remain, the garbage collector can reclaim both the object and its WeakMap entry, preventing memory leaks."
+    },
+    {
+      "id": "js_43",
+      "category": "javascript",
+      "topic": "DOM & Events",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the key difference between textContent and innerHTML when inserting untrusted user text?",
+      "options": [
+        "innerHTML escapes HTML automatically",
+        "textContent treats input strictly as plain text, preventing XSS script/HTML injection, whereas innerHTML parses HTML markup",
+        "textContent only works on <input> elements",
+        "They behave identically"
+      ],
+      "correctIndex": 1,
+      "explanation": "Assigning untrusted input to innerHTML can execute injected markup/scripts (XSS). textContent safely renders the literal characters as plain text."
+    },
+    {
+      "id": "js_44",
+      "category": "javascript",
+      "topic": "Numbers & Precision",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does 0.1 + 0.2 === 0.3 evaluate to false in JavaScript?",
+      "options": [
+        "JavaScript rounds numbers down",
+        "0.3 is treated as a string",
+        "=== does not work on decimals",
+        "Numbers use IEEE 754 binary64 floating point, where 0.1 and 0.2 cannot be represented with exact finite binary fractions"
+      ],
+      "correctIndex": 3,
+      "explanation": "In IEEE 754 double-precision binary floating point, 0.1 + 0.2 produces 0.30000000000000004, so comparisons should use a tolerance (e.g., Math.abs(a - b) < Number.EPSILON) or integer cents."
+    },
+    {
+      "id": "js_45",
+      "category": "javascript",
+      "topic": "Array Methods",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between Array.prototype.slice() and Array.prototype.splice()?",
+      "options": [
+        "Both return undefined",
+        "slice() returns a shallow copy without modifying the original array; splice() mutates the array in place by adding/removing elements",
+        "slice() mutates the original array",
+        "splice() cannot remove elements"
+      ],
+      "correctIndex": 1,
+      "explanation": "slice(start, end) is non-mutating and extracts a sub-array. splice(start, deleteCount, ...items) mutates the original array and returns the removed elements."
+    },
+    {
+      "id": "js_46",
+      "category": "javascript",
+      "topic": "Event Loop",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which queue has higher priority after the current call stack empties in the browser event loop?",
+      "options": [
+        "setTimeout callback queue (macrotask)",
+        "UI click event queue",
+        "requestAnimationFrame only",
+        "Microtask queue (Promise callbacks, queueMicrotask)"
+      ],
+      "correctIndex": 3,
+      "explanation": "After each task finishes, the JS runtime drains the entire microtask queue before rendering or dequeuing the next macrotask like setTimeout."
+    },
+    {
+      "id": "js_47",
+      "category": "javascript",
+      "topic": "Syntax & Coercion",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does \"5\" - 2 evaluate to vs \"5\" + 2 in JavaScript?",
+      "options": [
+        "3 and 7",
+        "3 and \"52\"",
+        "\"52\" and 3",
+        "NaN and \"52\""
+      ],
+      "correctIndex": 1,
+      "explanation": "+ performs string concatenation if either operand is a string (\"52\"), while - only exists for arithmetic and coerces \"5\" to number 5 (5 - 2 = 3)."
+    },
+    {
+      "id": "js_48",
+      "category": "javascript",
+      "topic": "Error Handling",
+      "difficulty": "BEGINNER",
+      "question": "When does a finally block execute in a try { ... } catch (e) { ... } finally { ... } statement?",
+      "options": [
+        "Only when an error is thrown",
+        "Only when no error is thrown",
+        "Never inside async functions",
+        "Always, whether try succeeded or threw an exception caught by catch"
+      ],
+      "correctIndex": 3,
+      "explanation": "The finally block always runs after try (and catch, if triggered) completes—making it ideal for cleanup such as closing streams or resetting loading flags."
+    },
+    {
+      "id": "js_49",
+      "category": "javascript",
+      "topic": "Browser APIs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why are <script defer src=\"app.js\"></script> scripts often preferred over blocking scripts in <head>?",
+      "options": [
+        "defer disables strict mode",
+        "defer downloads in parallel during HTML parsing and executes in order after HTML parsing completes",
+        "defer skips executing on mobile browsers",
+        "defer automatically bundles CSS files"
+      ],
+      "correctIndex": 1,
+      "explanation": "defer prevents blocking HTML parsing while downloading scripts concurrently and runs them in document order right before DOMContentLoaded."
+    },
+    {
+      "id": "js_50",
+      "category": "javascript",
+      "topic": "Objects & Iteration",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which loop iterates over the values of an iterable (such as an Array, String, Set, or Map) rather than enumerable property keys?",
+      "options": [
+        "for...of",
+        "for...in",
+        "Object.keys()",
+        "while...in"
+      ],
+      "correctIndex": 0,
+      "explanation": "for...of iterates over values produced by an iterable's [Symbol.iterator] protocol, whereas for...in iterates over enumerable string property names including inherited ones."
+    },
+    {
+      "id": "html_01",
+      "category": "html",
+      "topic": "Document Structure",
+      "difficulty": "BEGINNER",
+      "question": "What is the primary purpose of <!DOCTYPE html> at the very top of an HTML5 document?",
+      "options": [
+        "It imports CSS styles automatically",
+        "It instructs the browser to render the page in Standards Mode rather than Quirks Mode",
+        "It declares a server-side script",
+        "It sets UTF-8 encoding"
+      ],
+      "correctIndex": 1,
+      "explanation": "<!DOCTYPE html> is a preamble that tells browsers to follow modern HTML/CSS standards (Standards Mode) instead of legacy Quirks Mode layout behaviors."
+    },
+    {
+      "id": "html_02",
+      "category": "html",
+      "topic": "Metadata & Head",
+      "difficulty": "BEGINNER",
+      "question": "Which <meta> tag makes a web page scale cleanly to a mobile screen's width instead of zooming out a desktop viewport?",
+      "options": [
+        "<meta charset=\"UTF-8\">",
+        "<meta http-equiv=\"refresh\">",
+        "<meta name=\"mobile\" content=\"true\">",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+      ],
+      "correctIndex": 3,
+      "explanation": "Setting width=device-width, initial-scale=1.0 matches the CSS viewport width to the device's physical CSS pixels so responsive media queries work properly."
+    },
+    {
+      "id": "html_03",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "BEGINNER",
+      "question": "Which HTML5 element represents the primary, unique content of a page (excluding repeated headers, sidebars, and footers)?",
+      "options": [
+        "<section>",
+        "<main>",
+        "<article>",
+        "<div class=\"body\">"
+      ],
+      "correctIndex": 1,
+      "explanation": "<main> identifies the dominant content of the document body, allowing screen readers and skip links to jump straight to core content."
+    },
+    {
+      "id": "html_04",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "BEGINNER",
+      "question": "When should you use <article> instead of <section>?",
+      "options": [
+        "Only for navigation bars",
+        "Whenever you need flex layout",
+        "Only inside <footer>",
+        "When the content is self-contained and makes sense syndicated independently (such as a blog post or news card)"
+      ],
+      "correctIndex": 3,
+      "explanation": "<article> represents a standalone, distributable composition (a blog post, comment, or product card), while <section> groups thematically related content within a document."
+    },
+    {
+      "id": "html_05",
+      "category": "html",
+      "topic": "Accessibility",
+      "difficulty": "BEGINNER",
+      "question": "If an <img> is purely decorative (adds visual flair without conveying information), what should its alt attribute be?",
+      "options": [
+        "Omit the alt attribute completely",
+        "alt=\"\"",
+        "alt=\"image\"",
+        "alt=\"decorative picture here\""
+      ],
+      "correctIndex": 1,
+      "explanation": "An empty alt=\"\" signals to screen readers that the image is decorative and can be skipped, whereas omitting alt causes screen readers to announce the raw file URL."
+    },
+    {
+      "id": "html_06",
+      "category": "html",
+      "topic": "Accessibility",
+      "difficulty": "BEGINNER",
+      "question": "How do you explicitly associate a <label> with an <input id=\"emailBox\"> for better accessibility and click focus?",
+      "options": [
+        "Set name=\"emailBox\" on <label>",
+        "Place <label> after <footer>",
+        "Set class=\"emailBox\" on <label>",
+        "Set for=\"emailBox\" on <label>"
+      ],
+      "correctIndex": 3,
+      "explanation": "Matching <label for=\"emailBox\"> with <input id=\"emailBox\"> lets screen readers announce the label and lets users focus the input by clicking the label text."
+    },
+    {
+      "id": "html_07",
+      "category": "html",
+      "topic": "Elements & Semantics",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should clickable actions in a web UI use <button type=\"button\"> instead of a clickable <div>?",
+      "options": [
+        "<div> cannot receive CSS styles",
+        "<button> gives built-in keyboard focus (Tab), Enter/Space activation, and native screen-reader button role",
+        "<div> slows down JavaScript fetch",
+        "<button> bypasses form validation"
+      ],
+      "correctIndex": 1,
+      "explanation": "Native <button> elements automatically support keyboard navigation, focus rings, disabled state, and ARIA button semantics without reinventing accessibility attributes."
+    },
+    {
+      "id": "html_08",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "BEGINNER",
+      "question": "Inside a <form>, what happens to a <button> if you omit its type attribute?",
+      "options": [
+        "It defaults to type=\"button\" (does nothing)",
+        "The browser ignores clicks on it",
+        "It defaults to type=\"reset\"",
+        "It defaults to type=\"submit\" and submits the form"
+      ],
+      "correctIndex": 3,
+      "explanation": "A <button> inside a <form> defaults to type=\"submit\". Always specify type=\"button\" on non-submitting buttons inside forms to prevent accidental reloads."
+    },
+    {
+      "id": "html_09",
+      "category": "html",
+      "topic": "Forms & Inputs",
+      "difficulty": "BEGINNER",
+      "question": "How do you group multiple <input type=\"radio\"> controls so only one option can be selected at a time?",
+      "options": [
+        "Give them the same id attribute",
+        "Give them the same name attribute",
+        "Give them the same value attribute",
+        "Wrap each in a separate <div>"
+      ],
+      "correctIndex": 1,
+      "explanation": "Radio buttons sharing the exact same name attribute form a mutually exclusive radio group; id values must still be unique per element."
+    },
+    {
+      "id": "html_10",
+      "category": "html",
+      "topic": "Links & Security",
+      "difficulty": "INTERMEDIATE",
+      "question": "When opening an external link in a new tab with target=\"_blank\", why is rel=\"noopener noreferrer\" recommended?",
+      "options": [
+        "It prevents the opened page from accessing window.opener (mitigating reverse tabnabbing) and hides referrer headers",
+        "It disables browser caching",
+        "It forces HTTPS redirects",
+        "It speeds up CSS transitions"
+      ],
+      "correctIndex": 0,
+      "explanation": "rel=\"noopener\" blocks the external page from manipulating the origin tab via window.opener, and noreferrer omits the HTTP Referer header."
+    },
+    {
+      "id": "html_11",
+      "category": "html",
+      "topic": "Inline vs Block",
+      "difficulty": "BEGINNER",
+      "question": "Which element is an inline phrasing container by default (does not start a new line or honor top/bottom margin)?",
+      "options": [
+        "<p>",
+        "<section>",
+        "<span>",
+        "<div>"
+      ],
+      "correctIndex": 2,
+      "explanation": "<span> is inline by default, whereas <p>, <section>, and <div> default to block-level layout."
+    },
+    {
+      "id": "html_12",
+      "category": "html",
+      "topic": "Headings & SEO",
+      "difficulty": "BEGINNER",
+      "question": "What is the best accessibility practice for heading tags (<h1> through <h6>) on a page?",
+      "options": [
+        "Follow a logical hierarchical outline without skipping levels (e.g., h1 -> h2 -> h3)",
+        "Use only <h6> for titles",
+        "Put all navigation links inside <h1> tags",
+        "Pick heading levels based purely on desired font size"
+      ],
+      "correctIndex": 0,
+      "explanation": "Screen-reader users navigate pages using the heading hierarchy. Keep one clear top-level heading hierarchy without jumping from h1 straight to h4, and use CSS for visual sizing."
+    },
+    {
+      "id": "html_13",
+      "category": "html",
+      "topic": "Tables",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which attribute on a <th> cell explicitly informs assistive technologies whether the header applies to a column or a row?",
+      "options": [
+        "role",
+        "align",
+        "scope (\"col\" or \"row\")",
+        "span"
+      ],
+      "correctIndex": 2,
+      "explanation": "<th scope=\"col\"> and <th scope=\"row\"> associate header cells unambiguously with their corresponding columns or rows."
+    },
+    {
+      "id": "html_14",
+      "category": "html",
+      "topic": "Tables",
+      "difficulty": "BEGINNER",
+      "question": "Which HTML element provides an accessible title/summary for a <table>?",
+      "options": [
+        "<caption>",
+        "<summary>",
+        "<figcaption>",
+        "<legend>"
+      ],
+      "correctIndex": 0,
+      "explanation": "<caption> placed as the first child of <table> acts as the table's semantic title, whereas <legend> titles <fieldset> and <figcaption> titles <figure>."
+    },
+    {
+      "id": "html_15",
+      "category": "html",
+      "topic": "Performance & Media",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does loading=\"lazy\" on an off-screen <img> element do?",
+      "options": [
+        "Blurs the image permanently",
+        "Prevents the image from caching",
+        "Defers fetching the image until the user scrolls close to it",
+        "Converts PNG to SVG"
+      ],
+      "correctIndex": 2,
+      "explanation": "Native lazy loading (loading=\"lazy\") saves bandwidth and speeds up initial page load by fetching below-the-fold images only when they near the viewport."
+    },
+    {
+      "id": "html_16",
+      "category": "html",
+      "topic": "Performance & Media",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should you always provide width and height attributes on <img> elements even when CSS scales them with width: 100%; height: auto;?",
+      "options": [
+        "To prevent Cumulative Layout Shift (CLS) by letting the browser reserve the aspect ratio before the image downloads",
+        "Because CSS cannot resize images without them",
+        "To encrypt image bytes",
+        "To enforce strict CORS"
+      ],
+      "correctIndex": 0,
+      "explanation": "Modern browsers compute the intrinsic aspect ratio from width and height attributes immediately during layout, preventing page content from jumping as images arrive."
+    },
+    {
+      "id": "html_17",
+      "category": "html",
+      "topic": "Responsive Images",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which HTML element lets you serve different image formats (like AVIF/WebP with JPEG fallback) or art-directed crops depending on viewport media queries?",
+      "options": [
+        "<canvas>",
+        "<svg>",
+        "<picture> with nested <source> and fallback <img>",
+        "<figure>"
+      ],
+      "correctIndex": 2,
+      "explanation": "<picture> wraps one or more <source> tags (supporting media and type attributes) and a required fallback <img> element."
+    },
+    {
+      "id": "html_18",
+      "category": "html",
+      "topic": "Semantic Elements",
+      "difficulty": "BEGINNER",
+      "question": "Which pair of HTML5 elements provides a native collapsible disclosure widget (accordion) without requiring JavaScript?",
+      "options": [
+        "<details> and <summary>",
+        "<section> and <header>",
+        "<dialog> and <caption>",
+        "<accordion> and <item>"
+      ],
+      "correctIndex": 0,
+      "explanation": "<details> creates a native expandable widget whose clickable header is defined by its <summary> child."
+    },
+    {
+      "id": "html_19",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the autocomplete=\"email\" or inputmode=\"numeric\" attribute improve on mobile HTML forms?",
+      "options": [
+        "It encrypts form submissions automatically",
+        "It disables form submission on desktop",
+        "It helps browsers autofill user details and display the appropriate virtual keyboard (e.g., number pad)",
+        "It bypasses HTTPS"
+      ],
+      "correctIndex": 2,
+      "explanation": "autocomplete assists password/profile managers and inputmode=\"numeric\" shows a clean numeric keypad on phones without imposing number-stepper quirks."
+    },
+    {
+      "id": "html_20",
+      "category": "html",
+      "topic": "HTML5 APIs",
+      "difficulty": "INTERMEDIATE",
+      "question": "How are custom non-standard attributes stored cleanly on HTML elements for JavaScript access?",
+      "options": [
+        "Prefixing with custom-",
+        "Prefixing with data-* (accessible via element.dataset)",
+        "Using meta-* attributes",
+        "Storing JSON inside the id attribute"
+      ],
+      "correctIndex": 1,
+      "explanation": "HTML5 data-* attributes (like data-user-id=\"42\") validate cleanly and are exposed as camelCase properties on element.dataset (element.dataset.userId)."
+    },
+    {
+      "id": "html_21",
+      "category": "html",
+      "topic": "Accessibility & ARIA",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does aria-live=\"polite\" do on a status container (such as a toast or score banner)?",
+      "options": [
+        "Plays an audio MP3 file",
+        "Changes text color automatically",
+        "Prevents users from scrolling",
+        "Asks screen readers to announce updates inside the container when the user pauses reading"
+      ],
+      "correctIndex": 3,
+      "explanation": "ARIA live regions notify assistive technologies of dynamic DOM changes; \"polite\" waits for the user's current speech queue to finish before reading the update."
+    },
+    {
+      "id": "html_22",
+      "category": "html",
+      "topic": "Accessibility & ARIA",
+      "difficulty": "INTERMEDIATE",
+      "question": "When an icon-only button has no visible text (for instance an 'X' close button), how should you name it for screen readers?",
+      "options": [
+        "Use only title=\"Close\"",
+        "Add aria-label=\"Close\" on the <button> (and aria-hidden=\"true\" on the decorative icon)",
+        "Put a comment inside the button",
+        "Increase font-size to 24px"
+      ],
+      "correctIndex": 1,
+      "explanation": "aria-label provides an explicit accessible name for icon-only controls, while aria-hidden=\"true\" stops screen readers from reading meaningless decorative glyphs."
+    },
+    {
+      "id": "html_23",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "BEGINNER",
+      "question": "When submitting a form that uploads files (<input type=\"file\">), which method and enctype are required on <form>?",
+      "options": [
+        "method=\"GET\" and enctype=\"text/plain\"",
+        "method=\"GET\" and enctype=\"multipart/form-data\"",
+        "method=\"PUT\" and enctype=\"application/json\"",
+        "method=\"POST\" and enctype=\"multipart/form-data\""
+      ],
+      "correctIndex": 3,
+      "explanation": "File uploads require method=\"POST\" and enctype=\"multipart/form-data\" so binary file boundaries are transmitted properly in the request body."
+    },
+    {
+      "id": "html_24",
+      "category": "html",
+      "topic": "Metadata & Head",
+      "difficulty": "BEGINNER",
+      "question": "Why should <meta charset=\"UTF-8\"> appear near the very top of <head>?",
+      "options": [
+        "To activate dark mode",
+        "To tell browsers the character encoding before parsing text like <title>, preventing garbled characters and re-parsing",
+        "To enable ES modules",
+        "To set page language to English"
+      ],
+      "correctIndex": 1,
+      "explanation": "Declaring UTF-8 within the first 1024 bytes ensures the HTML parser decodes non-ASCII symbols, emojis, and punctuation correctly from the start."
+    },
+    {
+      "id": "html_25",
+      "category": "html",
+      "topic": "Document Structure",
+      "difficulty": "BEGINNER",
+      "question": "Why should the <html> tag specify a lang attribute such as <html lang=\"en\">?",
+      "options": [
+        "It translates the page automatically",
+        "It makes CSS Grid faster",
+        "It enables JavaScript",
+        "It helps screen readers pick the correct pronunciation profile and aids search engines/hyphenation"
+      ],
+      "correctIndex": 3,
+      "explanation": "Screen readers rely on the lang attribute to select the proper voice and pronunciation rules, and browsers use it for spellcheck and hyphenation."
+    },
+    {
+      "id": "html_26",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "BEGINNER",
+      "question": "Which HTML5 element is specifically intended to wrap major site navigation link blocks?",
+      "options": [
+        "<menu>",
+        "<nav>",
+        "<aside>",
+        "<header>"
+      ],
+      "correctIndex": 1,
+      "explanation": "<nav> denotes a section of major navigation links, providing a landmark region for assistive technologies."
+    },
+    {
+      "id": "html_27",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "BEGINNER",
+      "question": "What is <aside> best used for in semantic HTML5?",
+      "options": [
+        "Main page headings",
+        "Hidden scripts",
+        "Primary form inputs",
+        "Tangentially related content such as sidebars, pull quotes, or related-link boxes"
+      ],
+      "correctIndex": 3,
+      "explanation": "<aside> marks secondary content indirectly related to the main flow, like a glossary sidebar or related courses widget."
+    },
+    {
+      "id": "html_28",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between the disabled and readonly attributes on an <input>?",
+      "options": [
+        "disabled still sends the value in POST forms",
+        "readonly prevents user editing while keeping focusability and sending the value on form submit; disabled excludes the value from submission and removes focus",
+        "readonly greys out text and skips submission",
+        "They work identically"
+      ],
+      "correctIndex": 1,
+      "explanation": "Read-only inputs can still be focused, copied, and submitted with the form, whereas disabled inputs are non-interactive and omitted from FormData submission."
+    },
+    {
+      "id": "html_29",
+      "category": "html",
+      "topic": "Graphics & Media",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does <svg> differ fundamentally from <canvas>?",
+      "options": [
+        "<canvas> scales infinitely without losing sharpness",
+        "<canvas> keeps every shape in the DOM",
+        "<svg> can only render static rectangles",
+        "<svg> is vector-based with DOM nodes that scale crisply and accept CSS/events; <canvas> is immediate-mode raster pixels drawn via JS"
+      ],
+      "correctIndex": 3,
+      "explanation": "SVG uses retained-mode vector elements in the DOM (great for crisp icons and interactive diagrams), while Canvas draws bitmap pixels directly in a 2D/WebGL buffer."
+    },
+    {
+      "id": "html_30",
+      "category": "html",
+      "topic": "Security & Iframes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does adding the sandbox attribute to an <iframe> do by default?",
+      "options": [
+        "Increases iframe memory allocation",
+        "Disables TLS encryption",
+        "Applies strict restrictions: blocks scripts, form submission, popups, and same-origin access unless explicitly permitted",
+        "Converts the iframe into a popup modal"
+      ],
+      "correctIndex": 2,
+      "explanation": "An empty sandbox attribute locks down an iframe in a unique origin with scripts, forms, and top navigation disabled; capabilities can be selectively re-enabled (e.g., sandbox=\"allow-scripts\")."
+    },
+    {
+      "id": "html_31",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "BEGINNER",
+      "question": "Which semantic element should wrap a self-contained diagram or photo along with its <figcaption>?",
+      "options": [
+        "<figure>",
+        "<mark>",
+        "<aside>",
+        "<picture>"
+      ],
+      "correctIndex": 0,
+      "explanation": "<figure> groups visual media, code listings, or diagrams with an optional <figcaption> caption."
+    },
+    {
+      "id": "html_32",
+      "category": "html",
+      "topic": "Text Semantics",
+      "difficulty": "BEGINNER",
+      "question": "What is the semantic difference between <strong> and <b>?",
+      "options": [
+        "There is no semantic difference",
+        "<b> makes text larger than <strong>",
+        "<strong> conveys strong importance or urgency to screen readers and crawlers, whereas <b> is purely stylistic attention without extra importance",
+        "<strong> is deprecated in HTML5"
+      ],
+      "correctIndex": 2,
+      "explanation": "<strong> denotes semantic importance (often emphasized by assistive tech), while <b> offsets keywords stylistically without implying urgency."
+    },
+    {
+      "id": "html_33",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "BEGINNER",
+      "question": "Which HTML5 element wraps a set of related form controls and pairs with <legend>?",
+      "options": [
+        "<fieldset>",
+        "<section>",
+        "<datalist>",
+        "<optgroup>"
+      ],
+      "correctIndex": 0,
+      "explanation": "<fieldset> groups related form fields (like a group of radio options or billing address) and uses <legend> as the group's accessible caption."
+    },
+    {
+      "id": "html_34",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does <datalist> paired with an <input list=\"...\"> provide?",
+      "options": [
+        "Strict validation that rejects custom text",
+        "A database connection",
+        "Autocomplete suggestion dropdown options while still allowing free-form text entry",
+        "A multi-select checkbox table"
+      ],
+      "correctIndex": 2,
+      "explanation": "<datalist> renders native browser autocomplete suggestions for an input without restricting the user solely to those choices like <select> does."
+    },
+    {
+      "id": "html_35",
+      "category": "html",
+      "topic": "Dialogs",
+      "difficulty": "INTERMEDIATE",
+      "question": "What advantage does the native HTML <dialog> element (opened via showModal()) provide over a plain <div> modal?",
+      "options": [
+        "Top-layer rendering above z-index conflicts, ::backdrop styling, built-in Escape key dismissal, and inert background handling",
+        "Automatic server-side storage",
+        "Zero CSS support needed",
+        "It bypasses focus management"
+      ],
+      "correctIndex": 0,
+      "explanation": "Calling dialog.showModal() places the dialog in the browser's top layer, renders a ::backdrop pseudo-element, traps/inertizes background interaction, and closes on Esc."
+    },
+    {
+      "id": "html_36",
+      "category": "html",
+      "topic": "Accessibility",
+      "difficulty": "INTERMEDIATE",
+      "question": "When is tabindex=\"-1\" useful on an HTML element?",
+      "options": [
+        "It puts the element first in keyboard Tab order",
+        "It breaks screen reader labels",
+        "It prevents Tab from landing on the element while still allowing programmatic focus via element.focus()",
+        "It deletes the element from the accessibility tree"
+      ],
+      "correctIndex": 2,
+      "explanation": "tabindex=\"-1\" is ideal for modal containers or section headings you want to focus programmatically via JS without cluttering normal Tab navigation. Positive tabindex values (> 0) should be avoided."
+    },
+    {
+      "id": "html_37",
+      "category": "html",
+      "topic": "Validation",
+      "difficulty": "BEGINNER",
+      "question": "Which attribute on <input> restricts input matching using a regular expression during native HTML form validation?",
+      "options": [
+        "pattern",
+        "match",
+        "validate",
+        "regex"
+      ],
+      "correctIndex": 0,
+      "explanation": "The pattern attribute accepts a JS-style regular expression (implicitly anchored to the whole string) checked when the form is submitted."
+    },
+    {
+      "id": "html_38",
+      "category": "html",
+      "topic": "Entities",
+      "difficulty": "BEGINNER",
+      "question": "Why must literal < and > characters inside HTML text content be escaped as &lt; and &gt;?",
+      "options": [
+        "To make files smaller",
+        "Because UTF-8 does not support angle brackets",
+        "So browsers do not interpret them as HTML tag delimiters (and to prevent XSS)",
+        "To italicize code automatically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Unescaped < and > characters are parsed as HTML tags; escaping them as &lt; and &gt; displays them safely as literal characters."
+    },
+    {
+      "id": "html_39",
+      "category": "html",
+      "topic": "Links",
+      "difficulty": "BEGINNER",
+      "question": "What does <a href=\"notes.pdf\" download>Download Notes</a> do?",
+      "options": [
+        "Instructs the browser to download the same-origin resource instead of navigating to it",
+        "Deletes the file after reading",
+        "Encrypts the PDF",
+        "Opens the PDF in a third-party editor"
+      ],
+      "correctIndex": 0,
+      "explanation": "The download attribute triggers a file-save prompt (for same-origin or blob/data URLs) instead of opening the URL in the tab."
+    },
+    {
+      "id": "html_40",
+      "category": "html",
+      "topic": "Metadata & Head",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does <link rel=\"canonical\" href=\"https://example.com/guide\"> tell search engines?",
+      "options": [
+        "Which stylesheet to preload",
+        "The RSS feed location",
+        "That the page is private",
+        "Which URL is the authoritative version when duplicate or parameterized URLs serve the same content"
+      ],
+      "correctIndex": 3,
+      "explanation": "A canonical link tag prevents duplicate-content SEO dilution by identifying the preferred URL for indexing."
+    },
+    {
+      "id": "html_41",
+      "category": "html",
+      "topic": "Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between <link rel=\"preload\"> and <link rel=\"prefetch\">?",
+      "options": [
+        "prefetch blocks rendering",
+        "preload fetches high-priority resources needed for the current navigation; prefetch fetches low-priority resources likely needed for a future navigation",
+        "preload is only for videos",
+        "They are aliases"
+      ],
+      "correctIndex": 1,
+      "explanation": "preload tells the browser a resource (like a critical font or hero CSS) is needed immediately on the current page, whereas prefetch hints at future page assets during idle time."
+    },
+    {
+      "id": "html_42",
+      "category": "html",
+      "topic": "Lists",
+      "difficulty": "BEGINNER",
+      "question": "Which three tags form a valid Description List in HTML?",
+      "options": [
+        "<ul>, <li>, <label>",
+        "<list>, <key>, <val>",
+        "<ol>, <li>, <dt>",
+        "<dl>, <dt>, <dd>"
+      ],
+      "correctIndex": 3,
+      "explanation": "<dl> wraps term-description pairs using <dt> for each term and <dd> for its description—ideal for glossaries and key-value metadata."
+    },
+    {
+      "id": "html_43",
+      "category": "html",
+      "topic": "Text Semantics",
+      "difficulty": "BEGINNER",
+      "question": "Which HTML5 element represents a machine-readable date or timestamp with human-readable display text?",
+      "options": [
+        "<date>",
+        "<time datetime=\"2026-12-16\">",
+        "<span data-date>",
+        "<clock>"
+      ],
+      "correctIndex": 1,
+      "explanation": "<time datetime=\"...\"> pairs readable content (like 'Dec 16, 2026') with an unambiguous ISO 8601 machine-readable timestamp."
+    },
+    {
+      "id": "html_44",
+      "category": "html",
+      "topic": "Semantic HTML",
+      "difficulty": "INTERMEDIATE",
+      "question": "Can a page contain more than one <header> or <footer> element?",
+      "options": [
+        "No, HTML allows only one per document",
+        "Only inside <table>",
+        "Only if each has role=\"banner\"",
+        "Yes, because <header> and <footer> apply to their nearest sectioning root or element (such as <article> or <section>)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Each <article>, <section>, or <main> can have its own <header> and <footer>. Only top-level document-scoped header/footer act as page banner/contentinfo landmarks."
+    },
+    {
+      "id": "html_45",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "BEGINNER",
+      "question": "What does <input type=\"search\"> or <button type=\"reset\"> do differently inside a <form>?",
+      "options": [
+        "type=\"reset\" submits empty JSON to the backend",
+        "type=\"reset\" clears all controls in its owning form back to their initial HTML values",
+        "type=\"search\" executes SQL queries",
+        "type=\"reset\" closes the browser tab"
+      ],
+      "correctIndex": 1,
+      "explanation": "A reset button restores all controls in the parent <form> to their initial default values."
+    },
+    {
+      "id": "html_46",
+      "category": "html",
+      "topic": "Media",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you provide captions or subtitles for an HTML5 <video> element?",
+      "options": [
+        "<subtitles src=\"en.vtt\">",
+        "<alt src=\"en.vtt\">",
+        "<caption src=\"en.vtt\">",
+        "<track kind=\"captions\" src=\"en.vtt\" srclang=\"en\" label=\"English\">"
+      ],
+      "correctIndex": 3,
+      "explanation": "<track> placed inside <video> or <audio> loads WebVTT (.vtt) timed text tracks for captions, subtitles, or chapters."
+    },
+    {
+      "id": "html_47",
+      "category": "html",
+      "topic": "DOM Parsing",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why are <input> and <img> called void elements in HTML?",
+      "options": [
+        "They render invisible content",
+        "They cannot have child nodes or closing tags (like </img>)",
+        "They cannot receive attributes",
+        "They are ignored by JavaScript"
+      ],
+      "correctIndex": 1,
+      "explanation": "Void elements (such as <img>, <br>, <hr>, <input>, <meta>, <link>) have no content model and therefore never use a separate closing tag."
+    },
+    {
+      "id": "html_48",
+      "category": "html",
+      "topic": "Accessibility",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is a 'skip link' (<a href=\"#main-content\">Skip to main content</a>) placed at the top of <body> used for?",
+      "options": [
+        "To hide broken links",
+        "To reload the page",
+        "To skip CSS loading",
+        "To let keyboard and screen-reader users jump past repetitive header/nav menus straight to main content"
+      ],
+      "correctIndex": 3,
+      "explanation": "A skip link (visible on :focus) allows keyboard users to bypass dozens of top navigation links with a single Enter press."
+    },
+    {
+      "id": "html_49",
+      "category": "html",
+      "topic": "Forms",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does setting novalidate on a <form> element accomplish?",
+      "options": [
+        "Deletes all inputs",
+        "Disables built-in browser validation tooltips so custom JS validation can handle errors cleanly",
+        "Encrypts all input values",
+        "Disables form submission"
+      ],
+      "correctIndex": 1,
+      "explanation": "novalidate suppresses default browser constraint-validation popups on submit so your application can display consistent, accessible custom error messages."
+    },
+    {
+      "id": "html_50",
+      "category": "html",
+      "topic": "DOM & Events",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which HTML document event fires as soon as the HTML is parsed and the DOM tree is built, without waiting for external images or stylesheets?",
+      "options": [
+        "DOMContentLoaded",
+        "resize",
+        "beforeunload",
+        "window.onload"
+      ],
+      "correctIndex": 0,
+      "explanation": "DOMContentLoaded fires immediately once the DOM is ready (and deferred scripts finish), whereas window load waits for images, frames, and all subresources."
+    },
+    {
+      "id": "css_01",
+      "category": "css",
+      "topic": "Box Model",
+      "difficulty": "BEGINNER",
+      "question": "What does setting box-sizing: border-box; change on an element?",
+      "options": [
+        "Margins are included inside width and height",
+        "The element switches to inline layout",
+        "Borders become invisible",
+        "Padding and border are included inside the declared width and height instead of adding extra size"
+      ],
+      "correctIndex": 3,
+      "explanation": "Under content-box (default), padding and border add onto declared width/height. border-box keeps the total rendered box equal to the specified width/height."
+    },
+    {
+      "id": "css_02",
+      "category": "css",
+      "topic": "Specificity",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which CSS selector has the highest specificity among the following?",
+      "options": [
+        ".nav .item a",
+        "div#header a.active",
+        "ul li a:hover",
+        "#header .item"
+      ],
+      "correctIndex": 1,
+      "explanation": "Specificity counts (IDs, classes/pseudo-classes/attributes, elements/pseudo-elements): div#header a.active has (1, 1, 2), beating #header .item (1, 1, 0), .nav .item a (0, 2, 1), and ul li a:hover (0, 1, 3)."
+    },
+    {
+      "id": "css_03",
+      "category": "css",
+      "topic": "Flexbox",
+      "difficulty": "BEGINNER",
+      "question": "In a Flex container with default flex-direction: row, which pair of properties centers child items both horizontally and vertically?",
+      "options": [
+        "align-items: center; text-align: center;",
+        "place-items: stretch; margin: 0;",
+        "float: center; vertical-align: middle;",
+        "justify-content: center; align-items: center;"
+      ],
+      "correctIndex": 3,
+      "explanation": "In row direction, justify-content aligns along the main (horizontal) axis and align-items aligns along the cross (vertical) axis."
+    },
+    {
+      "id": "css_04",
+      "category": "css",
+      "topic": "Flexbox",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does flex: 1; expand to in CSS Flexbox?",
+      "options": [
+        "flex: 1 0 0%",
+        "flex-grow: 1; flex-shrink: 1; flex-basis: 0%;",
+        "flex-grow: 0; flex-shrink: 1; flex-basis: auto;",
+        "width: 100%;"
+      ],
+      "correctIndex": 1,
+      "explanation": "The flex: 1 shorthand sets flex-grow: 1, flex-shrink: 1, and flex-basis: 0% so flex items distribute available space equally regardless of initial content width."
+    },
+    {
+      "id": "css_05",
+      "category": "css",
+      "topic": "CSS Grid",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); achieve?",
+      "options": [
+        "Creates a fixed 220px single column",
+        "Hides items narrower than 220px",
+        "Overlaps all grid cells onto column 1",
+        "Automatically creates as many columns >= 220px as fit the container and stretches them equally with 1fr"
+      ],
+      "correctIndex": 3,
+      "explanation": "auto-fit + minmax(220px, 1fr) builds an intrinsically responsive card grid that adapts column counts smoothly across mobile, tablet, and desktop widths without extra media queries."
+    },
+    {
+      "id": "css_06",
+      "category": "css",
+      "topic": "Positioning",
+      "difficulty": "BEGINNER",
+      "question": "An element has position: absolute; top: 10px; right: 10px;. Relative to what is it positioned?",
+      "options": [
+        "Always the browser viewport",
+        "Its nearest ancestor with a non-static position (such as relative, absolute, fixed, or sticky), or the initial containing block",
+        "Its immediate sibling element",
+        "The <body> margin box"
+      ],
+      "correctIndex": 1,
+      "explanation": "An absolutely positioned element anchors to its closest positioned ancestor (non-static); if none exists, it falls back to the initial containing block (viewport)."
+    },
+    {
+      "id": "css_07",
+      "category": "css",
+      "topic": "Positioning",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does position: sticky; top: 0; sometimes fail to stick inside a page?",
+      "options": [
+        "Sticky requires a parent with position: fixed",
+        "Sticky requires JavaScript to enable",
+        "Sticky does not work on <header> tags",
+        "An ancestor element has overflow: hidden, scroll, or auto without sufficient scroll height, or top/bottom offset is missing"
+      ],
+      "correctIndex": 3,
+      "explanation": "Sticky positioning needs an offset (e.g., top: 0) and sticks only within its scrolling ancestor; any ancestor with overflow: hidden/auto traps its scroll box."
+    },
+    {
+      "id": "css_08",
+      "category": "css",
+      "topic": "Display & Layout",
+      "difficulty": "BEGINNER",
+      "question": "What is the key difference between display: none; and visibility: hidden;?",
+      "options": [
+        "visibility: hidden removes the element from layout space",
+        "display: none removes the element completely from document flow (taking zero space), while visibility: hidden hides it visually while preserving its layout space",
+        "display: none keeps animations visible",
+        "There is no difference"
+      ],
+      "correctIndex": 1,
+      "explanation": "display: none collapses the box out of layout flow, whereas visibility: hidden leaves an empty invisible gap of the element's size."
+    },
+    {
+      "id": "css_09",
+      "category": "css",
+      "topic": "Units",
+      "difficulty": "BEGINNER",
+      "question": "How do rem and em units differ for sizing typography and spacing?",
+      "options": [
+        "em ignores user browser zoom",
+        "em is always fixed at 16px",
+        "rem is only for borders",
+        "rem is relative to the root <html> font size, while em is relative to the current element's (or parent's) font size"
+      ],
+      "correctIndex": 3,
+      "explanation": "rem (root em) provides consistent scaling relative to <html> without compounding inside nested elements, whereas em scales relative to the local font-size."
+    },
+    {
+      "id": "css_10",
+      "category": "css",
+      "topic": "Cascade & Selectors",
+      "difficulty": "BEGINNER",
+      "question": "Given two rules with identical specificity in the same cascade layer, which rule wins?",
+      "options": [
+        "The rule declared first",
+        "The rule with shorter selector text",
+        "The rule declared last in source order",
+        "The rule using uppercase letters"
+      ],
+      "correctIndex": 2,
+      "explanation": "When origin, importance, layer, and specificity tie, CSS applies the rule appearing later in source order."
+    },
+    {
+      "id": "css_11",
+      "category": "css",
+      "topic": "CSS Variables",
+      "difficulty": "BEGINNER",
+      "question": "How do you declare and reference a CSS Custom Property (CSS variable) for light/dark theming?",
+      "options": [
+        "--primary: #2563eb; color: var(--primary);",
+        "$primary: #2563eb; color: $primary;",
+        "@primary: #2563eb; color: @primary;",
+        "var-primary: #2563eb; color: var-primary;"
+      ],
+      "correctIndex": 0,
+      "explanation": "Native CSS custom properties begin with -- (often defined on :root and overridden on body.dark) and are read using var(--name, fallback)."
+    },
+    {
+      "id": "css_12",
+      "category": "css",
+      "topic": "Stacking Context",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why might z-index: 9999 fail to move an element above another element on the page?",
+      "options": [
+        "z-index only accepts values up to 100",
+        "z-index only works in dark mode",
+        "The element either has position: static (without flex/grid parent) or is trapped inside an ancestor with a lower stacking context (e.g., opacity < 1 or transform)",
+        "z-index must be written in pixels"
+      ],
+      "correctIndex": 2,
+      "explanation": "z-index only applies to positioned elements (or flex/grid children) and compares only within the element's own stacking context—properties like transform, filter, or opacity < 1 create isolated stacking contexts."
+    },
+    {
+      "id": "css_13",
+      "category": "css",
+      "topic": "Selectors",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between div > p and div p?",
+      "options": [
+        "div > p selects only direct <p> children of div; div p selects all <p> descendants at any nesting depth",
+        "div > p selects siblings after div",
+        "div p only selects the first paragraph",
+        "They select the exact same elements"
+      ],
+      "correctIndex": 0,
+      "explanation": "> is the child combinator (immediate children only), while whitespace is the descendant combinator (children, grandchildren, and deeper)."
+    },
+    {
+      "id": "css_14",
+      "category": "css",
+      "topic": "Pseudo-elements",
+      "difficulty": "BEGINNER",
+      "question": "How do pseudo-classes (:hover, :focus-visible) differ from pseudo-elements (::before, ::after)?",
+      "options": [
+        "Pseudo-elements require JavaScript",
+        "Pseudo-classes use double colons only",
+        "Pseudo-classes target element states; pseudo-elements style or insert virtual parts of an element",
+        "Pseudo-elements only apply to links"
+      ],
+      "correctIndex": 2,
+      "explanation": "Pseudo-classes (:hover, :nth-child) match elements based on state or position, whereas pseudo-elements (::before, ::placeholder) target sub-parts or generated content."
+    },
+    {
+      "id": "css_15",
+      "category": "css",
+      "topic": "Margin Collapse",
+      "difficulty": "INTERMEDIATE",
+      "question": "Two stacked block paragraphs have margin-bottom: 20px on the top one and margin-top: 30px on the bottom one. What is the gap between them in normal flow?",
+      "options": [
+        "30px",
+        "50px",
+        "20px",
+        "10px"
+      ],
+      "correctIndex": 0,
+      "explanation": "Adjacent vertical margins in normal block flow collapse to the larger of the two margins: max(20px, 30px) = 30px. Flexbox and Grid items do not collapse margins."
+    },
+    {
+      "id": "css_16",
+      "category": "css",
+      "topic": "Responsive Design",
+      "difficulty": "BEGINNER",
+      "question": "In a mobile-first CSS architecture, which media query approach is used?",
+      "options": [
+        "Write desktop styles first, then override with max-width: 320px",
+        "Use separate HTML files per device",
+        "Write base styles for mobile, then progressively enhance larger viewports using @media (min-width: ...)",
+        "Hardcode width: 1200px on body"
+      ],
+      "correctIndex": 2,
+      "explanation": "Mobile-first styling keeps base CSS lean for small screens and layers enhancements via min-width breakpoints (e.g., 600px, 900px)."
+    },
+    {
+      "id": "css_17",
+      "category": "css",
+      "topic": "Flexbox",
+      "difficulty": "INTERMEDIATE",
+      "question": "When flex items run out of horizontal space in a container, which property allows them to move cleanly onto new rows?",
+      "options": [
+        "flex-wrap: wrap;",
+        "flex-flow: nowrap;",
+        "overflow: wrap;",
+        "word-break: wrap;"
+      ],
+      "correctIndex": 0,
+      "explanation": "By default flex-wrap is nowrap, forcing items onto one line. flex-wrap: wrap lets items flow cleanly across multiple rows."
+    },
+    {
+      "id": "css_18",
+      "category": "css",
+      "topic": "Overflow & Text",
+      "difficulty": "INTERMEDIATE",
+      "question": "What combination of CSS properties truncates a single line of overflowing text with an ellipsis (...)?",
+      "options": [
+        "text-overflow: ellipsis; alone",
+        "word-wrap: break-word; overflow: scroll;",
+        "white-space: nowrap; overflow: hidden; text-overflow: ellipsis;",
+        "display: inline; clip: auto;"
+      ],
+      "correctIndex": 2,
+      "explanation": "text-overflow: ellipsis only works when text is forced onto one line (white-space: nowrap) and clipped (overflow: hidden) inside a constrained width."
+    },
+    {
+      "id": "css_19",
+      "category": "css",
+      "topic": "Accessibility",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is :focus-visible preferred over removing outlines on :focus?",
+      "options": [
+        ":focus-visible shows a clear focus ring for keyboard navigation while avoiding unwanted rings on mouse clicks",
+        ":focus-visible hides outlines for keyboard users too",
+        ":focus-visible disables Tab key navigation",
+        "It automatically changes font family"
+      ],
+      "correctIndex": 0,
+      "explanation": "Never suppress :focus without replacement; :focus-visible applies browser focus indicators when keyboard or assistive input is used without distracting mouse clickers."
+    },
+    {
+      "id": "css_20",
+      "category": "css",
+      "topic": "Modern CSS Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does font-size: clamp(1rem, 2.5vw, 1.5rem); accomplish?",
+      "options": [
+        "Locks font size to 2.5px",
+        "Disables font zooming",
+        "Rounds font size to integers",
+        "Fluidly scales text with 2.5vw while never shrinking below 1rem or growing past 1.5rem"
+      ],
+      "correctIndex": 3,
+      "explanation": "clamp(min, preferred, max) sets fluid responsive typography or spacing bounded safely between a minimum and maximum value."
+    },
+    {
+      "id": "css_21",
+      "category": "css",
+      "topic": "Performance & Animation",
+      "difficulty": "ADVANCED",
+      "question": "Which two CSS properties can be animated most smoothly on the GPU compositor without triggering expensive layout/paint recalculations?",
+      "options": [
+        "width and margin-left",
+        "transform and opacity",
+        "top and border-width",
+        "height and padding"
+      ],
+      "correctIndex": 1,
+      "explanation": "Animating transform and opacity generally runs on the compositor thread, skipping layout reflow and paint passes for smooth 60/120fps transitions."
+    },
+    {
+      "id": "css_22",
+      "category": "css",
+      "topic": "Flexbox vs Grid",
+      "difficulty": "BEGINNER",
+      "question": "What is the main conceptual difference between Flexbox and CSS Grid?",
+      "options": [
+        "CSS Grid is deprecated",
+        "CSS Grid cannot align items vertically",
+        "Flexbox cannot wrap lines",
+        "Flexbox is 1-dimensional (row OR column flow at a time), while CSS Grid is 2-dimensional (rows AND columns simultaneously)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Use Flexbox when laying out items along a single axis (button bars, nav rows) and CSS Grid when coordinating both rows and columns together (dashboards, galleries)."
+    },
+    {
+      "id": "css_23",
+      "category": "css",
+      "topic": "Flexbox Shrinking",
+      "difficulty": "ADVANCED",
+      "question": "Why can a flex child containing a long <pre> code block sometimes overflow its parent card even with overflow-x: auto?",
+      "options": [
+        "Because max-width must be negative",
+        "Because flex items default to min-width: auto; setting min-width: 0 on the flex item lets it shrink properly",
+        "Because flexbox forbids horizontal scrolling",
+        "Because <pre> ignores CSS"
+      ],
+      "correctIndex": 1,
+      "explanation": "By default flex/grid children refuse to shrink smaller than their min-content width unless min-width: 0 (or overflow: hidden) is applied to the flex/grid item."
+    },
+    {
+      "id": "css_24",
+      "category": "css",
+      "topic": "Display Modes",
+      "difficulty": "BEGINNER",
+      "question": "How does display: inline-block; behave compared to display: inline;?",
+      "options": [
+        "They are identical",
+        "inline-block forces a line break before and after",
+        "inline-block hides borders",
+        "inline-block stays on the same line like inline, yet respects width, height, and vertical margin/padding like block"
+      ],
+      "correctIndex": 3,
+      "explanation": "Unlike pure inline boxes (which ignore width, height, and top/bottom margins), inline-block flows horizontally while honoring full box dimensions."
+    },
+    {
+      "id": "css_25",
+      "category": "css",
+      "topic": "Grid Placement",
+      "difficulty": "INTERMEDIATE",
+      "question": "In CSS Grid, what does the fr unit represent?",
+      "options": [
+        "Fixed pixels divided by 10",
+        "A fraction of the remaining free space in the grid container",
+        "Font ratio of root element",
+        "Frame rate"
+      ],
+      "correctIndex": 1,
+      "explanation": "1fr takes one share of the leftover free space in the grid track after fixed tracks and gaps are subtracted."
+    },
+    {
+      "id": "css_26",
+      "category": "css",
+      "topic": "Images",
+      "difficulty": "BEGINNER",
+      "question": "Which property crops/scales an <img> inside a fixed aspect-ratio box to fill it cleanly without stretching or distorting?",
+      "options": [
+        "background-size: cover;",
+        "aspect-fit: fill;",
+        "image-rendering: stretch;",
+        "object-fit: cover;"
+      ],
+      "correctIndex": 3,
+      "explanation": "object-fit: cover works on replaced elements like <img> and <video> so they fill their container while preserving aspect ratio (trimming overflow cleanly)."
+    },
+    {
+      "id": "css_27",
+      "category": "css",
+      "topic": "Selectors",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the adjacent sibling combinator h2 + p match?",
+      "options": [
+        "All <p> tags inside <h2>",
+        "Only a <p> element that immediately follows an <h2> sharing the same parent",
+        "Every <p> anywhere after an <h2>",
+        "Any <h2> inside <p>"
+      ],
+      "correctIndex": 1,
+      "explanation": "+ matches an immediately following sibling element, while ~ (general sibling combinator) matches any subsequent sibling sharing the same parent."
+    },
+    {
+      "id": "css_28",
+      "category": "css",
+      "topic": "Selectors",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does the CSS :where(.a, #id) pseudo-class differ from :is(.a, #id)?",
+      "options": [
+        "They behave identically in specificity",
+        ":where() does not work inside media queries",
+        ":is() has zero specificity",
+        ":where() always has 0 specificity (easy to override), whereas :is() takes the specificity of its highest-specificity argument"
+      ],
+      "correctIndex": 3,
+      "explanation": ":where() contributes zero specificity, making it ideal for reset/base styles, while :is() inherits the maximum specificity among its selector list."
+    },
+    {
+      "id": "css_29",
+      "category": "css",
+      "topic": "Typography",
+      "difficulty": "BEGINNER",
+      "question": "Why is a unitless line-height like line-height: 1.6; recommended over line-height: 24px;?",
+      "options": [
+        "24px causes horizontal scrollbars",
+        "Unitless line-height scales proportionally with any child's font-size rather than inheriting a fixed pixel height",
+        "Unitless values make fonts bold",
+        "Pixels are invalid in line-height"
+      ],
+      "correctIndex": 1,
+      "explanation": "A unitless number multiplies cleanly by each descendant's own font-size, avoiding overlapping lines when headings inherit from body."
+    },
+    {
+      "id": "css_30",
+      "category": "css",
+      "topic": "Accessibility & Motion",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which media query respects users who experience motion sickness from heavy UI animations?",
+      "options": [
+        "@media (prefers-reduced-motion: reduce)",
+        "@media (no-animation: true)",
+        "@media (hover: none)",
+        "@media (pointer: coarse)"
+      ],
+      "correctIndex": 0,
+      "explanation": "Wrapping transitions/animations with @media (prefers-reduced-motion: reduce) lets your UI disable or tone down motion for sensitive users."
+    },
+    {
+      "id": "css_31",
+      "category": "css",
+      "topic": "Colors & Themes",
+      "difficulty": "INTERMEDIATE",
+      "question": "Under WCAG AA accessibility contrast guidelines, what is the minimum contrast ratio required for normal-sized body text?",
+      "options": [
+        "2.0 : 1",
+        "3.0 : 1",
+        "4.5 : 1",
+        "10.0 : 1"
+      ],
+      "correctIndex": 2,
+      "explanation": "WCAG 2.1 Level AA requires at least a 4.5:1 foreground-to-background luminance contrast ratio for normal text (and 3:1 for large text >= 18pt or bold >= 14pt)."
+    },
+    {
+      "id": "css_32",
+      "category": "css",
+      "topic": "Logical Properties",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the advantage of logical properties like margin-inline-start or padding-block over margin-left?",
+      "options": [
+        "They adapt automatically to right-to-left (RTL) and vertical writing modes",
+        "They ignore box-sizing",
+        "They work only in CSS Grid",
+        "They override !important"
+      ],
+      "correctIndex": 0,
+      "explanation": "Logical properties (inline = horizontal in LTR/RTL, block = vertical) flip seamlessly for internationalized RTL layouts."
+    },
+    {
+      "id": "css_33",
+      "category": "css",
+      "topic": "Selectors",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does the modern CSS relational pseudo-class .card:has(img) select?",
+      "options": [
+        "Every <img> inside .card",
+        "Only empty .card elements",
+        "Any .card parent element that contains at least one <img>",
+        "Any sibling after .card"
+      ],
+      "correctIndex": 2,
+      "explanation": ":has() acts as a parent/sibling selector—styling .card conditionally based on whether it contains matching descendants."
+    },
+    {
+      "id": "css_34",
+      "category": "css",
+      "topic": "Pseudo-classes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the difference between p:first-child and p:first-of-type?",
+      "options": [
+        "p:first-child matches <p> only if it is the very first child of its parent; p:first-of-type matches the first <p> even if an <h2> precedes it",
+        "p:first-of-type ignores parent tags",
+        "They are identical",
+        "p:first-child only matches empty paragraphs"
+      ],
+      "correctIndex": 0,
+      "explanation": "If a parent contains <h2>Title</h2><p>First</p>, p:first-child matches nothing because <h2> is child #1, whereas p:first-of-type matches that <p>."
+    },
+    {
+      "id": "css_35",
+      "category": "css",
+      "topic": "Positioning",
+      "difficulty": "BEGINNER",
+      "question": "How does position: fixed differ from position: absolute?",
+      "options": [
+        "fixed cannot use top or left",
+        "absolute never scrolls",
+        "position: fixed anchors to the viewport (staying put on scroll unless an ancestor has transform/filter), whereas absolute anchors to the nearest positioned ancestor and scrolls with it",
+        "They behave identically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Fixed positioning keeps bars, modals, or floating buttons pinned to the viewport during page scrolling."
+    },
+    {
+      "id": "css_36",
+      "category": "css",
+      "topic": "Borders & Outlines",
+      "difficulty": "BEGINNER",
+      "question": "How does outline differ from border in the CSS box model?",
+      "options": [
+        "outline does not take up layout space or affect box dimensions (no layout shift), whereas border adds to box size under content-box or takes inner space",
+        "outline supports separate top/left colors",
+        "border can use outline-offset",
+        "outline always rounds corners without border-radius"
+      ],
+      "correctIndex": 0,
+      "explanation": "Because outline is drawn outside the border edge without altering geometry, toggling focus outlines never shifts surrounding layout."
+    },
+    {
+      "id": "css_37",
+      "category": "css",
+      "topic": "Pseudo-elements",
+      "difficulty": "BEGINNER",
+      "question": "Why will ::before and ::after pseudo-elements fail to render if you omit the content property?",
+      "options": [
+        "Because they require position: absolute",
+        "Because they only work on <span>",
+        "Because content defaults to none, which generates no box unless content: \"\" (or a string) is specified",
+        "Because CSS strips empty blocks"
+      ],
+      "correctIndex": 2,
+      "explanation": "::before and ::after default to content: none; setting content: \"\" is mandatory to materialize decorative badges or dividers."
+    },
+    {
+      "id": "css_38",
+      "category": "css",
+      "topic": "Grids & Gaps",
+      "difficulty": "BEGINNER",
+      "question": "Why is the CSS gap property preferred over margins for spacing Flex or Grid items?",
+      "options": [
+        "gap creates space strictly between items without adding extra outer edges on the first or last item",
+        "gap works on inline <span> tags",
+        "gap collapses adjacent margins",
+        "gap makes fonts bolder"
+      ],
+      "correctIndex": 0,
+      "explanation": "gap (row-gap / column-gap) applies only between adjacent tracks/items inside Flex and Grid containers, avoiding uneven outer spacing."
+    },
+    {
+      "id": "css_39",
+      "category": "css",
+      "topic": "Aspect Ratio",
+      "difficulty": "BEGINNER",
+      "question": "What does aspect-ratio: 16 / 9; do on a responsive video or card container?",
+      "options": [
+        "Locks width to 16px",
+        "Rotates the container 16 degrees",
+        "Automatically computes height from width (or vice versa) to maintain a 16:9 proportion",
+        "Requires padding-bottom hacks"
+      ],
+      "correctIndex": 2,
+      "explanation": "Native aspect-ratio keeps proportional boxes clean as width resizes without legacy padding-top percentage tricks."
+    },
+    {
+      "id": "css_40",
+      "category": "css",
+      "topic": "Pointer Events",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does pointer-events: none; do to an element (such as an overlay watermark)?",
+      "options": [
+        "Hides the element visually",
+        "Makes mouse/touch clicks pass straight through the element to whatever lies underneath",
+        "Disables keyboard Tab everywhere",
+        "Pauses CSS animations"
+      ],
+      "correctIndex": 1,
+      "explanation": "pointer-events: none ignores pointer hit-testing on decorative overlays so underlying buttons remain clickable."
+    },
+    {
+      "id": "css_41",
+      "category": "css",
+      "topic": "Cascade",
+      "difficulty": "ADVANCED",
+      "question": "In what order of precedence (lowest to highest) do CSS rules resolve within a normal author stylesheet?",
+      "options": [
+        "Inline style < ID < Class < Element",
+        "Source order overrides ID",
+        "!important < Element < ID",
+        "Element < Class/Attribute/Pseudo-class < ID < Inline style attribute"
+      ],
+      "correctIndex": 3,
+      "explanation": "Normal cascade specificity rises from type/element selectors -> class/attribute/pseudo-class -> ID -> inline style attribute (with @layer and !important altering origin/layer priority)."
+    },
+    {
+      "id": "css_42",
+      "category": "css",
+      "topic": "Text Wrapping",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which property prevents an unbroken long URL or token from breaking a mobile card layout horizontally?",
+      "options": [
+        "letter-spacing: 2px;",
+        "overflow-wrap: anywhere; (or word-break: break-word;)",
+        "white-space: pre;",
+        "text-align: justify;"
+      ],
+      "correctIndex": 1,
+      "explanation": "overflow-wrap: anywhere allows long unspaced URLs or identifiers to wrap safely at boundaries rather than overflowing the viewport."
+    },
+    {
+      "id": "css_43",
+      "category": "css",
+      "topic": "Input & Interaction",
+      "difficulty": "INTERMEDIATE",
+      "question": "How can you style a custom label or card visually when its associated hidden checkbox is checked using pure CSS?",
+      "options": [
+        "div:active > checkbox",
+        "label:selected",
+        "input[checked=yes]",
+        "input:checked + label (adjacent sibling) or .wrap:has(input:checked)"
+      ],
+      "correctIndex": 3,
+      "explanation": "Combining :checked with sibling combinators (+ / ~) or :has(input:checked) gives zero-JS styling of custom toggle pills and radio cards."
+    },
+    {
+      "id": "css_44",
+      "category": "css",
+      "topic": "Backdrop & Glass",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does backdrop-filter: blur(10px); blur compared to filter: blur(10px);?",
+      "options": [
+        "filter blurs only borders",
+        "backdrop-filter blurs the content behind a semi-transparent element while keeping its own text crisp; filter blurs the element itself",
+        "backdrop-filter only works on <img>",
+        "They are identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "backdrop-filter creates frosted-glass navbars and modals by blurring pixels behind the element while leaving foreground text sharp."
+    },
+    {
+      "id": "css_45",
+      "category": "css",
+      "topic": "Viewport Units",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is 100dvh often preferred over 100vh for full-screen mobile web layouts?",
+      "options": [
+        "100dvh includes scrollbar width",
+        "100dvh works only on desktop",
+        "100vh is deprecated in HTML5",
+        "100dvh dynamically adjusts as mobile browser address/navigation bars expand or retract, avoiding clipped bottom buttons"
+      ],
+      "correctIndex": 3,
+      "explanation": "On mobile browsers, 100vh often assumes the collapsed URL bar height, pushing bottom nav bars off-screen. 100dvh (dynamic viewport height) tracks the live visible viewport."
+    },
+    {
+      "id": "css_46",
+      "category": "css",
+      "topic": "Dark Mode",
+      "difficulty": "BEGINNER",
+      "question": "What does color-scheme: light dark; set on :root help the browser render automatically?",
+      "options": [
+        "It turns all text neon green",
+        "It styles native browser controls like scrollbars, date pickers, and inputs to match the active theme",
+        "It translates strings",
+        "It disables user stylesheets"
+      ],
+      "correctIndex": 1,
+      "explanation": "color-scheme informs the browser engine so built-in form controls, focus rings, and scrollbars harmonize with dark or light surfaces."
+    },
+    {
+      "id": "css_47",
+      "category": "css",
+      "topic": "Borders",
+      "difficulty": "BEGINNER",
+      "question": "In the shorthand margin: 12px 24px 8px;, what are the top, horizontal, and bottom margins?",
+      "options": [
+        "Top/Bottom 24px, Sides 12px",
+        "Top 12px, Right 24px, Left 8px",
+        "All sides 12px",
+        "Top 12px, Left/Right 24px, Bottom 8px"
+      ],
+      "correctIndex": 3,
+      "explanation": "Three-value CSS box shorthand maps to: top | left & right | bottom (12px top, 24px horizontal, 8px bottom)."
+    },
+    {
+      "id": "css_48",
+      "category": "css",
+      "topic": "Containment & Scroll",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does scroll-behavior: smooth; on html or a scroll container do?",
+      "options": [
+        "Disables mouse wheel",
+        "Animates anchor jumps (#section) and scrollTo() calls smoothly instead of snapping abruptly",
+        "Freezes fixed headers",
+        "Increases scroll speed 10x"
+      ],
+      "correctIndex": 1,
+      "explanation": "scroll-behavior: smooth applies smooth scrolling transitions to fragment links and programmatic scroll APIs (respecting prefers-reduced-motion)."
+    },
+    {
+      "id": "css_49",
+      "category": "css",
+      "topic": "Forms",
+      "difficulty": "BEGINNER",
+      "question": "Which modern CSS property changes the highlight color of native checkboxes, radio buttons, and range sliders with a single line?",
+      "options": [
+        "theme-color",
+        "highlight-color",
+        "caret-color",
+        "accent-color"
+      ],
+      "correctIndex": 3,
+      "explanation": "accent-color tints native form controls (checkboxes, radios, range, progress) to match your brand palette while keeping native accessibility intact."
+    },
+    {
+      "id": "css_50",
+      "category": "css",
+      "topic": "Selectors",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which attribute selector matches every <a> whose href starts with \"https://\"?",
+      "options": [
+        "a[href$=\"https://\"]",
+        "a[href*=\"https://\"]",
+        "a[href^=\"https://\"]",
+        "a[href~=\"https://\"]"
+      ],
+      "correctIndex": 2,
+      "explanation": "^= means starts-with, $= means ends-with, and *= means contains substring anywhere in the attribute value."
+    },
+    {
+      "id": "sql_01",
+      "category": "sql",
+      "topic": "Query Execution Order",
+      "difficulty": "INTERMEDIATE",
+      "question": "In logical SQL query processing, which clause executes FIRST on the source tables?",
+      "options": [
+        "SELECT",
+        "WHERE",
+        "FROM / JOIN",
+        "ORDER BY"
+      ],
+      "correctIndex": 2,
+      "explanation": "Logical SQL order is: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT. That is why aliases created in SELECT cannot be referenced inside WHERE."
+    },
+    {
+      "id": "sql_02",
+      "category": "sql",
+      "topic": "Filtering & Aggregation",
+      "difficulty": "BEGINNER",
+      "question": "What is the key difference between WHERE and HAVING in SQL?",
+      "options": [
+        "WHERE filters individual rows before grouping; HAVING filters aggregated groups after GROUP BY",
+        "HAVING runs before FROM",
+        "WHERE supports SUM() and COUNT() directly",
+        "They are identical"
+      ],
+      "correctIndex": 0,
+      "explanation": "Use WHERE to filter raw rows before aggregation (faster, can use indexes) and HAVING to filter grouped results based on aggregate functions like COUNT(*) > 5."
+    },
+    {
+      "id": "sql_03",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "BEGINNER",
+      "question": "What does a LEFT JOIN between Students (left) and Enrollments (right) return?",
+      "options": [
+        "Only students who have an enrollment row",
+        "All rows from Enrollments only",
+        "All rows from Students, plus matching Enrollments (or NULLs for enrollment columns when a student has no match)",
+        "The Cartesian product always"
+      ],
+      "correctIndex": 2,
+      "explanation": "LEFT (OUTER) JOIN preserves every row from the left table and fills unmatched right-table columns with NULL."
+    },
+    {
+      "id": "sql_04",
+      "category": "sql",
+      "topic": "NULL Semantics",
+      "difficulty": "BEGINNER",
+      "question": "Why does WHERE manager_id = NULL fail to match rows where manager_id is NULL?",
+      "options": [
+        "In SQL three-valued logic, any comparison with NULL evaluates to UNKNOWN (neither true nor false); use IS NULL instead",
+        "SQL rejects NULL in WHERE",
+        "NULL equals 0 in SQL",
+        "Quotes are required around NULL"
+      ],
+      "correctIndex": 0,
+      "explanation": "NULL represents missing/unknown data, so = NULL produces UNKNOWN. Always test NULL with IS NULL or IS NOT NULL."
+    },
+    {
+      "id": "sql_05",
+      "category": "sql",
+      "topic": "Aggregates",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does COUNT(*) differ from COUNT(email) on a table with 100 rows where 15 email values are NULL?",
+      "options": [
+        "Both return 100",
+        "COUNT(*) returns 85 and COUNT(email) returns 100",
+        "COUNT(*) returns 100, while COUNT(email) returns 85 (ignoring NULLs)",
+        "COUNT(email) throws an error on NULL"
+      ],
+      "correctIndex": 2,
+      "explanation": "COUNT(*) counts total rows including NULLs, whereas COUNT(column) counts only non-NULL values in that column."
+    },
+    {
+      "id": "sql_06",
+      "category": "sql",
+      "topic": "DDL vs DML",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do DELETE, TRUNCATE, and DROP differ when removing table data?",
+      "options": [
+        "DELETE removes selected rows (logged, supports WHERE/rollback); TRUNCATE empties all rows rapidly resetting metadata; DROP deletes the entire table schema and data",
+        "TRUNCATE supports WHERE clauses",
+        "DROP leaves an empty table structure",
+        "DELETE deletes table columns"
+      ],
+      "correctIndex": 0,
+      "explanation": "DELETE is DML for row-by-row deletion with WHERE; TRUNCATE removes all rows cleanly in one operation; DROP removes the table definition itself."
+    },
+    {
+      "id": "sql_07",
+      "category": "sql",
+      "topic": "Set Operations",
+      "difficulty": "BEGINNER",
+      "question": "Why is UNION ALL typically faster than UNION?",
+      "options": [
+        "UNION ALL drops NULLs automatically",
+        "UNION requires an index on every column",
+        "UNION ALL concatenates result sets directly without sorting/hashing to remove duplicates",
+        "UNION ALL only returns the first 10 rows"
+      ],
+      "correctIndex": 2,
+      "explanation": "UNION eliminates duplicate rows across combined queries, requiring extra deduplication work. UNION ALL keeps all rows when duplicates don't matter or don't exist."
+    },
+    {
+      "id": "sql_08",
+      "category": "sql",
+      "topic": "Window Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "Suppose scores are [100, 90, 90, 80]. What ranks do ROW_NUMBER(), RANK(), and DENSE_RANK() assign respectively to the 80 score?",
+      "options": [
+        "4, 4, 3",
+        "3, 3, 3",
+        "4, 3, 3",
+        "4, 4, 4"
+      ],
+      "correctIndex": 0,
+      "explanation": "ROW_NUMBER() assigns unique sequential numbers (1,2,3,4); RANK() ties 90s at 2 and skips 3 giving 80 rank 4; DENSE_RANK() ties 90s at 2 without gaps giving 80 rank 3."
+    },
+    {
+      "id": "sql_09",
+      "category": "sql",
+      "topic": "Subqueries & Queries",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which query reliably finds the second highest distinct salary in an Employees table even if multiple employees tie for top salary?",
+      "options": [
+        "SELECT salary FROM Employees LIMIT 2;",
+        "SELECT TOP 1 salary FROM Employees ORDER BY salary ASC;",
+        "SELECT MAX(salary) FROM Employees WHERE salary < (SELECT MAX(salary) FROM Employees);",
+        "SELECT salary - 1 FROM Employees;"
+      ],
+      "correctIndex": 2,
+      "explanation": "Finding MAX(salary) strictly less than the overall MAX(salary) handles ties cleanly and returns NULL safely if fewer than two distinct salaries exist."
+    },
+    {
+      "id": "sql_10",
+      "category": "sql",
+      "topic": "CTEs",
+      "difficulty": "INTERMEDIATE",
+      "question": "What keyword introduces a Common Table Expression (CTE) in standard SQL?",
+      "options": [
+        "TEMP TABLE",
+        "WITH cte_name AS (...)",
+        "DEFINE VIEW",
+        "ALIAS"
+      ],
+      "correctIndex": 1,
+      "explanation": "WITH defines a temporary named result set (CTE) scoped to the single statement that follows, improving readability and enabling recursive queries (WITH RECURSIVE)."
+    },
+    {
+      "id": "sql_11",
+      "category": "sql",
+      "topic": "Pattern Matching",
+      "difficulty": "BEGINNER",
+      "question": "In SQL LIKE pattern matching, what do the wildcards % and _ match?",
+      "options": [
+        "% matches only letters",
+        "% matches exactly one digit; _ matches spaces",
+        "Both match zero or more characters",
+        "% matches zero or more characters; _ matches any single character"
+      ],
+      "correctIndex": 3,
+      "explanation": "% matches any sequence of 0+ characters (e.g., 'P%' matches 'PBrain'), while _ matches exactly 1 character (e.g., 'A_1' matches 'AB1')."
+    },
+    {
+      "id": "sql_12",
+      "category": "sql",
+      "topic": "Security",
+      "difficulty": "BEGINNER",
+      "question": "What is the standard defense against SQL Injection vulnerabilities in application code?",
+      "options": [
+        "Escaping quotes manually with regex",
+        "Using parameterized queries / prepared statements instead of string concatenation",
+        "Hiding SQL table names in HTML",
+        "Using SELECT * everywhere"
+      ],
+      "correctIndex": 1,
+      "explanation": "Prepared statements bind user parameters separately from the SQL command structure so untrusted input can never be parsed as SQL syntax."
+    },
+    {
+      "id": "sql_13",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which JOIN matches rows from a table to other rows within the exact same table (for example, finding each employee's manager from an Employees table)?",
+      "options": [
+        "CROSS JOIN",
+        "FULL OUTER JOIN",
+        "NATURAL JOIN",
+        "SELF JOIN (joining Employees e JOIN Employees m ON e.manager_id = m.id)"
+      ],
+      "correctIndex": 3,
+      "explanation": "A self join aliases the same table twice (e.g., e and m) to compare hierarchical or paired rows within one table."
+    },
+    {
+      "id": "sql_14",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "INTERMEDIATE",
+      "question": "If Table A has 4 rows and Table B has 5 rows, how many rows does SELECT * FROM A CROSS JOIN B; produce?",
+      "options": [
+        "9",
+        "20",
+        "5",
+        "4"
+      ],
+      "correctIndex": 1,
+      "explanation": "A CROSS JOIN produces the Cartesian product pairing every row of A with every row of B: 4 * 5 = 20 rows."
+    },
+    {
+      "id": "sql_15",
+      "category": "sql",
+      "topic": "Constraints",
+      "difficulty": "BEGINNER",
+      "question": "How does a UNIQUE constraint differ from a PRIMARY KEY constraint in most SQL databases?",
+      "options": [
+        "UNIQUE deletes NULL rows",
+        "UNIQUE cannot be indexed",
+        "PRIMARY KEY allows duplicate values",
+        "A table can have only one PRIMARY KEY (implicitly NOT NULL), whereas it can have multiple UNIQUE constraints (which usually allow NULLs)"
+      ],
+      "correctIndex": 3,
+      "explanation": "PRIMARY KEY uniquely identifies each row and forbids NULLs (one per table). UNIQUE enforces column distinctness and permits multiple per table."
+    },
+    {
+      "id": "sql_16",
+      "category": "sql",
+      "topic": "Subqueries",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why is WHERE EXISTS (SELECT 1 FROM Orders o WHERE o.user_id = u.id) often preferred over IN (...) on large subquery results?",
+      "options": [
+        "EXISTS creates a permanent index",
+        "EXISTS short-circuits as soon as the first matching row is found and handles NULLs cleanly without NOT IN traps",
+        "EXISTS sorts results alphabetically",
+        "IN only works on integers"
+      ],
+      "correctIndex": 1,
+      "explanation": "EXISTS evaluates to a boolean per outer row and stops on the first match, while NOT IN returns zero rows if the subquery contains any NULL value."
+    },
+    {
+      "id": "sql_17",
+      "category": "sql",
+      "topic": "Window Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "In SUM(amount) OVER (PARTITION BY dept ORDER BY sale_date), what does PARTITION BY dept do compared to GROUP BY dept?",
+      "options": [
+        "Collapses rows into one row per department",
+        "Sorts departments descending",
+        "Deletes departments with 1 sale",
+        "Computes running totals per department while keeping every individual row intact in the output"
+      ],
+      "correctIndex": 3,
+      "explanation": "Window functions compute aggregates across partitions defined by OVER (...) without collapsing rows like GROUP BY does."
+    },
+    {
+      "id": "sql_18",
+      "category": "sql",
+      "topic": "Functions",
+      "difficulty": "BEGINNER",
+      "question": "What does COALESCE(nickname, full_name, 'Student') return?",
+      "options": [
+        "Concatenates all three strings",
+        "The first non-NULL expression from the argument list",
+        "The longest string",
+        "Counts non-NULL arguments"
+      ],
+      "correctIndex": 1,
+      "explanation": "COALESCE() scans its arguments left to right and returns the first non-NULL value, making it ideal for default fallbacks."
+    },
+    {
+      "id": "sql_19",
+      "category": "sql",
+      "topic": "Indexes",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why might adding too many indexes on a write-heavy table slow down INSERT and UPDATE operations?",
+      "options": [
+        "Indexes prevent primary keys",
+        "Indexes double column lengths",
+        "Indexes block SELECT queries",
+        "Every write modifying indexed columns must update the B-Tree/index structures on disk as well"
+      ],
+      "correctIndex": 3,
+      "explanation": "Indexes accelerate read lookups (WHERE, JOIN, ORDER BY), but add write overhead and storage cost because each INSERT/UPDATE/DELETE must keep every index synchronized."
+    },
+    {
+      "id": "sql_20",
+      "category": "sql",
+      "topic": "Indexes",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why can WHERE YEAR(created_at) = 2026 prevent a B-Tree index on created_at from being used?",
+      "options": [
+        "Indexes never work on dates",
+        "YEAR() returns a float",
+        "Wrapping an indexed column in a function makes the predicate non-SARGable; a range query (created_at >= '2026-01-01' AND created_at < '2027-01-01') uses the index",
+        "= only works on strings"
+      ],
+      "correctIndex": 2,
+      "explanation": "Applying a function to the indexed column forces the engine to evaluate every row. Rewriting as a range comparison keeps the predicate SARGable so the B-Tree index is scanned."
+    },
+    {
+      "id": "sql_21",
+      "category": "sql",
+      "topic": "Constraints",
+      "difficulty": "BEGINNER",
+      "question": "What does ON DELETE CASCADE on a FOREIGN KEY constraint do?",
+      "options": [
+        "Automatically deletes matching child rows when the referenced parent row is deleted",
+        "Blocks deleting the parent row",
+        "Sets child rows' foreign key to zero",
+        "Deletes the parent table"
+      ],
+      "correctIndex": 0,
+      "explanation": "ON DELETE CASCADE maintains referential integrity by propagating parent row deletions to dependent child rows automatically."
+    },
+    {
+      "id": "sql_22",
+      "category": "sql",
+      "topic": "Queries",
+      "difficulty": "BEGINNER",
+      "question": "How do you remove duplicate rows from a SELECT result?",
+      "options": [
+        "SELECT UNIQUE column FROM tbl;",
+        "SELECT NO_DUPLICATES column FROM tbl;",
+        "SELECT DISTINCT column FROM tbl;",
+        "SELECT SINGLE column FROM tbl;"
+      ],
+      "correctIndex": 2,
+      "explanation": "SELECT DISTINCT eliminates duplicate combinations of the selected columns from the query output."
+    },
+    {
+      "id": "sql_23",
+      "category": "sql",
+      "topic": "Pagination",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why does keyset (cursor) pagination (WHERE id > last_id LIMIT 20) outperform large OFFSET pagination (LIMIT 20 OFFSET 100000)?",
+      "options": [
+        "OFFSET still scans and discards the first 100,000 rows, whereas keyset jumps straight via the index",
+        "OFFSET returns unsorted data",
+        "Keyset requires no primary key",
+        "OFFSET cannot return more than 50 rows"
+      ],
+      "correctIndex": 0,
+      "explanation": "Large OFFSET values force the database to read and skip thousands of preceding rows, while keyset pagination seeks directly into the B-Tree index in O(log N)."
+    },
+    {
+      "id": "sql_24",
+      "category": "sql",
+      "topic": "Transactions",
+      "difficulty": "BEGINNER",
+      "question": "Which command permanently saves changes made inside an active SQL transaction?",
+      "options": [
+        "SAVE",
+        "APPLY",
+        "COMMIT",
+        "FLUSH"
+      ],
+      "correctIndex": 2,
+      "explanation": "COMMIT persists all operations in the current transaction atomically, while ROLLBACK undoes them back to the start (or a SAVEPOINT)."
+    },
+    {
+      "id": "sql_25",
+      "category": "sql",
+      "topic": "Conditional Logic",
+      "difficulty": "BEGINNER",
+      "question": "Which standard SQL construct computes conditional values inside a SELECT list (similar to if/else)?",
+      "options": [
+        "CASE WHEN cond THEN val1 ELSE val2 END",
+        "IF ... THEN ... FI",
+        "SWITCH(cond)",
+        "TERNARY(cond, a, b)"
+      ],
+      "correctIndex": 0,
+      "explanation": "CASE WHEN ... THEN ... ELSE ... END is ANSI-standard SQL and works inside SELECT, ORDER BY, UPDATE, and aggregate expressions."
+    },
+    {
+      "id": "sql_26",
+      "category": "sql",
+      "topic": "GROUP BY Rules",
+      "difficulty": "INTERMEDIATE",
+      "question": "In standard SQL, what happens if a column in SELECT is neither inside an aggregate function nor listed in GROUP BY?",
+      "options": [
+        "It automatically returns the minimum value",
+        "It is converted to NULL",
+        "The query raises an error (under standard SQL / ONLY_FULL_GROUP_BY) because the non-grouped column value is ambiguous",
+        "It averages the column"
+      ],
+      "correctIndex": 2,
+      "explanation": "Every non-aggregated expression in SELECT (unless functionally dependent on the group key) must appear in GROUP BY so each group has a deterministic output."
+    },
+    {
+      "id": "sql_27",
+      "category": "sql",
+      "topic": "Views",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a standard SQL VIEW differ from a MATERIALIZED VIEW?",
+      "options": [
+        "A standard view is a saved virtual query evaluated at read time; a materialized view physically stores cached query results that must be refreshed",
+        "A standard view stores its own copy on disk",
+        "Materialized views cannot contain JOINs",
+        "Standard views do not allow WHERE"
+      ],
+      "correctIndex": 0,
+      "explanation": "A View runs its underlying SELECT dynamically every time it is queried, whereas a Materialized View persists snapshot results for fast analytical reads."
+    },
+    {
+      "id": "sql_28",
+      "category": "sql",
+      "topic": "Operators",
+      "difficulty": "BEGINNER",
+      "question": "Is the SQL operator BETWEEN 10 AND 20 inclusive or exclusive of 10 and 20?",
+      "options": [
+        "Exclusive of both (> 10 AND < 20)",
+        "Inclusive of 10 only",
+        "Inclusive of both endpoints (>= 10 AND <= 20)",
+        "Inclusive of 20 only"
+      ],
+      "correctIndex": 2,
+      "explanation": "a BETWEEN x AND y is equivalent to a >= x AND a <= y, meaning both endpoints x and y are included."
+    },
+    {
+      "id": "sql_29",
+      "category": "sql",
+      "topic": "Window Functions",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which window functions let you inspect the previous row's or next row's value within the same partition without a self-join?",
+      "options": [
+        "LAG() and LEAD()",
+        "FIRST() and LAST()",
+        "PREV() and NEXT()",
+        "PRIOR() and AHEAD()"
+      ],
+      "correctIndex": 0,
+      "explanation": "LAG(col, 1) accesses the prior row and LEAD(col, 1) accesses the following row in the window's ORDER BY order—great for day-over-day diffs."
+    },
+    {
+      "id": "sql_30",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you find all Customers who have NEVER placed any Order using LEFT JOIN?",
+      "options": [
+        "SELECT c.* FROM Customers c RIGHT JOIN Orders o ON c.id = o.cust_id;",
+        "SELECT c.* FROM Customers c INNER JOIN Orders o ON c.id <> o.cust_id;",
+        "SELECT c.* FROM Customers c LEFT JOIN Orders o ON c.id = o.cust_id WHERE o.id = 0;",
+        "SELECT c.* FROM Customers c LEFT JOIN Orders o ON c.id = o.cust_id WHERE o.id IS NULL;"
+      ],
+      "correctIndex": 3,
+      "explanation": "An anti-join pattern uses LEFT JOIN and keeps only rows where the joined right-table key is NULL, isolating unmatched customers."
+    },
+    {
+      "id": "sql_31",
+      "category": "sql",
+      "topic": "Aggregates",
+      "difficulty": "BEGINNER",
+      "question": "How do AVG(), SUM(), and MIN() treat NULL values in a numeric column?",
+      "options": [
+        "NULLs are treated as 0",
+        "NULLs are ignored (unless all values are NULL, which returns NULL)",
+        "They raise a divide-by-zero error",
+        "NULLs make the result 0"
+      ],
+      "correctIndex": 1,
+      "explanation": "SQL aggregate functions ignore NULLs. For example, AVG of [10, 20, NULL] is (10 + 20) / 2 = 15, not 30 / 3."
+    },
+    {
+      "id": "sql_32",
+      "category": "sql",
+      "topic": "Constraints",
+      "difficulty": "BEGINNER",
+      "question": "Which constraint ensures an inserted column value satisfies a boolean condition such as price > 0?",
+      "options": [
+        "DEFAULT",
+        "AUTO_INCREMENT",
+        "FOREIGN KEY",
+        "CHECK (price > 0)"
+      ],
+      "correctIndex": 3,
+      "explanation": "A CHECK constraint validates each inserted/updated row against a boolean expression and rejects invalid writes."
+    },
+    {
+      "id": "sql_33",
+      "category": "sql",
+      "topic": "Indexes",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is a covering index in SQL?",
+      "options": [
+        "An index created on all tables at once",
+        "An index that contains every column required by a query so the database never needs to look up the main table heap",
+        "A backup copy of the table",
+        "An index on text columns only"
+      ],
+      "correctIndex": 1,
+      "explanation": "A covering index satisfies the query via an index-only scan, avoiding extra random I/O trips to fetch table rows."
+    },
+    {
+      "id": "sql_34",
+      "category": "sql",
+      "topic": "Indexes",
+      "difficulty": "ADVANCED",
+      "question": "Given a composite index on (dept_id, hire_date, salary), which WHERE clause can directly leverage the leftmost prefix of the index?",
+      "options": [
+        "WHERE salary > 50000",
+        "WHERE hire_date = '2025-01-01'",
+        "WHERE LOWER(dept_id) = 4",
+        "WHERE dept_id = 4 AND hire_date >= '2025-01-01'"
+      ],
+      "correctIndex": 3,
+      "explanation": "Multi-column B-Tree indexes are ordered leftmost-first. Queries filtering on dept_id (or dept_id + hire_date) use the index prefix directly, while skipping dept_id cannot seek cleanly."
+    },
+    {
+      "id": "sql_35",
+      "category": "sql",
+      "topic": "Set Operations",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which SQL set operator returns rows present in the first query that do NOT appear in the second query?",
+      "options": [
+        "INTERSECT",
+        "EXCEPT (or MINUS in Oracle)",
+        "UNION ALL",
+        "CROSS APPLY"
+      ],
+      "correctIndex": 1,
+      "explanation": "EXCEPT (called MINUS in Oracle) returns distinct rows from query 1 absent from query 2; INTERSECT returns rows present in both."
+    },
+    {
+      "id": "sql_36",
+      "category": "sql",
+      "topic": "Data Types",
+      "difficulty": "BEGINNER",
+      "question": "How does CHAR(10) differ from VARCHAR(10)?",
+      "options": [
+        "They use identical disk bytes for 2-letter strings",
+        "VARCHAR(10) allows unlimited characters",
+        "CHAR(10) stores numbers only",
+        "CHAR(10) is fixed-length (padded to 10 characters), while VARCHAR(10) stores variable-length strings up to 10 characters"
+      ],
+      "correctIndex": 3,
+      "explanation": "Use CHAR(n) for fixed-width codes (e.g., 2-letter country codes) and VARCHAR(n) for variable strings like names or emails to save storage."
+    },
+    {
+      "id": "sql_37",
+      "category": "sql",
+      "topic": "Subqueries",
+      "difficulty": "INTERMEDIATE",
+      "question": "What makes a subquery a 'correlated subquery'?",
+      "options": [
+        "It uses two JOINs",
+        "It references one or more columns from the outer query and therefore conceptually evaluates per outer row",
+        "It returns zero rows",
+        "It always appears in FROM"
+      ],
+      "correctIndex": 1,
+      "explanation": "Unlike standalone nested subqueries, a correlated subquery depends on a column from the outer query (such as WHERE e2.dept_id = e1.dept_id)."
+    },
+    {
+      "id": "sql_38",
+      "category": "sql",
+      "topic": "Queries",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is wrong with SELECT * in production API queries?",
+      "options": [
+        "It breaks SQL syntax",
+        "It sorts rows randomly",
+        "It ignores WHERE clauses",
+        "It transfers unneeded columns/LOBs over the network, prevents index-only covering scans, and can break positional code when schemas evolve"
+      ],
+      "correctIndex": 3,
+      "explanation": "Explicitly selecting only needed columns saves bandwidth, memory, and enables covering index optimizations."
+    },
+    {
+      "id": "sql_39",
+      "category": "sql",
+      "topic": "DDL",
+      "difficulty": "BEGINNER",
+      "question": "Which command adds a new column phone VARCHAR(20) to an existing Students table?",
+      "options": [
+        "UPDATE Students ADD phone VARCHAR(20);",
+        "ALTER TABLE Students ADD COLUMN phone VARCHAR(20);",
+        "MODIFY Students INSERT phone VARCHAR(20);",
+        "CREATE COLUMN phone ON Students;"
+      ],
+      "correctIndex": 1,
+      "explanation": "ALTER TABLE ... ADD COLUMN ... is the DDL statement for modifying an existing table's column schema."
+    },
+    {
+      "id": "sql_40",
+      "category": "sql",
+      "topic": "NULL Semantics",
+      "difficulty": "BEGINNER",
+      "question": "What does NULLIF(10, 10) evaluate to, and why is NULLIF useful in division?",
+      "options": [
+        "NULL; wrapping denominator as x / NULLIF(y, 0) prevents division-by-zero errors by yielding NULL when y is 0",
+        "0; multiplies denominator",
+        "1; rounds decimals",
+        "10; returns first value"
+      ],
+      "correctIndex": 0,
+      "explanation": "NULLIF(a, b) returns NULL if a = b, otherwise returns a. Using x / NULLIF(y, 0) turns zero denominators into NULL safely instead of crashing."
+    },
+    {
+      "id": "sql_41",
+      "category": "sql",
+      "topic": "Triggers",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does a SQL TRIGGER execute automatically?",
+      "options": [
+        "Every night at midnight",
+        "Only when called with CALL",
+        "In response to specified table events such as BEFORE/AFTER INSERT, UPDATE, or DELETE",
+        "On SELECT *"
+      ],
+      "correctIndex": 2,
+      "explanation": "Database triggers attach procedural logic to DML events (INSERT/UPDATE/DELETE) on a table, commonly used for audit logs or invariant checks."
+    },
+    {
+      "id": "sql_42",
+      "category": "sql",
+      "topic": "Performance",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does prefixing a query with EXPLAIN (or EXPLAIN ANALYZE) show you?",
+      "options": [
+        "The query optimizer's execution plan (table scans vs index scans, join strategies, estimated/actual costs)",
+        "Only the column names",
+        "The password hash of the user",
+        "The table creation timestamp"
+      ],
+      "correctIndex": 0,
+      "explanation": "EXPLAIN reveals how the planner intends to execute your SQL (identifying expensive sequential scans or inefficient joins); EXPLAIN ANALYZE runs it and reports real timings."
+    },
+    {
+      "id": "sql_43",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why should you be cautious when using NATURAL JOIN in production SQL?",
+      "options": [
+        "It only works with integers",
+        "It is slower than CROSS JOIN",
+        "It automatically joins on every column with matching names across both tables, so adding an unrelated column like updated_at later silently breaks queries",
+        "It locks the table permanently"
+      ],
+      "correctIndex": 2,
+      "explanation": "Explicit ON clauses protect queries against accidental schema changes, whereas NATURAL JOIN silently changes join predicates whenever new same-named columns appear."
+    },
+    {
+      "id": "sql_44",
+      "category": "sql",
+      "topic": "Precision",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which SQL numeric type should store financial amounts like currency prices to avoid binary rounding errors?",
+      "options": [
+        "DECIMAL(10, 2) / NUMERIC(10, 2)",
+        "FLOAT",
+        "DOUBLE",
+        "VARCHAR(5)"
+      ],
+      "correctIndex": 0,
+      "explanation": "DECIMAL/NUMERIC stores exact base-10 fixed-point numbers, avoiding floating-point inaccuracy (like 0.1 + 0.2 != 0.3) in money calculations."
+    },
+    {
+      "id": "sql_45",
+      "category": "sql",
+      "topic": "Strings",
+      "difficulty": "BEGINNER",
+      "question": "Which SQL operator performs case-insensitive pattern matching in PostgreSQL (and how does LIKE behave by default across engines)?",
+      "options": [
+        "LIKE is always strictly case-sensitive on every database",
+        "REGEX_ALL",
+        "ILIKE in PostgreSQL performs case-insensitive matching; standard LIKE is case-sensitive in Postgres/SQLite (with ASCII) and case-insensitive by default in standard MySQL collations",
+        "SAME_AS"
+      ],
+      "correctIndex": 2,
+      "explanation": "PostgreSQL provides ILIKE for case-insensitive matching, whereas standard LIKE behavior depends on column collation across PostgreSQL, MySQL, and SQLite."
+    },
+    {
+      "id": "sql_46",
+      "category": "sql",
+      "topic": "Aggregates",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do you count the number of unique students who submitted at least one quiz in a Submissions(student_id, score) table?",
+      "options": [
+        "SELECT COUNT(DISTINCT student_id) FROM Submissions;",
+        "SELECT COUNT(student_id) FROM Submissions;",
+        "SELECT SUM(DISTINCT student_id) FROM Submissions;",
+        "SELECT UNIQUE COUNT(student_id) FROM Submissions;"
+      ],
+      "correctIndex": 0,
+      "explanation": "COUNT(DISTINCT student_id) counts each non-NULL student_id once even if they submitted multiple times."
+    },
+    {
+      "id": "sql_47",
+      "category": "sql",
+      "topic": "Updates",
+      "difficulty": "BEGINNER",
+      "question": "What critical mistake happens if you run UPDATE Users SET role = 'admin'; without a WHERE clause?",
+      "options": [
+        "SQL rejects the statement",
+        "It updates only the first row",
+        "It updates every single row in the Users table",
+        "It creates a backup copy first"
+      ],
+      "correctIndex": 2,
+      "explanation": "Omitting WHERE in UPDATE or DELETE modifies or deletes all rows in the table—always verify your WHERE clause (or test inside a transaction / SELECT first)."
+    },
+    {
+      "id": "sql_48",
+      "category": "sql",
+      "topic": "Window Functions",
+      "difficulty": "ADVANCED",
+      "question": "What does ROWS BETWEEN 2 PRECEDING AND CURRENT ROW inside a window frame compute?",
+      "options": [
+        "A 3-row sliding window (moving sum/average) over the current row and the 2 preceding rows",
+        "Only the 2nd row of the table",
+        "Deletes the preceding 2 rows",
+        "Joins 2 other tables"
+      ],
+      "correctIndex": 0,
+      "explanation": "Window frame clauses define exact sliding bounds relative to the current row, enabling rolling 3-day or 7-day moving averages directly in SQL."
+    },
+    {
+      "id": "sql_49",
+      "category": "sql",
+      "topic": "DML",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does an 'UPSERT' pattern (ON CONFLICT ... DO UPDATE in Postgres/SQLite or ON DUPLICATE KEY UPDATE in MySQL) accomplish?",
+      "options": [
+        "Deletes duplicate tables",
+        "Sorts keys descending",
+        "Inserts a row if the key does not exist, or updates the existing row atomically if a key conflict occurs",
+        "Creates a primary key dynamically"
+      ],
+      "correctIndex": 2,
+      "explanation": "UPSERT handles insert-or-update atomically in one query, preventing race conditions common with separate SELECT-then-INSERT application logic."
+    },
+    {
+      "id": "sql_50",
+      "category": "sql",
+      "topic": "JOINs",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a LEFT JOIN Orders o ON u.id = o.user_id, what happens if you place AND o.status = 'PAID' inside WHERE instead of inside the ON clause?",
+      "options": [
+        "Nothing changes",
+        "Placing o.status = 'PAID' in WHERE turns the query into an INNER JOIN, discarding users with no orders because o.status is NULL",
+        "It doubles the row count",
+        "It throws a syntax error"
+      ],
+      "correctIndex": 1,
+      "explanation": "Conditions on the right table placed in WHERE reject NULL-extended rows generated by LEFT JOIN. Put optional right-table filters in ON to preserve unmatched left rows."
+    },
+    {
+      "id": "dbms_01",
+      "category": "dbms",
+      "topic": "Transactions & ACID",
+      "difficulty": "BEGINNER",
+      "question": "What does the 'A' (Atomicity) property in ACID transactions guarantee?",
+      "options": [
+        "Transactions run on a single CPU core",
+        "Keys are auto-incremented",
+        "All operations within a transaction succeed together or roll back completely (all-or-nothing)",
+        "Data is compressed atomically"
+      ],
+      "correctIndex": 2,
+      "explanation": "Atomicity ensures a multi-step transaction (e.g., debiting Account A and crediting Account B) never leaves partial updates behind on failure."
+    },
+    {
+      "id": "dbms_02",
+      "category": "dbms",
+      "topic": "Transactions & ACID",
+      "difficulty": "BEGINNER",
+      "question": "Which ACID property guarantees that committed transaction data survives a sudden power loss or crash?",
+      "options": [
+        "Durability",
+        "Isolation",
+        "Atomicity",
+        "Consistency"
+      ],
+      "correctIndex": 0,
+      "explanation": "Durability ensures committed changes are persisted to non-volatile storage (typically via Write-Ahead Logging) and survive crashes."
+    },
+    {
+      "id": "dbms_03",
+      "category": "dbms",
+      "topic": "Keys",
+      "difficulty": "BEGINNER",
+      "question": "What distinguishes a Candidate Key from a Super Key?",
+      "options": [
+        "Candidate Keys must be integers",
+        "Candidate Keys can contain duplicates",
+        "A Super Key is any attribute set uniquely identifying rows; a Candidate Key is a minimal Super Key with no redundant attributes",
+        "Super Keys cannot include Primary Keys"
+      ],
+      "correctIndex": 2,
+      "explanation": "Every Candidate Key is a Super Key, but removing any attribute from a Candidate Key destroys its uniqueness property."
+    },
+    {
+      "id": "dbms_04",
+      "category": "dbms",
+      "topic": "Normalization",
+      "difficulty": "BEGINNER",
+      "question": "What requirement must a relation satisfy to be in First Normal Form (1NF)?",
+      "options": [
+        "Every attribute holds atomic (indivisible) single values with no repeating groups or multi-valued cells",
+        "All columns must be VARCHAR",
+        "No composite primary keys",
+        "No foreign keys"
+      ],
+      "correctIndex": 0,
+      "explanation": "1NF forbids arrays, nested lists, or comma-separated repeating values inside a single cell so every column stores atomic values."
+    },
+    {
+      "id": "dbms_05",
+      "category": "dbms",
+      "topic": "Normalization",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which dependency anomaly is eliminated when moving from 1NF to Second Normal Form (2NF)?",
+      "options": [
+        "Transitive dependency",
+        "Join dependency",
+        "Partial dependency (a non-prime attribute depending on only part of a composite candidate key)",
+        "Multi-valued dependency"
+      ],
+      "correctIndex": 2,
+      "explanation": "A 1NF table is in 2NF when no non-prime attribute is partially dependent on a proper subset of any candidate key (tables with single-column keys in 1NF are automatically 2NF)."
+    },
+    {
+      "id": "dbms_06",
+      "category": "dbms",
+      "topic": "Normalization",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does Third Normal Form (3NF) eliminate from a 2NF table?",
+      "options": [
+        "Transitive dependencies where a non-prime attribute determines another non-prime attribute (Key -> A -> B)",
+        "Primary keys",
+        "All foreign keys",
+        "Partial dependencies"
+      ],
+      "correctIndex": 0,
+      "explanation": "In 3NF, every non-prime attribute must depend directly on the key, the whole key, and nothing but the key—eliminating transitive dependencies."
+    },
+    {
+      "id": "dbms_07",
+      "category": "dbms",
+      "topic": "Normalization",
+      "difficulty": "ADVANCED",
+      "question": "How is Boyce-Codd Normal Form (BCNF) stricter than 3NF?",
+      "options": [
+        "BCNF collapses all tables into one",
+        "BCNF allows partial dependencies",
+        "BCNF requires that for every non-trivial functional dependency X -> Y, X MUST be a super key (even if Y is prime)",
+        "BCNF forbids candidate keys"
+      ],
+      "correctIndex": 2,
+      "explanation": "3NF permits X -> Y when Y is a prime attribute even if X is not a super key; BCNF closes that loophole by requiring X to be a super key for all non-trivial X -> Y."
+    },
+    {
+      "id": "dbms_08",
+      "category": "dbms",
+      "topic": "Anomalies",
+      "difficulty": "BEGINNER",
+      "question": "What is a 'deletion anomaly' in an unnormalized table combining Student and Department details in one row?",
+      "options": [
+        "Deleting the last student enrolled in a department accidentally deletes the entire department's office/head record too",
+        "Deleted rows appear twice",
+        "Queries cannot use DELETE",
+        "Indexes grow indefinitely"
+      ],
+      "correctIndex": 0,
+      "explanation": "Mixing unrelated entity facts in one table causes update, insertion, and deletion anomalies—the core reason databases are normalized."
+    },
+    {
+      "id": "dbms_09",
+      "category": "dbms",
+      "topic": "Concurrency & Isolation",
+      "difficulty": "INTERMEDIATE",
+      "question": "What concurrency anomaly is known as a 'Dirty Read'?",
+      "options": [
+        "Reading stale cached CSS",
+        "Two transactions deadlocking",
+        "Transaction T1 reads uncommitted data written by T2, which T2 later rolls back",
+        "Reading the same row twice and seeing committed changes"
+      ],
+      "correctIndex": 2,
+      "explanation": "A Dirty Read occurs under READ UNCOMMITTED when a transaction reads unconfirmed changes from another in-flight transaction that could still abort."
+    },
+    {
+      "id": "dbms_10",
+      "category": "dbms",
+      "topic": "Concurrency & Isolation",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does a 'Phantom Read' differ from a 'Non-Repeatable Read'?",
+      "options": [
+        "Phantom Read occurs only after power failure",
+        "Non-Repeatable Read sees an existing row's value change on re-read; Phantom Read sees newly inserted/deleted matching rows appear in a range query on re-execution",
+        "They are identical names",
+        "Phantom Read only affects single primary key lookups"
+      ],
+      "correctIndex": 1,
+      "explanation": "In a Non-Repeatable Read, row X changed between two reads; in a Phantom Read, repeating WHERE salary > 50k returns extra/fewer rows due to concurrent inserts/deletes."
+    },
+    {
+      "id": "dbms_11",
+      "category": "dbms",
+      "topic": "Isolation Levels",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which standard SQL isolation level prevents Dirty Reads while still permitting Non-Repeatable and Phantom Reads (default in PostgreSQL and Oracle)?",
+      "options": [
+        "READ UNCOMMITTED",
+        "SERIALIZABLE",
+        "REPEATABLE READ",
+        "READ COMMITTED"
+      ],
+      "correctIndex": 3,
+      "explanation": "READ COMMITTED ensures queries only see data committed before each statement/query starts, blocking dirty reads while keeping lock contention low."
+    },
+    {
+      "id": "dbms_12",
+      "category": "dbms",
+      "topic": "Indexing Structures",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why do relational DBMS indexes overwhelmingly use B+ Trees rather than plain Binary Search Trees or standard B-Trees?",
+      "options": [
+        "B+ Trees store keys only at the root",
+        "B+ Trees have high fan-out (shallow height matching disk/SSD pages) and link leaf nodes sequentially for fast range scans",
+        "B+ Trees require zero memory",
+        "B+ Trees only support equality (=) lookups"
+      ],
+      "correctIndex": 1,
+      "explanation": "High branching factor minimizes slow disk I/O levels, and storing all data pointers in a doubly-linked leaf level makes BETWEEN / ORDER BY range scans sequential and fast."
+    },
+    {
+      "id": "dbms_13",
+      "category": "dbms",
+      "topic": "Indexing",
+      "difficulty": "INTERMEDIATE",
+      "question": "How many Clustered Indexes can a single relational table physically have?",
+      "options": [
+        "Unlimited",
+        "Zero",
+        "Exactly two",
+        "At most one, because a clustered index defines the physical sort order of the table's rows on disk"
+      ],
+      "correctIndex": 3,
+      "explanation": "Because table rows can only be physically ordered in one sequence on storage pages, only one clustered index is possible per table (while many non-clustered secondary indexes can exist)."
+    },
+    {
+      "id": "dbms_14",
+      "category": "dbms",
+      "topic": "Architecture",
+      "difficulty": "BEGINNER",
+      "question": "In the ANSI-SPARC three-schema architecture, what are the three levels of abstraction?",
+      "options": [
+        "HTML, CSS, JS",
+        "External (View) level, Conceptual (Logical) level, and Internal (Physical storage) level",
+        "Client, Router, Cloud",
+        "Table, Row, Cell"
+      ],
+      "correctIndex": 1,
+      "explanation": "Three-schema architecture separates user views (External), enterprise schema (Conceptual), and disk storage layout (Internal) to achieve logical and physical data independence."
+    },
+    {
+      "id": "dbms_15",
+      "category": "dbms",
+      "topic": "Concurrency Control",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does Strict Two-Phase Locking (Strict 2PL) guarantee?",
+      "options": [
+        "Every lock is released immediately after a read",
+        "Deadlocks are impossible",
+        "Locks are never used",
+        "A transaction acquires locks in a growing phase and holds all exclusive (write) locks until COMMIT or ABORT, ensuring conflict serializability and strictness"
+      ],
+      "correctIndex": 3,
+      "explanation": "Holding exclusive locks until transaction end prevents cascading aborts and guarantees a serializable schedule (though deadlock detection/timeouts are still needed)."
+    },
+    {
+      "id": "dbms_16",
+      "category": "dbms",
+      "topic": "Concurrency Control",
+      "difficulty": "ADVANCED",
+      "question": "How does MVCC (Multi-Version Concurrency Control) let readers and writers run with minimal blocking?",
+      "options": [
+        "It runs all transactions single-threaded",
+        "Readers read consistent older snapshots/versions of rows while writers append new row versions, so readers never block writers and writers never block readers",
+        "It locks the entire database on SELECT",
+        "It stores data in plain CSV files"
+      ],
+      "correctIndex": 1,
+      "explanation": "Used in PostgreSQL, MySQL InnoDB, and Oracle, MVCC stamps row versions with transaction IDs so each query sees a consistent snapshot without waiting on read locks."
+    },
+    {
+      "id": "dbms_17",
+      "category": "dbms",
+      "topic": "Recovery",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the rule of Write-Ahead Logging (WAL) for crash recovery?",
+      "options": [
+        "Data pages are flushed before logs",
+        "WAL deletes old transactions without committing",
+        "Logs are kept in RAM only",
+        "Log records describing changes must be flushed to durable disk BEFORE the modified dirty data pages are written to disk"
+      ],
+      "correctIndex": 3,
+      "explanation": "By flushing redo/undo log records ahead of data pages, ARIES-style recovery can redo committed transactions and undo uncommitted ones cleanly after a crash."
+    },
+    {
+      "id": "dbms_18",
+      "category": "dbms",
+      "topic": "ER Modeling",
+      "difficulty": "BEGINNER",
+      "question": "What is a 'Weak Entity' in an Entity-Relationship (ER) diagram?",
+      "options": [
+        "An entity with fewer than two attributes",
+        "An entity that lacks a complete primary key of its own and depends on an identifying Strong Entity via a partial key",
+        "An entity with no relationships",
+        "A temporary view"
+      ],
+      "correctIndex": 1,
+      "explanation": "For example, LoanPayment(payment_no) depends on Loan(loan_id) for uniqueness and existence—modeled with a double rectangle and identifying relationship."
+    },
+    {
+      "id": "dbms_19",
+      "category": "dbms",
+      "topic": "ER Modeling",
+      "difficulty": "BEGINNER",
+      "question": "How is a Many-to-Many (M:N) relationship between Students and Courses modeled in relational tables?",
+      "options": [
+        "Add a comma-separated course_ids column inside Students",
+        "Use a self-join only",
+        "Store Courses inside one table with Students",
+        "Create a third junction/associative table (e.g., Enrollments) containing foreign keys to both Students and Courses"
+      ],
+      "correctIndex": 3,
+      "explanation": "Relational databases represent M:N relationships via a bridge/junction table whose composite primary key (or unique pair) references both parent tables."
+    },
+    {
+      "id": "dbms_20",
+      "category": "dbms",
+      "topic": "Keys",
+      "difficulty": "BEGINNER",
+      "question": "What is a Surrogate Key?",
+      "options": [
+        "A natural key like SSN or Email",
+        "A composite 3-column key",
+        "An artificial, system-generated identifier (such as an auto-incrementing integer or UUID) with no business meaning",
+        "A foreign key pointing to nothing"
+      ],
+      "correctIndex": 2,
+      "explanation": "Surrogate keys (like user_id) remain immutable even when business attributes like email or phone change, keeping foreign-key references stable."
+    },
+    {
+      "id": "dbms_21",
+      "category": "dbms",
+      "topic": "Distributed DBs",
+      "difficulty": "ADVANCED",
+      "question": "According to Brewer's CAP Theorem, during a network partition (P) in a distributed data store, what trade-off must a system choose between?",
+      "options": [
+        "Consistency (C — every read gets the latest write) vs Availability (A — every non-failing node responds)",
+        "Encryption vs Compression",
+        "Indexing vs Normalization",
+        "SQL vs NoSQL"
+      ],
+      "correctIndex": 0,
+      "explanation": "Network partitions (P) are unavoidable in distributed systems, forcing an architecture to choose either CP (reject writes/reads on partitioned minority to preserve linearizability) or AP (stay available with eventual consistency)."
+    },
+    {
+      "id": "dbms_22",
+      "category": "dbms",
+      "topic": "Scaling",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does Horizontal Partitioning (Sharding) differ from Vertical Partitioning?",
+      "options": [
+        "Vertical partitioning requires MongoDB",
+        "Sharding splits columns; vertical splits rows",
+        "Sharding splits rows across multiple database servers/partitions; vertical partitioning splits columns across tables/stores",
+        "Sharding removes primary keys"
+      ],
+      "correctIndex": 2,
+      "explanation": "Sharding distributes subsets of rows (e.g., users A-M on shard 1, N-Z on shard 2) to scale storage/write throughput horizontally, whereas vertical partitioning splits wide tables by columns."
+    },
+    {
+      "id": "dbms_23",
+      "category": "dbms",
+      "topic": "Relational Algebra",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Relational Algebra, what do the Select (σ) and Project (π) operators do?",
+      "options": [
+        "σ filters rows matching a predicate; π chooses specific columns and removes duplicate tuples",
+        "σ chooses columns; π joins tables",
+        "Both sort rows",
+        "π filters rows and σ renames tables"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sigma (σ_condition(R)) acts like SQL WHERE on rows, while Pi (π_cols(R)) selects a subset of attributes (like SELECT DISTINCT)."
+    },
+    {
+      "id": "dbms_24",
+      "category": "dbms",
+      "topic": "Denormalization",
+      "difficulty": "INTERMEDIATE",
+      "question": "When is intentional denormalization justified in database design?",
+      "options": [
+        "Always as the default design",
+        "To avoid primary keys",
+        "When read-heavy analytical or high-throughput endpoints suffer from expensive multi-table JOINs and you accept controlled write complexity",
+        "To save disk space"
+      ],
+      "correctIndex": 2,
+      "explanation": "Normalize first for integrity; selectively denormalize (or use materialized views/summary tables) only where measured read latency outweighs sync overhead."
+    },
+    {
+      "id": "dbms_25",
+      "category": "dbms",
+      "topic": "NoSQL vs RDBMS",
+      "difficulty": "BEGINNER",
+      "question": "Which workload fits a Relational DBMS (PostgreSQL/MySQL) better than a Document/Key-Value NoSQL store?",
+      "options": [
+        "Complex multi-table joins, strict ACID financial transactions, and structured relational integrity",
+        "Storing unstructured IoT blobs with shifting schemas across 50 regions",
+        "Simple ephemeral session key lookups only",
+        "Storing raw video streams"
+      ],
+      "correctIndex": 0,
+      "explanation": "RDBMS excels when entities have rich relationships, strict schema invariants, complex ad-hoc joins, and strong multi-row ACID guarantees."
+    },
+    {
+      "id": "dbms_26",
+      "category": "dbms",
+      "topic": "Functional Dependencies",
+      "difficulty": "INTERMEDIATE",
+      "question": "What are Armstrong's three sound and complete axioms for functional dependencies?",
+      "options": [
+        "Select, Project, Join",
+        "Union, Intersection, Difference",
+        "Reflexivity, Augmentation, Transitivity",
+        "Atomicity, Consistency, Durability"
+      ],
+      "correctIndex": 2,
+      "explanation": "Reflexivity (if Y ⊆ X then X -> Y), Augmentation (if X -> Y then XZ -> YZ), and Transitivity (if X -> Y and Y -> Z then X -> Z) derive all implied functional dependencies."
+    },
+    {
+      "id": "dbms_27",
+      "category": "dbms",
+      "topic": "Deadlocks",
+      "difficulty": "INTERMEDIATE",
+      "question": "How do Wait-Die and Wound-Wait deadlock prevention schemes avoid cyclic waits using transaction timestamps?",
+      "options": [
+        "They allow older or younger transactions to wait/preempt strictly according to timestamp order so cycles cannot form",
+        "They restart the entire OS kernel",
+        "They disable shared locks",
+        "They sort rows alphabetically"
+      ],
+      "correctIndex": 0,
+      "explanation": "Both assign monotonic timestamps to transactions: Wait-Die (non-preemptive: older waits, younger dies) and Wound-Wait (preemptive: older wounds younger, younger waits) break circular wait."
+    },
+    {
+      "id": "dbms_28",
+      "category": "dbms",
+      "topic": "OLTP vs OLAP",
+      "difficulty": "BEGINNER",
+      "question": "How do OLTP (Online Transaction Processing) systems differ from OLAP (Online Analytical Processing) warehouses?",
+      "options": [
+        "OLAP forbids SELECT queries",
+        "OLAP handles ATM withdrawals; OLTP generates yearly BI dashboards",
+        "OLTP handles many short, concurrent read/write transactions (normalized, row-oriented); OLAP runs complex aggregations over historical data (column-oriented, star/snowflake schema)",
+        "OLTP never uses indexes"
+      ],
+      "correctIndex": 2,
+      "explanation": "OLTP optimizes fast row-level inserts/updates for live apps, whereas OLAP warehouses optimize scanning millions of rows across selected columns."
+    },
+    {
+      "id": "dbms_29",
+      "category": "dbms",
+      "topic": "Storage Engines",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why are column-oriented databases (like ClickHouse, BigQuery, Redshift) much faster for SUM(revenue) across 100 million rows than row-oriented storage?",
+      "options": [
+        "They read only the revenue column's compressed blocks from disk instead of reading entire 50-column rows",
+        "They skip NULL checks",
+        "They eliminate CPU cache",
+        "They store all numbers as strings"
+      ],
+      "correctIndex": 0,
+      "explanation": "Columnar storage packs values of the same column contiguously, drastically reducing disk I/O and boosting compression ratios for analytical scans."
+    },
+    {
+      "id": "dbms_30",
+      "category": "dbms",
+      "topic": "SQL Joins Internals",
+      "difficulty": "ADVANCED",
+      "question": "What are the three classic physical join algorithms used by an RDBMS query executor?",
+      "options": [
+        "Bubble Join, Quick Join, Heap Join",
+        "Index Skip, Binary Jump, Full Merge",
+        "Inner Loop, Outer Loop, Cross Loop",
+        "Nested Loop Join, Sort-Merge Join, Hash Join"
+      ],
+      "correctIndex": 3,
+      "explanation": "Optimizers choose between Nested Loop Join (small tables / indexed inner lookups), Hash Join (large unsorted equijoins), and Sort-Merge Join (pre-sorted or range-friendly inputs)."
+    },
+    {
+      "id": "dbms_31",
+      "category": "dbms",
+      "topic": "Decomposition",
+      "difficulty": "INTERMEDIATE",
+      "question": "What two properties should a good schema decomposition satisfy when normalizing a relation R into R1 and R2?",
+      "options": [
+        "Zero foreign keys and zero indexes",
+        "Lossless-join property and dependency preservation",
+        "Minimal row count and uppercase names",
+        "Identical primary keys"
+      ],
+      "correctIndex": 1,
+      "explanation": "A lossless-join decomposition guarantees joining R1 and R2 recreates R with zero spurious rows; dependency preservation lets constraints be checked without expensive cross-table joins."
+    },
+    {
+      "id": "dbms_32",
+      "category": "dbms",
+      "topic": "Keys",
+      "difficulty": "BEGINNER",
+      "question": "What is Referential Integrity in a relational database?",
+      "options": [
+        "A requirement that all strings are sorted",
+        "Preventing empty tables",
+        "Encrypting table backups",
+        "A rule ensuring every non-NULL foreign key value matches an existing primary/unique key in the referenced parent table"
+      ],
+      "correctIndex": 3,
+      "explanation": "Referential integrity prevents orphan child records by rejecting foreign keys that point to nonexistent parent rows."
+    },
+    {
+      "id": "dbms_33",
+      "category": "dbms",
+      "topic": "Locking",
+      "difficulty": "BEGINNER",
+      "question": "How do Shared (S) locks differ from Exclusive (X) locks in database locking?",
+      "options": [
+        "Exclusive locks allow concurrent reads and writes",
+        "Multiple transactions can hold Shared (read) locks simultaneously, whereas an Exclusive (write) lock allows only one writer and blocks other S/X locks",
+        "Shared locks allow updates",
+        "They behave identically"
+      ],
+      "correctIndex": 1,
+      "explanation": "S-locks are mutually compatible for concurrent reads; X-locks are incompatible with both S and X locks to guard mutations."
+    },
+    {
+      "id": "dbms_34",
+      "category": "dbms",
+      "topic": "Indexing",
+      "difficulty": "INTERMEDIATE",
+      "question": "When does a Hash Index outperform a B+ Tree Index, and what is its major limitation?",
+      "options": [
+        "Hash indexes accelerate ORDER BY faster than B+ Tree",
+        "Hash indexes work without keys",
+        "Hash indexes support range scans in O(1)",
+        "Hash indexes give O(1) equality (=) lookups, but cannot accelerate range queries (<, >, BETWEEN) or prefix LIKE sorting"
+      ],
+      "correctIndex": 3,
+      "explanation": "Hashing destroys ordering—making exact equality super fast while rendering range scans, inequalities, and sorting impossible via the index."
+    },
+    {
+      "id": "dbms_35",
+      "category": "dbms",
+      "topic": "Data Independence",
+      "difficulty": "INTERMEDIATE",
+      "question": "Changing a B+ Tree index or moving a table to SSD storage without rewriting SQL queries demonstrates which concept?",
+      "options": [
+        "Logical Data Independence",
+        "Physical Data Independence",
+        "Referential Transparency",
+        "Atomicity"
+      ],
+      "correctIndex": 1,
+      "explanation": "Physical data independence shields the conceptual schema and application queries from changes in physical storage files, compression, or indexes."
+    },
+    {
+      "id": "dbms_36",
+      "category": "dbms",
+      "topic": "Transactions",
+      "difficulty": "INTERMEDIATE",
+      "question": "What happens in a Lost Update anomaly?",
+      "options": [
+        "A transaction drops a column",
+        "An index skips NULL values",
+        "A backup fails to copy",
+        "Two concurrent transactions read the same initial balance, modify it independently, and the second write silently overwrites the first update"
+      ],
+      "correctIndex": 3,
+      "explanation": "Without proper locking (SELECT ... FOR UPDATE), optimistic version checks, or atomic updates (SET bal = bal - 10), concurrent read-modify-write cycles lose updates."
+    },
+    {
+      "id": "dbms_37",
+      "category": "dbms",
+      "topic": "Schema Design",
+      "difficulty": "INTERMEDIATE",
+      "question": "In a Data Warehouse Star Schema, what is the central Fact Table vs surrounding Dimension Tables?",
+      "options": [
+        "Fact Tables hold text descriptions only",
+        "The Fact Table stores quantitative metrics/events and foreign keys; Dimension Tables store descriptive attributes (time, user, product)",
+        "Dimension Tables store millions of transactions",
+        "They are identical"
+      ],
+      "correctIndex": 1,
+      "explanation": "Star schemas center around numeric/event Fact tables (orders, clicks) joined to descriptive Dimension tables (dates, stores, customers) for crisp BI slicing."
+    },
+    {
+      "id": "dbms_38",
+      "category": "dbms",
+      "topic": "Concurrency",
+      "difficulty": "INTERMEDIATE",
+      "question": "How does Optimistic Concurrency Control (OCC) handle conflicts compared to Pessimistic Locking?",
+      "options": [
+        "OCC locks the entire table before every SELECT",
+        "OCC only works offline",
+        "Pessimistic locking never uses locks",
+        "OCC avoids upfront locks and verifies a row's version/timestamp right before commit, retrying if someone else modified it"
+      ],
+      "correctIndex": 3,
+      "explanation": "OCC shines when conflicts are rare (e.g., adding a version column: UPDATE ... WHERE id = ? AND version = ?), whereas pessimistic locking (FOR UPDATE) fits high-contention hotspots."
+    },
+    {
+      "id": "dbms_39",
+      "category": "dbms",
+      "topic": "Normalization",
+      "difficulty": "ADVANCED",
+      "question": "Which normal form specifically addresses independent Multi-Valued Dependencies (X ->-> Y | Z)?",
+      "options": [
+        "1NF",
+        "Fourth Normal Form (4NF)",
+        "2NF",
+        "BCNF"
+      ],
+      "correctIndex": 1,
+      "explanation": "4NF resolves multi-valued dependencies where one key associates independently with two unrelated multi-valued sets (e.g., Course ->-> Textbooks and Course ->-> Instructors)."
+    },
+    {
+      "id": "dbms_40",
+      "category": "dbms",
+      "topic": "Replication",
+      "difficulty": "INTERMEDIATE",
+      "question": "In Primary-Replica (Read Replica) database replication, what common bug arises right after a user updates their profile?",
+      "options": [
+        "Replication lag can cause an immediate subsequent read from a replica to show stale data unless read-your-writes routing is used",
+        "Replicas delete primary keys",
+        "Replicas double SQL syntax errors",
+        "Replication disables indexes"
+      ],
+      "correctIndex": 0,
+      "explanation": "Asynchronous read replicas may trail the primary by milliseconds; routing a user's own post-write reads to the primary guarantees read-your-own-writes consistency."
+    },
+    {
+      "id": "dbms_41",
+      "category": "dbms",
+      "topic": "Keys",
+      "difficulty": "BEGINNER",
+      "question": "What is a Composite Key?",
+      "options": [
+        "An encrypted string key",
+        "An auto-incremented integer",
+        "A primary or candidate key formed by combining two or more columns together to guarantee uniqueness",
+        "A key referencing another database server"
+      ],
+      "correctIndex": 2,
+      "explanation": "When no single column uniquely identifies a row—such as (student_id, course_id) in Enrollments—two or more columns together form a composite key."
+    },
+    {
+      "id": "dbms_42",
+      "category": "dbms",
+      "topic": "Storage & Buffers",
+      "difficulty": "INTERMEDIATE",
+      "question": "What is the role of the Buffer Pool Manager inside a DBMS?",
+      "options": [
+        "Caches disk data pages in main memory (RAM) and decides which pages to evict/flush to minimize disk I/O",
+        "Generates random passwords",
+        "Compiles JavaScript",
+        "Renders HTML pages"
+      ],
+      "correctIndex": 0,
+      "explanation": "The Buffer Pool Manager bridges RAM and disk pages using replacement policies (like LRU/Clock) so hot pages stay in memory."
+    },
+    {
+      "id": "dbms_43",
+      "category": "dbms",
+      "topic": "Serialization",
+      "difficulty": "ADVANCED",
+      "question": "How can a DBMS test whether a concurrent schedule of transactions is Conflict Serializable?",
+      "options": [
+        "Count total SELECT queries",
+        "Check if all tables are in 1NF",
+        "Build a Precedence (Wait-for) Graph of conflicting operations (RW, WR, WW); if the directed graph has no cycles, it is conflict serializable",
+        "Sort transactions by name"
+      ],
+      "correctIndex": 2,
+      "explanation": "An acyclic precedence graph proves the concurrent schedule produces the exact same final state as some topological serial order of those transactions."
+    },
+    {
+      "id": "dbms_44",
+      "category": "dbms",
+      "topic": "NoSQL Families",
+      "difficulty": "INTERMEDIATE",
+      "question": "Which NoSQL database category is specifically designed for modeling highly connected social networks, fraud rings, and recommendation traversals?",
+      "options": [
+        "Graph Database (e.g., Neo4j)",
+        "Time-Series DB",
+        "Wide-Column Store",
+        "Key-Value Store"
+      ],
+      "correctIndex": 0,
+      "explanation": "Graph databases provide index-free adjacency over nodes and edges, keeping multi-hop relationship traversals constant-time per hop."
+    },
+    {
+      "id": "dbms_45",
+      "category": "dbms",
+      "topic": "Connection Management",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why do backend web services use a Database Connection Pool rather than opening a brand-new DB TCP connection per HTTP request?",
+      "options": [
+        "Pooling removes the need for SQL",
+        "Pools encrypt SQL automatically",
+        "TCP/TLS handshakes, auth, and DB backend processes are expensive; pooling reuses warm connections and bounds concurrency",
+        "Databases reject multiple queries on one connection"
+      ],
+      "correctIndex": 2,
+      "explanation": "Connection pools eliminate per-request connection setup latency and prevent connection exhaustion under traffic spikes."
+    },
+    {
+      "id": "dbms_46",
+      "category": "dbms",
+      "topic": "Indexing",
+      "difficulty": "INTERMEDIATE",
+      "question": "What distinguishes a Dense Index from a Sparse Index?",
+      "options": [
+        "A dense index has an entry for every search key value/record; a sparse index holds entries only for some keys (e.g., one per sorted disk block)",
+        "Sparse indexes only work on unsorted files",
+        "Dense indexes store zero pointers",
+        "Sparse indexes double storage size"
+      ],
+      "correctIndex": 0,
+      "explanation": "Sparse indexes stay compact (pointing to block headers of physically sorted data), whereas dense indexes list every record or distinct key."
+    },
+    {
+      "id": "dbms_47",
+      "category": "dbms",
+      "topic": "Recovery",
+      "difficulty": "INTERMEDIATE",
+      "question": "Why do database engines perform periodic Checkpoints?",
+      "options": [
+        "To drop inactive users",
+        "To reset primary keys",
+        "To bound crash recovery time by flushing dirty buffers and recording a known safe log point",
+        "To delete all foreign keys"
+      ],
+      "correctIndex": 2,
+      "explanation": "Checkpoints limit how far back in the Write-Ahead Log recovery must replay after a crash, dramatically speeding up restart recovery."
+    },
+    {
+      "id": "dbms_48",
+      "category": "dbms",
+      "topic": "Views & Security",
+      "difficulty": "BEGINNER",
+      "question": "How can database Views improve security and access control?",
+      "options": [
+        "Views can expose only non-sensitive columns or specific department rows to certain roles while hiding underlying base tables",
+        "Views encrypt hard drives",
+        "Views replace passwords",
+        "Views prevent network partitions"
+      ],
+      "correctIndex": 0,
+      "explanation": "Granting SELECT on a restricted View instead of raw tables enforces column-level and row-level data masking cleanly."
+    },
+    {
+      "id": "dbms_49",
+      "category": "dbms",
+      "topic": "SQL & NoSQL",
+      "difficulty": "INTERMEDIATE",
+      "question": "What does 'Eventual Consistency' mean in a distributed AP database?",
+      "options": [
+        "Updates are lost occasionally",
+        "Data is consistent only on weekends",
+        "If no new writes occur for a given item, all replicas will eventually converge to the same latest value",
+        "All reads block until every continent confirms"
+      ],
+      "correctIndex": 2,
+      "explanation": "Eventually consistent stores trade immediate cross-node synchronization for high availability and low latency, converging asynchronously over time."
+    },
+    {
+      "id": "dbms_50",
+      "category": "dbms",
+      "topic": "Stored Procedures",
+      "difficulty": "BEGINNER",
+      "question": "What is a Stored Procedure in a DBMS?",
+      "options": [
+        "A CSS file stored in RAM",
+        "A precompiled block of SQL/procedural code saved inside the database catalog and invoked by name",
+        "A client-side React hook",
+        "A type of primary key"
+      ],
+      "correctIndex": 1,
+      "explanation": "Stored procedures encapsulate reusable SQL logic directly inside the database server, reducing network round trips and centralizing business/DB operations."
+    }
+  ]
+}
