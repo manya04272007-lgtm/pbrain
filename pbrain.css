@@ -238,6 +238,9 @@ body.dark .home-brand-text p { color: #93c5fd; }
   gap: 12px; box-shadow: 0 10px 26px rgba(29, 78, 216, 0.24); position: relative; overflow: hidden;
   min-height: 170px;
 }
+@media (min-width: 840px) {
+  .hero-card { padding: 24px 28px; }
+}
 .hero-ambient-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .hero-copy { flex: 1 1 52%; display: flex; flex-direction: column; gap: 2px; z-index: 1; min-width: 0; }
 .hero-kicker { font-size: 0.95rem; font-weight: 700; color: #ffffff; }

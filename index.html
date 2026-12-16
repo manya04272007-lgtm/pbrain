@@ -118,58 +118,32 @@
             <div id="homeVoiceStatus" class="voice-status-banner" style="display:none;" role="status" aria-live="polite"></div>
             <div id="homeSearchResults" class="grid-2" style="display:none;"></div>
 
-            <!-- 3. Hero + Overall Mastery (Side-by-Side on Desktop >= 840px) -->
-            <div class="desktop-pair">
-              <div class="hero-card">
-                <svg class="hero-ambient-svg" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
-                  <defs><radialGradient id="cyanGlow" cx="72%" cy="56%" r="44%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.34"/><stop offset="60%" stop-color="#3B82F6" stop-opacity="0.14"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/></radialGradient></defs>
-                  <circle cx="290" cy="100" r="160" fill="url(#cyanGlow)"/>
-                  <path d="M200,136 Q285,172 362,126" fill="none" stroke="rgba(34,211,238,0.55)" stroke-width="2.5" stroke-linecap="round"/>
-                  <circle cx="195" cy="40" r="2.2" fill="#FFFFFF" opacity="0.8"/><circle cx="240" cy="24" r="1.8" fill="#67E8F9" opacity="0.85"/><circle cx="355" cy="36" r="2" fill="#FFFFFF" opacity="0.8"/><circle cx="372" cy="142" r="2" fill="#67E8F9" opacity="0.8"/>
-                </svg>
-                <div class="hero-copy">
-                  <div class="hero-kicker">Welcome to</div>
-                  <div class="hero-brand">PBrain!</div>
-                  <div class="hero-sub">Learn. Practice. Excel.</div>
-                  <div class="hero-actions">
-                    <button class="hero-cta-pill" data-nav="practice" type="button">Start Coding →</button>
-                  </div>
-                </div>
-                <div class="hero-laptop-cluster" aria-hidden="true">
-                  <span class="float-badge fb-py">Python</span>
-                  <span class="float-badge fb-cpp">C  C++</span>
-                  <span class="float-badge fb-code">&lt;/&gt;</span>
-                  <div class="laptop-stack">
-                    <div class="laptop-screen"><img src="./pbrain-logo.png" alt="" /></div>
-                    <div class="laptop-base"></div>
-                  </div>
-                  <span class="float-badge fb-java">Java</span>
-                  <span class="float-badge fb-r">R</span>
+            <!-- 3. Welcome Hero Banner -->
+            <div class="hero-card">
+              <svg class="hero-ambient-svg" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+                <defs><radialGradient id="cyanGlow" cx="72%" cy="56%" r="44%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.34"/><stop offset="60%" stop-color="#3B82F6" stop-opacity="0.14"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/></radialGradient></defs>
+                <circle cx="290" cy="100" r="160" fill="url(#cyanGlow)"/>
+                <path d="M200,136 Q285,172 362,126" fill="none" stroke="rgba(34,211,238,0.55)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="195" cy="40" r="2.2" fill="#FFFFFF" opacity="0.8"/><circle cx="240" cy="24" r="1.8" fill="#67E8F9" opacity="0.85"/><circle cx="355" cy="36" r="2" fill="#FFFFFF" opacity="0.8"/><circle cx="372" cy="142" r="2" fill="#67E8F9" opacity="0.8"/>
+              </svg>
+              <div class="hero-copy">
+                <div class="hero-kicker">Welcome to</div>
+                <div class="hero-brand">PBrain!</div>
+                <div class="hero-sub">Learn. Practice. Excel.</div>
+                <div class="hero-actions">
+                  <button class="hero-cta-pill" data-nav="practice" type="button">Start Coding →</button>
                 </div>
               </div>
-
-              <!-- Overall Mastery Card -->
-              <div class="card card-click" data-nav="progress" id="homeMasteryCard">
-                <div class="section-head">
-                  <div class="icon-header-left">
-                    <div class="sq-icon-badge" style="background:rgba(37,99,235,0.12);color:#2563EB;">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9 8.5 2 9.5l5 4.8L5.8 21 12 17.6 18.2 21 17 14.3l5-4.8-7-1L12 2z"/></svg>
-                    </div>
-                    <div>
-                      <div class="section-title">Overall Mastery Level</div>
-                      <div class="section-sub">Tracked across lessons &amp; quizzes</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span class="diff-badge" id="homeMasteryTierBadge" style="background:rgba(37,99,235,0.12);color:#2563EB;">Explorer</span>
-                    <strong id="homeMasteryPctText" style="font-size:1rem;color:#2563EB;">0%</strong>
-                  </div>
+              <div class="hero-laptop-cluster" aria-hidden="true">
+                <span class="float-badge fb-py">Python</span>
+                <span class="float-badge fb-cpp">C  C++</span>
+                <span class="float-badge fb-code">&lt;/&gt;</span>
+                <div class="laptop-stack">
+                  <div class="laptop-screen"><img src="./pbrain-logo.png" alt="" /></div>
+                  <div class="laptop-base"></div>
                 </div>
-                <div class="progress-track"><div class="progress-fill" id="homeMasteryBar" style="width:0%;"></div></div>
-                <div class="section-head">
-                  <span style="font-size:0.75rem;font-weight:700;" id="homeMasteryLessonsText">0 Lessons Completed</span>
-                  <span style="font-size:0.75rem;font-weight:700;" id="homeMasteryQuizText">★ 0% Quiz Avg</span>
-                </div>
+                <span class="float-badge fb-java">Java</span>
+                <span class="float-badge fb-r">R</span>
               </div>
             </div>
 

@@ -789,19 +789,6 @@ function computeMasterySummary() {
 
 function renderHomeStats() {
   const m = computeMasterySummary();
-  const tierBadge = document.getElementById("homeMasteryTierBadge");
-  const pctText = document.getElementById("homeMasteryPctText");
-  const bar = document.getElementById("homeMasteryBar");
-  const les = document.getElementById("homeMasteryLessonsText");
-  const quiz = document.getElementById("homeMasteryQuizText");
-  if (tierBadge) tierBadge.textContent = m.tier;
-  if (pctText) pctText.textContent = `${m.pct}%`;
-  if (bar) bar.style.width = `${m.pct}%`;
-  if (les) les.textContent = `${m.cDone} Courses Completed`;
-  const avgQuiz = appState.quizHistory.length
-    ? Math.round(appState.quizHistory.reduce((s, x) => s + x.pct, 0) / appState.quizHistory.length) : 0;
-  if (quiz) quiz.textContent = `★ ${avgQuiz}% Quiz Avg`;
-
   const sumEl = document.getElementById("homeProgressSummary");
   if (sumEl) sumEl.textContent = `Mastery: ${m.pct}% (${m.tier})`;
   const sl = document.getElementById("homeStatLessons");
