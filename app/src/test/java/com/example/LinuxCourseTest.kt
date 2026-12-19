@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.GlobalCourseSearchRepository
@@ -22,9 +23,11 @@ import com.example.network.Judge0CompilerService
 import com.example.ui.screens.LinuxCourseHubScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.LinuxCourseViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,15 +45,21 @@ class LinuxCourseTest {
   val composeTestRule = createComposeRule()
 
   @Test
-  fun `verify 16 modules 358 sequential lessons and supplemental catalogs`() {
+  fun `verify 16 core modules plus Git M17 376 sequential lessons and supplemental catalogs`() {
     val all = com.example.data.linuxdb.LinuxCurriculumCatalog.allLessons
-    assertEquals(16, LinuxModule.entries.size)
-    assertEquals(358, all.size)
-    assertEquals((1..358).toList(), all.map { it.number })
+    assertEquals(17, LinuxModule.entries.size)
+    assertEquals(16, LinuxModule.entries.count { it.number <= 16 })
+    assertEquals(376, all.size)
+    assertEquals((1..376).toList(), all.map { it.number })
     assertEquals(
-      (1..358).map { "linux_t_${it.toString().padStart(3, '0')}" },
+      (1..376).map { "linux_t_${it.toString().padStart(3, '0')}" },
       all.map { it.id }
     )
+    assertEquals(106, all.count { it.level == LinuxLevel.BEGINNER })
+    assertEquals(134, all.count { it.level == LinuxLevel.INTERMEDIATE })
+    assertEquals(104, all.count { it.level == LinuxLevel.ADVANCED })
+    assertEquals(32, all.count { it.level == LinuxLevel.EXPERT })
+    assertEquals(12, all.count { it.module == LinuxModule.MODULE_17 })
     assertTrue(all.all { it.topicName.isNotBlank() && it.workingProgram.isNotBlank() })
 
     val m13 = all.filter { it.module == LinuxModule.MODULE_13 }
@@ -81,7 +90,7 @@ class LinuxCourseTest {
       repo.ensureSeeded()
 
       val topics = repo.observeAllTopics().first()
-      assertEquals(358, topics.size)
+      assertEquals(376, topics.size)
       assertEquals(35, repo.observeAllPrograms().first().size)
       assertEquals(15, repo.observeAllProjects().first().size)
 
@@ -107,8 +116,17 @@ class LinuxCourseTest {
     try {
       val repo = LinuxCourseRepository(db.linuxCourseDao())
       val ds = LinuxProgressDataStore(app)
+      val runStarted = CompletableDeferred<Unit>()
+      val releaseRun = CompletableDeferred<Unit>()
+      var blockNextRun = false
+
       val vm = LinuxCourseViewModel(app, repo, ds) { lang, _, stdin ->
-        delay(80L)
+        if (blockNextRun) {
+          runStarted.complete(Unit)
+          releaseRun.await()
+        } else {
+          delay(25L)
+        }
         val out = when {
           lang == CompilerLanguage.BASH && stdin.contains("ERROR db timeout") -> "2"
           lang == CompilerLanguage.BASH && stdin.contains("INFO boot") -> "0"
@@ -126,26 +144,40 @@ class LinuxCourseTest {
         )
       }
 
-      // Batch execution
+      // Batch execution: wait deterministically for completion instead of a fixed sleep
       vm.toggleTerminalBatchMode(true)
       vm.runBatchTerminalCases()
-      delay(350L)
-      assertEquals(2, vm.uiState.value.terminalState.batchResults.size)
-      assertTrue(vm.uiState.value.terminalState.batchResults.all { it.passed })
+      val batchDone = withTimeout(5_000L) {
+        vm.uiState.first { !it.terminalState.isRunning && it.terminalState.batchResults.isNotEmpty() }
+      }
+      assertEquals(2, batchDone.terminalState.batchResults.size)
+      assertTrue(batchDone.terminalState.batchResults.all { it.passed })
+      assertTrue(batchDone.terminalState.statusDescription.startsWith("Batch Complete (2/2"))
 
-      // Stop / Cancel mid-run
+      // Stop / Cancel mid-run: wait until executor is actually in-flight, cancel, and ensure cancelled state sticks
       vm.toggleTerminalBatchMode(false)
+      blockNextRun = true
       vm.runTerminalCode()
       assertTrue(vm.uiState.value.terminalState.isRunning)
+      withTimeout(5_000L) { runStarted.await() }
       vm.cancelTerminalRun()
       assertFalse(vm.uiState.value.terminalState.isRunning)
       assertTrue(vm.uiState.value.terminalState.wasCancelledByUser)
+      assertEquals("Stopped by User", vm.uiState.value.terminalState.statusDescription)
+      releaseRun.complete(Unit)
+      delay(80L)
+      assertFalse(vm.uiState.value.terminalState.isRunning)
+      assertTrue(vm.uiState.value.terminalState.wasCancelledByUser)
+      assertEquals("Stopped by User", vm.uiState.value.terminalState.statusDescription)
 
-      // Practice grading
+      // Practice grading: wait deterministically for completion
+      blockNextRun = false
       vm.selectPracticeProblem("linux_prac_01")
       vm.runPracticeProblem()
-      delay(450L)
-      val evals = vm.uiState.value.practiceEvaluations
+      val practiceDone = withTimeout(5_000L) {
+        vm.uiState.first { !it.isPracticeRunning && it.practiceEvaluations.isNotEmpty() }
+      }
+      val evals = practiceDone.practiceEvaluations
       assertEquals(2, evals.size)
       assertTrue(evals.all { it.passed })
     } finally {
@@ -154,7 +186,7 @@ class LinuxCourseTest {
   }
 
   @Test
-  fun `verify GlobalCourseSearchRepository indexes 358 Linux topics and 15 projects`() {
+  fun `verify GlobalCourseSearchRepository indexes 376 Linux topics and 15 projects`() {
     val forkSearch = GlobalCourseSearchRepository.search("fork", GlobalSearchCourseFilter.LINUX)
     assertTrue(forkSearch.totalMatchesInFilter > 0)
     val first = forkSearch.results.first()
@@ -163,6 +195,7 @@ class LinuxCourseTest {
   }
 
   @Test
+  @Config(sdk = [36], qualifiers = "w411dp-h915dp-xxhdpi")
   fun `verify LinuxCourseHubScreen Compose UI navigation tabs and editor`() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     val vm = LinuxCourseViewModel(app)
@@ -194,8 +227,10 @@ class LinuxCourseTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("linux_command_search").assertIsDisplayed()
 
-    composeTestRule.onNodeWithTag("linux_tab_compiler").performClick()
+    composeTestRule.onNodeWithTag("linux_tab_compiler").performScrollTo().performClick()
     composeTestRule.waitForIdle()
+    assertEquals(LinuxCourseTab.COMPILER, vm.uiState.value.activeTab)
+    composeTestRule.onNodeWithTag("linux_terminal_list").assertIsDisplayed()
     composeTestRule.onNodeWithTag("linux_terminal_code_editor").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("linux_course_back_button").performClick()
@@ -254,9 +289,11 @@ class LinuxCourseTest {
     assertTrue(welcomeSample.code.contains("Learning Linux Commands"))
 
     val problems = com.example.data.linuxdb.LinuxCurriculumCatalog.allPracticeProblems
+    assertEquals(12, problems.size)
+    // Verified catalog distribution matching Web data/course_practice.json (4 Easy, 5 Medium, 3 Hard)
     assertEquals(4, problems.count { it.difficulty == com.example.model.LinuxPracticeDifficulty.EASY })
-    assertEquals(4, problems.count { it.difficulty == com.example.model.LinuxPracticeDifficulty.MEDIUM })
-    assertEquals(4, problems.count { it.difficulty == com.example.model.LinuxPracticeDifficulty.HARD })
+    assertEquals(5, problems.count { it.difficulty == com.example.model.LinuxPracticeDifficulty.MEDIUM })
+    assertEquals(3, problems.count { it.difficulty == com.example.model.LinuxPracticeDifficulty.HARD })
     assertTrue(problems.all { it.testCases.isNotEmpty() && it.solutionCode.isNotBlank() && it.explanation.isNotBlank() })
 
     val app = ApplicationProvider.getApplicationContext<Application>()

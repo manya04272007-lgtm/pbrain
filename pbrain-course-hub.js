@@ -749,8 +749,51 @@ const PBrainCourseHub = (() => {
       const doneProjects = projects.filter(pr => (appState.completedLessonIds || []).includes(`project::linux::${pr.id}`)).length;
       const doneMissions = (appState.completedMissions || []).length;
       const totalMissions = typeof PBrainLinux !== "undefined" && PBrainLinux.MISSIONS ? PBrainLinux.MISSIONS.length : 24;
+      const coreModStats = [];
+      for (let mn = 1; mn <= 16; mn++) {
+        const key = `MODULE_${mn}`;
+        const matchedMod = lessons.map((l, idx) => ({ l, idx })).filter(x => x.l.module === key);
+        const doneMod = matchedMod.filter(x => isLessonDone("linux", x.l, x.idx)).length;
+        const pctMod = matchedMod.length ? Math.round((doneMod / matchedMod.length) * 100) : 0;
+        coreModStats.push({ num: mn, key, done: doneMod, total: matchedMod.length, pct: pctMod });
+      }
+      const coreDoneSum = coreModStats.reduce((a, b) => a + b.done, 0);
+      const coreTotalSum = coreModStats.reduce((a, b) => a + b.total, 0) || 1;
+      const coreOverallPct = Math.round((coreDoneSum / coreTotalSum) * 100);
+      const gitLessons = lessons.map((l, idx) => ({ l, idx })).filter(x => x.l.module === "MODULE_17");
+      const gitDone = gitLessons.filter(x => isLessonDone("linux", x.l, x.idx)).length;
+      const gitPct = gitLessons.length ? Math.round((gitDone / gitLessons.length) * 100) : 0;
       structuredHtml += `
         ${ov.terminalEnvironmentNote ? `<div class="explain-box"><span>🖥️</span><div><strong>Simulated Sandbox vs Remote Compiler:</strong> Quick Shell &amp; Interactive CLI simulate commands safely in browser memory (never executing on host OS). Topic Code Runners &amp; Terminal Compiler run Bash 5.0 / GCC remotely.</div></div>` : ""}
+        <div class="linux-progress-chart-card" aria-label="16-Module Linux Progress Chart">
+          <div class="section-head" style="margin-bottom:8px;">
+            <div>
+              <div style="font-weight:800;font-size:0.92rem;">📊 16-Module Progress Chart</div>
+              <div class="section-sub">Click any module bar to open its lessons • Updates live as you complete topics</div>
+            </div>
+            <span class="diff-badge">${coreDoneSum}/${coreTotalSum} (${coreOverallPct}%)</span>
+          </div>
+          <div class="linux-progress-bars" role="list">
+            ${coreModStats.map(s => `
+              <button class="linux-bar-col" type="button" role="listitem"
+                title="Module ${s.num}: ${s.done}/${s.total} topics (${s.pct}%)"
+                aria-label="Module ${s.num}: ${s.done} of ${s.total} completed (${s.pct}%)"
+                onclick="PBrainCourseHub.openModuleLessons('${s.key}')">
+                <span class="linux-bar-pct">${s.pct}%</span>
+                <span class="linux-bar-track">
+                  <span class="linux-bar-fill" style="height:${s.pct}%;"></span>
+                </span>
+                <span class="linux-bar-lbl">M${s.num}</span>
+              </button>
+            `).join("")}
+          </div>
+          ${gitLessons.length ? `
+            <button class="linux-git-chart-pill" type="button" onclick="PBrainCourseHub.openModuleLessons('MODULE_17')">
+              <span>🌿 Bonus • M17: Git &amp; Linux Developer Workflow</span>
+              <strong>${gitDone}/${gitLessons.length} (${gitPct}%) →</strong>
+            </button>
+          ` : ""}
+        </div>
         <div class="course-section-heading">
           <span>Linux Programming Dashboard — 15 Core Modules</span>
           <span class="section-sub">${doneProjects}/${projects.length} Projects • ${doneMissions}/${totalMissions} CLI Missions</span>

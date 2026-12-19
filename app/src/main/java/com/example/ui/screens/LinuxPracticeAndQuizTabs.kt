@@ -204,13 +204,19 @@ fun LinuxPracticeTab(
 
       if (uiState.practiceRunStatus.isNotBlank() || uiState.practiceRunOutput.isNotBlank() || uiState.practiceRunError.isNotBlank()) {
         item {
-          val hasError = uiState.practiceRunError.isNotBlank()
+          val isSuccessStatus = uiState.practiceRunStatus.startsWith("Accepted", ignoreCase = true)
+          val hasErrorText = uiState.practiceRunError.isNotBlank()
+          val isFatalError = hasErrorText && !isSuccessStatus
           Card(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF060A10)),
             border = BorderStroke(
               1.dp,
-              if (hasError) Color(0xFFEF4444).copy(alpha = 0.65f) else Color(0xFF22C55E).copy(alpha = 0.45f)
+              when {
+                isFatalError -> Color(0xFFEF4444).copy(alpha = 0.65f)
+                hasErrorText -> Color(0xFFF59E0B).copy(alpha = 0.55f)
+                else -> Color(0xFF22C55E).copy(alpha = 0.45f)
+              }
             ),
             modifier = Modifier.fillMaxWidth().testTag("linux_practice_output_card")
           ) {
@@ -219,7 +225,11 @@ fun LinuxPracticeTab(
                 text = "Execution Result • ${uiState.practiceRunStatus}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = if (hasError) Color(0xFFFCA5A5) else Color(0xFF86EFAC)
+                color = when {
+                  isFatalError -> Color(0xFFFCA5A5)
+                  hasErrorText -> Color(0xFFFCD34D)
+                  else -> Color(0xFF86EFAC)
+                }
               )
               if (uiState.practiceRunOutput.isNotBlank()) {
                 Text(
@@ -228,7 +238,7 @@ fun LinuxPracticeTab(
                   fontSize = 12.sp,
                   color = Color(0xFFE2E8F0)
                 )
-              } else if (!hasError && uiState.practiceEvaluations.isEmpty() && !uiState.isPracticeRunning) {
+              } else if (!hasErrorText && uiState.practiceEvaluations.isEmpty() && !uiState.isPracticeRunning) {
                 Text(
                   text = "(Completed with no stdout output.)",
                   fontFamily = FontFamily.Monospace,
@@ -236,17 +246,20 @@ fun LinuxPracticeTab(
                   color = Color(0xFF94A3B8)
                 )
               }
-              if (uiState.practiceRunError.isNotBlank()) {
+              if (hasErrorText) {
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = Color(0xFF2A0B10),
-                  border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f))
+                  color = if (isFatalError) Color(0xFF2A0B10) else Color(0xFF291D06),
+                  border = BorderStroke(
+                    1.dp,
+                    if (isFatalError) Color(0xFFEF4444).copy(alpha = 0.4f) else Color(0xFFF59E0B).copy(alpha = 0.4f)
+                  )
                 ) {
                   Text(
-                    text = uiState.practiceRunError,
+                    text = if (isFatalError) uiState.practiceRunError else "Stderr note (exit 0):\n${uiState.practiceRunError}",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
-                    color = Color(0xFFFEE2E2),
+                    color = if (isFatalError) Color(0xFFFEE2E2) else Color(0xFFFEF3C7),
                     modifier = Modifier.fillMaxWidth().padding(10.dp)
                   )
                 }
@@ -276,7 +289,12 @@ fun LinuxPracticeTab(
             Text("Expected: ${eval.expectedOutput}", fontFamily = FontFamily.Monospace, fontSize = 11.5.sp)
             Text("Actual  : ${eval.actualOutput}", fontFamily = FontFamily.Monospace, fontSize = 11.5.sp)
             if (eval.errorMessage.isNotBlank()) {
-              Text("Error: ${eval.errorMessage}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+              Text(
+                text = if (eval.passed) "Stderr note: ${eval.errorMessage}" else "Error: ${eval.errorMessage}",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                color = if (eval.passed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+              )
             }
           }
         }
@@ -310,6 +328,7 @@ fun LinuxQuizTab(
     LinuxLevel.BEGINNER -> uiState.progress.beginnerQuizBest
     LinuxLevel.INTERMEDIATE -> uiState.progress.intermediateQuizBest
     LinuxLevel.ADVANCED -> uiState.progress.advancedQuizBest
+    LinuxLevel.EXPERT -> uiState.progress.expertQuizBest
   }
 
   LazyColumn(

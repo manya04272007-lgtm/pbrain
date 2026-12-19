@@ -69,6 +69,7 @@ fun linuxLevelColors(level: LinuxLevel): Pair<Color, Color> = when (level) {
   LinuxLevel.BEGINNER -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
   LinuxLevel.INTERMEDIATE -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
   LinuxLevel.ADVANCED -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+  LinuxLevel.EXPERT -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
 }
 
 @Composable

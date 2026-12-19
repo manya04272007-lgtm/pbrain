@@ -4147,3 +4147,121 @@ body.dark .iv-score-pct {
   }
 }
 
+.linux-progress-chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.linux-progress-bars {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(22px, 1fr));
+  gap: 6px;
+  align-items: end;
+  overflow-x: auto;
+  padding: 6px 2px 4px;
+}
+
+.linux-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  min-width: 24px;
+  min-height: 48px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.linux-bar-col:hover,
+.linux-bar-col:focus-visible {
+  background: var(--tint-blue, rgba(2, 132, 199, 0.12));
+  color: var(--text-primary);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.linux-bar-pct {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.linux-bar-track {
+  width: 14px;
+  height: 112px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.linux-bar-fill {
+  width: 100%;
+  min-height: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0891b2, #2563eb);
+  transition: height 0.25s ease;
+}
+
+.linux-bar-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.linux-git-chart-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--tint-blue, rgba(2, 132, 199, 0.08));
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linux-git-chart-pill:hover {
+  border-color: var(--blue);
+}
+
+.prac-tc-stderr-note {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: rgba(245, 158, 11, 0.14);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+[data-theme="dark"] .prac-tc-stderr-note,
+.dark-theme .prac-tc-stderr-note {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+@media (max-width: 768px) {
+  .linux-progress-bars {
+    grid-template-columns: repeat(16, minmax(34px, 1fr));
+  }
+}

@@ -332,7 +332,8 @@ const PBrainPracticeEngine = (() => {
     const cleanCandidates = candidates.map(c => normalizeOutput(c)).filter(Boolean);
     const hasVisualOutput = !!(res && ((res.plots && res.plots.length) || (res.plotlyCharts && res.plotlyCharts.length) || (res.dataTables && res.dataTables.length)));
 
-    if (!res || !res.success || res.compileError || res.runtimeError) {
+    const hasCompileErr = !!(res && res.compileError && String(res.compileError).trim());
+    if (!res || !res.success || hasCompileErr) {
       return { passed: false, matchesExpected: false, missingTokens };
     }
 
@@ -362,18 +363,24 @@ const PBrainPracticeEngine = (() => {
       const res = await PBrainCompiler.execute(langId, code, fallbackStdin || "");
       const evalRes = evaluateSingleRun(problem, code, res);
       const passed = !!evalRes.passed;
+      const stderrText = res && res.runtimeError ? String(res.runtimeError).trim() : "";
+      const compileText = res && res.compileError ? String(res.compileError).trim() : "";
       const item = {
         label: problem && problem.id === "ds_prac_07" ? "Visual Plot & DataFrame Check" : "Execution Verification",
         stdin: fallbackStdin || "",
         expectedOutput: "(Generated figure, table, or stdout with required constructs)",
         actualOutput: normalizeOutput(res.stdout) || (res.plots && res.plots.length ? `[Generated ${res.plots.length} plot(s)]` : ""),
         passed,
-        error: res.compileError || res.runtimeError || (evalRes.missingTokens.length ? `Missing required constructs: ${evalRes.missingTokens.join(", ")}` : "")
+        error: passed
+          ? ""
+          : (compileText || stderrText || (evalRes.missingTokens.length ? `Missing required constructs: ${evalRes.missingTokens.join(", ")}` : (!res.success ? "Non-zero exit status" : ""))),
+        stderrNote: passed ? stderrText : ""
       };
       return {
         allPassed: passed,
         passedCount: passed ? 1 : 0,
         totalCount: 1,
+        firstErr: passed ? "" : item.error,
         results: [item],
         lastRawRes: res
       };
@@ -381,22 +388,45 @@ const PBrainPracticeEngine = (() => {
 
     const results = [];
     let lastRawRes = null;
+    let firstErr = "";
+    const reqTokens = Array.isArray(problem && problem.requiredTokens) ? problem.requiredTokens : [];
+    const missingTokens = reqTokens.filter(tok => !String(code || "").includes(String(tok)));
+
     for (let i = 0; i < rawTests.length; i++) {
       const tc = rawTests[i];
-      if (typeof onProgress === "function") {
-        onProgress(i, rawTests.length, `Running ${tc.label || `Test #${i + 1}`} (${i + 1}/${rawTests.length})...`);
-      }
-      const res = await PBrainCompiler.execute(langId, code, tc.stdin != null ? String(tc.stdin) : "");
-      lastRawRes = res;
-
-      if (res.compileError && res.compileError.trim()) {
+      if (firstErr) {
         results.push({
           label: tc.label || `Test ${i + 1}`,
           stdin: tc.stdin || "",
           expectedOutput: normalizeOutput(tc.expectedOutput),
           actualOutput: "",
           passed: false,
-          error: `Compilation Error: ${res.compileError.trim()}`
+          error: firstErr,
+          stderrNote: ""
+        });
+        continue;
+      }
+      if (typeof onProgress === "function") {
+        onProgress(i, rawTests.length, `Running ${tc.label || `Test #${i + 1}`} (${i + 1}/${rawTests.length})...`);
+      }
+      const res = await PBrainCompiler.execute(langId, code, tc.stdin != null ? String(tc.stdin) : "");
+      lastRawRes = res;
+
+      const compileErr = res && res.compileError ? String(res.compileError).trim() : "";
+      const runtimeErr = res && res.runtimeError ? String(res.runtimeError).trim() : "";
+
+      if (compileErr || !res || !res.success) {
+        firstErr = compileErr
+          ? `Compilation Error: ${compileErr}`
+          : (runtimeErr || `Execution failed (${(res && res.status) || "non-zero exit"})`);
+        results.push({
+          label: tc.label || `Test ${i + 1}`,
+          stdin: tc.stdin || "",
+          expectedOutput: normalizeOutput(tc.expectedOutput),
+          actualOutput: normalizeOutput(res && res.stdout),
+          passed: false,
+          error: firstErr,
+          stderrNote: ""
         });
         for (let k = i + 1; k < rawTests.length; k++) {
           results.push({
@@ -405,7 +435,8 @@ const PBrainPracticeEngine = (() => {
             expectedOutput: normalizeOutput(rawTests[k].expectedOutput),
             actualOutput: "",
             passed: false,
-            error: "Skipped after compilation error"
+            error: firstErr,
+            stderrNote: ""
           });
         }
         break;
@@ -413,9 +444,8 @@ const PBrainPracticeEngine = (() => {
 
       const expectedNorm = normalizeOutput(tc.expectedOutput);
       const actualNorm = normalizeOutput(res.stdout);
-      const reqTokens = Array.isArray(problem && problem.requiredTokens) ? problem.requiredTokens : [];
-      const missingTokens = reqTokens.filter(tok => !String(code || "").includes(String(tok)));
-      const ok = !!(res.success && !res.runtimeError && actualNorm === expectedNorm && missingTokens.length === 0);
+      // Determine success by exit code (res.success), empty compile error, expected output match, and required tokens.
+      const ok = !!(res.success && !compileErr && actualNorm === expectedNorm && missingTokens.length === 0);
 
       results.push({
         label: tc.label || `Test ${i + 1}`,
@@ -423,9 +453,10 @@ const PBrainPracticeEngine = (() => {
         expectedOutput: expectedNorm,
         actualOutput: actualNorm,
         passed: ok,
-        error: res.runtimeError
-          ? res.runtimeError.trim()
-          : (missingTokens.length ? `Missing required tokens: ${missingTokens.join(", ")}` : (!res.success ? "Non-zero exit status" : ""))
+        error: ok
+          ? ""
+          : (missingTokens.length ? `Missing required tokens: ${missingTokens.join(", ")}` : runtimeErr),
+        stderrNote: ok ? runtimeErr : ""
       });
 
       if (i < rawTests.length - 1) {
@@ -438,6 +469,7 @@ const PBrainPracticeEngine = (() => {
       allPassed: passedCount === results.length && results.length > 0,
       passedCount,
       totalCount: results.length,
+      firstErr,
       results,
       lastRawRes
     };
@@ -1447,6 +1479,7 @@ const PBrainPractice = (() => {
               <div class="prac-tc-io"><strong>Expected:</strong> <code>${escapeHtml(tc.expectedOutput || "(none)")}</code></div>
               <div class="prac-tc-io"><strong>Actual:</strong> <code>${escapeHtml(tc.actualOutput || "(empty)")}</code></div>
               ${tc.error ? `<div class="prac-tc-err">${escapeHtml(tc.error)}</div>` : ""}
+              ${tc.stderrNote ? `<div class="prac-tc-stderr-note">Stderr note (exit 0): ${escapeHtml(tc.stderrNote)}</div>` : ""}
             </div>
           `).join("")}
         </div>

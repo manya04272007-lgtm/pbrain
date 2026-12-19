@@ -2522,6 +2522,15 @@ finally:
     };
   }
 
+  function normalizeStdinForExecution(langId, rawStdin) {
+    const normalized = String(rawStdin || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    if (!normalized.length) return normalized;
+    if (String(langId || "").toLowerCase() === "bash" && !normalized.endsWith("\n")) {
+      return `${normalized}\n`;
+    }
+    return normalized;
+  }
+
   async function execute(langId, code, stdin = "") {
     const cleanId = String(langId || "java").toLowerCase();
     const langSpec = cleanId === "sql"
@@ -2529,12 +2538,13 @@ finally:
       : (LANGUAGES.find(l => l.id === cleanId) || LANGUAGES[0]);
 
     const rawCode = String(code || "");
+    const normalizedStdin = normalizeStdinForExecution(langSpec.id, stdin);
     let preparedCode = rawCode;
     if (langSpec.id === "python") preparedCode = preparePythonSourceForExecution(rawCode);
     else if (langSpec.id === "r") preparedCode = prepareRSourceForExecution(rawCode);
     else if (langSpec.id === "java") preparedCode = prepareJavaSourceForJudge0(rawCode);
 
-    const rawRes = await executeRaw(langSpec, preparedCode, rawCode, stdin);
+    const rawRes = await executeRaw(langSpec, preparedCode, rawCode, normalizedStdin);
     const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
     notifyExecuted(langSpec.id, rawCode, enriched);
     return enriched;

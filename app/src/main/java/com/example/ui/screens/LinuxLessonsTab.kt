@@ -86,7 +86,7 @@ fun LinuxLessonsTab(
       OutlinedTextField(
         value = uiState.lessonSearchQuery,
         onValueChange = { viewModel.onLessonSearchChanged(it) },
-        placeholder = { Text("Search 358 Linux topics, commands, or syscalls...") },
+        placeholder = { Text("Search 376 Linux topics, commands, or syscalls...") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search topics") },
         trailingIcon = {
           if (uiState.lessonSearchQuery.isNotEmpty()) {
@@ -121,7 +121,7 @@ fun LinuxLessonsTab(
           FilterChip(
             selected = !uiState.bookmarkedOnly && uiState.selectedLessonModule == null && uiState.selectedLessonLevel == null,
             onClick = { viewModel.selectLessonLevel(null); viewModel.selectLessonModule(null) },
-            label = { Text("All 358") },
+            label = { Text("All 376") },
             modifier = Modifier.minimumInteractiveComponentSize()
           )
         }

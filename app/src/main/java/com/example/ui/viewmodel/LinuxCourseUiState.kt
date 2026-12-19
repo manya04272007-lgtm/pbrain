@@ -12,7 +12,7 @@ import com.example.model.LinuxTestCaseResult
 data class LinuxCourseUiState(
   val isDatabaseReady: Boolean = false,
   val activeTab: LinuxCourseTab = LinuxCourseTab.HOME,
-  // 358 Structured Lessons across 16 Modules & 3 Levels (Room-backed)
+  // 376 Structured Lessons across 16 Core Modules + Git Workflow (M17) & 4 Levels (Room-backed)
   val selectedLessonModule: LinuxModule? = LinuxModule.MODULE_1,
   val selectedLessonLevel: LinuxLevel? = null,
   val selectedLessonId: String = "linux_t_001",

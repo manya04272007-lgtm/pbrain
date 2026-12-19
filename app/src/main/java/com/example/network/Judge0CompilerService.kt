@@ -626,7 +626,7 @@ class Judge0CompilerClient(
 
     try {
       val normalizedCode = normalizeSourceWhitespace(code)
-      val normalizedStdin = normalizeSourceWhitespace(stdin)
+      val normalizedStdin = normalizeStdinForExecution(resolvedLang, stdin)
       val preparedCode = prepareSourceForExecution(language = resolvedLang, rawCode = normalizedCode)
       val request = Judge0SubmissionRequest(
         languageId = judge0Id,
@@ -1451,6 +1451,16 @@ class Judge0CompilerClient(
         .replace("\r\n", "\n")
         .replace('\r', '\n')
         .replace('\u00A0', ' ')
+    }
+
+    internal fun normalizeStdinForExecution(language: CompilerLanguage?, rawStdin: String): String {
+      val normalized = normalizeSourceWhitespace(rawStdin)
+      if (normalized.isEmpty()) return normalized
+      return if (language == CompilerLanguage.BASH && !normalized.endsWith("\n")) {
+        "$normalized\n"
+      } else {
+        normalized
+      }
     }
 
     internal fun prepareSourceForExecution(language: CompilerLanguage?, rawCode: String): String {

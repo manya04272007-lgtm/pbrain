@@ -42,6 +42,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +72,20 @@ fun LinuxHomeTab(
   val resumeLesson = viewModel.allLessons.find { it.id == uiState.progress.lastOpenedLessonId }
     ?: viewModel.allLessons.first()
   var expandedInfoIndices by rememberSaveable { mutableStateOf(setOf(0, 1)) }
+  val completedIds = uiState.progress.completedLessonIds
+  val coreModuleProgress = remember(viewModel.allLessons, completedIds) {
+    LinuxModule.entries.filter { it.number <= 16 }.map { mod ->
+      val modLessons = viewModel.allLessons.filter { it.module == mod }
+      val done = modLessons.count { completedIds.contains(it.id) }
+      LinuxModuleProgressEntry(module = mod, completed = done, total = modLessons.size)
+    }
+  }
+  val gitModuleProgress = remember(viewModel.allLessons, completedIds) {
+    val gitMod = LinuxModule.entries.firstOrNull { it == LinuxModule.MODULE_17 } ?: return@remember null
+    val modLessons = viewModel.allLessons.filter { it.module == gitMod }
+    val done = modLessons.count { completedIds.contains(it.id) }
+    LinuxModuleProgressEntry(module = gitMod, completed = done, total = modLessons.size)
+  }
 
   LazyColumn(
     modifier = modifier
@@ -87,7 +102,7 @@ fun LinuxHomeTab(
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           LinuxPillBadge(
-            text = "COMPLETE LINUX PROGRAMMING • 16 MODULES",
+            text = "COMPLETE LINUX PROGRAMMING • 16 MODULES + GIT",
             containerColor = MaterialTheme.colorScheme.secondary,
             contentColor = MaterialTheme.colorScheme.onSecondary
           )
@@ -155,8 +170,8 @@ fun LinuxHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           LinuxHomeTile(
-            title = "358 Topics",
-            subtitle = "16 Modules • Beg. to Adv.",
+            title = "376 Topics",
+            subtitle = "16 Modules + Git • Beg–Exp",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = MaterialTheme.colorScheme.primary,
             onClick = { onOpenTab(LinuxCourseTab.LESSONS) },
@@ -211,25 +226,29 @@ fun LinuxHomeTab(
     }
 
     item {
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        LinuxLevel.entries.forEach { lvl ->
-          val (bg, fg) = linuxLevelColors(lvl)
-          Card(
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = bg),
-            modifier = Modifier
-              .weight(1f)
-              .minimumInteractiveComponentSize()
-              .clickable { viewModel.openLevelFromHome(lvl) }
-              .testTag("linux_level_jump_${lvl.name.lowercase()}")
-          ) {
-            Column(modifier = Modifier.padding(10.dp)) {
-              Text(lvl.label, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = fg)
-              Text(
-                text = "${viewModel.allLessons.count { it.level == lvl }} topics",
-                fontSize = 11.sp,
-                color = fg
-              )
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        LinuxLevel.entries.chunked(2).forEach { pair ->
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            pair.forEach { lvl ->
+              val (bg, fg) = linuxLevelColors(lvl)
+              Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = bg),
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize()
+                  .clickable { viewModel.openLevelFromHome(lvl) }
+                  .testTag("linux_level_jump_${lvl.name.lowercase()}")
+              ) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                  Text(lvl.label, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = fg)
+                  Text(
+                    text = "${viewModel.allLessons.count { it.level == lvl }} topics",
+                    fontSize = 11.sp,
+                    color = fg
+                  )
+                }
+              }
             }
           }
         }
@@ -237,8 +256,16 @@ fun LinuxHomeTab(
     }
 
     item {
+      LinuxModuleProgressChartCard(
+        moduleProgress = coreModuleProgress,
+        gitModuleProgress = gitModuleProgress,
+        onOpenModule = { viewModel.openModuleFromHome(it) }
+      )
+    }
+
+    item {
       Text(
-        text = "16 Curriculum Modules",
+        text = "16 Core Modules + Git Workflow",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground

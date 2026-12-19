@@ -56,6 +56,7 @@ class LinuxProgressDataStore(private val context: Context) {
     val QUIZ_BEST_BEGINNER = intPreferencesKey("linux_quiz_best_beginner")
     val QUIZ_BEST_INTERMEDIATE = intPreferencesKey("linux_quiz_best_intermediate")
     val QUIZ_BEST_ADVANCED = intPreferencesKey("linux_quiz_best_advanced")
+    val QUIZ_BEST_EXPERT = intPreferencesKey("linux_quiz_best_expert")
     val LAST_OPENED_LESSON = stringPreferencesKey("linux_last_opened_lesson")
     val PRACTICE_HISTORY_JSON = stringPreferencesKey("linux_practice_history_json")
     val SAVED_SCRIPTS_JSON = stringPreferencesKey("linux_saved_scripts_json")
@@ -104,6 +105,7 @@ class LinuxProgressDataStore(private val context: Context) {
       beginnerQuizBest = prefs[Keys.QUIZ_BEST_BEGINNER] ?: 0,
       intermediateQuizBest = prefs[Keys.QUIZ_BEST_INTERMEDIATE] ?: 0,
       advancedQuizBest = prefs[Keys.QUIZ_BEST_ADVANCED] ?: 0,
+      expertQuizBest = prefs[Keys.QUIZ_BEST_EXPERT] ?: 0,
       lastOpenedLessonId = prefs[Keys.LAST_OPENED_LESSON]?.ifBlank { null } ?: "linux_t_001",
       practiceHistory = practiceHistory,
       savedScripts = savedScripts
@@ -201,6 +203,7 @@ class LinuxProgressDataStore(private val context: Context) {
         LinuxLevel.BEGINNER -> Keys.QUIZ_BEST_BEGINNER
         LinuxLevel.INTERMEDIATE -> Keys.QUIZ_BEST_INTERMEDIATE
         LinuxLevel.ADVANCED -> Keys.QUIZ_BEST_ADVANCED
+        LinuxLevel.EXPERT -> Keys.QUIZ_BEST_EXPERT
       }
       val existing = prefs[key] ?: 0
       if (score > existing) {

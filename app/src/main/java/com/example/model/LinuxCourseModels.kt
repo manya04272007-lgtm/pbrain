@@ -4,7 +4,7 @@ import com.example.network.InteractiveSessionState
 
 enum class LinuxCourseTab(val label: String) {
   HOME("Home"),
-  LESSONS("358 Topics"),
+  LESSONS("376 Topics"),
   COMMANDS("Commands Ref"),
   PROGRAMS("35 Programs"),
   PROJECTS("15 Projects"),
@@ -17,7 +17,8 @@ enum class LinuxCourseTab(val label: String) {
 enum class LinuxLevel(val label: String) {
   BEGINNER("Beginner"),
   INTERMEDIATE("Intermediate"),
-  ADVANCED("Advanced")
+  ADVANCED("Advanced"),
+  EXPERT("Expert")
 }
 
 enum class LinuxModule(
@@ -155,6 +156,14 @@ enum class LinuxModule(
     "Advanced",
     "Topics 344-358",
     "15 production-oriented Bash & C capstone tools with architecture, test inputs, and live Judge0 verification."
+  ),
+  MODULE_17(
+    17,
+    "Git & Linux Developer Workflow",
+    "17. Git & Dev",
+    "Beg. to Expert",
+    "Topics 359-370",
+    "Git setup & SSH keys, branching, rebasing, patch workflows, git bisect, internals, GNU Make, hooks, and worktrees."
   )
 }
 
@@ -406,6 +415,7 @@ data class LinuxCourseProgress(
   val beginnerQuizBest: Int = 0,
   val intermediateQuizBest: Int = 0,
   val advancedQuizBest: Int = 0,
+  val expertQuizBest: Int = 0,
   val lastOpenedLessonId: String = "linux_t_001",
   val practiceHistory: List<LinuxPracticeHistoryEntry> = emptyList(),
   val savedScripts: List<CSavedProgram> = emptyList()

@@ -35,7 +35,9 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -389,17 +391,19 @@ class LinuxCourseViewModel(
     }
     activePracticeJob = viewModelScope.launch(Dispatchers.IO) {
       try {
-        val res = codeExecutor(problem.language, snap.practiceCodeInput, snap.practiceStdinInput)
-        val safeOut = com.example.network.Judge0CompilerClient.capConsoleText(res.output)
-        val err = com.example.network.Judge0CompilerClient.capConsoleText(
+        val normalizedStdin = Judge0CompilerClient.normalizeStdinForExecution(problem.language, snap.practiceStdinInput)
+        val res = codeExecutor(problem.language, snap.practiceCodeInput, normalizedStdin)
+        val safeOut = Judge0CompilerClient.capConsoleText(res.output)
+        val err = Judge0CompilerClient.capConsoleText(
           listOf(res.compilerError, res.runtimeError).filter { it.isNotBlank() }.joinToString("\n"),
-          maxChars = com.example.network.Judge0CompilerClient.MAX_DISPLAY_ERROR_CHARS,
-          maxLines = com.example.network.Judge0CompilerClient.MAX_DISPLAY_ERROR_LINES
+          maxChars = Judge0CompilerClient.MAX_DISPLAY_ERROR_CHARS,
+          maxLines = Judge0CompilerClient.MAX_DISPLAY_ERROR_LINES
         )
+        val statusLabel = res.statusDescription.ifBlank { if (res.success) "Accepted" else "Failed" }
         _uiState.update {
           it.copy(
             isPracticeRunning = false,
-            practiceRunStatus = res.statusDescription.ifBlank { if (res.success) "Accepted" else "Failed" },
+            practiceRunStatus = if (res.success && err.isNotBlank()) "$statusLabel (with stderr)" else statusLabel,
             practiceRunOutput = safeOut,
             practiceRunError = err
           )
@@ -448,10 +452,20 @@ class LinuxCourseViewModel(
             return@forEachIndexed
           }
           if (idx > 0) delay(250L)
-          val res = codeExecutor(problem.language, snap.practiceCodeInput, tc.stdin)
-          if (res.compilerError.isNotBlank()) firstErr = res.compilerError
+          val normalizedStdin = Judge0CompilerClient.normalizeStdinForExecution(problem.language, tc.stdin)
+          val res = codeExecutor(problem.language, snap.practiceCodeInput, normalizedStdin)
           val err = listOf(res.compilerError, res.runtimeError).filter { it.isNotBlank() }.joinToString("\n")
-          val passed = res.success && err.isBlank() && normalizeOutput(res.output) == normalizeOutput(tc.expectedOutput)
+          val isFatalSyntaxOrCompile = res.compilerError.isNotBlank() || isFatalBashOrRuntimeFailure(problem.language, res)
+          if (isFatalSyntaxOrCompile) {
+            firstErr = res.compilerError.ifBlank {
+              res.runtimeError.ifBlank {
+                "Execution failed (${res.statusDescription.ifBlank { res.exitStatus ?: "non-zero exit" }})"
+              }
+            }
+          }
+          // Determine pass strictly by exit success, no compile error, and matching output; harmless stderr must not fail a passing run.
+          val passed = res.success && res.compilerError.isBlank() &&
+            normalizeOutput(res.output) == normalizeOutput(tc.expectedOutput)
           results.add(
             LinuxTestCaseResult(tc.label, tc.stdin, tc.expectedOutput, res.output.trimEnd(), passed, err, res.executionTimeSeconds, res.memoryKb)
           )
@@ -719,6 +733,7 @@ class LinuxCourseViewModel(
           preFilledBatchStdin = snap.stdin,
           executor = codeExecutor
         )
+        currentCoroutineContext().ensureActive()
         applyInteractiveSession(session)
       } catch (_: CancellationException) {
         _uiState.update { s ->
@@ -766,6 +781,7 @@ class LinuxCourseViewModel(
           userInput = inputLine,
           executor = codeExecutor
         )
+        currentCoroutineContext().ensureActive()
         applyInteractiveSession(session)
       } catch (_: CancellationException) {
         _uiState.update { s ->
@@ -811,6 +827,7 @@ class LinuxCourseViewModel(
           currentSession = snap.interactiveSession,
           executor = codeExecutor
         )
+        currentCoroutineContext().ensureActive()
         applyInteractiveSession(session)
       } catch (_: CancellationException) {
         _uiState.update { s ->
@@ -932,21 +949,39 @@ class LinuxCourseViewModel(
     }
     activeTerminalJob = viewModelScope.launch(Dispatchers.IO) {
       val collected = mutableListOf<LinuxTestCaseResult>()
+      var firstErr = ""
       try {
         snap.batchCases.forEachIndexed { idx, bc ->
+          if (firstErr.isNotEmpty()) {
+            collected.add(LinuxTestCaseResult(bc.label, bc.stdin, "", "", false, firstErr))
+            return@forEachIndexed
+          }
           if (idx > 0) delay(200L)
-          val res = codeExecutor(snap.selectedLanguage, snap.code, bc.stdin)
+          val normalizedStdin = Judge0CompilerClient.normalizeStdinForExecution(snap.selectedLanguage, bc.stdin)
+          val res = codeExecutor(snap.selectedLanguage, snap.code, normalizedStdin)
           val err = listOf(res.compilerError, res.runtimeError).filter { it.isNotBlank() }.joinToString("\n")
+          if (res.compilerError.isNotBlank() || isFatalBashOrRuntimeFailure(snap.selectedLanguage, res)) {
+            firstErr = res.compilerError.ifBlank {
+              res.runtimeError.ifBlank {
+                "Execution failed (${res.statusDescription.ifBlank { res.exitStatus ?: "non-zero exit" }})"
+              }
+            }
+          }
+          val passed = res.success && res.compilerError.isBlank()
           collected.add(
-            LinuxTestCaseResult(bc.label, bc.stdin, "", res.output.trimEnd(), res.success && err.isBlank(), err, res.executionTimeSeconds, res.memoryKb)
+            LinuxTestCaseResult(bc.label, bc.stdin, "", res.output.trimEnd(), passed, err, res.executionTimeSeconds, res.memoryKb)
           )
         }
+        currentCoroutineContext().ensureActive()
+        val passedCount = collected.count { it.passed }
         _uiState.update { s ->
           s.copy(
             terminalState = s.terminalState.copy(
-              isRunning = false, batchResults = collected,
-              statusDescription = "Batch Complete (${collected.count { it.passed }}/${collected.size} succeeded)",
-              statusMessage = "Executed ${collected.size} batch test cases."
+              isRunning = false,
+              batchResults = collected,
+              compilerError = if (firstErr.isNotBlank() && collected.any { !it.passed }) firstErr else "",
+              statusDescription = "Batch Complete ($passedCount/${collected.size} succeeded)",
+              statusMessage = if (firstErr.isNotBlank()) "Batch stopped on error: ${firstErr.lineSequence().firstOrNull().orEmpty()}" else "Executed ${collected.size} batch test cases."
             )
           )
         }
@@ -1018,5 +1053,23 @@ class LinuxCourseViewModel(
     if (total == 0) return 0
     val done = p.completedLessonIds.size + p.completedProgramIds.size + p.completedProjectIds.size + p.solvedPracticeIds.size + p.correctQuizIds.size
     return ((done.toFloat() / total.toFloat()) * 100f).toInt().coerceIn(0, 100)
+  }
+
+  private fun isFatalBashOrRuntimeFailure(language: CompilerLanguage, res: CodeExecutionResult): Boolean {
+    if (res.compilerError.isNotBlank()) return true
+    if (res.success) return false
+    // Any non-zero exit/syntax/runtime failure (especially Bash syntax error, unbound variable, command not found, or timeout)
+    // prevents remaining identical test cases from succeeding meaningfully.
+    val status = res.statusDescription.lowercase()
+    val err = res.runtimeError.lowercase()
+    return language == CompilerLanguage.BASH ||
+      status.contains("error") ||
+      status.contains("time limit") ||
+      status.contains("memory") ||
+      err.contains("syntax error") ||
+      err.contains("command not found") ||
+      err.contains("unbound variable") ||
+      err.contains("permission denied") ||
+      !res.success
   }
 }

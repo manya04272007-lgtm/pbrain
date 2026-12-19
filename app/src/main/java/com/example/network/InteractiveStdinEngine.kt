@@ -434,7 +434,20 @@ object InteractiveStdinProbe {
       |  if [ -n "${'$'}_pb_prompt" ]; then
       |    printf '%s' "${'$'}_pb_prompt"
       |  fi
-      |  if ! builtin read "${'$'}{_pb_args[@]}" "${'$'}@"; then
+      |  local _pb_rc=0
+      |  builtin read ${'$'}{_pb_args[@]+"${'$'}{_pb_args[@]}"} "${'$'}@" || _pb_rc=${'$'}?
+      |  if [ "${'$'}_pb_rc" -ne 0 ]; then
+      |    local _pb_got_data=0
+      |    local _pb_var=""
+      |    for _pb_var in "${'$'}@"; do
+      |      if [ -n "${'$'}{!_pb_var-}" ]; then
+      |        _pb_got_data=1
+      |        break
+      |      fi
+      |    done
+      |    if [ "${'$'}_pb_got_data" -eq 1 ]; then
+      |      return 0
+      |    fi
       |    printf '\n$WAIT_MARKER\n'
       |    exit 0
       |  fi
@@ -570,7 +583,11 @@ object InteractiveStdinSessionRunner {
       language = language,
       rawCode = rawCode,
       enteredInputs = initialInputs,
-      stdinOverride = if (preFilledBatchStdin.isNotEmpty()) preFilledBatchStdin else null,
+      stdinOverride = if (preFilledBatchStdin.isNotEmpty()) {
+        Judge0CompilerClient.normalizeStdinForExecution(language, preFilledBatchStdin)
+      } else {
+        null
+      },
       existingEntries = initialEntries,
       previousCommittedStdoutLength = 0,
       allowEofWait = mightNeedInteractiveStdin,

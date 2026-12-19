@@ -15,6 +15,7 @@ import com.example.data.LinuxLessonsM14Part2Data
 import com.example.data.LinuxLessonsM15Part1Data
 import com.example.data.LinuxLessonsM15Part2Data
 import com.example.data.LinuxLessonsM16Data
+import com.example.data.LinuxLessonsM17AndExpertData
 import com.example.data.LinuxLessonsM1Data
 import com.example.data.LinuxLessonsM2Part1Data
 import com.example.data.LinuxLessonsM2Part2Data
@@ -83,7 +84,15 @@ object LinuxCurriculumCatalog {
       LinuxLessonsM14Part2Data.lessons +
       LinuxLessonsM15Part1Data.lessons +
       LinuxLessonsM15Part2Data.lessons +
-      LinuxLessonsM16Data.lessons)
+      LinuxLessonsM16Data.lessons +
+      LinuxLessonsM17AndExpertData.lessons)
+      .map { lesson ->
+        if (lesson.id in LinuxLessonsM17AndExpertData.promotedExpertLessonIds && lesson.level != LinuxLevel.EXPERT) {
+          lesson.copy(level = LinuxLevel.EXPERT)
+        } else {
+          lesson
+        }
+      }
       .sortedBy { it.number }
   }
 

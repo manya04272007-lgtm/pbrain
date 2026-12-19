@@ -71,7 +71,7 @@ fun LinuxLessonDetailBody(
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             LinuxPillBadge(
-              text = "Topic #${lesson.number}/358",
+              text = "Topic #${lesson.number}/376",
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )

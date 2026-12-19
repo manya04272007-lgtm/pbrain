@@ -224,7 +224,7 @@ class WandboxBackupProvider(
       )
 
     val normalizedCode = Judge0CompilerClient.normalizeSourceWhitespace(rawCode)
-    val normalizedStdin = Judge0CompilerClient.normalizeSourceWhitespace(stdin)
+    val normalizedStdin = Judge0CompilerClient.normalizeStdinForExecution(language, stdin)
     val preparedCode = prepareCodeForWandbox(language, normalizedCode)
 
     val response = try {
@@ -582,7 +582,7 @@ class CodapiBackupProvider(
     }
 
     val normalizedCode = Judge0CompilerClient.normalizeSourceWhitespace(rawCode)
-    val normalizedStdin = Judge0CompilerClient.normalizeSourceWhitespace(stdin)
+    val normalizedStdin = Judge0CompilerClient.normalizeStdinForExecution(language, stdin)
     val basePreparedCode = Judge0CompilerClient.prepareSourceForExecution(language, normalizedCode)
     val preparedCode = if (language == CompilerLanguage.PYTHON && normalizedStdin.isNotEmpty()) {
       injectPythonStdin(basePreparedCode, normalizedStdin)
@@ -846,7 +846,7 @@ class JDoodleBackupProvider(
             clientId = secrets.jdoodleClientId,
             clientSecret = secrets.jdoodleClientSecret,
             script = preparedCode,
-            stdin = Judge0CompilerClient.normalizeSourceWhitespace(stdin),
+            stdin = Judge0CompilerClient.normalizeStdinForExecution(language, stdin),
             language = langSpec.first,
             versionIndex = langSpec.second
           )

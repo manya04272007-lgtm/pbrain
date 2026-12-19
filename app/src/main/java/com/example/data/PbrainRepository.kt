@@ -242,11 +242,11 @@ digest = hmac.new(b"secret-key", b"payload", hashlib.sha256).hexdigest()"""
     HomeTopicItem(
       id = "linux",
       title = "Linux",
-      subtitle = "Complete Linux, Bash Scripting, SysAdmin & POSIX C Programming (16 Modules)",
+      subtitle = "Complete Linux, Bash Scripting, SysAdmin, Git & POSIX C Programming (16 Core Modules + Git)",
       category = TopicCategory.LINUX,
       tag = "System & OS",
-      totalLessons = 358,
-      difficulty = "Beginner to Advanced",
+      totalLessons = 376,
+      difficulty = "Beginner to Expert",
       accentColor = PbrainCyanSecondary,
       keyConcepts = listOf(
         KeyConcept(
