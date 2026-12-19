@@ -115,7 +115,6 @@ import com.example.model.Screen
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Path
 import com.example.ui.components.GlobalSearchResultsSection
-import com.example.ui.components.HomeFeatureHighlightsStrip
 import com.example.ui.components.HomeQuickAccessSection
 import com.example.ui.components.LearningCategoriesSection
 import com.example.ui.components.PbrainAdaptiveWorkspace
@@ -399,15 +398,6 @@ private fun HomeScreenContent(
             viewModel.navigateTo(Screen.Learn)
           },
           onTakeQuizClick = { viewModel.navigateTo(Screen.QuizZone()) },
-          modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        // 7. Highlights Strip (Fast Execution, Reliable Compiler, Track Progress, Get Certificates)
-        HomeFeatureHighlightsStrip(
-          onFastExecutionClick = { viewModel.navigateTo(Screen.CodePlayground()) },
-          onReliableCompilerClick = { viewModel.navigateTo(Screen.CodingPractice()) },
-          onTrackProgressClick = { viewModel.navigateTo(Screen.Progress) },
-          onGetCertificatesClick = { viewModel.navigateTo(Screen.Progress) },
           modifier = Modifier.padding(horizontal = 16.dp)
         )
 
