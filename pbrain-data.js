@@ -53,9 +53,9 @@ const TRACKS = [
   },
   {
     id: "linux", title: "Linux & Shell Commands", short: "CLI", category: "Systems & Career", androidCategory: "Systems & Career", level: "Basic", tag: "System & OS",
-    lessons: 358, color: "#0284C7", langKey: "bash", dataFile: "linux",
-    subtitle: "Complete Linux, Bash Scripting, SysAdmin & POSIX C Programming (16 Modules)",
-    summary: "358 Linux lessons (M1–M16), 60 command guides, 35 shell scripts, 15 projects, 10 CLI missions & 30 interviews.",
+    lessons: 376, color: "#0284C7", langKey: "bash", dataFile: "linux",
+    subtitle: "15 Modules, Bash Scripting, Git Workflow, SysAdmin & POSIX C (Beginner–Expert)",
+    summary: "376 Linux lessons (M1–M17, Beginner–Expert), 70 commands, 35 shell scripts, 21 projects (6 guided CLI tools), 24 missions, 40 quizzes & 40 interviews.",
     sampleCode: 'echo "Shell script running on $(uname -s)"\nfor i in 1 2 3; do echo "Step $i"; done'
   },
   {

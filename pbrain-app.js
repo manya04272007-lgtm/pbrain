@@ -144,7 +144,7 @@ const PAGE_META = {
   "quiz-zone": { title: "PBrain Quiz Zone", sub: "16 Subjects (480 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
-  "linux-terminal": { title: "Linux CLI Simulator", sub: "Sandbox Bash Shell, 10 Missions & 60 Command Guides", tab: "practice" },
+  "linux-terminal": { title: "Linux CLI Simulator", sub: "15 Modules • Interactive Bash Sandbox • 24 Missions & 70 Command Guides", tab: "practice" },
   "interview-prep": { title: "Campus Interview Prep", sub: "25 Categories • 1,250 Verified MCQs, Guides & Coding", tab: "learn" },
   "mind-fresh": { title: "Mind Fresh Zone", sub: "15 Categories (1,530+ Qs), Memory Grid & Dev Memes", tab: "practice" },
   "roadmap": { title: "Career Learning Roadmaps", sub: "Full Stack, AI Engineer, Systems & Data Science", tab: "learn" },
@@ -727,6 +727,25 @@ function openTrackInLearn(trackId, lessonId, initialFilter, explicitTab) {
   navigateTo("learn");
   return PBrainCourseHub.open(trackId, lessonId, initialFilter, explicitTab);
 }
+function openLinuxModule(modId) {
+  const lxMods = (typeof PBrainLinux !== "undefined" && Array.isArray(PBrainLinux.LINUX_MODULES)) ? PBrainLinux.LINUX_MODULES : [];
+  const mod = lxMods.find(m => m.id === modId);
+  if (!mod) { return openTrackInLearn("linux"); }
+  if (mod.action === "interviews") { openCampusInterviewCategory("linux", "all"); return; }
+  if (mod.action === "missions") {
+    navigateTo("linux-terminal");
+    if (typeof PBrainLinux !== "undefined" && PBrainLinux.setSubTab) PBrainLinux.setSubTab("terminal");
+    return;
+  }
+  activeTrackId = "linux";
+  navigateTo("learn");
+  const targetTab = mod.action === "projects" ? "projects" : "lessons";
+  return PBrainCourseHub.open("linux", null, null, targetTab).then(() => {
+    if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.openLinuxCurriculumModule) {
+      PBrainCourseHub.openLinuxCurriculumModule(modId);
+    }
+  });
+}
 function openLessonReader(trackId) {
   activeTrackId = trackId;
   navigateTo("learn");
@@ -888,7 +907,18 @@ async function handleGlobalSearch(rawQuery) {
     (q.includes("interview") && (c.group === "placement" || c.title.toLowerCase().includes("interview")))
   ).slice(0, 6);
 
+  const lxModules = (typeof PBrainLinux !== "undefined" && Array.isArray(PBrainLinux.LINUX_MODULES))
+    ? PBrainLinux.LINUX_MODULES.filter(m =>
+        m.title.toLowerCase().includes(q) ||
+        m.desc.toLowerCase().includes(q) ||
+        m.level.toLowerCase().includes(q) ||
+        (m.filterKeywords || []).some(k => k.toLowerCase().includes(q))
+      ).slice(0, 5)
+    : [];
+
   const hits = [
+    ...lxModules.map(m =>
+      `<button class="quick-tile" type="button" onclick="openLinuxModule('${escapeHtml(m.id)}')"><span class="tile-title">${m.icon} Linux Module ${m.number}: ${escapeHtml(m.title)}</span><span class="tile-sub">${escapeHtml(m.level)} • ${escapeHtml(m.desc)}</span></button>`),
     ...matchedIvCats.map(c =>
       `<button class="quick-tile" type="button" onclick="openCampusInterviewCategory('${escapeHtml(c.id)}', 'all')"><span class="tile-title">${escapeHtml(c.icon)} Interview MCQs: ${escapeHtml(c.title)}</span><span class="tile-sub">50 Verified MCQs • Options, Feedback &amp; Explanations</span></button>`),
     ...ALGORITHMS.filter(a => a.title.toLowerCase().includes(q)).map(a =>

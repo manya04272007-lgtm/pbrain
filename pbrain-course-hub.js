@@ -11,6 +11,8 @@ const PBrainCourseHub = (() => {
   let lessonSearch = "";
   let lessonLevelFilter = "ALL";
   let lessonModuleFilter = "";
+  let lessonModuleKeywordFilter = "";
+  let projectFilter = "ALL";
   let programSearch = "";
   let quizFeedback = {};
   let lessonMcqFeedback = {};
@@ -169,6 +171,7 @@ const PBrainCourseHub = (() => {
 
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
+    if (u.includes("EXPERT")) return "EXPERT";
     if (u.includes("BEGINNER") || u.includes("BASIC")) return "BEGINNER";
     if (u.includes("INTERMEDIATE")) return "INTERMEDIATE";
     if (u.includes("ADVANCED")) return "ADVANCED";
@@ -457,7 +460,7 @@ const PBrainCourseHub = (() => {
     }
     if (trackMeta.id === "linux" && commands.length) {
       tiles.push({ title: `Commands Guide (${commands.length})`, sub: "Searchable flags, syntax & quick Bash", icon: "⌘", color: "#0284c7", action: "PBrainCourseHub.setTab('commands')" });
-      tiles.push({ title: "Bash & C Terminal", sub: "Sandbox scripts + full CLI Simulator", icon: ">_", color: "#0f766e", action: "PBrainCourseHub.setTab('terminal')" });
+      tiles.push({ title: "Bash & C Terminal", sub: "Sandbox shell + remote Judge0 compiler", icon: ">_", color: "#0f766e", action: "PBrainCourseHub.setTab('terminal')" });
     }
     if (programs.length) {
       tiles.push({ title: `Runnable Programs (${programs.length})`, sub: "Copy, run and inspect output step-by-step", icon: "💻", color: "#2563eb", action: "PBrainCourseHub.setTab('programs')" });
@@ -493,8 +496,8 @@ const PBrainCourseHub = (() => {
           </button>`).join("")}
       </div>`;
 
-    // 3. Learning Level Progress Jump Cards (Beginner / Intermediate / Advanced)
-    const lvlStats = ["BEGINNER", "INTERMEDIATE", "ADVANCED"].map(lv => {
+    // 3. Learning Level Progress Jump Cards (Beginner / Intermediate / Advanced / Expert)
+    const lvlStats = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"].map(lv => {
       const items = lessons.map((l, idx) => ({ l, idx })).filter(x => normalizeLevel(x.l.level) === lv);
       const doneCnt = items.filter(x => isLessonDone(trackMeta.id, x.l, x.idx)).length;
       return { lv, count: items.length, doneCnt };
@@ -742,18 +745,55 @@ const PBrainCourseHub = (() => {
         ${renderPairGrid("Python & AI Toolchain Setup", ov.pythonAndToolsSetup)}`;
     } else if (trackMeta.id === "linux") {
       const allMods = groupLessonsByModule(lessons);
+      const lxMods = typeof PBrainLinux !== "undefined" && Array.isArray(PBrainLinux.LINUX_MODULES) ? PBrainLinux.LINUX_MODULES : [];
+      const doneProjects = projects.filter(pr => (appState.completedLessonIds || []).includes(`project::linux::${pr.id}`)).length;
+      const doneMissions = (appState.completedMissions || []).length;
+      const totalMissions = typeof PBrainLinux !== "undefined" && PBrainLinux.MISSIONS ? PBrainLinux.MISSIONS.length : 24;
       structuredHtml += `
-        ${ov.terminalEnvironmentNote ? `<div class="explain-box"><span>🖥️</span><div><strong>Execution Honesty Notice:</strong> ${escapeHtml(ov.terminalEnvironmentNote)}</div></div>` : ""}
-        <div class="course-section-heading"><span>Linux 16-Module Mastery Grid (${allMods.length})</span></div>
-        <div class="course-level-cards-grid">
-          ${allMods.map((g, gi) => {
-            const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
-            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
-              <div class="section-head"><strong style="font-size:0.8rem;">${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#0284c7;"></div></div>
-            </button>`;
-          }).join("")}
+        ${ov.terminalEnvironmentNote ? `<div class="explain-box"><span>🖥️</span><div><strong>Simulated Sandbox vs Remote Compiler:</strong> Quick Shell &amp; Interactive CLI simulate commands safely in browser memory (never executing on host OS). Topic Code Runners &amp; Terminal Compiler run Bash 5.0 / GCC remotely.</div></div>` : ""}
+        <div class="course-section-heading">
+          <span>Linux Programming Dashboard — 15 Core Modules</span>
+          <span class="section-sub">${doneProjects}/${projects.length} Projects • ${doneMissions}/${totalMissions} CLI Missions</span>
         </div>
+        ${lxMods.length ? `
+          <div class="linux-module-grid">
+            ${lxMods.map(m => {
+              const matched = lessons.map((l, idx) => ({ l, idx })).filter(x => {
+                const modMatch = !m.modules.length || m.modules.includes(x.l.module);
+                if (!modMatch) return false;
+                if (!m.filterKeywords || !m.filterKeywords.length) return true;
+                const hay = `${x.l.topicName || ""} ${x.l.definition || ""}`.toLowerCase();
+                return m.filterKeywords.some(kw => hay.includes(kw));
+              });
+              const doneCnt = matched.filter(x => isLessonDone("linux", x.l, x.idx)).length;
+              const pct = matched.length ? Math.round((doneCnt / matched.length) * 100) : (m.action === "projects" && projects.length ? Math.round((doneProjects / projects.length) * 100) : m.action === "missions" ? Math.round((doneMissions / totalMissions) * 100) : 0);
+              return `<div class="linux-module-card">
+                <div class="section-head">
+                  <div class="icon-header-left">
+                    <div class="sq-icon-badge" style="background:${escapeHtml(m.color)}1f;color:${escapeHtml(m.color)};">${m.icon}</div>
+                    <div>
+                      <div style="font-weight:800;font-size:0.86rem;">${m.number}. ${escapeHtml(m.title)}</div>
+                      <span class="diff-badge">${escapeHtml(m.level)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="section-sub">${escapeHtml(m.desc)}</div>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${escapeHtml(m.color)};"></div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;">
+                  <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainCourseHub.openLinuxCurriculumModule('${escapeHtml(m.id)}')" type="button">${m.action ? "Open Section →" : `${matched.length} Topics →`}</button>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>` : `
+          <div class="course-level-cards-grid">
+            ${allMods.map(g => {
+              const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
+              return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
+                <div class="section-head"><strong style="font-size:0.8rem;">${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#0284c7;"></div></div>
+              </button>`;
+            }).join("")}
+          </div>`}
         ${renderComparisonTable("Linux vs Windows / macOS", ["Aspect", "Linux", "Windows / macOS"], ov.osComparisons, r => [r.aspect, r.linuxValue, r.comparisonValue])}
         ${Array.isArray(ov.sections) && ov.sections.length ? `
           <div class="course-section-heading">Linux Systems &amp; Architecture Briefs (${ov.sections.length})</div>
@@ -964,7 +1004,7 @@ const PBrainCourseHub = (() => {
               </div>
             </div>` : ""}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input class="search-input" style="flex:1;min-width:200px;" value="${escapeHtml(linuxCmdSearch)}" placeholder="Search 60 commands (grep, chmod, awk, ss, tar...)" oninput="PBrainCourseHub.setLinuxCmdSearch(this.value)" />
+            <input id="chLinuxCmdSearchInput" class="search-input" style="flex:1;min-width:200px;" value="${escapeHtml(linuxCmdSearch)}" placeholder="Search ${cmds.length} commands (git, grep, chmod, awk, crontab, ss...)" oninput="PBrainCourseHub.setLinuxCmdSearch(this.value)" />
           </div>
           <div class="chip-row">${cats.map(c => `<button class="chip ${linuxCmdCat === c ? "active" : ""}" onclick="PBrainCourseHub.setLinuxCmdCat('${escapeHtml(c)}')" type="button">${c === "ALL" ? `All (${cmds.length})` : escapeHtml(c)}</button>`).join("")}</div>
         </div>
@@ -976,7 +1016,7 @@ const PBrainCourseHub = (() => {
               <div style="font-size:0.76rem;color:var(--text-secondary);margin:3px 0;">${escapeHtml(c.summary || c.description || "")}</div>
               ${c.syntax ? `<pre style="margin-top:4px;">${escapeHtml(c.syntax)}</pre>` : ""}
               ${renderBullets("Flags", c.options)}
-              ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:32px;margin-top:6px;" onclick="PBrainCourseHub.runCommandDoc(${origIdx})" type="button">▶ Run Example in Bash</button>` : ""}
+              ${c.runnableExample ? `<button class="btn btn-outline" style="min-height:36px;margin-top:6px;" onclick="PBrainCourseHub.runCommandDoc(${origIdx})" type="button">▶ Run Example in Bash</button>` : ""}
             </div>`;
           }).join("")}
         </div>
@@ -992,11 +1032,12 @@ const PBrainCourseHub = (() => {
       linuxTerm.stdin = s.stdin;
     }
     const saved = (appState.savedSandboxScripts || []).filter(s => s.courseId === "linux");
+    const missionTotal = typeof PBrainLinux !== "undefined" && PBrainLinux.MISSIONS ? PBrainLinux.MISSIONS.length : 24;
     return `
       <div class="card">
         <div class="section-head">
-          <div><div class="section-title">Linux Terminal &amp; C Runtime</div><div class="section-sub">Execute real Bash 5.0.0 shell scripts or C (GCC) programs via Judge0/Wandbox</div></div>
-          <button class="btn btn-indigo" style="min-height:36px;" onclick="navigateTo('linux-terminal')" type="button">Open Full CLI Simulator (10 Missions) →</button>
+          <div><div class="section-title">Linux Terminal &amp; C Runtime</div><div class="section-sub">Remote Judge0 Execution (Bash 5.0.0 / GCC 14.1.0 POSIX) — distinct from browser-simulated Sandbox FS</div></div>
+          <button class="btn btn-indigo" style="min-height:38px;" onclick="navigateTo('linux-terminal')" type="button">Open Full CLI Simulator (${missionTotal} Missions) →</button>
         </div>
         <div class="chip-row">
           <button class="chip ${linuxTerm.lang === "bash" ? "active" : ""}" onclick="PBrainCourseHub.setLinuxTermLang('bash')" type="button">Bash 5.0.0 Shell</button>
@@ -1547,7 +1588,7 @@ const PBrainCourseHub = (() => {
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;">
           <input class="search-input" id="chLessonSearchInput" style="flex:1;min-width:200px;" value="${escapeHtml(lessonSearch)}" placeholder="Search ${allLessons.length} ${escapeHtml(trackMeta.short)} topics..." oninput="PBrainCourseHub.setLessonSearch(this.value)" />
           <div class="chip-row">
-            ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"].map(lv =>
+            ${["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED", ...(allLessons.some(l => normalizeLevel(l.level) === "EXPERT") ? ["EXPERT"] : [])].map(lv =>
               `<button class="chip ${lessonLevelFilter === lv ? "active" : ""}" onclick="PBrainCourseHub.setLessonLevel('${lv}')" type="button">${lv}</button>`
             ).join("")}
           </div>
@@ -2003,11 +2044,15 @@ const PBrainCourseHub = (() => {
     } else if (activeSubTab === "lessons") {
       const q = lessonSearch.trim().toLowerCase();
       const modF = lessonModuleFilter.trim().toLowerCase();
+      const modList = modF ? modF.split(",").map(s => s.trim()).filter(Boolean) : [];
+      const kwList = lessonModuleKeywordFilter ? lessonModuleKeywordFilter.split(",").map(s => s.trim().toLowerCase()).filter(Boolean) : [];
       const filtered = lessons.filter(l => {
         const lvlOk = lessonLevelFilter === "ALL" || normalizeLevel(l.level) === lessonLevelFilter;
-        const modOk = !modF || String(l.module || l.sectionTag || l.category || "").trim().toLowerCase() === modF;
+        const lMod = String(l.module || l.sectionTag || l.category || "").trim().toLowerCase();
+        const modOk = !modList.length || modList.includes(lMod);
         const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""} ${l.tech || ""} ${l.definition || ""}`.toLowerCase();
-        return lvlOk && modOk && (!q || txt.includes(q));
+        const kwOk = !kwList.length || kwList.some(kw => txt.includes(kw));
+        return lvlOk && modOk && kwOk && (!q || txt.includes(q));
       });
       currentFilteredLessons = filtered;
       if (selectedLessonIdx >= filtered.length) selectedLessonIdx = 0;
@@ -2101,16 +2146,45 @@ const PBrainCourseHub = (() => {
           </div>`;
         }).join("")}</div>`;
     } else if (activeSubTab === "projects") {
+      const hasFeatured = projects.some(pr => pr.featuredGuide);
+      const filteredProjs = projects.filter(pr => {
+        if (projectFilter === "FEATURED") return !!pr.featuredGuide;
+        if (projectFilter === "ALL") return true;
+        return normalizeLevel(pr.difficulty || pr.level) === projectFilter;
+      });
+      const doneSet = new Set(appState.completedLessonIds || []);
+      const doneProjCount = projects.filter(pr => doneSet.has(`project::${trackMeta.id}::${pr.id}`)).length;
+      const projPct = projects.length ? Math.round((doneProjCount / projects.length) * 100) : 0;
       bodyHtml += `<div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="section-title">Mini-Projects (${projects.length})</div><div class="grid-2">${projects.map((pr, i) => {
+        <div class="card linux-project-done-bar">
+          <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="section-title">Practical Projects (${projects.length})</div>
+              <div class="section-sub">Complete hands-on builds with source code, step-by-step explanation, expected output &amp; completion tracking</div>
+            </div>
+            <span class="diff-badge ${doneProjCount === projects.length && projects.length ? "done" : ""}">${doneProjCount} / ${projects.length} Completed (${projPct}%)</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${projPct}%;background:#059669;"></div></div>
+          <div class="chip-row">
+            <button class="chip ${projectFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setProjectFilter('ALL')" type="button">All (${projects.length})</button>
+            ${hasFeatured ? `<button class="chip ${projectFilter === "FEATURED" ? "active" : ""}" onclick="PBrainCourseHub.setProjectFilter('FEATURED')" type="button">⭐ Featured Guided Tools (${projects.filter(x => x.featuredGuide).length})</button>` : ""}
+            ${["BEGINNER", "INTERMEDIATE", "ADVANCED"].map(lv => `<button class="chip ${projectFilter === lv ? "active" : ""}" onclick="PBrainCourseHub.setProjectFilter('${lv}')" type="button">${lv}</button>`).join("")}
+          </div>
+        </div>
+        <div class="grid-2">${filteredProjs.map((pr, i) => {
+          const origIdx = projects.indexOf(pr);
           const isWeb = !!(pr.htmlCode || pr.cssCode);
           const fullHtml = isWeb ? (pr.cssCode ? `<style>${pr.cssCode}</style>\n${pr.htmlCode || ""}` : (pr.htmlCode || "")) : "";
           const code = isWeb ? fullHtml : (pr.code || pr.sourceCode || pr.starterCode || "");
           const desc = pr.projectDescription || pr.description || pr.overview || pr.projectIntroduction || pr.problemStatement || pr.summary || pr.goal || "";
           const obj = pr.objective || pr.projectObjective || pr.businessImpact || "";
           const expOut = pr.expectedOutput || pr.expectedResult || pr.projectResult || pr.expectedPreview || "";
-          return `<div class="card">
-            <div class="section-head"><div style="font-weight:800;">#${pr.number || i + 1} ${escapeHtml(pr.title || pr.name)}</div><span class="diff-badge">${escapeHtml(normalizeLevel(pr.difficulty || pr.level))}</span></div>
+          const pDone = doneSet.has(`project::${trackMeta.id}::${pr.id}`);
+          return `<div class="card ${pDone ? "is-done" : ""}" data-testid="project_card_${escapeHtml(String(pr.id || origIdx))}">
+            <div class="section-head" style="flex-wrap:wrap;gap:6px;">
+              <div style="font-weight:800;">#${pr.number || origIdx + 1} ${escapeHtml(pr.title || pr.name)}${pr.featuredGuide ? ` <span class="diff-badge done">Guided Tool</span>` : ""}</div>
+              <span class="diff-badge">${escapeHtml(normalizeLevel(pr.difficulty || pr.level))}</span>
+            </div>
             ${desc ? `<p style="font-size:0.78rem;color:var(--text-secondary);white-space:pre-wrap;">${escapeHtml(desc)}</p>` : ""}
             ${obj ? `<div class="explain-box" style="font-size:0.76rem;"><span>🎯</span><div><strong>Objective:</strong> ${escapeHtml(obj)}</div></div>` : ""}
             ${renderBullets("Requirements & Tools", pr.requirements || pr.pipelineSteps || pr.requiredLibraries || pr.toolsUsed || pr.requiredTools)}
@@ -2118,8 +2192,11 @@ const PBrainCourseHub = (() => {
             ${pr.htmlCode ? `<pre class="code-pre">${escapeHtml(pr.htmlCode)}</pre>` : ""}
             ${pr.cssCode ? `<pre class="code-pre">/* CSS */\n${escapeHtml(pr.cssCode)}</pre>` : ""}
             ${!isWeb && code ? `<pre class="code-pre">${escapeHtml(code)}</pre>` : ""}
-            ${code ? `<button class="btn btn-primary" onclick="PBrainCourseHub.runProject(${i})" type="button">▶ ${isWeb ? "Open & Preview Project" : "Run Project in Compiler"}</button>` : ""}
-            ${renderBullets("Step-by-Step Guide", pr.stepByStepExplanation || pr.codeExplanation)}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${code ? `<button class="btn btn-primary" style="min-height:42px;" onclick="PBrainCourseHub.runProject(${origIdx})" type="button">▶ ${isWeb ? "Open & Preview Project" : "Run Project in Compiler"}</button>` : ""}
+              <button class="btn ${pDone ? "btn-emerald" : "btn-outline"}" style="min-height:42px;" data-testid="project_complete_btn_${escapeHtml(String(pr.id || origIdx))}" onclick="PBrainCourseHub.toggleProjectComplete('${escapeHtml(String(pr.id))}')" type="button">${pDone ? "✓ Completed" : "✓ Mark Completed"}</button>
+            </div>
+            ${renderBullets("Step-by-Step Explanation", pr.stepByStepExplanation || pr.codeExplanation)}
             ${expOut ? `<div class="result-box"><pre style="white-space:pre-wrap;font-size:0.74rem;">${escapeHtml(expOut)}</pre></div>` : ""}
           </div>`;
         }).join("")}</div></div>`;
@@ -2239,7 +2316,7 @@ const PBrainCourseHub = (() => {
         PBrainVisuals.renderExecutionVisuals(tvh, rState.res);
       }
     }
-    if (focusId && (focusId === "chLessonSearchInput" || focusId === "chInterviewSearchInput")) {
+    if (focusId && (focusId === "chLessonSearchInput" || focusId === "chInterviewSearchInput" || focusId === "chLinuxCmdSearchInput")) {
       const inp = document.getElementById(focusId);
       if (inp) {
         inp.focus();
@@ -2276,6 +2353,8 @@ const PBrainCourseHub = (() => {
       lessonSearch = initialFilter && initialFilter !== "__practice__" ? initialFilter : "";
       lessonLevelFilter = "ALL";
       lessonModuleFilter = "";
+      lessonModuleKeywordFilter = "";
+      projectFilter = "ALL";
       programSearch = "";
       interviewSearch = "";
       quizFeedback = {};
@@ -2354,6 +2433,7 @@ const PBrainCourseHub = (() => {
       topicViewOpen = false;
       lessonLevelFilter = level || "ALL";
       lessonModuleFilter = "";
+      lessonModuleKeywordFilter = "";
       lessonSearch = "";
       selectedLessonIdx = 0;
       render();
@@ -2363,13 +2443,49 @@ const PBrainCourseHub = (() => {
       activeSubTab = "lessons";
       topicViewOpen = false;
       lessonModuleFilter = modName || "";
+      lessonModuleKeywordFilter = "";
       lessonLevelFilter = "ALL";
       lessonSearch = "";
       selectedLessonIdx = 0;
       render();
       notifyRouteSync();
     },
-    clearModuleFilter() { lessonModuleFilter = ""; selectedLessonIdx = 0; render(); notifyRouteSync(); },
+    clearModuleFilter() { lessonModuleFilter = ""; lessonModuleKeywordFilter = ""; selectedLessonIdx = 0; render(); notifyRouteSync(); },
+    setProjectFilter(pf) { projectFilter = pf || "ALL"; render(); },
+    toggleProjectComplete(projId) {
+      if (!trackMeta || !projId) return;
+      ensureHubState();
+      const key = `project::${trackMeta.id}::${projId}`;
+      const idx = appState.completedLessonIds.indexOf(key);
+      if (idx >= 0) {
+        appState.completedLessonIds.splice(idx, 1);
+      } else {
+        appState.completedLessonIds.push(key);
+        const pr = ((courseData && courseData.projects) || []).find(x => String(x.id) === String(projId));
+        if (typeof recordActivity === "function") {
+          recordActivity(`Completed ${trackMeta.short} Project: ${pr ? pr.title : projId}`);
+        }
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      render();
+    },
+    openLinuxCurriculumModule(modId) {
+      const lxMods = typeof PBrainLinux !== "undefined" && Array.isArray(PBrainLinux.LINUX_MODULES) ? PBrainLinux.LINUX_MODULES : [];
+      const m = lxMods.find(x => x.id === modId);
+      if (!m) return;
+      if (m.action === "projects") { this.setTab("projects"); return; }
+      if (m.action === "interviews") { this.setTab("interviews"); return; }
+      if (m.action === "missions") { navigateTo("linux-terminal"); return; }
+      activeSubTab = "lessons";
+      topicViewOpen = false;
+      lessonModuleFilter = (m.modules || []).join(",");
+      lessonModuleKeywordFilter = (m.filterKeywords || []).join(",");
+      lessonLevelFilter = "ALL";
+      lessonSearch = "";
+      selectedLessonIdx = 0;
+      render();
+      notifyRouteSync();
+    },
     toggleCKannada() {
       ensureHubState();
       appState.cKannadaMode = !appState.cKannadaMode;

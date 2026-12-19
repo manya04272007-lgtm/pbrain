@@ -326,7 +326,7 @@
                     <div class="sq-icon-badge" style="background:#F3E8FF;color:#7C3AED;">💻</div>
                     <div>
                       <div class="section-title">Linux CLI Practice Simulator</div>
-                      <div class="section-sub">Interactive bash sandbox with 10 guided missions</div>
+                      <div class="section-sub">15 Modules • 24 Tiered Missions • Interactive Bash Sandbox</div>
                     </div>
                   </div>
                   <button class="btn" style="background:#7C3AED;color:#fff;min-height:38px;" data-nav="linux-terminal" type="button">Practice →</button>
@@ -775,31 +775,44 @@
           </div>
         </section>
 
-        <!-- 11. LINUX TERMINAL SIMULATOR & 60 COMMAND GUIDES SCREEN -->
+        <!-- 11. LINUX PROGRAMMING HUB, TERMINAL SIMULATOR & 70 COMMAND GUIDES -->
         <section class="page" id="page-linux-terminal" aria-label="Linux Terminal Simulator">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">Linux CLI Simulator &amp; 60 Command Guides</div><div class="section-sub">Supports pipes (|), redirects (&gt; / &gt;&gt;), &&amp; / || / ;, env vars, jobs, grep, find, sed, awk &amp; 10 missions</div></div>
+                <div>
+                  <div class="section-title">Linux Programming &amp; Interactive CLI Simulator</div>
+                  <div class="section-sub">15 Modules (Beginner to Expert) • Simulated Browser Sandbox (zero host execution) vs Remote Bash Compiler</div>
+                </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="top-pill-btn accent" onclick="openCoursePractice('linux')" type="button">⚡ Linux Practice Zone (12) →</button>
+                  <button class="top-pill-btn accent" onclick="openTrackInLearn('linux', null, null, 'lessons')" type="button">📚 376 Lessons</button>
+                  <button class="top-pill-btn" onclick="openTrackInLearn('linux', null, null, 'projects')" type="button">🚀 6 Guided Projects</button>
+                  <button class="top-pill-btn" onclick="openCampusInterviewCategory('linux', 'all')" type="button">🎯 50 Interview MCQs</button>
+                  <button class="top-pill-btn" onclick="PBrainLinux.toggleScratchpad()" type="button">📝 Bash Scratchpad</button>
                   <button class="top-pill-btn" onclick="PBrainLinux.reset()" type="button">Reset Sandbox FS</button>
                 </div>
               </div>
               <div class="chip-row" id="linuxSubTabs"></div>
               <div id="linuxTermPanel" style="display:flex;flex-direction:column;gap:12px;">
                 <div class="linux-term-wrap">
-                  <div class="linux-term-head"><span>student@pbrain:~</span><span>Full Sandbox Shell</span></div>
+                  <div class="linux-term-head">
+                    <span>student@pbrain:~</span>
+                    <span class="linux-mode-badge">Simulated Browser Sandbox • Safe FS (No Host OS Execution)</span>
+                  </div>
                   <div class="linux-term-log" id="linuxTermLog"></div>
                   <div class="linux-term-input-row">
                     <span class="linux-term-prompt" id="linuxPromptPath">student@pbrain:~$</span>
-                    <input class="linux-term-input" id="linuxTermInput" placeholder="Try: ls -la | grep server or help" onkeydown="if(event.key==='Enter')PBrainLinux.runInput()" />
+                    <input class="linux-term-input" id="linuxTermInput" autocomplete="off" spellcheck="false" placeholder="Type command (Tab to autocomplete, ↑/↓ history, try: ls -la | grep server)" onkeydown="PBrainLinux.handleKeyDown(event)" oninput="PBrainLinux.onTermInput(this.value)" />
                     <button class="top-pill-btn accent" onclick="PBrainLinux.runInput()" type="button">Run</button>
                   </div>
                 </div>
-                <div class="section-title" style="margin-top:4px;">10 Guided Linux Missions (Tap to Execute)</div>
+                <div id="linuxAutocompleteHost"></div>
+                <div id="linuxScratchpadHost"></div>
+                <div id="linuxExplainHost"></div>
+                <div class="section-title" style="margin-top:4px;">24 Guided Linux Practice Missions (Beginner to Expert)</div>
                 <div id="linuxMissionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
               </div>
+              <div id="linuxModulesPanel" style="display:none;flex-direction:column;gap:12px;"></div>
               <div id="linuxDocsPanel" style="display:none;flex-direction:column;gap:10px;"></div>
             </div>
           </div>
