@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.LooksOne
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,7 +82,8 @@ fun MindFreshOverviewDashboard(
   progress: MindFreshProgressData,
   onStartDailyChallenge: () -> Unit,
   onOpenMemes: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  onOpenMissingWords: () -> Unit = {}
 ) {
   val todayCompleted = progress.completedDailyDates.contains(MindFreshRepository.currentDateKey())
 
@@ -185,6 +187,66 @@ fun MindFreshOverviewDashboard(
           }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open Daily Challenge", tint = Color.White)
+      }
+    }
+
+    Card(
+      shape = RoundedCornerShape(18.dp),
+      colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(18.dp))
+        .clickable { onOpenMissingWords() }
+        .testTag("mw_launcher_card")
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(Brush.linearGradient(listOf(Color(0xFF3E9EE2), Color(0xFF43C4AA))))
+          .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+          Box(
+            modifier = Modifier
+              .size(44.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(Color.White.copy(alpha = 0.24f)),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(Icons.Default.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+          }
+          Spacer(modifier = Modifier.width(12.dp))
+          Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                text = "Find the Missing Words",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                color = Color.White
+              )
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color(0xFFFFCA3A)
+              ) {
+                Text(
+                  text = "NEW",
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  color = Color(0xFF451A03),
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+                )
+              }
+            }
+            Text(
+              text = "13 Languages • 52 Levels • Tap or Drag Letters",
+              fontSize = 11.5.sp,
+              color = Color.White.copy(alpha = 0.94f)
+            )
+          }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open Find the Missing Words", tint = Color.White)
       }
     }
   }

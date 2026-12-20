@@ -300,13 +300,13 @@ private fun CategoriesHubList(
             }
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "16 Core CS & Programming Tracks",
+                text = "${QuizZoneCategory.entries.size} Core CS & Programming Tracks",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = QuizZonePalette.TextPrimary
               )
               Text(
-                text = "480+ curated Easy, Medium & Interview-Hard MCQs",
+                text = "${uiState.totalBankQuestionsCount} curated Easy, Medium & Advanced MCQs",
                 fontSize = 12.sp,
                 color = QuizZonePalette.TextSecondary
               )
@@ -314,7 +314,7 @@ private fun CategoriesHubList(
           }
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniStatPill("Completed", "${uiState.totalQuizzesCompleted}", QuizZonePalette.BlueSoft, QuizZonePalette.Blue, Modifier.weight(1f))
-            MiniStatPill("Tracks", "${uiState.categoriesPracticedCount}/16", QuizZonePalette.PurpleSoft, QuizZonePalette.Purple, Modifier.weight(1f))
+            MiniStatPill("Tracks", "${uiState.categoriesPracticedCount}/${QuizZoneCategory.entries.size}", QuizZonePalette.PurpleSoft, QuizZonePalette.Purple, Modifier.weight(1f))
             MiniStatPill("Avg Score", "${uiState.overallAveragePercentage}%", QuizZonePalette.EmeraldSoft, QuizZonePalette.Emerald, Modifier.weight(1f))
           }
         }
@@ -403,7 +403,7 @@ private fun CategoriesHubList(
               },
               modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-              Text("Show All 16 Subjects", color = QuizZonePalette.Blue, fontWeight = FontWeight.Bold)
+              Text("Show All ${QuizZoneCategory.entries.size} Subjects", color = QuizZonePalette.Blue, fontWeight = FontWeight.Bold)
             }
           }
         }
@@ -548,7 +548,7 @@ private fun ProgressHubList(
               .clip(RoundedCornerShape(4.dp))
           )
           Text(
-            text = "${uiState.categoriesPracticedCount} of 16 subjects practiced • ${uiState.totalQuizzesCompleted} quizzes completed • Best score ${uiState.overallBestPercentage}%",
+            text = "${uiState.categoriesPracticedCount} of ${QuizZoneCategory.entries.size} subjects practiced • ${uiState.totalQuizzesCompleted} quizzes completed • Best score ${uiState.overallBestPercentage}%",
             fontSize = 12.sp,
             color = QuizZonePalette.TextSecondary
           )

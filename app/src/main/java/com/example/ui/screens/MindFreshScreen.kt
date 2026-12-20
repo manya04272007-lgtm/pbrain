@@ -59,8 +59,11 @@ import com.example.ui.screens.mindfresh.MindFreshChallengeArenaView
 import com.example.ui.screens.mindfresh.MindFreshColorfulCategoryCard
 import com.example.ui.screens.mindfresh.MindFreshOverviewDashboard
 import com.example.ui.screens.mindfresh.MindFreshSummaryCard
+import com.example.ui.screens.mindfresh.MissingWordsGameScreen
 import com.example.ui.viewmodel.MindFreshViewMode
 import com.example.ui.viewmodel.MindFreshViewModel
+import com.example.ui.viewmodel.MissingWordsScreenMode
+import com.example.ui.viewmodel.MissingWordsViewModel
 import com.example.ui.viewmodel.PbrainUiState
 import com.example.ui.viewmodel.PbrainViewModel
 
@@ -81,16 +84,25 @@ fun MindFreshScreen(
     factory = MindFreshViewModel.provideFactory(LocalContext.current)
   )
 ) {
+  val context = LocalContext.current
+  val missingWordsViewModel: MissingWordsViewModel = viewModel(
+    factory = MissingWordsViewModel.factory(context)
+  )
   val mfState by mindFreshViewModel.uiState.collectAsStateWithLifecycle()
+  val mwState by missingWordsViewModel.uiState.collectAsStateWithLifecycle()
   val activeHomeTab = uiState.activeMindFreshTab
 
   LaunchedEffect(activeHomeTab) {
     mindFreshViewModel.applyHomeTabLink(activeHomeTab)
   }
 
-  val navigateBackAction = remember(viewModel, mindFreshViewModel) {
+  val navigateBackAction = remember(viewModel, mindFreshViewModel, missingWordsViewModel) {
     {
-      if (mindFreshViewModel.uiState.value.viewMode != MindFreshViewMode.CATEGORY_HUB) {
+      if (mindFreshViewModel.uiState.value.viewMode == MindFreshViewMode.FIND_MISSING_WORDS &&
+        missingWordsViewModel.uiState.value.screenMode == MissingWordsScreenMode.PLAYING
+      ) {
+        missingWordsViewModel.openLevelMap()
+      } else if (mindFreshViewModel.uiState.value.viewMode != MindFreshViewMode.CATEGORY_HUB) {
         mindFreshViewModel.openHub()
       } else {
         viewModel.navigateBack()
@@ -100,49 +112,68 @@ fun MindFreshScreen(
   }
 
   BackHandler(enabled = mfState.viewMode != MindFreshViewMode.CATEGORY_HUB) {
-    mindFreshViewModel.openHub()
+    if (mfState.viewMode == MindFreshViewMode.FIND_MISSING_WORDS &&
+      mwState.screenMode == MissingWordsScreenMode.PLAYING
+    ) {
+      missingWordsViewModel.openLevelMap()
+    } else {
+      mindFreshViewModel.openHub()
+    }
   }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
-    containerColor = Color.White,
+    containerColor = if (mfState.viewMode == MindFreshViewMode.FIND_MISSING_WORDS) Color(0xFFE7F4FD) else Color.White,
     topBar = {
-      TopAppBar(
-        title = {
-          Column {
-            Text(
-              text = "Mind Fresh Zone",
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-            Text(
-              text = if (mfState.cachedCategoryCounts.isNotEmpty()) {
-                "Brain Training • ${mfState.cachedCategoryCounts.size}/15 Categories Cached Offline"
-              } else {
-                "Brain Training • 15 Categories • Daily Rewards"
-              },
-              style = MaterialTheme.typography.labelSmall,
-              color = Color(0xFF64748B)
-            )
-          }
-        },
-        navigationIcon = {
-          IconButton(
-            onClick = navigateBackAction,
-            modifier = Modifier.testTag("mind_fresh_back_button")
-          ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back",
-              tint = Color(0xFF0F172A)
-            )
-          }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-      )
+      if (mfState.viewMode != MindFreshViewMode.FIND_MISSING_WORDS) {
+        TopAppBar(
+          title = {
+            Column {
+              Text(
+                text = "Mind Fresh Zone",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A)
+              )
+              Text(
+                text = if (mfState.cachedCategoryCounts.isNotEmpty()) {
+                  "Brain Training • ${mfState.cachedCategoryCounts.size}/15 Categories Cached Offline"
+                } else {
+                  "Brain Training • 15 Categories • Daily Rewards"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF64748B)
+              )
+            }
+          },
+          navigationIcon = {
+            IconButton(
+              onClick = navigateBackAction,
+              modifier = Modifier.testTag("mind_fresh_back_button")
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = Color(0xFF0F172A)
+              )
+            }
+          },
+          colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+        )
+      }
     }
   ) { paddingValues ->
+    if (mfState.viewMode == MindFreshViewMode.FIND_MISSING_WORDS) {
+      MissingWordsGameScreen(
+        viewModel = missingWordsViewModel,
+        onExitToHub = { mindFreshViewModel.openHub() },
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(paddingValues)
+      )
+      return@Scaffold
+    }
+
     val listState = rememberLazyListState()
     val categoryPairs = remember { MindFreshCategory.entries.chunked(2) }
     val memes = remember(viewModel) { viewModel.programmingMemes }
@@ -166,6 +197,9 @@ fun MindFreshScreen(
               },
               onOpenMemes = remember(mindFreshViewModel) {
                 { mindFreshViewModel.openProgrammingMemes() }
+              },
+              onOpenMissingWords = remember(mindFreshViewModel) {
+                { mindFreshViewModel.openMissingWordsGame() }
               }
             )
           }
@@ -340,6 +374,8 @@ fun MindFreshScreen(
             }
           }
         }
+
+        MindFreshViewMode.FIND_MISSING_WORDS -> Unit
       }
 
       item(key = "bottom_spacer", contentType = "spacer") {

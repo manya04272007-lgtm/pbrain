@@ -560,7 +560,12 @@ const QuizZoneModule = (() => {
 
   function getSubjectDisplayName(data, mode, subjKey) {
     if (!subjKey || subjKey === "all") {
-      return mode === "quizzone" ? "All 16 Subjects" : "All 10 Technical Subjects";
+      if (mode === "quizzone") {
+        const count = data && Array.isArray(data.quizZoneCategories) ? data.quizZoneCategories.length : QUIZ_ZONE_SUBJECTS.length;
+        return `All ${count} Subjects`;
+      }
+      const tmCount = data && Array.isArray(data.techMcqSubjects) ? data.techMcqSubjects.length : 10;
+      return `All ${tmCount} Technical Subjects`;
     }
     if (data) {
       if (mode === "quizzone") {
@@ -679,14 +684,16 @@ const QuizZoneModule = (() => {
       ensureLoaded().then(() => render());
     }
 
-    const qzCount = quizData ? (quizData.quizZoneQuestions || []).length : 480;
+    const qzCatsCount = quizData && Array.isArray(quizData.quizZoneCategories) ? quizData.quizZoneCategories.length : QUIZ_ZONE_SUBJECTS.length;
+    const qzCount = quizData ? (quizData.quizZoneQuestions || []).length : 2156;
+    const tmCatsCount = quizData && Array.isArray(quizData.techMcqSubjects) ? quizData.techMcqSubjects.length : 10;
     const tmCount = quizData ? (quizData.techMcqQuestions || []).length : 53;
 
     const modeChips = document.getElementById("qzModeChips");
     if (modeChips) {
       modeChips.innerHTML = `
-        <button class="chip ${bankMode === "quizzone" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">16 Subjects Quiz Zone (${qzCount} Qs)</button>
-        <button class="chip ${bankMode === "techmcq" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('techmcq')" type="button">Technical MCQs (10 Subjects • ${tmCount} Qs)</button>
+        <button class="chip ${bankMode === "quizzone" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">${qzCatsCount} Subjects Quiz Zone (${qzCount} Qs)</button>
+        <button class="chip ${bankMode === "techmcq" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('techmcq')" type="button">Technical MCQs (${tmCatsCount} Subjects • ${tmCount} Qs)</button>
         ${selectedSubject !== "all" ? `<button class="chip" onclick="QuizZoneModule.pickSubject('all')" type="button">All Subjects</button>` : ""}
       `;
     }
@@ -837,8 +844,9 @@ const QuizZoneModule = (() => {
       if (paletteEl) {
         paletteEl.innerHTML = questions.map((item, idx) => {
           const isCur = idx === qIndex;
-          const isAns = typeof answers[item.id] === "number" && answers[item.id] >= 0 && answers[item.id] < (item.options || []).length;
-          const cls = isCur ? "current" : (isAns ? "answered" : "");
+          const picked = answers[item.id];
+          const isAns = typeof picked === "number" && picked >= 0 && picked < (item.options || []).length;
+          const cls = isCur ? "current" : (isAns ? (picked === item.correctIndex ? "correct" : "wrong") : "");
           return `<button class="qz-dot ${cls}" onclick="QuizZoneModule.jumpTo(${idx})" type="button" aria-label="Go to question ${idx + 1}${isAns ? ", answered" : ", unanswered"}">${idx + 1}</button>`;
         }).join("");
       }
@@ -861,15 +869,49 @@ const QuizZoneModule = (() => {
         codeEl.style.display = q.codeSnippet ? "block" : "none";
         codeEl.textContent = q.codeSnippet || "";
       }
+      const chosenIdx = answers[q.id];
+      const isAnsweredNow = Number.isInteger(chosenIdx) && chosenIdx >= 0 && chosenIdx < (q.options || []).length;
+      const isCorrectNow = isAnsweredNow && chosenIdx === q.correctIndex;
       const optsEl = document.getElementById("qzOptionsBox");
       if (optsEl) {
         optsEl.innerHTML = (q.options || []).map((o, idx) => {
-          const selected = answers[q.id] === idx;
-          return `<button class="qz-option ${selected ? "selected" : ""}" onclick="QuizZoneModule.choose(${idx})" type="button" aria-pressed="${selected}">
+          const selected = chosenIdx === idx;
+          const isRight = idx === q.correctIndex;
+          let stateCls = "";
+          if (isAnsweredNow) {
+            if (isRight) stateCls = "correct";
+            else if (selected) stateCls = "wrong";
+          } else if (selected) {
+            stateCls = "selected";
+          }
+          const badge = isAnsweredNow && isRight ? " ✓" : (isAnsweredNow && selected && !isRight ? " ✕" : "");
+          return `<button class="qz-option ${stateCls}" onclick="QuizZoneModule.choose(${idx})" type="button" aria-pressed="${selected}"${isAnsweredNow ? " disabled" : ""}>
             <span class="qz-option-letter">${String.fromCharCode(65 + idx)}</span>
-            <span class="qz-option-text">${escapeHtml(o)}</span>
+            <span class="qz-option-text">${escapeHtml(o)}${badge}</span>
           </button>`;
         }).join("");
+      }
+      const fbEl = document.getElementById("qzFeedbackBox");
+      if (fbEl) {
+        if (!isAnsweredNow) {
+          fbEl.style.display = "none";
+          fbEl.className = "qz-feedback-card";
+          fbEl.innerHTML = "";
+        } else if (isCorrectNow) {
+          fbEl.style.display = "flex";
+          fbEl.className = "qz-feedback-card correct";
+          fbEl.innerHTML = `<div class="qz-feedback-title">✓ Correct Answer</div>`;
+        } else {
+          const correctLetter = String.fromCharCode(65 + q.correctIndex);
+          const correctText = (q.options || [])[q.correctIndex] || "";
+          fbEl.style.display = "flex";
+          fbEl.className = "qz-feedback-card wrong";
+          fbEl.innerHTML = `
+            <div class="qz-feedback-title">✕ Incorrect</div>
+            <div><strong>Correct Answer:</strong> ${correctLetter}. ${escapeHtml(correctText)}</div>
+            ${q.explanation ? `<div><strong>Explanation:</strong> ${escapeHtml(q.explanation)}</div>` : ""}
+          `;
+        }
       }
 
       const prevBtn = document.getElementById("qzPrevBtn");
@@ -924,16 +966,17 @@ const QuizZoneModule = (() => {
         bannerEl.setAttribute("data-tone", tone);
         bannerEl.innerHTML = `
           ${r.timedOut ? `<div class="qz-timeout-note">⏱ Time expired — your quiz was submitted automatically once.</div>` : ""}
+          ${r.skipped > 0 ? `<div style="font-size:0.78rem;font-weight:700;color:var(--amber);">Unanswered / Skipped: ${r.skipped}</div>` : ""}
           <div style="font-weight:700;font-size:0.84rem;">${escapeHtml(r.feedback)}</div>
         `;
       }
       const statsEl = document.getElementById("qzResultStats");
       if (statsEl) {
         statsEl.innerHTML = `
-          <div class="qz-stat-pill blue"><strong>${r.score}/${r.total}</strong><span>Score</span></div>
+          <div class="qz-stat-pill purple"><strong>${r.total}</strong><span>Total</span></div>
           <div class="qz-stat-pill green"><strong>${r.correct}</strong><span>Correct</span></div>
           <div class="qz-stat-pill rose"><strong>${r.wrong}</strong><span>Wrong</span></div>
-          <div class="qz-stat-pill amber"><strong>${r.skipped}</strong><span>Skipped</span></div>
+          <div class="qz-stat-pill blue"><strong>${r.score}/${r.total}</strong><span>Score</span></div>
         `;
       }
       const filtersEl = document.getElementById("qzReviewFilters");
@@ -1089,13 +1132,34 @@ const QuizZoneModule = (() => {
         render();
         return;
       }
-      // Fisher-Yates shuffle on copy
-      const shuffled = [...pool];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      // Prioritize unseen questions before repeating previously seen ones in the same course
+      const seenStore = (appState && typeof appState.quizSeenIdsBySubject === "object" && appState.quizSeenIdsBySubject) || {};
+      const seenKey = `${bankMode}:${selectedSubject}`;
+      const seenSet = new Set(Array.isArray(seenStore[seenKey]) ? seenStore[seenKey] : []);
+      const shuffleCopy = arr => {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+      const unseen = pool.filter(item => !seenSet.has(item.id));
+      const seen = pool.filter(item => seenSet.has(item.id));
+      const ordered = [...shuffleCopy(unseen), ...shuffleCopy(seen)];
+      questions = ordered.slice(0, targetCount);
+
+      if (typeof appState !== "undefined") {
+        if (!appState.quizSeenIdsBySubject || typeof appState.quizSeenIdsBySubject !== "object") {
+          appState.quizSeenIdsBySubject = {};
+        }
+        const mergedSeen = unseen.length >= targetCount
+          ? [...new Set([...seenSet, ...questions.map(item => item.id)])]
+          : questions.map(item => item.id);
+        appState.quizSeenIdsBySubject[seenKey] = mergedSeen.slice(-Math.max(pool.length, 300));
+        if (typeof saveAppState === "function") saveAppState();
       }
-      questions = shuffled.slice(0, targetCount);
+
       activeBankMode = bankMode;
       activeSubjectKey = selectedSubject;
       activeSubjectName = getSubjectDisplayName(data, bankMode, selectedSubject);
@@ -1125,6 +1189,8 @@ const QuizZoneModule = (() => {
       const q = questions[qIndex];
       if (!q || !Array.isArray(q.options)) return;
       if (!Number.isInteger(idx) || idx < 0 || idx >= q.options.length) return;
+      // Lock answer once chosen so immediate feedback cannot be gamed
+      if (Object.prototype.hasOwnProperty.call(answers, q.id)) return;
       answers[q.id] = idx;
       render();
     },

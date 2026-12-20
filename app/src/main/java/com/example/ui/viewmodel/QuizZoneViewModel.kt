@@ -92,6 +92,9 @@ data class QuizZoneUiState(
 
   val overallBestPercentage: Int
     get() = history.maxOfOrNull { it.percentage } ?: 0
+
+  val totalBankQuestionsCount: Int
+    get() = categoryProgress.values.sumOf { it.totalBankQuestions }
 }
 
 class QuizZoneViewModel(
@@ -250,13 +253,19 @@ class QuizZoneViewModel(
       return
     }
     val effectiveCount = state.requestedCount.coerceIn(1, available)
+    val recentlySeenIds = state.history
+      .asSequence()
+      .filter { it.categoryId == state.selectedCategory.id }
+      .flatMap { rec -> rec.reviews.asSequence().map { it.questionId } }
+      .toSet()
     val picked = repository.selectQuizQuestions(
       category = state.selectedCategory,
       topicFilter = state.selectedTopic,
       difficultyFilter = state.selectedDifficulty,
       requestedCount = effectiveCount,
       randomize = state.randomizeQuestions,
-      random = random
+      random = random,
+      recentlySeenIds = recentlySeenIds
     )
     if (picked.isEmpty()) {
       _uiState.update {
@@ -345,8 +354,14 @@ class QuizZoneViewModel(
     if (state.stage != QuizZoneStage.ACTIVE) return
     val question = state.currentQuestion ?: return
     if (optionIndex !in question.options.indices) return
+    // Lock answer once chosen so immediate feedback ("Correct Answer" / solution) cannot be gamed
+    if (state.selectedAnswers.containsKey(question.id)) return
     _uiState.update { current ->
-      if (current.stage != QuizZoneStage.ACTIVE || current.currentQuestion?.id != question.id) {
+      if (
+        current.stage != QuizZoneStage.ACTIVE ||
+        current.currentQuestion?.id != question.id ||
+        current.selectedAnswers.containsKey(question.id)
+      ) {
         current
       } else {
         current.copy(

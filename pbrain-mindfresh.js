@@ -460,15 +460,19 @@ const PBrainMindFresh = (() => {
     if (tabsEl) {
       tabsEl.innerHTML = [
         { id: "categories", label: "15 Brain Categories (1,530+ Qs)" },
+        { id: "missingwords", label: "Find the Missing Words" },
         { id: "challenge", label: "Active Challenge" },
         { id: "memory", label: "Memory Grid & Binary Blitz" },
         { id: "memes", label: "Dev Memes" }
       ].map(t => `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="PBrainMindFresh.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
     }
-    ["categories", "challenge", "memory", "memes"].forEach(id => {
+    ["categories", "missingwords", "challenge", "memory", "memes"].forEach(id => {
       const el = document.getElementById(`mf-panel-${id}`);
       if (el) el.style.display = activeTab === id ? "block" : "none";
     });
+    if (activeTab === "missingwords" && typeof PBrainMissingWords !== "undefined") {
+      PBrainMissingWords.render();
+    }
 
     const catHost = document.getElementById("mf-panel-categories");
     if (catHost) {

@@ -154,6 +154,30 @@ enum class QuizZoneCategory(
     subtitle = "Number systems, CPU architecture, OS scheduling, memory & networks",
     group = QuizZoneCategoryGroup.SYSTEMS_AND_CS,
     topics = listOf("Binary & Digital Logic", "CPU & Cache Architecture", "OS & Virtual Memory", "Deadlocks & Scheduling", "Computer Networks")
+  ),
+  CYBER_SECURITY(
+    id = "cyber_security",
+    displayName = "Cyber Security",
+    shortTag = "Sec",
+    subtitle = "CIA triad, OWASP, cryptography, Linux hardening & incident response",
+    group = QuizZoneCategoryGroup.SYSTEMS_AND_CS,
+    topics = listOf("CIA Triad", "Network Security", "Web & OWASP", "Cryptography", "Incident Response")
+  ),
+  OPERATING_SYSTEMS(
+    id = "operating_systems",
+    displayName = "Operating Systems",
+    shortTag = "OS",
+    subtitle = "Processes, threads, scheduling, virtual memory, deadlocks & file systems",
+    group = QuizZoneCategoryGroup.SYSTEMS_AND_CS,
+    topics = listOf("Processes & Threads", "CPU Scheduling", "Synchronization & Deadlocks", "Memory & Paging", "Storage & File Systems")
+  ),
+  COMPUTER_NETWORKS(
+    id = "computer_networks",
+    displayName = "Computer Networks",
+    shortTag = "CN",
+    subtitle = "OSI/TCP-IP, routing, DNS, HTTP/TLS, sockets & congestion control",
+    group = QuizZoneCategoryGroup.SYSTEMS_AND_CS,
+    topics = listOf("OSI & TCP/IP", "IP Addressing & Routing", "TCP, UDP & Flow Control", "HTTP, DNS & TLS", "Network Performance")
   );
 
   companion object {

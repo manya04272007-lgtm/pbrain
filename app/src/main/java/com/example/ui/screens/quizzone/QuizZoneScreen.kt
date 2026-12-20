@@ -99,7 +99,7 @@ fun QuizZoneScreen(
     QuizZoneStage.RESULT -> "Quiz Results & Review"
   }
   val headerSubtitle = when (uiState.stage) {
-    QuizZoneStage.HUB -> "16 Subjects • Easy, Medium & Hard"
+    QuizZoneStage.HUB -> "${com.example.data.quizzone.QuizZoneCategory.entries.size} Subjects • Easy, Medium & Hard"
     QuizZoneStage.CONFIG -> "Configure topic, difficulty & timer"
     QuizZoneStage.ACTIVE -> {
       val total = uiState.activeQuestions.size

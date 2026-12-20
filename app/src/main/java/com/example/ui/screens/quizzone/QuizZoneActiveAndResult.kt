@@ -194,15 +194,19 @@ internal fun QuizZoneActiveContent(
       ) {
         uiState.activeQuestions.forEachIndexed { idx, q ->
           val isCurrent = idx == uiState.currentIndex
-          val isAnswered = uiState.selectedAnswers.containsKey(q.id)
+          val pickedIdx = uiState.selectedAnswers[q.id]
+          val isAnswered = pickedIdx != null
+          val isCorrect = isAnswered && pickedIdx == q.correctIndex
           val pillBg = when {
             isCurrent -> QuizZonePalette.Purple
-            isAnswered -> QuizZonePalette.BlueSoft
+            isCorrect -> QuizZonePalette.EmeraldSoft
+            isAnswered -> QuizZonePalette.RoseSoft
             else -> QuizZonePalette.SoftSurface
           }
           val pillFg = when {
             isCurrent -> Color.White
-            isAnswered -> QuizZonePalette.Blue
+            isCorrect -> QuizZonePalette.Emerald
+            isAnswered -> QuizZonePalette.Rose
             else -> QuizZonePalette.TextSecondary
           }
           Surface(
@@ -289,22 +293,45 @@ internal fun QuizZoneActiveContent(
         }
       }
 
-      // 4 Options (A, B, C, D)
+      // 4 Options (A, B, C, D) with immediate correctness highlighting
+      val isQuestionAnswered = chosenOption != null
+      val isChosenCorrect = chosenOption == question.correctIndex
       question.options.forEachIndexed { idx, optText ->
         val isSelected = chosenOption == idx
+        val isCorrectOpt = idx == question.correctIndex
+        val optBg = when {
+          isQuestionAnswered && isCorrectOpt -> QuizZonePalette.EmeraldSoft
+          isQuestionAnswered && isSelected && !isCorrectOpt -> QuizZonePalette.RoseSoft
+          isSelected -> QuizZonePalette.BlueSoft
+          else -> QuizZonePalette.CardSurface
+        }
+        val optBorder = when {
+          isQuestionAnswered && isCorrectOpt -> QuizZonePalette.Emerald
+          isQuestionAnswered && isSelected && !isCorrectOpt -> QuizZonePalette.Rose
+          isSelected -> QuizZonePalette.Blue
+          else -> QuizZonePalette.Border
+        }
+        val badgeBg = when {
+          isQuestionAnswered && isCorrectOpt -> QuizZonePalette.Emerald
+          isQuestionAnswered && isSelected && !isCorrectOpt -> QuizZonePalette.Rose
+          isSelected -> QuizZonePalette.Blue
+          else -> QuizZonePalette.SoftSurface
+        }
+        val badgeFg = if (isSelected || (isQuestionAnswered && isCorrectOpt)) Color.White else QuizZonePalette.TextPrimary
+
         Surface(
           shape = RoundedCornerShape(14.dp),
-          color = if (isSelected) QuizZonePalette.BlueSoft else QuizZonePalette.CardSurface,
+          color = optBg,
           border = BorderStroke(
-            width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) QuizZonePalette.Blue else QuizZonePalette.Border
+            width = if (isSelected || (isQuestionAnswered && isCorrectOpt)) 2.dp else 1.dp,
+            color = optBorder
           ),
-          shadowElevation = if (isSelected) 2.dp else 1.dp,
+          shadowElevation = if (isSelected || (isQuestionAnswered && isCorrectOpt)) 2.dp else 1.dp,
           modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clip(RoundedCornerShape(14.dp))
-            .clickable { onSelectOption(idx) }
+            .clickable(enabled = !isQuestionAnswered) { onSelectOption(idx) }
             .testTag("quiz_zone_option_$idx")
         ) {
           Row(
@@ -318,24 +345,95 @@ internal fun QuizZoneActiveContent(
               modifier = Modifier
                 .size(30.dp)
                 .clip(CircleShape)
-                .background(if (isSelected) QuizZonePalette.Blue else QuizZonePalette.SoftSurface),
+                .background(badgeBg),
               contentAlignment = Alignment.Center
             ) {
               Text(
                 text = OPTION_LABELS.getOrElse(idx) { "${idx + 1}" },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isSelected) Color.White else QuizZonePalette.TextPrimary
+                color = badgeFg
               )
             }
             Text(
               text = optText,
               fontSize = 14.sp,
               lineHeight = 20.sp,
-              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+              fontWeight = if (isSelected || (isQuestionAnswered && isCorrectOpt)) FontWeight.Bold else FontWeight.Medium,
               color = QuizZonePalette.TextPrimary,
               modifier = Modifier.weight(1f)
             )
+            if (isQuestionAnswered && isCorrectOpt) {
+              Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = "Correct Answer",
+                tint = QuizZonePalette.Emerald,
+                modifier = Modifier.size(18.dp)
+              )
+            } else if (isQuestionAnswered && isSelected) {
+              Icon(
+                imageVector = Icons.Default.Cancel,
+                contentDescription = "Incorrect Choice",
+                tint = QuizZonePalette.Rose,
+                modifier = Modifier.size(18.dp)
+              )
+            }
+          }
+        }
+      }
+
+      // Immediate feedback panel after each answer
+      if (isQuestionAnswered) {
+        val correctLetter = OPTION_LABELS.getOrElse(question.correctIndex) { "" }
+        val correctText = question.options.getOrElse(question.correctIndex) { "" }
+        val fbBg = if (isChosenCorrect) QuizZonePalette.EmeraldSoft else QuizZonePalette.RoseSoft
+        val fbAccent = if (isChosenCorrect) QuizZonePalette.Emerald else QuizZonePalette.Rose
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = fbBg,
+          border = BorderStroke(1.5.dp, fbAccent.copy(alpha = 0.45f)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("quiz_zone_answer_feedback")
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              Icon(
+                imageVector = if (isChosenCorrect) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                contentDescription = if (isChosenCorrect) "Correct Answer" else "Incorrect Answer",
+                tint = fbAccent,
+                modifier = Modifier.size(19.dp)
+              )
+              Text(
+                text = if (isChosenCorrect) "Correct Answer" else "Incorrect",
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = fbAccent,
+                modifier = Modifier.testTag("quiz_zone_feedback_title")
+              )
+            }
+            if (!isChosenCorrect) {
+              Text(
+                text = "Correct Answer: $correctLetter. $correctText",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = QuizZonePalette.TextPrimary,
+                modifier = Modifier.testTag("quiz_zone_feedback_correct_answer")
+              )
+              Text(
+                text = "Explanation: ${question.explanation}",
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                color = QuizZonePalette.TextPrimary,
+                modifier = Modifier.testTag("quiz_zone_feedback_explanation")
+              )
+            }
           }
         }
       }
@@ -568,10 +666,19 @@ internal fun QuizZoneResultContent(
           }
 
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniStatPill("Score", "${result.score}/${result.totalQuestions}", QuizZonePalette.BlueSoft, QuizZonePalette.Blue, Modifier.weight(1f))
+            MiniStatPill("Total", "${result.totalQuestions}", QuizZonePalette.PurpleSoft, QuizZonePalette.Purple, Modifier.weight(1f))
             MiniStatPill("Correct", "${result.correctAnswers}", QuizZonePalette.EmeraldSoft, QuizZonePalette.Emerald, Modifier.weight(1f))
             MiniStatPill("Wrong", "${result.incorrectAnswers}", QuizZonePalette.RoseSoft, QuizZonePalette.Rose, Modifier.weight(1f))
-            MiniStatPill("Skipped", "${result.unansweredCount}", QuizZonePalette.AmberSoft, QuizZonePalette.Amber, Modifier.weight(1f))
+            MiniStatPill("Score", "${result.score}/${result.totalQuestions}", QuizZonePalette.BlueSoft, QuizZonePalette.Blue, Modifier.weight(1f))
+          }
+          if (result.unansweredCount > 0) {
+            Text(
+              text = "Unanswered / Skipped: ${result.unansweredCount}",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.SemiBold,
+              color = QuizZonePalette.Amber,
+              modifier = Modifier.testTag("quiz_zone_result_skipped_note")
+            )
           }
 
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

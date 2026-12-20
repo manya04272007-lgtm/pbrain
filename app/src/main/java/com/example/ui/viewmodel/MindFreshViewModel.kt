@@ -35,7 +35,8 @@ enum class MindFreshViewMode {
   CATEGORY_LOBBY,
   ACTIVE_CHALLENGE,
   SUMMARY,
-  PROGRAMMING_MEMES
+  PROGRAMMING_MEMES,
+  FIND_MISSING_WORDS
 }
 
 @Immutable
@@ -264,6 +265,19 @@ class MindFreshViewModel(
     _uiState.update {
       it.copy(
         viewMode = MindFreshViewMode.PROGRAMMING_MEMES,
+        isTimerRunning = false,
+        isCategoryLoading = false,
+        errorMessage = null
+      )
+    }
+  }
+
+  fun openMissingWordsGame() {
+    stopTimer()
+    categoryLoadJob?.cancel()
+    _uiState.update {
+      it.copy(
+        viewMode = MindFreshViewMode.FIND_MISSING_WORDS,
         isTimerRunning = false,
         isCategoryLoading = false,
         errorMessage = null

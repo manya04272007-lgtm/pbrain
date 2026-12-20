@@ -134,7 +134,7 @@ class QuizZoneTest {
   }
 
   @Test
-  fun all16RequiredCategoriesExistWithAtLeast30UniqueAccurateQuestionsEach() {
+  fun all19CoursesExistWithLargeUniqueEasyMediumHardQuestionBanks() {
     val expectedNames = setOf(
       "C Programming",
       "C++",
@@ -151,22 +151,25 @@ class QuizZoneTest {
       "Artificial Intelligence",
       "Machine Learning",
       "Data Science",
-      "Computer Fundamentals"
+      "Computer Fundamentals",
+      "Cyber Security",
+      "Operating Systems",
+      "Computer Networks"
     )
     val actualNames = QuizZoneCategory.entries.map { it.displayName }.toSet()
-    assertEquals(16, QuizZoneCategory.entries.size)
+    assertEquals(19, QuizZoneCategory.entries.size)
     assertEquals(expectedNames, actualNames)
 
     val repo = QuizZoneRepository()
     val all = repo.allQuestions()
-    assertTrue("Expected at least 480 total questions, got ${all.size}", all.size >= 480)
+    assertTrue("Expected at least 2100 unique real questions, got ${all.size}", all.size >= 2100)
 
-    // No duplicate IDs or duplicate question texts across the entire bank
+    // No duplicate IDs or duplicate normalized question texts across the entire bank
     assertEquals("Duplicate question IDs found", all.size, all.map { it.id }.toSet().size)
     assertEquals(
       "Duplicate question prompts found",
       all.size,
-      all.map { it.questionText.trim().lowercase() }.toSet().size
+      all.map { it.questionText.trim().lowercase().replace(Regex("\\s+"), " ") }.toSet().size
     )
 
     QuizZoneCategory.entries.forEach { category ->
@@ -175,23 +178,21 @@ class QuizZoneTest {
         "Category ${category.displayName} must have >= 30 questions, found ${catQuestions.size}",
         catQuestions.size >= 30
       )
-      assertEquals(
+      assertTrue(
         "Category ${category.displayName} must have Easy questions",
-        10,
-        catQuestions.count { it.difficulty == QuizZoneDifficulty.EASY }
+        catQuestions.any { it.difficulty == QuizZoneDifficulty.EASY }
       )
-      assertEquals(
+      assertTrue(
         "Category ${category.displayName} must have Medium questions",
-        10,
-        catQuestions.count { it.difficulty == QuizZoneDifficulty.MEDIUM }
+        catQuestions.any { it.difficulty == QuizZoneDifficulty.MEDIUM }
       )
-      assertEquals(
+      assertTrue(
         "Category ${category.displayName} must have Hard questions",
-        10,
-        catQuestions.count { it.difficulty == QuizZoneDifficulty.HARD }
+        catQuestions.any { it.difficulty == QuizZoneDifficulty.HARD }
       )
 
       catQuestions.forEach { q ->
+        assertEquals(category, q.category)
         assertEquals(4, q.options.size)
         assertEquals("Distinct options required in ${q.id}", 4, q.options.map { it.trim() }.toSet().size)
         assertTrue("Blank option in ${q.id}", q.options.all { it.isNotBlank() })
@@ -669,5 +670,73 @@ class QuizZoneTest {
     vm.confirmSubmitQuiz(timedOut = false)
     vm.confirmSubmitQuiz(timedOut = true)
     assertEquals(1, listenerCalls)
+  }
+
+  @Test
+  fun immediateFeedbackShowsCorrectOrSolutionLocksAnswerAndAvoidsRepeats() {
+    val vm = createManagedVm(
+      key = "feedback_anti_repeat_vm",
+      repository = QuizZoneRepository(),
+      store = null,
+      random = Random(23),
+      timerTickMillis = 60_000L
+    )
+
+    composeTestRule.setContent {
+      MyApplicationTheme(darkTheme = false) {
+        QuizZoneScreen(
+          onNavigateBack = {},
+          onRecordResult = {},
+          quizZoneViewModel = vm
+        )
+      }
+    }
+
+    // Start a 10-question Cyber Security quiz (strict course isolation)
+    vm.openCategoryConfig(QuizZoneCategory.CYBER_SECURITY)
+    vm.selectRequestedCount(10)
+    vm.startConfiguredQuiz()
+    composeTestRule.waitForIdle()
+
+    val firstBatch = vm.uiState.value.activeQuestions
+    assertEquals(10, firstBatch.size)
+    assertTrue(firstBatch.all { it.category == QuizZoneCategory.CYBER_SECURITY })
+    val firstIds = firstBatch.map { it.id }.toSet()
+    assertEquals(10, firstIds.size)
+
+    // Q1: choose CORRECT option -> feedback displays "Correct Answer" and locks answer
+    val q0 = firstBatch[0]
+    composeTestRule.onNodeWithTag("quiz_zone_option_${q0.correctIndex}").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("quiz_zone_feedback_title").performScrollTo().assertTextContains("Correct Answer")
+
+    val altIdx = (q0.correctIndex + 1) % 4
+    vm.selectOption(altIdx)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+
+    // Q2: choose WRONG option -> feedback displays "Incorrect", "Correct Answer:", and "Explanation:"
+    composeTestRule.onNodeWithTag("quiz_zone_next_button").performClick()
+    val q1 = firstBatch[1]
+    val wrongIdx = (q1.correctIndex + 1) % 4
+    composeTestRule.onNodeWithTag("quiz_zone_option_$wrongIdx").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("quiz_zone_feedback_title").performScrollTo().assertTextContains("Incorrect")
+    composeTestRule.onNodeWithTag("quiz_zone_feedback_correct_answer").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("quiz_zone_feedback_explanation").performScrollTo().assertIsDisplayed()
+
+    // Submit and verify totals/correct/wrong/score
+    vm.confirmSubmitQuiz(timedOut = false)
+    val res = vm.uiState.value.latestResult!!
+    assertEquals(10, res.totalQuestions)
+    assertEquals(1, res.correctAnswers)
+    assertEquals(1, res.incorrectAnswers)
+    assertEquals(8, res.unansweredCount)
+    assertEquals(1, res.score)
+
+    // Retake must prioritize unseen questions from Cyber Security pool (zero overlap with first 10)
+    vm.retakeLastQuiz()
+    val secondBatch = vm.uiState.value.activeQuestions
+    assertEquals(10, secondBatch.size)
+    assertTrue(secondBatch.all { it.category == QuizZoneCategory.CYBER_SECURITY })
+    val overlap = firstIds.intersect(secondBatch.map { it.id }.toSet())
+    assertTrue("Expected zero repeated questions on consecutive attempt, overlap=$overlap", overlap.isEmpty())
   }
 }

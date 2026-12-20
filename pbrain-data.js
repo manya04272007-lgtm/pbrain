@@ -356,7 +356,10 @@ const QUIZ_ZONE_SUBJECTS = [
   { id: "ai", enumName: "ARTIFICIAL_INTELLIGENCE", name: "Artificial Intelligence", color: "#6366F1" },
   { id: "ml", enumName: "MACHINE_LEARNING", name: "Machine Learning", color: "#9333EA" },
   { id: "ds", enumName: "DATA_SCIENCE", name: "Data Science", color: "#7C3AED" },
-  { id: "cf", enumName: "COMPUTER_FUNDAMENTALS", name: "Computer Fundamentals", color: "#EA580C" }
+  { id: "cf", enumName: "COMPUTER_FUNDAMENTALS", name: "Computer Fundamentals", color: "#EA580C" },
+  { id: "cyber", enumName: "CYBER_SECURITY", name: "Cyber Security", color: "#DC2626" },
+  { id: "os", enumName: "OPERATING_SYSTEMS", name: "Operating Systems", color: "#0891B2" },
+  { id: "cn", enumName: "COMPUTER_NETWORKS", name: "Computer Networks", color: "#2563EB" }
 ];
 
 const THREE_D_SCENES = [

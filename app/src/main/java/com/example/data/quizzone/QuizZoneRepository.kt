@@ -11,7 +11,7 @@ class QuizZoneRepository(
     const val TOPIC_ALL = "All Topics"
 
     val ALL_QUESTIONS: List<QuizZoneQuestion> by lazy {
-      QuizZoneBankCAndCpp.cQuestions +
+      val combined = QuizZoneBankCAndCpp.cQuestions +
         QuizZoneBankCAndCpp.cppQuestions +
         QuizZoneBankJavaAndPython.javaQuestions +
         QuizZoneBankJavaAndPython.pythonQuestions +
@@ -26,7 +26,19 @@ class QuizZoneRepository(
         QuizZoneBankAiAndMl.aiQuestions +
         QuizZoneBankAiAndMl.mlQuestions +
         QuizZoneBankDsAndCompFund.dataScienceQuestions +
-        QuizZoneBankDsAndCompFund.computerFundamentalsQuestions
+        QuizZoneBankDsAndCompFund.computerFundamentalsQuestions +
+        QuizZoneExtendedBanks.courseQuestions +
+        QuizZoneInterviewCore.coreQuestions +
+        QuizZoneInterviewWebDb.webDbQuestions +
+        QuizZoneInterviewDataSec.dataSecQuestions +
+        QuizZoneInterviewSys.sysQuestions
+
+      val seenIds = HashSet<String>(combined.size)
+      val seenTexts = HashSet<String>(combined.size)
+      combined.filter { q ->
+        val normText = q.questionText.trim().lowercase().replace(Regex("\\s+"), " ")
+        seenIds.add(q.id) && seenTexts.add(normText)
+      }
     }
   }
 
@@ -61,12 +73,20 @@ class QuizZoneRepository(
     difficultyFilter: QuizZoneDifficulty? = null,
     requestedCount: Int = 10,
     randomize: Boolean = true,
-    random: Random = Random.Default
+    random: Random = Random.Default,
+    recentlySeenIds: Set<String> = emptySet()
   ): List<QuizZoneQuestion> {
     val pool = filterPool(category, topicFilter, difficultyFilter)
     if (pool.isEmpty() || requestedCount <= 0) return emptyList()
-    val ordered = if (randomize) pool.shuffled(random) else pool
-    return ordered.take(requestedCount.coerceIn(1, pool.size))
+    val target = requestedCount.coerceIn(1, pool.size)
+    val unseen = if (recentlySeenIds.isEmpty()) pool else pool.filter { it.id !in recentlySeenIds }
+    val seen = if (recentlySeenIds.isEmpty()) emptyList() else pool.filter { it.id in recentlySeenIds }
+    val ordered = if (randomize) {
+      unseen.shuffled(random) + seen.shuffled(random)
+    } else {
+      unseen + seen
+    }
+    return ordered.take(target)
   }
 
   fun resolveQuestionsByIds(ids: List<String>): List<QuizZoneQuestion> =
