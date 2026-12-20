@@ -509,6 +509,9 @@ function navigateTo(pageId, pushHistory = true) {
   if (pushHistory && appState.currentPage !== pageId && pageId !== "login") {
     appState.historyStack.push(appState.currentPage);
   }
+  if (appState.currentPage === "quiz-zone" && pageId !== "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.stopTimer) {
+    QuizZoneModule.stopTimer();
+  }
   appState.currentPage = pageId;
   saveAppState();
   syncUrlHash(pushHistory);

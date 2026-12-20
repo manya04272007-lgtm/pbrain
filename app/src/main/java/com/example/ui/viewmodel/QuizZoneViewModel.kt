@@ -40,7 +40,8 @@ enum class QuizZoneStage {
 
 enum class QuizReviewFilter(val label: String) {
   ALL("All"),
-  INCORRECT("Incorrect"),
+  INCORRECT("Wrong"),
+  SKIPPED("Skipped"),
   CORRECT("Correct")
 }
 
@@ -108,6 +109,7 @@ class QuizZoneViewModel(
   val uiState: StateFlow<QuizZoneUiState> = _uiState.asStateFlow()
 
   private var timerJob: Job? = null
+  private var timerGeneration: Long = 0L
   private var onQuizCompletedListener: ((QuizZoneResultRecord) -> Unit)? = null
 
   init {
@@ -161,7 +163,7 @@ class QuizZoneViewModel(
         availableTopics = topics,
         selectedTopic = QuizZoneRepository.TOPIC_ALL,
         selectedDifficulty = null,
-        requestedCount = minOf(10, available).coerceAtLeast(1),
+        requestedCount = if (available == 0) 0 else minOf(10, available),
         availableMatchingCount = available,
         statusMessage = null
       )
@@ -175,7 +177,12 @@ class QuizZoneViewModel(
       it.copy(
         selectedTopic = topic,
         availableMatchingCount = available,
-        requestedCount = it.requestedCount.coerceIn(1, available.coerceAtLeast(1))
+        requestedCount = when {
+          available == 0 -> 0
+          it.requestedCount <= 0 -> minOf(10, available)
+          else -> it.requestedCount.coerceIn(1, available)
+        },
+        statusMessage = null
       )
     }
   }
@@ -187,14 +194,37 @@ class QuizZoneViewModel(
       it.copy(
         selectedDifficulty = difficulty,
         availableMatchingCount = available,
-        requestedCount = it.requestedCount.coerceIn(1, available.coerceAtLeast(1))
+        requestedCount = when {
+          available == 0 -> 0
+          it.requestedCount <= 0 -> minOf(10, available)
+          else -> it.requestedCount.coerceIn(1, available)
+        },
+        statusMessage = null
+      )
+    }
+  }
+
+  fun resetConfigFilters() {
+    val category = _uiState.value.selectedCategory
+    val available = repository.countMatching(category, QuizZoneRepository.TOPIC_ALL, null)
+    _uiState.update {
+      it.copy(
+        selectedTopic = QuizZoneRepository.TOPIC_ALL,
+        selectedDifficulty = null,
+        availableMatchingCount = available,
+        requestedCount = if (available == 0) 0 else minOf(10, available),
+        statusMessage = null
       )
     }
   }
 
   fun selectRequestedCount(count: Int) {
-    val maxCount = _uiState.value.availableMatchingCount.coerceAtLeast(1)
-    _uiState.update { it.copy(requestedCount = count.coerceIn(1, maxCount)) }
+    val available = _uiState.value.availableMatchingCount
+    if (available <= 0) {
+      _uiState.update { it.copy(requestedCount = 0) }
+      return
+    }
+    _uiState.update { it.copy(requestedCount = count.coerceIn(1, available), statusMessage = null) }
   }
 
   fun setRandomizeQuestions(randomize: Boolean) {
@@ -202,18 +232,39 @@ class QuizZoneViewModel(
   }
 
   fun startConfiguredQuiz() {
+    stopTimer()
     val state = _uiState.value
+    val available = repository.countMatching(
+      category = state.selectedCategory,
+      topicFilter = state.selectedTopic,
+      difficultyFilter = state.selectedDifficulty
+    )
+    if (available <= 0 || state.requestedCount <= 0) {
+      _uiState.update {
+        it.copy(
+          availableMatchingCount = available,
+          requestedCount = if (available <= 0) 0 else minOf(10, available),
+          statusMessage = "No questions match the selected topic and difficulty. Change your filters or tap Reset Filters."
+        )
+      }
+      return
+    }
+    val effectiveCount = state.requestedCount.coerceIn(1, available)
     val picked = repository.selectQuizQuestions(
       category = state.selectedCategory,
       topicFilter = state.selectedTopic,
       difficultyFilter = state.selectedDifficulty,
-      requestedCount = state.requestedCount,
+      requestedCount = effectiveCount,
       randomize = state.randomizeQuestions,
       random = random
     )
     if (picked.isEmpty()) {
       _uiState.update {
-        it.copy(statusMessage = "No matching questions for this topic/difficulty filter. Try All Topics.")
+        it.copy(
+          availableMatchingCount = 0,
+          requestedCount = 0,
+          statusMessage = "No questions match the selected topic and difficulty. Change your filters or tap Reset Filters."
+        )
       }
       return
     }
@@ -248,7 +299,16 @@ class QuizZoneViewModel(
       discardSavedQuiz()
       return
     }
+    stopTimer()
+    val validQuestionMap = resolvedQuestions.associateBy { it.id }
+    val sanitizedAnswers = saved.selectedAnswers.filter { (qId, idx) ->
+      val q = validQuestionMap[qId]
+      q != null && idx in q.options.indices
+    }
     val difficultyFilter = QuizZoneDifficulty.entries.firstOrNull { it.name == saved.difficultyFilterName }
+    val safeTotalDuration = saved.totalDurationSeconds.coerceAtLeast(60)
+    val safeRemaining = saved.remainingSeconds.coerceIn(1, safeTotalDuration)
+    val availableCount = repository.countMatching(category, saved.topicFilter, difficultyFilter)
     _uiState.update { state ->
       state.copy(
         stage = QuizZoneStage.ACTIVE,
@@ -256,12 +316,14 @@ class QuizZoneViewModel(
         availableTopics = repository.topicsForCategory(category),
         selectedTopic = saved.topicFilter,
         selectedDifficulty = difficultyFilter,
+        availableMatchingCount = availableCount,
+        requestedCount = resolvedQuestions.size,
         randomizeQuestions = saved.randomizeQuestions,
         activeQuestions = resolvedQuestions,
         currentIndex = saved.currentIndex.coerceIn(0, resolvedQuestions.lastIndex),
-        selectedAnswers = saved.selectedAnswers,
-        totalDurationSeconds = saved.totalDurationSeconds.coerceAtLeast(60),
-        remainingSeconds = saved.remainingSeconds.coerceAtLeast(1),
+        selectedAnswers = sanitizedAnswers,
+        totalDurationSeconds = safeTotalDuration,
+        remainingSeconds = safeRemaining,
         activeSessionId = saved.sessionId,
         activeSessionStartedAtMillis = saved.startedAtMillis,
         showSubmitConfirmDialog = false,
@@ -279,14 +341,18 @@ class QuizZoneViewModel(
   }
 
   fun selectOption(optionIndex: Int) {
-    if (optionIndex !in 0..3) return
     val state = _uiState.value
     if (state.stage != QuizZoneStage.ACTIVE) return
     val question = state.currentQuestion ?: return
+    if (optionIndex !in question.options.indices) return
     _uiState.update { current ->
-      current.copy(
-        selectedAnswers = current.selectedAnswers + (question.id to optionIndex)
-      )
+      if (current.stage != QuizZoneStage.ACTIVE || current.currentQuestion?.id != question.id) {
+        current
+      } else {
+        current.copy(
+          selectedAnswers = current.selectedAnswers + (question.id to optionIndex)
+        )
+      }
     }
     persistActiveSessionSnapshot()
   }
@@ -325,39 +391,50 @@ class QuizZoneViewModel(
 
   fun dismissSubmitConfirmation() {
     _uiState.update { it.copy(showSubmitConfirmDialog = false) }
+    resumeCountdownForLifecycle()
   }
 
   fun confirmSubmitQuiz(timedOut: Boolean = false) {
-    val state = _uiState.value
-    if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty()) return
-
     stopTimer()
-    val timeTaken = (state.totalDurationSeconds - state.remainingSeconds).coerceIn(0, state.totalDurationSeconds)
-    val result = repository.evaluateQuiz(
-      sessionId = state.activeSessionId.ifBlank { UUID.randomUUID().toString() },
-      category = state.selectedCategory,
-      topicFilter = state.selectedTopic,
-      difficultyFilter = state.selectedDifficulty,
-      questions = state.activeQuestions,
-      selectedAnswers = state.selectedAnswers,
-      timeTakenSeconds = timeTaken,
-      timedOut = timedOut
-    )
+    var evaluatedResult: QuizZoneResultRecord? = null
 
     _uiState.update { current ->
-      val updatedHistory = listOf(result) + current.history
-      current.copy(
-        stage = QuizZoneStage.RESULT,
-        showSubmitConfirmDialog = false,
-        latestResult = result,
-        reviewFilter = QuizReviewFilter.ALL,
-        history = updatedHistory,
-        savedInProgressSession = null,
-        categoryProgress = repository.computeCategoryProgress(updatedHistory),
-        statusMessage = if (timedOut) "Time's up! Your quiz has been submitted automatically." else null
-      )
+      if (current.stage != QuizZoneStage.ACTIVE || current.activeQuestions.isEmpty()) {
+        evaluatedResult = null
+        current
+      } else {
+        val timeTaken = (current.totalDurationSeconds - current.remainingSeconds)
+          .coerceIn(0, current.totalDurationSeconds)
+        val result = repository.evaluateQuiz(
+          sessionId = current.activeSessionId.ifBlank { UUID.randomUUID().toString() },
+          category = current.selectedCategory,
+          topicFilter = current.selectedTopic,
+          difficultyFilter = current.selectedDifficulty,
+          questions = current.activeQuestions,
+          selectedAnswers = current.selectedAnswers,
+          timeTakenSeconds = timeTaken,
+          timedOut = timedOut
+        )
+        evaluatedResult = result
+        val updatedHistory = if (current.history.any { it.sessionId == result.sessionId }) {
+          current.history
+        } else {
+          listOf(result) + current.history
+        }
+        current.copy(
+          stage = QuizZoneStage.RESULT,
+          showSubmitConfirmDialog = false,
+          latestResult = result,
+          reviewFilter = QuizReviewFilter.ALL,
+          history = updatedHistory,
+          savedInProgressSession = null,
+          categoryProgress = repository.computeCategoryProgress(updatedHistory),
+          statusMessage = if (timedOut) "Time's up! Your quiz has been submitted automatically." else null
+        )
+      }
     }
 
+    val result = evaluatedResult ?: return
     store?.let { s ->
       viewModelScope.launch { s.appendResultAndClearSession(result) }
     }
@@ -365,15 +442,48 @@ class QuizZoneViewModel(
   }
 
   fun retakeLastQuiz() {
+    val latest = _uiState.value.latestResult
+    if (latest != null) {
+      val category = QuizZoneCategory.fromId(latest.categoryId) ?: _uiState.value.selectedCategory
+      val topics = repository.topicsForCategory(category)
+      val topic = if (latest.topicFilter in topics) latest.topicFilter else QuizZoneRepository.TOPIC_ALL
+      val diff = QuizZoneDifficulty.entries.firstOrNull {
+        it.label.equals(latest.difficultyFilterLabel, ignoreCase = true)
+      }
+      val available = repository.countMatching(category, topic, diff)
+      _uiState.update {
+        it.copy(
+          selectedCategory = category,
+          availableTopics = topics,
+          selectedTopic = topic,
+          selectedDifficulty = diff,
+          availableMatchingCount = available,
+          requestedCount = if (available == 0) 0 else latest.totalQuestions.coerceIn(1, available),
+          statusMessage = null
+        )
+      }
+    }
     startConfiguredQuiz()
   }
 
   fun openHistoryResultReview(record: QuizZoneResultRecord) {
+    stopTimer()
     val category = QuizZoneCategory.fromId(record.categoryId) ?: _uiState.value.selectedCategory
+    val topics = repository.topicsForCategory(category)
+    val topic = if (record.topicFilter in topics) record.topicFilter else QuizZoneRepository.TOPIC_ALL
+    val diff = QuizZoneDifficulty.entries.firstOrNull {
+      it.label.equals(record.difficultyFilterLabel, ignoreCase = true)
+    }
+    val available = repository.countMatching(category, topic, diff)
     _uiState.update {
       it.copy(
         stage = QuizZoneStage.RESULT,
         selectedCategory = category,
+        availableTopics = topics,
+        selectedTopic = topic,
+        selectedDifficulty = diff,
+        availableMatchingCount = available,
+        requestedCount = if (available == 0) 0 else record.totalQuestions.coerceIn(1, available),
         latestResult = record,
         reviewFilter = QuizReviewFilter.ALL,
         statusMessage = null
@@ -448,10 +558,12 @@ class QuizZoneViewModel(
 
   private fun startCountdownTimer() {
     stopTimer()
+    val generation = ++timerGeneration
     timerJob = viewModelScope.launch {
       try {
-        while (isActive && _uiState.value.stage == QuizZoneStage.ACTIVE) {
+        while (isActive && generation == timerGeneration && _uiState.value.stage == QuizZoneStage.ACTIVE) {
           delay(timerTickMillis)
+          if (generation != timerGeneration) break
           if (_uiState.value.stage == QuizZoneStage.ACTIVE && !_uiState.value.showSubmitConfirmDialog) {
             tickOneSecond()
           }
@@ -462,7 +574,29 @@ class QuizZoneViewModel(
     }
   }
 
+  fun pauseCountdownForLifecycle() {
+    if (_uiState.value.stage == QuizZoneStage.ACTIVE) {
+      persistActiveSessionSnapshot()
+    }
+    stopTimer()
+  }
+
+  fun resumeCountdownForLifecycle() {
+    val state = _uiState.value
+    if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty() || state.showSubmitConfirmDialog) {
+      return
+    }
+    if (state.remainingSeconds <= 0) {
+      confirmSubmitQuiz(timedOut = true)
+      return
+    }
+    if (timerJob?.isActive != true) {
+      startCountdownTimer()
+    }
+  }
+
   private fun stopTimer() {
+    timerGeneration++
     timerJob?.cancel()
     timerJob = null
   }

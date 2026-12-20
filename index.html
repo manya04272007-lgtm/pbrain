@@ -679,30 +679,79 @@
           <div class="page-inner">
             <div id="qzHubView" style="display:flex;flex-direction:column;gap:14px;">
               <div class="card">
-                <div class="section-head">
-                  <div><div class="section-title">PBrain Quiz Zone</div><div class="section-sub" id="qzSelectedLabel">All 16 Subjects (480 Qs) • Difficulty: All</div></div>
-                  <button class="btn btn-indigo" onclick="QuizZoneModule.start()" type="button">▶ Start Timed Quiz</button>
+                <div class="section-head" style="flex-wrap:wrap;gap:10px;">
+                  <div style="flex:1;min-width:200px;">
+                    <div class="section-title">PBrain Quiz Zone</div>
+                    <div class="section-sub" id="qzSelectedLabel">All 16 Subjects (480 Qs) • Difficulty: All</div>
+                  </div>
+                  <button class="btn btn-indigo" id="qzStartBtn" onclick="QuizZoneModule.start()" type="button">▶ Start Timed Quiz</button>
                 </div>
                 <div class="chip-row" id="qzModeChips"></div>
-                <div class="chip-row" id="qzDiffChips"></div>
+                <div class="qz-config-group">
+                  <div class="qz-config-label">Difficulty Level</div>
+                  <div class="chip-row" id="qzDiffChips"></div>
+                </div>
+                <div class="qz-config-group" id="qzTopicWrap" style="display:none;">
+                  <div class="qz-config-label">Topic Focus</div>
+                  <div class="chip-row" id="qzTopicChips"></div>
+                </div>
+                <div class="qz-config-group">
+                  <div class="qz-config-label">Number of Questions</div>
+                  <div class="chip-row" id="qzCountChips"></div>
+                </div>
+                <div id="qzSetupNotice" style="display:none;"></div>
               </div>
               <div class="grid-3" id="qzSubjectGrid"></div>
               <div class="card"><div class="section-title">Recent Quiz Score History</div><div id="qzHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
             </div>
+
             <div class="card" id="qzActiveView" style="display:none;">
-              <div class="section-head"><span class="section-title" id="qzCounter">Question 1</span><span class="diff-badge" id="qzTimerBadge">⏱ 180s</span></div>
+              <div class="section-head" style="flex-wrap:wrap;gap:8px;align-items:center;">
+                <div style="flex:1;min-width:160px;">
+                  <div class="section-title" id="qzCounter">Question 1 of 10</div>
+                  <div class="section-sub" id="qzAnsweredMeta">0 answered</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="diff-badge" id="qzDiffBadge">Mixed</span>
+                  <span class="qz-timer-badge" id="qzTimerBadge">⏱ 00:00</span>
+                </div>
+              </div>
               <div class="progress-track"><div class="progress-fill" id="qzProgress" style="width:0%;"></div></div>
-              <div id="qzQuestionText" style="font-weight:700;font-size:0.94rem;"></div>
-              <pre class="code-pre" id="qzCodeSnippet" style="display:none;"></pre>
-              <div id="qzOptionsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
-              <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <div class="qz-palette" id="qzPalette" aria-label="Question navigation palette"></div>
+              <div class="qz-question-card">
+                <div class="qz-question-head">
+                  <span class="qz-topic-pill" id="qzTopicPill" style="display:none;"></span>
+                  <span class="qz-qtag" id="qzQuestionTag">Q1</span>
+                </div>
+                <div id="qzQuestionText" class="qz-question-text"></div>
+                <pre class="code-pre" id="qzCodeSnippet" style="display:none;"></pre>
+              </div>
+              <div id="qzOptionsBox" class="qz-options-list"></div>
+              <div id="qzSubmitConfirmBox" class="qz-confirm-bar" style="display:none;" role="dialog" aria-label="Confirm quiz submission"></div>
+              <div class="qz-action-bar">
                 <button class="btn btn-outline" onclick="QuizZoneModule.backToHub()" type="button">Exit</button>
-                <button class="btn btn-indigo" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
+                <div class="qz-action-nav">
+                  <button class="btn btn-outline" id="qzPrevBtn" onclick="QuizZoneModule.prev()" type="button">← Prev</button>
+                  <button class="btn btn-outline" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
+                  <button class="btn btn-indigo" id="qzSubmitBtn" onclick="QuizZoneModule.requestSubmit()" type="button">Submit Quiz</button>
+                </div>
               </div>
             </div>
+
             <div class="card" id="qzResultView" style="display:none;">
-              <div class="section-head"><div><div class="section-title">Quiz Results &amp; Review</div><div class="section-sub" id="qzResultScore">0 / 0</div></div>
-              <button class="btn btn-primary" onclick="QuizZoneModule.backToHub()" type="button">Back to Quiz Hub</button></div>
+              <div class="section-head" style="flex-wrap:wrap;gap:10px;align-items:center;">
+                <div style="flex:1;min-width:190px;">
+                  <div class="section-title" id="qzResultTitle">Quiz Results &amp; Review</div>
+                  <div class="section-sub" id="qzResultScore">0 / 0 (0%)</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-indigo" id="qzRetakeBtn" onclick="QuizZoneModule.retake()" type="button">↻ Retake Quiz</button>
+                  <button class="btn btn-outline" onclick="QuizZoneModule.backToHub()" type="button">Back to Quiz Hub</button>
+                </div>
+              </div>
+              <div id="qzResultBanner" style="display:none;"></div>
+              <div id="qzResultStats" class="qz-stat-grid"></div>
+              <div class="chip-row" id="qzReviewFilters"></div>
               <div id="qzReviewList" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
           </div>

@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.quizzone.QuizZoneResultRecord
@@ -56,6 +60,23 @@ fun QuizZoneScreen(
   )
 ) {
   val uiState by quizZoneViewModel.uiState.collectAsStateWithLifecycle()
+  val lifecycleOwner = LocalLifecycleOwner.current
+
+  DisposableEffect(lifecycleOwner, quizZoneViewModel) {
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_PAUSE,
+        Lifecycle.Event.ON_STOP -> quizZoneViewModel.pauseCountdownForLifecycle()
+        Lifecycle.Event.ON_RESUME -> quizZoneViewModel.resumeCountdownForLifecycle()
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+      quizZoneViewModel.pauseCountdownForLifecycle()
+    }
+  }
 
   LaunchedEffect(onRecordResult) {
     quizZoneViewModel.setOnQuizCompletedListener(onRecordResult)
@@ -80,7 +101,10 @@ fun QuizZoneScreen(
   val headerSubtitle = when (uiState.stage) {
     QuizZoneStage.HUB -> "16 Subjects • Easy, Medium & Hard"
     QuizZoneStage.CONFIG -> "Configure topic, difficulty & timer"
-    QuizZoneStage.ACTIVE -> "${uiState.selectedTopic} • ${uiState.currentIndex + 1}/${uiState.activeQuestions.size}"
+    QuizZoneStage.ACTIVE -> {
+      val total = uiState.activeQuestions.size
+      if (total > 0) "${uiState.selectedTopic} • ${uiState.currentIndex + 1}/$total" else uiState.selectedTopic
+    }
     QuizZoneStage.RESULT -> "${uiState.latestResult?.categoryName ?: ""} Score Summary"
   }
 
@@ -89,7 +113,7 @@ fun QuizZoneScreen(
     containerColor = QuizZonePalette.Background,
     contentWindowInsets = WindowInsets.systemBars,
     topBar = {
-      Column(modifier = Modifier.background(Color.White)) {
+      Column(modifier = Modifier.background(QuizZonePalette.CardSurface)) {
         TopAppBar(
           title = {
             Row(
@@ -150,7 +174,7 @@ fun QuizZoneScreen(
             }
           },
           colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.White,
+            containerColor = QuizZonePalette.CardSurface,
             titleContentColor = QuizZonePalette.TextPrimary
           )
         )
@@ -193,6 +217,7 @@ fun QuizZoneScreen(
               onSelectDifficulty = quizZoneViewModel::selectDifficultyFilter,
               onSelectCount = quizZoneViewModel::selectRequestedCount,
               onToggleRandomize = quizZoneViewModel::setRandomizeQuestions,
+              onResetFilters = quizZoneViewModel::resetConfigFilters,
               onStartQuiz = quizZoneViewModel::startConfiguredQuiz
             )
           }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.quizzone.QuizZoneAnswerReview
@@ -207,7 +210,8 @@ internal fun QuizZoneActiveContent(
             color = pillBg,
             border = BorderStroke(1.dp, if (isCurrent) QuizZonePalette.Purple else QuizZonePalette.Border),
             modifier = Modifier
-              .size(34.dp)
+              .minimumInteractiveComponentSize()
+              .size(36.dp)
               .clip(CircleShape)
               .clickable { onJumpTo(idx) }
               .testTag("quiz_zone_nav_dot_$idx")
@@ -223,7 +227,7 @@ internal fun QuizZoneActiveContent(
       Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = QuizZonePalette.CardSurface),
         border = BorderStroke(1.dp, QuizZonePalette.Border),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
       ) {
@@ -233,15 +237,22 @@ internal fun QuizZoneActiveContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Surface(shape = RoundedCornerShape(8.dp), color = QuizZonePalette.PurpleSoft) {
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = QuizZonePalette.PurpleSoft,
+              modifier = Modifier.weight(1f, fill = false)
+            ) {
               Text(
                 text = question.topic,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = QuizZonePalette.Purple,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
               )
             }
+            Spacer(Modifier.width(8.dp))
             Text(
               text = "Q${uiState.currentIndex + 1}",
               fontSize = 12.sp,
@@ -283,7 +294,7 @@ internal fun QuizZoneActiveContent(
         val isSelected = chosenOption == idx
         Surface(
           shape = RoundedCornerShape(14.dp),
-          color = if (isSelected) QuizZonePalette.BlueSoft else Color.White,
+          color = if (isSelected) QuizZonePalette.BlueSoft else QuizZonePalette.CardSurface,
           border = BorderStroke(
             width = if (isSelected) 2.dp else 1.dp,
             color = if (isSelected) QuizZonePalette.Blue else QuizZonePalette.Border
@@ -332,7 +343,7 @@ internal fun QuizZoneActiveContent(
 
     // Bottom Action Bar: Previous | Next | Submit Quiz
     Surface(
-      color = Color.White,
+      color = QuizZonePalette.CardSurface,
       shadowElevation = 8.dp,
       border = BorderStroke(1.dp, QuizZonePalette.Border)
     ) {
@@ -347,24 +358,26 @@ internal fun QuizZoneActiveContent(
           onClick = onPrevious,
           enabled = uiState.currentIndex > 0,
           shape = RoundedCornerShape(12.dp),
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
           modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("quiz_zone_prev_button")
         ) {
           Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Question", modifier = Modifier.size(16.dp))
           Spacer(Modifier.width(4.dp))
-          Text("Prev", fontWeight = FontWeight.Bold)
+          Text("Prev", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
 
         OutlinedButton(
           onClick = onNext,
           enabled = uiState.currentIndex + 1 < total,
           shape = RoundedCornerShape(12.dp),
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
           modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("quiz_zone_next_button")
         ) {
-          Text("Next", fontWeight = FontWeight.Bold)
+          Text("Next", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
           Spacer(Modifier.width(4.dp))
           Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Question", modifier = Modifier.size(16.dp))
         }
@@ -372,13 +385,16 @@ internal fun QuizZoneActiveContent(
         Button(
           onClick = onRequestSubmit,
           shape = RoundedCornerShape(12.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = QuizZonePalette.Purple),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = if (uiState.currentIndex + 1 >= total) QuizZonePalette.Emerald else QuizZonePalette.Purple
+          ),
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
           modifier = Modifier
             .weight(1f)
             .defaultMinSize(minHeight = 48.dp)
             .testTag("quiz_zone_submit_button")
         ) {
-          Text("Submit Quiz", fontWeight = FontWeight.Bold, maxLines = 1)
+          Text("Submit Quiz", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
       }
     }
@@ -387,7 +403,7 @@ internal fun QuizZoneActiveContent(
   if (uiState.showSubmitConfirmDialog) {
     AlertDialog(
       onDismissRequest = onDismissSubmit,
-      containerColor = Color.White,
+      containerColor = QuizZonePalette.CardSurface,
       title = {
         Text(
           text = "Confirm Quiz Submission",
@@ -453,7 +469,8 @@ internal fun QuizZoneResultContent(
   val filteredReviews = remember(result, reviewFilter) {
     when (reviewFilter) {
       QuizReviewFilter.ALL -> result.reviews
-      QuizReviewFilter.INCORRECT -> result.reviews.filter { !it.isCorrect }
+      QuizReviewFilter.INCORRECT -> result.reviews.filter { !it.isCorrect && !it.isSkipped }
+      QuizReviewFilter.SKIPPED -> result.reviews.filter { it.isSkipped }
       QuizReviewFilter.CORRECT -> result.reviews.filter { it.isCorrect }
     }
   }
@@ -478,7 +495,7 @@ internal fun QuizZoneResultContent(
           .fillMaxWidth()
           .testTag("quiz_zone_result_card"),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = QuizZonePalette.CardSurface),
         border = BorderStroke(1.dp, QuizZonePalette.Border),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
       ) {
@@ -515,6 +532,28 @@ internal fun QuizZoneResultContent(
             )
           }
 
+          if (result.timedOut) {
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = QuizZonePalette.AmberSoft,
+              border = BorderStroke(1.dp, QuizZonePalette.Amber.copy(alpha = 0.4f))
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                Icon(Icons.Default.Timer, contentDescription = "Timed out", tint = QuizZonePalette.Amber, modifier = Modifier.size(16.dp))
+                Text(
+                  text = "Time expired — quiz was submitted automatically once.",
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  color = QuizZonePalette.Amber
+                )
+              }
+            }
+          }
+
           Surface(shape = RoundedCornerShape(12.dp), color = scoreAccent.copy(alpha = 0.08f)) {
             Text(
               text = result.performanceFeedback,
@@ -529,10 +568,10 @@ internal fun QuizZoneResultContent(
           }
 
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniStatPill("Total", "${result.totalQuestions}", QuizZonePalette.SoftSurface, QuizZonePalette.TextPrimary, Modifier.weight(1f))
             MiniStatPill("Score", "${result.score}/${result.totalQuestions}", QuizZonePalette.BlueSoft, QuizZonePalette.Blue, Modifier.weight(1f))
             MiniStatPill("Correct", "${result.correctAnswers}", QuizZonePalette.EmeraldSoft, QuizZonePalette.Emerald, Modifier.weight(1f))
-            MiniStatPill("Incorrect", "${result.incorrectAnswers + result.unansweredCount}", QuizZonePalette.RoseSoft, QuizZonePalette.Rose, Modifier.weight(1f))
+            MiniStatPill("Wrong", "${result.incorrectAnswers}", QuizZonePalette.RoseSoft, QuizZonePalette.Rose, Modifier.weight(1f))
+            MiniStatPill("Skipped", "${result.unansweredCount}", QuizZonePalette.AmberSoft, QuizZonePalette.Amber, Modifier.weight(1f))
           }
 
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -547,7 +586,7 @@ internal fun QuizZoneResultContent(
             ) {
               Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(6.dp))
-              Text("Retake Quiz", fontWeight = FontWeight.Bold)
+              Text("Retake Quiz", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
 
             OutlinedButton(
@@ -558,7 +597,7 @@ internal fun QuizZoneResultContent(
                 .defaultMinSize(minHeight = 48.dp)
                 .testTag("quiz_zone_done_button")
             ) {
-              Text("All Categories", fontWeight = FontWeight.Bold, color = QuizZonePalette.TextPrimary)
+              Text("All Categories", fontWeight = FontWeight.Bold, color = QuizZonePalette.TextPrimary, maxLines = 1, softWrap = false)
             }
           }
         }
@@ -573,13 +612,22 @@ internal fun QuizZoneResultContent(
           fontWeight = FontWeight.ExtraBold,
           color = QuizZonePalette.TextPrimary
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           QuizReviewFilter.entries.forEach { filter ->
+            val count = when (filter) {
+              QuizReviewFilter.ALL -> result.reviews.size
+              QuizReviewFilter.INCORRECT -> result.incorrectAnswers
+              QuizReviewFilter.SKIPPED -> result.unansweredCount
+              QuizReviewFilter.CORRECT -> result.correctAnswers
+            }
             val selected = reviewFilter == filter
             FilterChip(
               selected = selected,
               onClick = { onSelectReviewFilter(filter) },
-              label = { Text(filter.label, fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+              label = { Text("${filter.label} ($count)", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
               colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = QuizZonePalette.PurpleSoft,
                 selectedLabelColor = QuizZonePalette.Purple
@@ -591,8 +639,26 @@ internal fun QuizZoneResultContent(
       }
     }
 
-    items(filteredReviews, key = { it.questionId + "_" + it.questionNumber }) { review ->
-      ReviewSolutionCard(review = review)
+    if (filteredReviews.isEmpty()) {
+      item(key = "review_empty_filter") {
+        Card(
+          modifier = Modifier.fillMaxWidth().testTag("quiz_zone_review_empty"),
+          shape = RoundedCornerShape(14.dp),
+          colors = CardDefaults.cardColors(containerColor = QuizZonePalette.SoftSurface),
+          border = BorderStroke(1.dp, QuizZonePalette.Border)
+        ) {
+          Text(
+            text = "No questions in the \"${reviewFilter.label}\" filter.",
+            fontSize = 13.sp,
+            color = QuizZonePalette.TextSecondary,
+            modifier = Modifier.padding(16.dp)
+          )
+        }
+      }
+    } else {
+      items(filteredReviews, key = { it.questionId + "_" + it.questionNumber }) { review ->
+        ReviewSolutionCard(review = review)
+      }
     }
   }
 }
@@ -615,7 +681,7 @@ private fun ReviewSolutionCard(review: QuizZoneAnswerReview) {
       .fillMaxWidth()
       .testTag("quiz_zone_review_card_${review.questionNumber}"),
     shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = Color.White),
+    colors = CardDefaults.cardColors(containerColor = QuizZonePalette.CardSurface),
     border = BorderStroke(1.dp, QuizZonePalette.Border)
   ) {
     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -628,7 +694,10 @@ private fun ReviewSolutionCard(review: QuizZoneAnswerReview) {
           text = "Q${review.questionNumber} • ${review.topic} (${review.difficultyLabel})",
           fontSize = 11.5.sp,
           fontWeight = FontWeight.Bold,
-          color = QuizZonePalette.TextSecondary
+          color = QuizZonePalette.TextSecondary,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f).padding(end = 8.dp)
         )
         Surface(shape = RoundedCornerShape(20.dp), color = statusColor.copy(alpha = 0.12f)) {
           Row(
@@ -637,12 +706,16 @@ private fun ReviewSolutionCard(review: QuizZoneAnswerReview) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
           ) {
             Icon(
-              imageVector = if (review.isCorrect) Icons.Default.CheckCircle else Icons.Default.Cancel,
+              imageVector = when {
+                review.isCorrect -> Icons.Default.CheckCircle
+                review.isSkipped -> Icons.Default.RemoveCircleOutline
+                else -> Icons.Default.Cancel
+              },
               contentDescription = statusLabel,
               tint = statusColor,
               modifier = Modifier.size(14.dp)
             )
-            Text(statusLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
+            Text(statusLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor, maxLines = 1)
           }
         }
       }

@@ -475,20 +475,81 @@ if (typeof window !== "undefined") {
 // 2. 16-SUBJECT QUIZ ZONE (480 Qs) + TECHNICAL MCQs (10 SUBJECTS • 53 Qs)
 // ============================================================================
 const QuizZoneModule = (() => {
+  const DIFF_SECONDS = { EASY: 45, MEDIUM: 60, HARD: 75 };
   let quizData = null;
   let loadError = "";
+  let loadPromise = null;
   let bankMode = "quizzone"; // quizzone (480 Qs) | techmcq (53 Qs)
   let stage = "hub"; // hub | active | result
   let selectedSubject = "all";
+  let selectedTopic = "All Topics";
   let selectedDiff = "All";
   let questionLimit = 10;
+  let setupNotice = "";
+
+  // Active session snapshot
+  let activeBankMode = "quizzone";
+  let activeSubjectKey = "all";
+  let activeSubjectName = "All 16 Subjects";
+  let activeTopicFilter = "All Topics";
+  let activeDifficulty = "All";
   let questions = [];
   let qIndex = 0;
   let answers = {};
   let timerSec = 0;
+  let totalDurationSec = 0;
   let timerHandle = null;
+  let timerGeneration = 0;
+  let submitConfirmOpen = false;
+  let hasSubmittedSession = false;
 
-  function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
+  // Immutable result snapshot for the result screen
+  let lastResult = null;
+  let reviewFilter = "ALL"; // ALL | WRONG | SKIPPED | CORRECT
+
+  function stopTimer() {
+    timerGeneration++;
+    if (timerHandle) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+    }
+  }
+
+  function startTimerInterval() {
+    stopTimer();
+    if (stage !== "active" || hasSubmittedSession || !questions.length || timerSec <= 0) return;
+    const gen = ++timerGeneration;
+    timerHandle = setInterval(() => {
+      if (gen !== timerGeneration || stage !== "active" || hasSubmittedSession) {
+        stopTimer();
+        return;
+      }
+      if (submitConfirmOpen) return;
+      timerSec = Math.max(0, timerSec - 1);
+      updateTimerBadge();
+      if (timerSec <= 0) QuizZoneModule.finish(true);
+    }, 1000);
+  }
+
+  function resumeTimer() {
+    if (timerHandle) return;
+    if (stage !== "active" || hasSubmittedSession || !questions.length || timerSec <= 0) return;
+    startTimerInterval();
+  }
+
+  function formatSeconds(sec) {
+    const safe = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = String(Math.floor(safe / 60)).padStart(2, "0");
+    const s = String(safe % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function performanceFeedback(pct) {
+    if (pct >= 90) return "Outstanding Mastery! Interview-ready command of the concepts.";
+    if (pct >= 75) return "Strong Performance! Great accuracy across core and tricky questions.";
+    if (pct >= 50) return "Good Effort! Review the missed explanations to sharpen weak areas.";
+    return "Needs Practice — Study every detailed solution below and retake the quiz.";
+  }
 
   function resolveSubjectKey(raw) {
     if (!raw || raw === "all") return "all";
@@ -497,22 +558,90 @@ const QuizZoneModule = (() => {
     return raw;
   }
 
+  function getSubjectDisplayName(data, mode, subjKey) {
+    if (!subjKey || subjKey === "all") {
+      return mode === "quizzone" ? "All 16 Subjects" : "All 10 Technical Subjects";
+    }
+    if (data) {
+      if (mode === "quizzone") {
+        const c = (data.quizZoneCategories || []).find(x => x.enumName === subjKey || x.id === subjKey);
+        if (c) return c.displayName;
+      } else {
+        const s = (data.techMcqSubjects || []).find(x => x.id === subjKey);
+        if (s) return s.name || s.title || subjKey;
+      }
+    }
+    const meta = QUIZ_ZONE_SUBJECTS.find(x => x.enumName === subjKey || x.id === subjKey);
+    return meta ? meta.name : subjKey;
+  }
+
+  function getTopicsForSelection(data) {
+    if (!data || bankMode !== "quizzone" || selectedSubject === "all") return [];
+    const qs = (data.quizZoneQuestions || []).filter(q => q.category === selectedSubject);
+    const seen = [];
+    for (const q of qs) {
+      if (q.topic && !seen.includes(q.topic)) seen.push(q.topic);
+    }
+    return seen.length ? ["All Topics", ...seen] : [];
+  }
+
+  function getMatchingPool(data, mode = bankMode, subjKey = selectedSubject, topic = selectedTopic, diff = selectedDiff) {
+    if (!data) return [];
+    const rawPool = mode === "quizzone" ? (data.quizZoneQuestions || []) : (data.techMcqQuestions || []);
+    return rawPool.filter(q => {
+      const subOk = subjKey === "all" || (mode === "quizzone" ? q.category === subjKey : q.subjectId === subjKey);
+      const topicOk = mode !== "quizzone" || subjKey === "all" || !topic || topic === "All Topics" || q.topic === topic;
+      const diffOk = !diff || diff === "All" || String(q.difficulty || "").toUpperCase() === String(diff).toUpperCase();
+      return subOk && topicOk && diffOk;
+    });
+  }
+
+  function computeCountChoices(maxCount) {
+    if (maxCount <= 0) return [];
+    const base = [5, 10, 15, 20, 30].filter(n => n <= maxCount);
+    const combined = [...new Set([...base, maxCount])].sort((a, b) => a - b);
+    return combined.length > 5 ? [...combined.slice(0, 4), maxCount] : combined;
+  }
+
+  function normalizeQuestionLimit(maxCount) {
+    if (maxCount <= 0) return 0;
+    if (questionLimit <= 0) return Math.min(10, maxCount);
+    return Math.min(questionLimit, maxCount);
+  }
+
   async function ensureLoaded() {
     if (quizData) return quizData;
-    try {
-      quizData = await PBrainDataLoader.loadQuizzes();
-      loadError = "";
-    } catch (e) {
-      loadError = e.message;
-    }
-    return quizData;
+    if (loadPromise) return loadPromise;
+    loadPromise = PBrainDataLoader.loadQuizzes()
+      .then(data => {
+        quizData = data;
+        loadError = "";
+        return data;
+      })
+      .catch(e => {
+        loadError = e && e.message ? e.message : "Failed to load quiz dataset.";
+        return null;
+      })
+      .finally(() => {
+        loadPromise = null;
+      });
+    return loadPromise;
+  }
+
+  function updateTimerBadge() {
+    const badge = document.getElementById("qzTimerBadge");
+    if (!badge) return;
+    badge.textContent = `⏱ ${formatSeconds(timerSec)}`;
+    badge.classList.remove("warn", "urgent");
+    if (timerSec <= 15) badge.classList.add("urgent");
+    else if (timerSec <= 60) badge.classList.add("warn");
   }
 
   function renderSubjectGrid() {
     const gridEl = document.getElementById("qzSubjectGrid");
     if (!gridEl) return;
     if (!quizData) {
-      gridEl.innerHTML = `<div class="card">${loadError ? escapeHtml(loadError) : "Loading 480 Quiz Zone & 53 Technical MCQ questions..."}</div>`;
+      gridEl.innerHTML = `<div class="card">${loadError ? escapeHtml(loadError) : "Loading Quiz Zone & Technical MCQ question banks..."}</div>`;
       return;
     }
 
@@ -524,8 +653,8 @@ const QuizZoneModule = (() => {
         const active = selectedSubject === c.enumName || selectedSubject === c.id;
         const subjMeta = QUIZ_ZONE_SUBJECTS.find(s => s.enumName === c.enumName);
         const color = subjMeta ? subjMeta.color : "#4F46E5";
-        return `<button class="quick-tile" style="${active ? `border-color:${color};background:rgba(37,99,235,0.08);` : ""}" onclick="QuizZoneModule.pickSubject('${c.enumName}')" type="button">
-          <span class="tile-badge" style="background:${color}20;color:${color};">${escapeHtml(c.shortTag || c.displayName.slice(0,2))}</span>
+        return `<button class="quick-tile qz-subject-tile ${active ? "active" : ""}" style="${active ? `border-color:${color};` : ""}" onclick="QuizZoneModule.pickSubject('${c.enumName}')" type="button">
+          <span class="tile-badge" style="background:${color}20;color:${color};">${escapeHtml(c.shortTag || c.displayName.slice(0, 2))}</span>
           <span class="tile-title">${escapeHtml(c.displayName)}</span>
           <span class="tile-sub">${count} Qs • ${escapeHtml(c.subtitle || "")}</span>
         </button>`;
@@ -536,7 +665,7 @@ const QuizZoneModule = (() => {
       gridEl.innerHTML = subs.map(s => {
         const count = qs.filter(q => q.subjectId === s.id).length;
         const active = selectedSubject === s.id;
-        return `<button class="quick-tile" style="${active ? "border-color:#4F46E5;background:rgba(79,70,229,0.08);" : ""}" onclick="QuizZoneModule.pickSubject('${s.id}')" type="button">
+        return `<button class="quick-tile qz-subject-tile ${active ? "active" : ""}" onclick="QuizZoneModule.pickSubject('${s.id}')" type="button">
           <span class="tile-badge" style="background:#EEF2FF;color:#4F46E5;">MCQ</span>
           <span class="tile-title">${escapeHtml(s.name || s.title || s.id)}</span>
           <span class="tile-sub">${count} questions</span>
@@ -550,11 +679,15 @@ const QuizZoneModule = (() => {
       ensureLoaded().then(() => render());
     }
 
+    const qzCount = quizData ? (quizData.quizZoneQuestions || []).length : 480;
+    const tmCount = quizData ? (quizData.techMcqQuestions || []).length : 53;
+
     const modeChips = document.getElementById("qzModeChips");
     if (modeChips) {
       modeChips.innerHTML = `
-        <button class="chip ${bankMode === "quizzone" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">16 Subjects Quiz Zone (480 Qs)</button>
-        <button class="chip ${bankMode === "techmcq" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('techmcq')" type="button">Technical MCQs (10 Subjects • 53 Qs)</button>
+        <button class="chip ${bankMode === "quizzone" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">16 Subjects Quiz Zone (${qzCount} Qs)</button>
+        <button class="chip ${bankMode === "techmcq" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('techmcq')" type="button">Technical MCQs (10 Subjects • ${tmCount} Qs)</button>
+        ${selectedSubject !== "all" ? `<button class="chip" onclick="QuizZoneModule.pickSubject('all')" type="button">All Subjects</button>` : ""}
       `;
     }
 
@@ -567,163 +700,588 @@ const QuizZoneModule = (() => {
     if (act) act.style.display = stage === "active" ? "flex" : "none";
     if (res) res.style.display = stage === "result" ? "flex" : "none";
 
-    const diffEl = document.getElementById("qzDiffChips");
-    if (diffEl) {
-      diffEl.innerHTML = ["All", "EASY", "MEDIUM", "HARD"].map(d =>
-        `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="QuizZoneModule.setDiff('${d}')" type="button">${d === "All" ? "All Levels" : d}</button>`
-      ).join("") + `<span style="margin-left:auto;"></span>` + [5, 10, 20, 30].map(n =>
-        `<button class="chip ${questionLimit === n ? "active" : ""}" onclick="QuizZoneModule.setLimit(${n})" type="button">${n} Qs</button>`
-      ).join("");
+    const isQuizZoneVisible = (typeof appState === "undefined" || !appState.currentPage || appState.currentPage === "quiz-zone");
+    if (isQuizZoneVisible && stage === "active" && !hasSubmittedSession && timerSec > 0) {
+      resumeTimer();
     }
 
-    let subjName = bankMode === "quizzone" ? "All 16 Subjects (480 Qs)" : "All 10 Technical Subjects (53 Qs)";
-    if (quizData && selectedSubject !== "all") {
-      if (bankMode === "quizzone") {
-        const c = (quizData.quizZoneCategories || []).find(x => x.enumName === selectedSubject || x.id === selectedSubject);
-        if (c) subjName = c.displayName;
+    // Matching pool preview for honest setup counts
+    const topics = getTopicsForSelection(quizData);
+    if (topics.length && !topics.includes(selectedTopic)) selectedTopic = "All Topics";
+    if (!topics.length) selectedTopic = "All Topics";
+
+    const matchingPool = quizData ? getMatchingPool(quizData) : [];
+    const availableCount = quizData ? matchingPool.length : 0;
+    const effectiveLimit = quizData ? normalizeQuestionLimit(availableCount) : questionLimit;
+
+    const diffEl = document.getElementById("qzDiffChips");
+    if (diffEl) {
+      diffEl.innerHTML = ["All", "EASY", "MEDIUM", "HARD"].map(d => {
+        const diffPoolCount = quizData ? getMatchingPool(quizData, bankMode, selectedSubject, selectedTopic, d).length : null;
+        const label = d === "All" ? "All Levels" : (d.charAt(0) + d.slice(1).toLowerCase());
+        const suffix = diffPoolCount !== null ? ` (${diffPoolCount})` : "";
+        return `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="QuizZoneModule.setDiff('${d}')" type="button">${label}${suffix}</button>`;
+      }).join("");
+    }
+
+    const topicWrap = document.getElementById("qzTopicWrap");
+    const topicEl = document.getElementById("qzTopicChips");
+    if (topicWrap && topicEl) {
+      if (topics.length > 0) {
+        topicWrap.style.display = "flex";
+        topicEl.innerHTML = topics.map(t =>
+          `<button class="chip ${selectedTopic === t ? "active" : ""}" onclick="QuizZoneModule.setTopic(${JSON.stringify(t).replace(/"/g, "&quot;")})" type="button">${escapeHtml(t)}</button>`
+        ).join("");
       } else {
-        const s = (quizData.techMcqSubjects || []).find(x => x.id === selectedSubject);
-        if (s) subjName = s.name || s.title;
+        topicWrap.style.display = "none";
+        topicEl.innerHTML = "";
       }
     }
+
+    const countEl = document.getElementById("qzCountChips");
+    if (countEl) {
+      if (!quizData) {
+        countEl.innerHTML = `<span class="section-sub">Loading available questions...</span>`;
+      } else if (availableCount === 0) {
+        countEl.innerHTML = `<span class="section-sub" style="color:var(--rose);font-weight:700;">0 matching questions available for this filter.</span>`;
+      } else {
+        const choices = computeCountChoices(availableCount);
+        countEl.innerHTML = choices.map(n =>
+          `<button class="chip ${effectiveLimit === n ? "active" : ""}" onclick="QuizZoneModule.setLimit(${n})" type="button">${n} ${n === 1 ? "Q" : "Qs"}</button>`
+        ).join("");
+      }
+    }
+
+    const subjName = getSubjectDisplayName(quizData, bankMode, selectedSubject);
+    const diffLabel = selectedDiff === "All" ? "All Levels" : (selectedDiff.charAt(0) + selectedDiff.slice(1).toLowerCase());
     const selLabel = document.getElementById("qzSelectedLabel");
-    if (selLabel) selLabel.textContent = `${subjName} • Difficulty: ${selectedDiff} • ${questionLimit} Questions`;
+    if (selLabel) {
+      if (!quizData) {
+        selLabel.textContent = loadError ? loadError : "Loading question bank...";
+      } else if (availableCount === 0) {
+        selLabel.textContent = `${subjName} • ${diffLabel} • 0 matching questions`;
+      } else {
+        const topicPart = selectedTopic !== "All Topics" ? ` • ${selectedTopic}` : "";
+        selLabel.textContent = `${subjName}${topicPart} • ${diffLabel} • ${effectiveLimit} of ${availableCount} matching Q${availableCount === 1 ? "" : "s"}`;
+      }
+    }
+
+    const startBtn = document.getElementById("qzStartBtn");
+    if (startBtn) {
+      const canStart = !!quizData && availableCount > 0 && effectiveLimit > 0;
+      startBtn.disabled = !canStart;
+      startBtn.textContent = !quizData
+        ? (loadError ? "Unavailable" : "Loading...")
+        : canStart
+          ? `▶ Start Quiz (${effectiveLimit} Q${effectiveLimit === 1 ? "" : "s"})`
+          : "No Matching Questions";
+    }
+
+    const noticeEl = document.getElementById("qzSetupNotice");
+    if (noticeEl) {
+      const msg = setupNotice || (quizData && availableCount === 0
+        ? `No ${diffLabel} questions match ${subjName}${selectedTopic !== "All Topics" ? ` (${selectedTopic})` : ""}. Please choose a different difficulty, topic, or subject.`
+        : "");
+      if (msg) {
+        noticeEl.style.display = "flex";
+        noticeEl.className = "qz-empty-notice";
+        noticeEl.innerHTML = `
+          <div style="flex:1;min-width:180px;">
+            <div style="font-weight:800;font-size:0.84rem;color:var(--rose);">No Matching Questions</div>
+            <div style="font-size:0.78rem;color:var(--text-primary);margin-top:2px;">${escapeHtml(msg)}</div>
+          </div>
+          <button class="btn btn-outline" onclick="QuizZoneModule.resetFilters()" type="button">Reset Filters</button>
+        `;
+      } else {
+        noticeEl.style.display = "none";
+        noticeEl.innerHTML = "";
+      }
+    }
 
     const histEl = document.getElementById("qzHistoryList");
     if (histEl) {
-      histEl.innerHTML = appState.quizHistory.length
-        ? appState.quizHistory.slice(0, 8).map(h => `<div class="dsa-list-item"><span><strong>${escapeHtml(h.subject)}</strong> (${h.score}/${h.total})</span><span class="diff-badge done">${h.pct}%</span></div>`).join("")
-        : `<div class="section-sub">No completed quizzes yet. Pick a subject or start a Timed Quiz!</div>`;
+      const hist = Array.isArray(appState.quizHistory) ? appState.quizHistory : [];
+      histEl.innerHTML = hist.length
+        ? hist.slice(0, 8).map(h => {
+          const detailParts = [`${h.score}/${h.total}`];
+          if (typeof h.wrong === "number" && typeof h.skipped === "number") {
+            detailParts.push(`${h.wrong} wrong • ${h.skipped} skipped`);
+          }
+          if (h.timedOut) detailParts.push("Timed out");
+          return `<div class="dsa-list-item"><span><strong>${escapeHtml(h.subject)}</strong> (${detailParts.join(" • ")})</span><span class="diff-badge ${h.pct >= 50 ? "done" : ""}">${h.pct}%</span></div>`;
+        }).join("")
+        : `<div class="section-sub">No completed quizzes yet. Pick a subject and start a timed quiz!</div>`;
     }
 
     if (stage === "active" && questions[qIndex]) {
       const q = questions[qIndex];
-      document.getElementById("qzCounter").textContent = `Question ${qIndex + 1} / ${questions.length} • ${q.difficulty || "MIXED"}${q.topic ? " • " + q.topic : ""}`;
-      document.getElementById("qzTimerBadge").textContent = `⏱ ${timerSec}s`;
-      document.getElementById("qzProgress").style.width = `${((qIndex + 1) / questions.length) * 100}%`;
-      document.getElementById("qzQuestionText").textContent = q.questionText || q.prompt;
+      const answeredCount = questions.reduce((acc, item) => {
+        const val = answers[item.id];
+        return (typeof val === "number" && val >= 0 && val < (item.options || []).length) ? acc + 1 : acc;
+      }, 0);
+      const unansweredCount = questions.length - answeredCount;
+      const counterEl = document.getElementById("qzCounter");
+      if (counterEl) counterEl.textContent = `Question ${qIndex + 1} of ${questions.length}`;
+      const ansMetaEl = document.getElementById("qzAnsweredMeta");
+      if (ansMetaEl) ansMetaEl.textContent = `${answeredCount} of ${questions.length} answered • ${unansweredCount} remaining`;
+      const diffBadge = document.getElementById("qzDiffBadge");
+      if (diffBadge) {
+        const rawDiff = String(q.difficulty || "MIXED").toUpperCase();
+        diffBadge.textContent = rawDiff.charAt(0) + rawDiff.slice(1).toLowerCase();
+      }
+      updateTimerBadge();
+      const progEl = document.getElementById("qzProgress");
+      if (progEl) progEl.style.width = `${((qIndex + 1) / questions.length) * 100}%`;
+
+      const paletteEl = document.getElementById("qzPalette");
+      if (paletteEl) {
+        paletteEl.innerHTML = questions.map((item, idx) => {
+          const isCur = idx === qIndex;
+          const isAns = typeof answers[item.id] === "number" && answers[item.id] >= 0 && answers[item.id] < (item.options || []).length;
+          const cls = isCur ? "current" : (isAns ? "answered" : "");
+          return `<button class="qz-dot ${cls}" onclick="QuizZoneModule.jumpTo(${idx})" type="button" aria-label="Go to question ${idx + 1}${isAns ? ", answered" : ", unanswered"}">${idx + 1}</button>`;
+        }).join("");
+      }
+
+      const topicPill = document.getElementById("qzTopicPill");
+      if (topicPill) {
+        if (q.topic) {
+          topicPill.style.display = "inline-flex";
+          topicPill.textContent = q.topic;
+        } else {
+          topicPill.style.display = "none";
+        }
+      }
+      const qTag = document.getElementById("qzQuestionTag");
+      if (qTag) qTag.textContent = `Q${qIndex + 1}`;
+      const qTextEl = document.getElementById("qzQuestionText");
+      if (qTextEl) qTextEl.textContent = q.questionText || q.prompt || "";
       const codeEl = document.getElementById("qzCodeSnippet");
-      codeEl.style.display = q.codeSnippet ? "block" : "none";
-      codeEl.textContent = q.codeSnippet || "";
-      document.getElementById("qzOptionsBox").innerHTML = (q.options || []).map((o, idx) =>
-        `<button class="btn ${answers[q.id] === idx ? "btn-indigo" : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="QuizZoneModule.choose(${idx})" type="button">${String.fromCharCode(65 + idx)}. ${escapeHtml(o)}</button>`
-      ).join("");
-      document.getElementById("qzNextBtn").textContent = qIndex === questions.length - 1 ? "Submit Quiz" : "Next →";
+      if (codeEl) {
+        codeEl.style.display = q.codeSnippet ? "block" : "none";
+        codeEl.textContent = q.codeSnippet || "";
+      }
+      const optsEl = document.getElementById("qzOptionsBox");
+      if (optsEl) {
+        optsEl.innerHTML = (q.options || []).map((o, idx) => {
+          const selected = answers[q.id] === idx;
+          return `<button class="qz-option ${selected ? "selected" : ""}" onclick="QuizZoneModule.choose(${idx})" type="button" aria-pressed="${selected}">
+            <span class="qz-option-letter">${String.fromCharCode(65 + idx)}</span>
+            <span class="qz-option-text">${escapeHtml(o)}</span>
+          </button>`;
+        }).join("");
+      }
+
+      const prevBtn = document.getElementById("qzPrevBtn");
+      if (prevBtn) prevBtn.disabled = qIndex <= 0;
+      const nextBtn = document.getElementById("qzNextBtn");
+      if (nextBtn) nextBtn.disabled = qIndex >= questions.length - 1;
+      const submitBtn = document.getElementById("qzSubmitBtn");
+      if (submitBtn) {
+        submitBtn.className = `btn ${qIndex === questions.length - 1 ? "btn-emerald" : "btn-indigo"}`;
+        submitBtn.textContent = "Submit Quiz";
+      }
+
+      const confirmEl = document.getElementById("qzSubmitConfirmBox");
+      if (confirmEl) {
+        if (submitConfirmOpen) {
+          confirmEl.style.display = "flex";
+          const note = unansweredCount > 0
+            ? `${unansweredCount} question${unansweredCount === 1 ? " is" : "s are"} unanswered (scored as 0).`
+            : "All questions answered! Ready to submit and review solutions?";
+          confirmEl.innerHTML = `
+            <div style="flex:1;min-width:190px;">
+              <div style="font-weight:800;font-size:0.86rem;color:var(--text-primary);">Confirm Quiz Submission</div>
+              <div style="font-size:0.78rem;color:${unansweredCount > 0 ? "var(--amber)" : "var(--emerald)"};margin-top:2px;">Answered ${answeredCount}/${questions.length}. ${escapeHtml(note)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="QuizZoneModule.cancelSubmit()" type="button">Keep Reviewing</button>
+              <button class="btn btn-indigo" onclick="QuizZoneModule.confirmSubmit()" type="button">Confirm Submit</button>
+            </div>
+          `;
+        } else {
+          confirmEl.style.display = "none";
+          confirmEl.innerHTML = "";
+        }
+      }
     }
 
-    if (stage === "result") {
-      let score = 0;
-      questions.forEach(q => { if (answers[q.id] === q.correctIndex) score++; });
-      const pct = Math.round((score / Math.max(1, questions.length)) * 100);
-      document.getElementById("qzResultScore").textContent = `${score} / ${questions.length} (${pct}%)`;
-      document.getElementById("qzReviewList").innerHTML = questions.map((q, idx) => {
-        const picked = answers[q.id];
-        const ok = picked === q.correctIndex;
-        return `<div class="sample-box" style="border-left:4px solid ${ok ? "#059669" : "#e11d48"};">
-          <div style="font-weight:700;font-size:0.84rem;">${idx + 1}. ${escapeHtml(q.questionText || q.prompt)}</div>
-          ${q.codeSnippet ? `<pre class="code-pre" style="margin:6px 0;">${escapeHtml(q.codeSnippet)}</pre>` : ""}
-          <div class="section-sub" style="margin:4px 0;">Your answer: <strong>${picked !== undefined ? escapeHtml(q.options[picked]) : "Skipped"}</strong> | Correct: <strong>${escapeHtml(q.options[q.correctIndex])}</strong></div>
-          <div style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(q.explanation || "")}</div>
-        </div>`;
-      }).join("");
+    if (stage === "result" && lastResult) {
+      const r = lastResult;
+      const resTitle = document.getElementById("qzResultTitle");
+      if (resTitle) resTitle.textContent = `${r.subject} Results`;
+      const resScore = document.getElementById("qzResultScore");
+      if (resScore) {
+        const diffText = r.difficulty === "All" ? "All Levels" : r.difficulty;
+        const topicText = r.topicFilter && r.topicFilter !== "All Topics" ? ` • ${r.topicFilter}` : "";
+        resScore.textContent = `${r.score} / ${r.total} (${r.pct}%) • ${diffText}${topicText} • Time ${formatSeconds(r.timeTakenSec)}`;
+      }
+      const bannerEl = document.getElementById("qzResultBanner");
+      if (bannerEl) {
+        bannerEl.style.display = "flex";
+        bannerEl.className = "qz-result-banner";
+        const tone = r.pct >= 75 ? "emerald" : (r.pct >= 50 ? "blue" : "rose");
+        bannerEl.setAttribute("data-tone", tone);
+        bannerEl.innerHTML = `
+          ${r.timedOut ? `<div class="qz-timeout-note">⏱ Time expired — your quiz was submitted automatically once.</div>` : ""}
+          <div style="font-weight:700;font-size:0.84rem;">${escapeHtml(r.feedback)}</div>
+        `;
+      }
+      const statsEl = document.getElementById("qzResultStats");
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div class="qz-stat-pill blue"><strong>${r.score}/${r.total}</strong><span>Score</span></div>
+          <div class="qz-stat-pill green"><strong>${r.correct}</strong><span>Correct</span></div>
+          <div class="qz-stat-pill rose"><strong>${r.wrong}</strong><span>Wrong</span></div>
+          <div class="qz-stat-pill amber"><strong>${r.skipped}</strong><span>Skipped</span></div>
+        `;
+      }
+      const filtersEl = document.getElementById("qzReviewFilters");
+      if (filtersEl) {
+        const filterDefs = [
+          ["ALL", `All (${r.reviews.length})`],
+          ["WRONG", `Wrong (${r.wrong})`],
+          ["SKIPPED", `Skipped (${r.skipped})`],
+          ["CORRECT", `Correct (${r.correct})`]
+        ];
+        filtersEl.innerHTML = filterDefs.map(([key, label]) =>
+          `<button class="chip ${reviewFilter === key ? "active" : ""}" onclick="QuizZoneModule.setReviewFilter('${key}')" type="button">${label}</button>`
+        ).join("");
+      }
+      const reviewEl = document.getElementById("qzReviewList");
+      if (reviewEl) {
+        const filtered = r.reviews.filter(item => {
+          if (reviewFilter === "ALL") return true;
+          return item.status === reviewFilter;
+        });
+        if (!filtered.length) {
+          reviewEl.innerHTML = `<div class="sample-box"><span class="section-sub">No questions in this filter.</span></div>`;
+        } else {
+          reviewEl.innerHTML = filtered.map(item => {
+            const badgeCls = item.status === "CORRECT" ? "correct" : (item.status === "SKIPPED" ? "skipped" : "wrong");
+            const badgeTxt = item.status === "CORRECT" ? "Correct" : (item.status === "SKIPPED" ? "Skipped" : "Wrong");
+            const optsHtml = (item.options || []).map((o, oi) => {
+              const isCorrect = oi === item.correctIndex;
+              const isChosenWrong = oi === item.selectedIndex && !isCorrect;
+              const optCls = isCorrect ? "correct" : (isChosenWrong ? "wrong" : "");
+              const tag = isCorrect && oi === item.selectedIndex
+                ? "Your Correct Answer"
+                : isCorrect
+                  ? "Correct Answer"
+                  : isChosenWrong
+                    ? "Your Choice"
+                    : "";
+              return `<div class="qz-review-opt ${optCls}">
+                <span class="qz-review-letter">${String.fromCharCode(65 + oi)}.</span>
+                <span style="flex:1;">${escapeHtml(o)}</span>
+                ${tag ? `<span class="qz-review-tag">${tag}</span>` : ""}
+              </div>`;
+            }).join("");
+            return `<div class="qz-review-card ${badgeCls}">
+              <div class="qz-review-head">
+                <span class="qz-review-meta">Q${item.questionNumber}${item.topic ? ` • ${escapeHtml(item.topic)}` : ""} (${escapeHtml(item.difficulty)})</span>
+                <span class="qz-status-badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div style="font-weight:700;font-size:0.86rem;color:var(--text-primary);">${escapeHtml(item.text)}</div>
+              ${item.codeSnippet ? `<pre class="code-pre" style="margin:2px 0;">${escapeHtml(item.codeSnippet)}</pre>` : ""}
+              <div class="qz-review-opts">${optsHtml}</div>
+              ${item.explanation ? `<div class="qz-explain-box">${escapeHtml(item.explanation)}</div>` : ""}
+            </div>`;
+          }).join("");
+        }
+      }
     }
   }
 
   return {
     render,
-    getState: () => ({ bankMode, selectedSubject, stage }),
-    setBankMode(m) { bankMode = m; selectedSubject = "all"; stage = "hub"; render(); },
+    stopTimer,
+    resumeTimer,
+    getState: () => ({
+      bankMode,
+      selectedSubject,
+      selectedTopic,
+      selectedDiff,
+      questionLimit,
+      stage,
+      timerSec,
+      lastResult,
+      currentIndex: qIndex,
+      activeCount: questions.length,
+      answeredCount: Object.keys(answers).length
+    }),
+    setBankMode(m) {
+      stopTimer();
+      submitConfirmOpen = false;
+      bankMode = m === "techmcq" ? "techmcq" : "quizzone";
+      selectedSubject = "all";
+      selectedTopic = "All Topics";
+      setupNotice = "";
+      stage = "hub";
+      render();
+    },
     pickSubject(raw) {
       const mapped = resolveSubjectKey(raw);
-      selectedSubject = selectedSubject === mapped ? "all" : mapped;
+      selectedSubject = (mapped === "all" || selectedSubject === mapped) ? "all" : mapped;
+      selectedTopic = "All Topics";
+      setupNotice = "";
       render();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     openSubject(subjId, diff) {
+      stopTimer();
+      submitConfirmOpen = false;
       bankMode = "quizzone";
       stage = "hub";
       selectedSubject = (!subjId || String(subjId).toLowerCase() === "all") ? "all" : resolveSubjectKey(subjId);
+      selectedTopic = "All Topics";
+      setupNotice = "";
       if (diff) {
         const up = String(diff).toUpperCase();
-        selectedDiff = (up === "ALL") ? "All" : (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+        selectedDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
       }
       render();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     setDiff(d) {
       const up = String(d || "").toUpperCase();
-      selectedDiff = (up === "ALL") ? "All" : (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      selectedDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      setupNotice = "";
       render();
     },
-    setLimit(n) { questionLimit = n; render(); },
+    setTopic(t) {
+      selectedTopic = t || "All Topics";
+      setupNotice = "";
+      render();
+    },
+    setLimit(n) {
+      const parsed = Number(n);
+      if (Number.isFinite(parsed) && parsed > 0) questionLimit = Math.floor(parsed);
+      setupNotice = "";
+      render();
+    },
+    resetFilters() {
+      selectedDiff = "All";
+      selectedTopic = "All Topics";
+      selectedSubject = "all";
+      questionLimit = 10;
+      setupNotice = "";
+      render();
+    },
     async start() {
+      stopTimer();
       const data = await ensureLoaded();
-      if (!data) { render(); return; }
-      const rawPool = bankMode === "quizzone" ? (data.quizZoneQuestions || []) : (data.techMcqQuestions || []);
-      let pool = rawPool.filter(q => {
-        const subOk = selectedSubject === "all" || (bankMode === "quizzone" ? q.category === selectedSubject : q.subjectId === selectedSubject);
-        const diffOk = selectedDiff === "All" || (q.difficulty || "").toUpperCase() === selectedDiff;
-        return subOk && diffOk;
-      });
-      if (!pool.length) pool = rawPool.slice(0, questionLimit);
+      if (!data) {
+        setupNotice = loadError || "Could not load quiz questions. Please retry.";
+        render();
+        return;
+      }
+      const pool = getMatchingPool(data, bankMode, selectedSubject, selectedTopic, selectedDiff);
+      if (!pool.length) {
+        setupNotice = `No questions match the selected subject, topic, and difficulty. Please change your filters.`;
+        stage = "hub";
+        render();
+        return;
+      }
+      const targetCount = normalizeQuestionLimit(pool.length);
+      if (targetCount <= 0) {
+        setupNotice = "Select a valid number of questions to start.";
+        render();
+        return;
+      }
       // Fisher-Yates shuffle on copy
       const shuffled = [...pool];
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
       }
-      questions = shuffled.slice(0, Math.min(questionLimit, shuffled.length));
-      qIndex = 0; answers = {}; stage = "active";
-      timerSec = questions.length * 35;
-      stopTimer();
-      timerHandle = setInterval(() => {
-        timerSec--;
-        const badge = document.getElementById("qzTimerBadge");
-        if (badge) badge.textContent = `⏱ ${Math.max(0, timerSec)}s`;
-        if (timerSec <= 0) QuizZoneModule.finish();
-      }, 1000);
+      questions = shuffled.slice(0, targetCount);
+      activeBankMode = bankMode;
+      activeSubjectKey = selectedSubject;
+      activeSubjectName = getSubjectDisplayName(data, bankMode, selectedSubject);
+      activeTopicFilter = selectedTopic;
+      activeDifficulty = selectedDiff;
+      qIndex = 0;
+      answers = {};
+      submitConfirmOpen = false;
+      hasSubmittedSession = false;
+      lastResult = null;
+      reviewFilter = "ALL";
+      setupNotice = "";
+      stage = "active";
+
+      const computedSec = questions.reduce((sum, q) => {
+        const key = String(q.difficulty || "MEDIUM").toUpperCase();
+        return sum + (DIFF_SECONDS[key] || 60);
+      }, 0);
+      totalDurationSec = Math.max(60, computedSec);
+      timerSec = totalDurationSec;
+
+      startTimerInterval();
       render();
     },
     choose(idx) {
-      if (questions[qIndex]) answers[questions[qIndex].id] = idx;
+      if (stage !== "active" || hasSubmittedSession) return;
+      const q = questions[qIndex];
+      if (!q || !Array.isArray(q.options)) return;
+      if (!Number.isInteger(idx) || idx < 0 || idx >= q.options.length) return;
+      answers[q.id] = idx;
       render();
     },
-    next() {
-      if (qIndex < questions.length - 1) { qIndex++; render(); }
-      else this.finish();
+    prev() {
+      if (stage !== "active") return;
+      if (qIndex > 0) {
+        qIndex--;
+        submitConfirmOpen = false;
+        render();
+      }
     },
-    finish() {
+    next() {
+      if (stage !== "active") return;
+      if (qIndex < questions.length - 1) {
+        qIndex++;
+        submitConfirmOpen = false;
+        render();
+      }
+    },
+    jumpTo(idx) {
+      if (stage !== "active") return;
+      if (Number.isInteger(idx) && idx >= 0 && idx < questions.length) {
+        qIndex = idx;
+        submitConfirmOpen = false;
+        render();
+      }
+    },
+    requestSubmit() {
+      if (stage !== "active" || hasSubmittedSession || !questions.length) return;
+      submitConfirmOpen = true;
+      render();
+    },
+    cancelSubmit() {
+      submitConfirmOpen = false;
+      render();
+    },
+    confirmSubmit() {
+      this.finish(false);
+    },
+    setReviewFilter(f) {
+      reviewFilter = ["ALL", "WRONG", "SKIPPED", "CORRECT"].includes(f) ? f : "ALL";
+      render();
+    },
+    retake() {
+      bankMode = activeBankMode;
+      selectedSubject = activeSubjectKey;
+      selectedTopic = activeTopicFilter;
+      selectedDiff = activeDifficulty;
+      if (lastResult && lastResult.total > 0) questionLimit = lastResult.total;
+      this.start();
+    },
+    finish(timedOut = false) {
+      if (stage !== "active" || hasSubmittedSession || !questions.length) return;
+      hasSubmittedSession = true;
+      submitConfirmOpen = false;
       stopTimer();
       stage = "result";
-      let score = 0;
-      questions.forEach(q => { if (answers[q.id] === q.correctIndex) score++; });
-      const pct = Math.round((score / Math.max(1, questions.length)) * 100);
-      const label = document.getElementById("qzSelectedLabel");
-      const subjName = label ? label.textContent.split("•")[0].trim() : "Quiz Zone";
-      appState.quizScore += score * 10;
-      appState.quizHistory = [{ subject: subjName, score, total: questions.length, pct, timestampMillis: Date.now() }, ...appState.quizHistory].slice(0, 25);
-      recordActivity(`Quiz Zone (${subjName}): ${score}/${questions.length} (${pct}%)`);
+
+      let correct = 0;
+      let wrong = 0;
+      let skipped = 0;
+      const reviews = questions.map((q, idx) => {
+        const opts = Array.isArray(q.options) ? q.options : [];
+        const rawPicked = answers[q.id];
+        const picked = (Number.isInteger(rawPicked) && rawPicked >= 0 && rawPicked < opts.length) ? rawPicked : null;
+        let status = "SKIPPED";
+        if (picked === null) {
+          skipped++;
+        } else if (picked === q.correctIndex) {
+          correct++;
+          status = "CORRECT";
+        } else {
+          wrong++;
+          status = "WRONG";
+        }
+        const rawDiff = String(q.difficulty || "MIXED").toUpperCase();
+        return {
+          questionId: q.id,
+          questionNumber: idx + 1,
+          text: q.questionText || q.prompt || "",
+          codeSnippet: q.codeSnippet || "",
+          topic: q.topic || "",
+          difficulty: rawDiff.charAt(0) + rawDiff.slice(1).toLowerCase(),
+          options: opts,
+          selectedIndex: picked,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || "",
+          status
+        };
+      });
+
+      const total = questions.length;
+      const pct = Math.round((correct / Math.max(1, total)) * 100);
+      const timeTakenSec = Math.max(0, Math.min(totalDurationSec, totalDurationSec - timerSec));
+      const subjName = activeSubjectName || "Quiz Zone";
+      const diffDisplay = activeDifficulty === "All" ? "All" : (activeDifficulty.charAt(0) + activeDifficulty.slice(1).toLowerCase());
+
+      lastResult = {
+        subject: subjName,
+        bankMode: activeBankMode,
+        subjectKey: activeSubjectKey,
+        topicFilter: activeTopicFilter,
+        difficulty: diffDisplay,
+        total,
+        correct,
+        wrong,
+        skipped,
+        score: correct,
+        pct,
+        timeTakenSec,
+        timedOut: !!timedOut,
+        feedback: performanceFeedback(pct),
+        reviews
+      };
+      reviewFilter = "ALL";
+
+      appState.quizScore = (Number(appState.quizScore) || 0) + correct * 10;
+      const hist = Array.isArray(appState.quizHistory) ? appState.quizHistory : [];
+      appState.quizHistory = [{
+        subject: subjName,
+        score: correct,
+        wrong,
+        skipped,
+        total,
+        pct,
+        timedOut: !!timedOut,
+        timeTakenSec,
+        timestampMillis: Date.now()
+      }, ...hist].slice(0, 25);
+      if (typeof saveAppState === "function") saveAppState();
+      recordActivity(`Quiz Zone (${subjName}): ${correct}/${total} (${pct}%)`);
       if (typeof PBrainProfile !== "undefined") {
         if (PBrainProfile.recordSavedQuizAttempt && PBrainProfile.resolveQuizMappings) {
-          const map = PBrainProfile.resolveQuizMappings(selectedSubject === "all" ? subjName : selectedSubject);
+          const map = PBrainProfile.resolveQuizMappings(activeSubjectKey === "all" ? subjName : activeSubjectKey);
           PBrainProfile.recordSavedQuizAttempt({
             targetType: map.targetType,
             targetId: map.targetId,
             roadmapPathId: map.roadmapPathId,
             title: subjName,
-            correctAnswers: score,
-            totalQuestions: questions.length,
+            correctAnswers: correct,
+            totalQuestions: total,
             scorePercent: pct,
             incrementAttempt: true
           });
         }
         if (PBrainProfile.recordQuizCompleted) {
-          PBrainProfile.recordQuizCompleted(subjName, pct, selectedSubject);
+          PBrainProfile.recordQuizCompleted(subjName, pct, activeSubjectKey);
         }
       }
       render();
     },
-    backToHub() { stopTimer(); stage = "hub"; render(); }
+    backToHub() {
+      stopTimer();
+      submitConfirmOpen = false;
+      stage = "hub";
+      render();
+    }
   };
 })();
 

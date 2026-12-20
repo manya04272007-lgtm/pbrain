@@ -64,7 +64,7 @@ class QuizZoneRepository(
     random: Random = Random.Default
   ): List<QuizZoneQuestion> {
     val pool = filterPool(category, topicFilter, difficultyFilter)
-    if (pool.isEmpty()) return emptyList()
+    if (pool.isEmpty() || requestedCount <= 0) return emptyList()
     val ordered = if (randomize) pool.shuffled(random) else pool
     return ordered.take(requestedCount.coerceIn(1, pool.size))
   }
@@ -93,7 +93,8 @@ class QuizZoneRepository(
     var unanswered = 0
 
     val reviews = questions.mapIndexed { idx, q ->
-      val chosen = selectedAnswers[q.id]
+      val rawChosen = selectedAnswers[q.id]
+      val chosen = rawChosen?.takeIf { it in q.options.indices }
       when {
         chosen == null -> unanswered++
         chosen == q.correctIndex -> correct++
@@ -113,8 +114,11 @@ class QuizZoneRepository(
       )
     }
 
-    val total = questions.size.coerceAtLeast(1)
-    val percentage = ((correct.toFloat() / total.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+    val percentage = if (questions.isEmpty()) {
+      0
+    } else {
+      ((correct.toFloat() / questions.size.toFloat()) * 100f).roundToInt().coerceIn(0, 100)
+    }
     val feedback = performanceFeedbackFor(percentage)
 
     return QuizZoneResultRecord(

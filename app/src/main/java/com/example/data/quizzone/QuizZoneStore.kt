@@ -61,9 +61,11 @@ class QuizZoneStore(context: Context) {
   suspend fun appendResultAndClearSession(result: QuizZoneResultRecord) {
     appContext.quizZoneDataStore.edit { prefs ->
       val current = decodeHistory(prefs[Keys.HISTORY_JSON]).toMutableList()
-      current.add(0, result)
-      val trimmed = current.take(100)
-      prefs[Keys.HISTORY_JSON] = historyAdapter.toJson(trimmed)
+      if (current.none { it.sessionId == result.sessionId }) {
+        current.add(0, result)
+        val trimmed = current.take(100)
+        prefs[Keys.HISTORY_JSON] = historyAdapter.toJson(trimmed)
+      }
       prefs.remove(Keys.IN_PROGRESS_JSON)
     }
   }

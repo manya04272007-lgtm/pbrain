@@ -74,28 +74,46 @@ import com.example.data.quizzone.QuizZoneDifficulty
 import com.example.data.quizzone.QuizZoneResultRecord
 import com.example.ui.viewmodel.QuizZoneHubTab
 import com.example.ui.viewmodel.QuizZoneUiState
+import com.example.ui.theme.isPbrainDarkTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 internal object QuizZonePalette {
-  val Background = Color(0xFFFFFFFF)
-  val CardSurface = Color(0xFFFFFFFF)
-  val SoftSurface = Color(0xFFF8FAFC)
-  val Border = Color(0xFFE2E8F0)
-  val Blue = Color(0xFF2563EB)
-  val BlueSoft = Color(0xFFEFF6FF)
-  val Purple = Color(0xFF7C3AED)
-  val PurpleSoft = Color(0xFFF3E8FF)
-  val Indigo = Color(0xFF4F46E5)
-  val TextPrimary = Color(0xFF0F172A)
-  val TextSecondary = Color(0xFF475569)
-  val Emerald = Color(0xFF059669)
-  val EmeraldSoft = Color(0xFFECFDF5)
-  val Amber = Color(0xFFD97706)
-  val AmberSoft = Color(0xFFFFFBEB)
-  val Rose = Color(0xFFE11D48)
-  val RoseSoft = Color(0xFFFFF1F2)
+  val Background: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF0B0F19) else Color(0xFFFFFFFF)
+  val CardSurface: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF111827) else Color(0xFFFFFFFF)
+  val SoftSurface: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF1F2937) else Color(0xFFF8FAFC)
+  val Border: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF334155) else Color(0xFFE2E8F0)
+  val Blue: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF60A5FA) else Color(0xFF2563EB)
+  val BlueSoft: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0x332563EB) else Color(0xFFEFF6FF)
+  val Purple: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFFA78BFA) else Color(0xFF7C3AED)
+  val PurpleSoft: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0x387C3AED) else Color(0xFFF3E8FF)
+  val Indigo: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF818CF8) else Color(0xFF4F46E5)
+  val TextPrimary: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+  val TextSecondary: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFFCBD5E1) else Color(0xFF475569)
+  val Emerald: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFF34D399) else Color(0xFF059669)
+  val EmeraldSoft: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0x33059669) else Color(0xFFECFDF5)
+  val Amber: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFFFBBF24) else Color(0xFFD97706)
+  val AmberSoft: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0x38D97706) else Color(0xFFFFFBEB)
+  val Rose: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0xFFFB7185) else Color(0xFFE11D48)
+  val RoseSoft: Color
+    @Composable get() = if (isPbrainDarkTheme()) Color(0x33E11D48) else Color(0xFFFFF1F2)
 }
 
 @Composable
@@ -322,8 +340,10 @@ private fun CategoriesHubList(
           colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = QuizZonePalette.Blue,
             unfocusedBorderColor = QuizZonePalette.Border,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White
+            focusedContainerColor = QuizZonePalette.CardSurface,
+            unfocusedContainerColor = QuizZonePalette.CardSurface,
+            focusedTextColor = QuizZonePalette.TextPrimary,
+            unfocusedTextColor = QuizZonePalette.TextPrimary
           ),
           modifier = Modifier
             .fillMaxWidth()
@@ -348,6 +368,43 @@ private fun CategoriesHubList(
               ),
               modifier = Modifier.testTag("quiz_zone_group_${group.name.lowercase()}")
             )
+          }
+        }
+      }
+    }
+
+    if (filteredCategories.isEmpty()) {
+      item(key = "empty_categories") {
+        Card(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("quiz_zone_categories_empty"),
+          shape = RoundedCornerShape(16.dp),
+          colors = CardDefaults.cardColors(containerColor = QuizZonePalette.SoftSurface),
+          border = BorderStroke(1.dp, QuizZonePalette.Border)
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Text("No matching subjects", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = QuizZonePalette.TextPrimary)
+            Text(
+              "Try a different search keyword or switch the category group back to All.",
+              fontSize = 12.5.sp,
+              color = QuizZonePalette.TextSecondary
+            )
+            OutlinedButton(
+              onClick = {
+                onSearchQueryChanged("")
+                onSelectGroup(QuizZoneCategoryGroup.ALL)
+              },
+              modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
+              Text("Show All 16 Subjects", color = QuizZonePalette.Blue, fontWeight = FontWeight.Bold)
+            }
           }
         }
       }
@@ -425,8 +482,12 @@ private fun CategoriesHubList(
                   text = "$bankCount Questions • ${category.topics.size} Topics",
                   fontSize = 11.5.sp,
                   fontWeight = FontWeight.Medium,
-                  color = QuizZonePalette.TextSecondary
+                  color = QuizZonePalette.TextSecondary,
+                  modifier = Modifier.weight(1f),
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.width(8.dp))
                 Surface(
                   shape = RoundedCornerShape(20.dp),
                   color = if (attempts > 0) QuizZonePalette.EmeraldSoft else QuizZonePalette.SoftSurface
@@ -480,7 +541,7 @@ private fun ProgressHubList(
           LinearProgressIndicator(
             progress = { fraction.coerceIn(0f, 1f) },
             color = QuizZonePalette.Purple,
-            trackColor = Color.White,
+            trackColor = QuizZonePalette.CardSurface,
             modifier = Modifier
               .fillMaxWidth()
               .height(8.dp)
@@ -505,7 +566,7 @@ private fun ProgressHubList(
           .fillMaxWidth()
           .clickable { onOpenCategory(cat) },
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = QuizZonePalette.CardSurface),
         border = BorderStroke(1.dp, QuizZonePalette.Border)
       ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -597,7 +658,7 @@ private fun ScoreHistoryHubList(
           .clickable { onOpenHistoryReview(record) }
           .testTag("quiz_zone_history_item_${record.sessionId}"),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = QuizZonePalette.CardSurface),
         border = BorderStroke(1.dp, QuizZonePalette.Border)
       ) {
         Row(
@@ -644,18 +705,24 @@ internal fun QuizZoneConfigContent(
   onSelectDifficulty: (QuizZoneDifficulty?) -> Unit,
   onSelectCount: (Int) -> Unit,
   onToggleRandomize: (Boolean) -> Unit,
+  onResetFilters: () -> Unit,
   onStartQuiz: () -> Unit,
   modifier: Modifier = Modifier
 ) {
   val cat = uiState.selectedCategory
+  val hasMatches = uiState.availableMatchingCount > 0
   val countChoices = remember(uiState.availableMatchingCount) {
-    listOf(5, 10, 15, 20, 30)
-      .filter { it <= uiState.availableMatchingCount }
-      .ifEmpty { listOf(uiState.availableMatchingCount.coerceAtLeast(1)) }
+    if (uiState.availableMatchingCount <= 0) {
+      emptyList()
+    } else {
+      val base = listOf(5, 10, 15, 20, 30).filter { it <= uiState.availableMatchingCount }
+      (base + uiState.availableMatchingCount).distinct().sorted()
+        .let { if (it.size > 5) it.take(4) + uiState.availableMatchingCount else it }
+    }
   }
   val estimatedSeconds = remember(uiState.selectedDifficulty, uiState.requestedCount) {
     val secPerQ = uiState.selectedDifficulty?.secondsPerQuestion ?: 60
-    secPerQ * uiState.requestedCount
+    (secPerQ * uiState.requestedCount).coerceAtLeast(if (uiState.requestedCount > 0) 60 else 0)
   }
 
   Column(
@@ -676,10 +743,15 @@ internal fun QuizZoneConfigContent(
         Text(cat.displayName, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = QuizZonePalette.TextPrimary)
         Text(cat.subtitle, fontSize = 13.sp, color = QuizZonePalette.TextSecondary)
         Text(
-          text = "${uiState.availableMatchingCount} matching question${if (uiState.availableMatchingCount == 1) "" else "s"} ready",
+          text = if (hasMatches) {
+            "${uiState.availableMatchingCount} matching question${if (uiState.availableMatchingCount == 1) "" else "s"} ready"
+          } else {
+            "0 matching questions for this filter"
+          },
           fontSize = 12.sp,
           fontWeight = FontWeight.Bold,
-          color = QuizZonePalette.Blue
+          color = if (hasMatches) QuizZonePalette.Blue else QuizZonePalette.Rose,
+          modifier = Modifier.testTag("quiz_zone_matching_count")
         )
       }
     }
@@ -735,27 +807,62 @@ internal fun QuizZoneConfigContent(
 
     // Question Count
     Text("Number of Questions", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = QuizZonePalette.TextPrimary)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-      countChoices.forEach { count ->
-        val selected = uiState.requestedCount == count
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = if (selected) QuizZonePalette.Blue else QuizZonePalette.SoftSurface,
-          border = BorderStroke(1.dp, if (selected) QuizZonePalette.Blue else QuizZonePalette.Border),
-          modifier = Modifier
-            .weight(1f)
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onSelectCount(count) }
-            .testTag("quiz_zone_count_$count")
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Text(
-              text = "$count Qs",
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = if (selected) Color.White else QuizZonePalette.TextPrimary
-            )
+    if (!hasMatches) {
+      Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = QuizZonePalette.RoseSoft),
+        border = BorderStroke(1.dp, QuizZonePalette.Rose.copy(alpha = 0.35f)),
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag("quiz_zone_empty_filter_card")
+      ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "No matching questions found",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = QuizZonePalette.Rose
+          )
+          Text(
+            text = "There are no ${uiState.selectedDifficulty?.label ?: "matching"} questions under \"${uiState.selectedTopic}\". Please choose a different difficulty or topic.",
+            fontSize = 12.5.sp,
+            color = QuizZonePalette.TextPrimary
+          )
+          OutlinedButton(
+            onClick = onResetFilters,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+              .defaultMinSize(minHeight = 48.dp)
+              .testTag("quiz_zone_reset_filters_button")
+          ) {
+            Text("Reset to All Topics & Levels", fontWeight = FontWeight.Bold, color = QuizZonePalette.Rose)
+          }
+        }
+      }
+    } else {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        countChoices.forEach { count ->
+          val selected = uiState.requestedCount == count
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (selected) QuizZonePalette.Blue else QuizZonePalette.SoftSurface,
+            border = BorderStroke(1.dp, if (selected) QuizZonePalette.Blue else QuizZonePalette.Border),
+            modifier = Modifier
+              .weight(1f)
+              .defaultMinSize(minHeight = 48.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .clickable { onSelectCount(count) }
+              .testTag("quiz_zone_count_$count")
+          ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+              Text(
+                text = if (count == 1) "1 Q" else "$count Qs",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) Color.White else QuizZonePalette.TextPrimary,
+                maxLines = 1
+              )
+            }
           }
         }
       }
@@ -773,9 +880,13 @@ internal fun QuizZoneConfigContent(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
             Icon(Icons.Default.Shuffle, contentDescription = null, tint = QuizZonePalette.Purple)
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
               Text("Random Question Selection", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = QuizZonePalette.TextPrimary)
               Text("Shuffles questions from the category pool", fontSize = 11.5.sp, color = QuizZonePalette.TextSecondary)
             }
@@ -791,7 +902,12 @@ internal fun QuizZoneConfigContent(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Icon(Icons.Default.Timer, contentDescription = null, tint = QuizZonePalette.Blue)
           Text(
-            text = "Countdown Timer: ${formatSeconds(estimatedSeconds)} for ${uiState.requestedCount} question${if (uiState.requestedCount == 1) "" else "s"}",
+            text = if (hasMatches) {
+              val prefix = if (uiState.selectedDifficulty == null) "Estimated Timer" else "Countdown Timer"
+              "$prefix: ${formatSeconds(estimatedSeconds)} for ${uiState.requestedCount} question${if (uiState.requestedCount == 1) "" else "s"}"
+            } else {
+              "Countdown Timer: Select a filter with available questions"
+            },
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = QuizZonePalette.TextPrimary
@@ -800,7 +916,7 @@ internal fun QuizZoneConfigContent(
       }
     }
 
-    if (uiState.statusMessage != null) {
+    if (uiState.statusMessage != null && hasMatches) {
       Text(uiState.statusMessage, color = QuizZonePalette.Rose, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     }
 
@@ -808,6 +924,7 @@ internal fun QuizZoneConfigContent(
 
     Button(
       onClick = onStartQuiz,
+      enabled = hasMatches && uiState.requestedCount > 0,
       shape = RoundedCornerShape(14.dp),
       colors = ButtonDefaults.buttonColors(containerColor = QuizZonePalette.Blue),
       modifier = Modifier
@@ -817,7 +934,15 @@ internal fun QuizZoneConfigContent(
     ) {
       Icon(Icons.Default.Quiz, contentDescription = null, tint = Color.White)
       Spacer(Modifier.width(8.dp))
-      Text("Start Quiz (${uiState.requestedCount} Questions)", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+      Text(
+        text = if (hasMatches && uiState.requestedCount > 0) {
+          "Start Quiz (${uiState.requestedCount} Question${if (uiState.requestedCount == 1) "" else "s"})"
+        } else {
+          "No Matching Questions"
+        },
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold
+      )
     }
   }
 }

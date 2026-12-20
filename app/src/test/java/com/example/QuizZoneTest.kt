@@ -11,6 +11,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.MasteryProgressTracker
 import com.example.data.quizzone.QuizZoneCategory
@@ -28,11 +36,13 @@ import com.example.ui.viewmodel.QuizZoneStage
 import com.example.ui.viewmodel.QuizZoneViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +66,58 @@ class QuizZoneTest {
   val composeTestRule = createComposeRule()
 
   private val mainDispatcher = UnconfinedTestDispatcher()
+  private val testVmStore = ViewModelStore()
+
+  private fun createManagedVm(
+    vmStore: ViewModelStore = testVmStore,
+    key: String,
+    repository: QuizZoneRepository = QuizZoneRepository(),
+    store: QuizZoneStore? = null,
+    random: Random = Random(1),
+    timerTickMillis: Long = 60_000L
+  ): QuizZoneViewModel {
+    val factory = object : ViewModelProvider.Factory {
+      @Suppress("UNCHECKED_CAST")
+      override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return QuizZoneViewModel(
+          repository = repository,
+          store = store,
+          random = random,
+          timerTickMillis = timerTickMillis
+        ) as T
+      }
+    }
+    return ViewModelProvider(vmStore, factory)[key, QuizZoneViewModel::class.java]
+  }
+
+  private fun clearStoreOnIo(store: QuizZoneStore) {
+    runBlocking(Dispatchers.IO) {
+      withTimeout(5_000L) {
+        store.clearAll()
+      }
+    }
+  }
+
+  private fun awaitStoreState(
+    store: QuizZoneStore,
+    description: String,
+    predicate: (com.example.data.quizzone.QuizZonePersistedState) -> Boolean
+  ): com.example.data.quizzone.QuizZonePersistedState = runBlocking(Dispatchers.IO) {
+    var latest: com.example.data.quizzone.QuizZonePersistedState? = null
+    runCatching {
+      withTimeout(5_000L) {
+        while (true) {
+          val snap = store.readSnapshot()
+          latest = snap
+          if (predicate(snap)) return@withTimeout snap
+          delay(20L)
+        }
+        error("Unreachable")
+      }
+    }.getOrElse { err ->
+      throw AssertionError("Timed out waiting for $description. Last snapshot: $latest", err)
+    }
+  }
 
   @Before
   fun setUp() {
@@ -65,11 +127,10 @@ class QuizZoneTest {
 
   @After
   fun tearDown() {
-    Dispatchers.resetMain()
+    testVmStore.clear()
     val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    runBlocking {
-      QuizZoneStore(context).clearAll()
-    }
+    clearStoreOnIo(QuizZoneStore(context))
+    Dispatchers.resetMain()
   }
 
   @Test
@@ -175,62 +236,75 @@ class QuizZoneTest {
   fun navigationPreservesAnswersConfirmGateBlocksEarlySubmitAndPersistsToDataStore() {
     val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     val store = QuizZoneStore(context)
-    runBlocking { store.clearAll() }
+    clearStoreOnIo(store)
 
-    val vm = QuizZoneViewModel(
+    val firstVmStore = ViewModelStore()
+    val vm = createManagedVm(
+      vmStore = firstVmStore,
+      key = "first_quiz_vm",
       repository = QuizZoneRepository(),
       store = store,
       random = Random(7),
       timerTickMillis = 60_000L
     )
 
-    vm.openCategoryConfig(QuizZoneCategory.JAVA)
-    vm.selectRequestedCount(5)
-    vm.startConfiguredQuiz()
+    try {
+      vm.openCategoryConfig(QuizZoneCategory.JAVA)
+      vm.selectRequestedCount(5)
+      vm.startConfiguredQuiz()
 
-    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
-    assertEquals(5, vm.uiState.value.activeQuestions.size)
+      assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+      assertEquals(5, vm.uiState.value.activeQuestions.size)
 
-    val q0 = vm.uiState.value.activeQuestions[0]
-    val q1 = vm.uiState.value.activeQuestions[1]
-    val q2 = vm.uiState.value.activeQuestions[2]
+      val q0 = vm.uiState.value.activeQuestions[0]
+      val q1 = vm.uiState.value.activeQuestions[1]
+      val q2 = vm.uiState.value.activeQuestions[2]
 
-    // Answer Q0 correctly, Q1 wrongly, move next & back
-    vm.selectOption(q0.correctIndex)
-    vm.nextQuestion()
-    assertEquals(1, vm.uiState.value.currentIndex)
+      // Answer Q0 correctly, Q1 wrongly, move next & back
+      vm.selectOption(q0.correctIndex)
+      vm.nextQuestion()
+      assertEquals(1, vm.uiState.value.currentIndex)
 
-    val wrongIdx = (q1.correctIndex + 1) % 4
-    vm.selectOption(wrongIdx)
-    vm.nextQuestion()
-    assertEquals(2, vm.uiState.value.currentIndex)
-    vm.selectOption(q2.correctIndex)
+      val wrongIdx = (q1.correctIndex + 1) % 4
+      vm.selectOption(wrongIdx)
+      vm.nextQuestion()
+      assertEquals(2, vm.uiState.value.currentIndex)
+      vm.selectOption(q2.correctIndex)
 
-    vm.previousQuestion()
-    assertEquals(1, vm.uiState.value.currentIndex)
-    assertEquals(wrongIdx, vm.uiState.value.selectedAnswers[q1.id])
+      vm.previousQuestion()
+      assertEquals(1, vm.uiState.value.currentIndex)
+      assertEquals(wrongIdx, vm.uiState.value.selectedAnswers[q1.id])
 
-    vm.previousQuestion()
-    assertEquals(0, vm.uiState.value.currentIndex)
-    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+      vm.previousQuestion()
+      assertEquals(0, vm.uiState.value.currentIndex)
+      assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
 
-    // Verify in-progress session persisted cleanly in DataStore & can resume in fresh VM
-    val persistedMid = runBlocking { store.readSnapshot() }
-    assertNotNull(persistedMid.inProgressSession)
-    assertEquals(3, persistedMid.inProgressSession!!.selectedAnswers.size)
+      // Verify in-progress session persisted cleanly in DataStore & can resume in fresh VM
+      val persistedMid = awaitStoreState(store, "mid-quiz session persistence") {
+        it.inProgressSession?.selectedAnswers?.size == 3 &&
+          it.inProgressSession?.currentIndex == 0
+      }
+      assertNotNull(persistedMid.inProgressSession)
+      assertEquals(3, persistedMid.inProgressSession!!.selectedAnswers.size)
+    } finally {
+      firstVmStore.clear()
+    }
 
-    val resumedVm = QuizZoneViewModel(
+    val resumedVm = createManagedVm(
+      key = "resumed_quiz_vm",
       repository = QuizZoneRepository(),
       store = store,
       random = Random(7),
       timerTickMillis = 60_000L
     )
-    runBlocking {
-      // Wait briefly if needed for initial collection
-      store.stateFlow.first()
+    runBlocking(Dispatchers.IO) {
+      withTimeout(5_000L) {
+        resumedVm.uiState.first { it.savedInProgressSession?.selectedAnswers?.size == 3 }
+      }
     }
     resumedVm.resumeSavedQuiz()
     assertEquals(QuizZoneStage.ACTIVE, resumedVm.uiState.value.stage)
+    val q0 = resumedVm.uiState.value.activeQuestions[0]
     assertEquals(q0.correctIndex, resumedVm.uiState.value.selectedAnswers[q0.id])
 
     // Submit gate: requestSubmitConfirmation shows dialog without submitting
@@ -256,7 +330,9 @@ class QuizZoneTest {
     assertEquals(2, result.unansweredCount)
     assertEquals(40, result.percentage)
 
-    val afterSubmit = runBlocking { store.readSnapshot() }
+    val afterSubmit = awaitStoreState(store, "post-submit history persistence") {
+      it.inProgressSession == null && it.history.size == 1
+    }
     assertNull(afterSubmit.inProgressSession)
     assertEquals(1, afterSubmit.history.size)
     assertEquals(40, afterSubmit.history.first().percentage)
@@ -298,9 +374,10 @@ class QuizZoneTest {
   fun quizZoneEndToEndUiFlowCoversSelectionNavigationConfirmationResultsReviewAndRetake() {
     val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     val store = QuizZoneStore(context)
-    runBlocking { store.clearAll() }
+    clearStoreOnIo(store)
 
-    val vm = QuizZoneViewModel(
+    val vm = createManagedVm(
+      key = "e2e_quiz_vm",
       repository = QuizZoneRepository(),
       store = store,
       random = Random(3),
@@ -321,13 +398,15 @@ class QuizZoneTest {
     // Hub renders all 16 categories (test search + card click for SQL)
     composeTestRule.onNodeWithTag("quiz_zone_summary_card").assertIsDisplayed()
     composeTestRule.onNodeWithTag("quiz_zone_search_input").performTextInput("SQL")
+    composeTestRule.onNodeWithTag("quiz_zone_categories_list")
+      .performScrollToNode(hasTestTag("quiz_zone_category_card_sql"))
     composeTestRule.onNodeWithTag("quiz_zone_category_card_sql").performClick()
 
     // Config screen: choose Easy difficulty and 5 questions, start quiz
     composeTestRule.onNodeWithTag("quiz_zone_config_screen").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("quiz_zone_diff_easy").performClick()
-    composeTestRule.onNodeWithTag("quiz_zone_count_5").performClick()
-    composeTestRule.onNodeWithTag("quiz_zone_start_button").performClick()
+    composeTestRule.onNodeWithTag("quiz_zone_diff_easy").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("quiz_zone_count_5").performScrollTo().performClick()
+    composeTestRule.onNodeWithTag("quiz_zone_start_button").performScrollTo().performClick()
 
     // Active quiz: Q1 displayed, Prev disabled on Q1, select Option A, click Next -> Q2, click Prev -> Q1
     composeTestRule.onNodeWithTag("quiz_zone_question_number").assertTextContains("Question 1 of 5")
@@ -391,5 +470,204 @@ class QuizZoneTest {
     composeTestRule.onNodeWithText("PBrain Quiz Zone").assertIsDisplayed()
     composeTestRule.onNodeWithTag("quiz_zone_back_button").performClick()
     composeTestRule.onNodeWithTag("home_content_list").assertIsDisplayed()
+  }
+
+  @Test
+  fun emptyTopicDifficultyFilterBlocksStartAndAllowsResetWithoutFallback() {
+    val vm = QuizZoneViewModel(
+      repository = QuizZoneRepository(),
+      store = null,
+      random = Random(5),
+      timerTickMillis = 60_000L
+    )
+
+    // Verified empty combination in bank: CPP -> Value Categories & Semantics -> EASY has 0 questions
+    vm.openCategoryConfig(QuizZoneCategory.CPP)
+    vm.selectTopicFilter("Value Categories & Semantics")
+    vm.selectDifficultyFilter(QuizZoneDifficulty.EASY)
+
+    assertEquals(0, vm.uiState.value.availableMatchingCount)
+    assertEquals(0, vm.uiState.value.requestedCount)
+
+    vm.startConfiguredQuiz()
+    assertEquals(QuizZoneStage.CONFIG, vm.uiState.value.stage)
+    assertTrue(vm.uiState.value.activeQuestions.isEmpty())
+    assertNotNull(vm.uiState.value.statusMessage)
+
+    // Reset restores valid matching count and clears warning
+    vm.resetConfigFilters()
+    assertTrue(vm.uiState.value.availableMatchingCount >= 30)
+    assertEquals(10, vm.uiState.value.requestedCount)
+    assertNull(vm.uiState.value.statusMessage)
+  }
+
+  @Test
+  fun duplicateSubmitIsIgnoredHistoryRetakeSyncsFiltersAndOutOfRangeAnswerCountsSkipped() {
+    val repo = QuizZoneRepository()
+    var listenerCount = 0
+    val vm = QuizZoneViewModel(
+      repository = repo,
+      store = null,
+      random = Random(9),
+      timerTickMillis = 60_000L
+    )
+    vm.setOnQuizCompletedListener { listenerCount++ }
+
+    // Run a JavaScript HARD 5-question quiz
+    vm.openCategoryConfig(QuizZoneCategory.JAVASCRIPT)
+    vm.selectDifficultyFilter(QuizZoneDifficulty.HARD)
+    vm.selectRequestedCount(5)
+    vm.startConfiguredQuiz()
+    val jsRecordQuestions = vm.uiState.value.activeQuestions
+    assertEquals(5, jsRecordQuestions.size)
+    assertTrue(jsRecordQuestions.all { it.category == QuizZoneCategory.JAVASCRIPT && it.difficulty == QuizZoneDifficulty.HARD })
+
+    vm.selectOption(jsRecordQuestions[0].correctIndex)
+    // Out-of-range index must be ignored
+    vm.nextQuestion()
+    vm.selectOption(99)
+    assertFalse(vm.uiState.value.selectedAnswers.containsKey(jsRecordQuestions[1].id))
+
+    // Double submit + timeout call must only grade and record once
+    vm.confirmSubmitQuiz(timedOut = false)
+    vm.confirmSubmitQuiz(timedOut = true)
+    assertEquals(1, listenerCount)
+    assertEquals(1, vm.uiState.value.history.size)
+    val jsResult = vm.uiState.value.latestResult!!
+    assertEquals(1, jsResult.correctAnswers)
+    assertEquals(0, jsResult.incorrectAnswers)
+    assertEquals(4, jsResult.unansweredCount)
+    assertEquals(20, jsResult.percentage)
+
+    // Switch to another category/topic filter, then open JS history record and Retake
+    vm.openCategoryConfig(QuizZoneCategory.SQL)
+    vm.selectTopicFilter("Queries & Filtering")
+    vm.selectDifficultyFilter(QuizZoneDifficulty.EASY)
+
+    vm.openHistoryResultReview(jsResult)
+    assertEquals(QuizZoneCategory.JAVASCRIPT, vm.uiState.value.selectedCategory)
+    assertEquals(QuizZoneDifficulty.HARD, vm.uiState.value.selectedDifficulty)
+    assertEquals(5, vm.uiState.value.requestedCount)
+
+    vm.retakeLastQuiz()
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(5, vm.uiState.value.activeQuestions.size)
+    assertTrue(vm.uiState.value.activeQuestions.all { it.category == QuizZoneCategory.JAVASCRIPT && it.difficulty == QuizZoneDifficulty.HARD })
+
+    // Verify repository treats corrupted out-of-range answer indices as unanswered
+    val eval = repo.evaluateQuiz(
+      sessionId = "s_oor",
+      category = QuizZoneCategory.JAVASCRIPT,
+      topicFilter = QuizZoneRepository.TOPIC_ALL,
+      difficultyFilter = QuizZoneDifficulty.HARD,
+      questions = jsRecordQuestions.take(2),
+      selectedAnswers = mapOf(jsRecordQuestions[0].id to -1, jsRecordQuestions[1].id to 7),
+      timeTakenSeconds = 10,
+      timedOut = false
+    )
+    assertEquals(0, eval.correctAnswers)
+    assertEquals(0, eval.incorrectAnswers)
+    assertEquals(2, eval.unansweredCount)
+  }
+
+  @Test
+  fun lifecyclePauseAndResumePreservesSessionAndPreventsDuplicateTimersAndSubmits() {
+    var listenerCalls = 0
+    val vm = createManagedVm(
+      key = "lifecycle_vm",
+      repository = QuizZoneRepository(),
+      store = null,
+      random = Random(17),
+      timerTickMillis = 60_000L
+    )
+    vm.setOnQuizCompletedListener { listenerCalls++ }
+
+    vm.openCategoryConfig(QuizZoneCategory.PYTHON)
+    vm.selectDifficultyFilter(QuizZoneDifficulty.EASY)
+    vm.selectRequestedCount(5)
+    vm.startConfiguredQuiz()
+
+    val q0 = vm.uiState.value.activeQuestions[0]
+    vm.selectOption(q0.correctIndex)
+    vm.nextQuestion()
+    val remainingBeforePause = vm.uiState.value.remainingSeconds
+    assertEquals(1, vm.uiState.value.currentIndex)
+
+    // Background pause saves snapshot and stops countdown
+    vm.pauseCountdownForLifecycle()
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(remainingBeforePause, vm.uiState.value.remainingSeconds)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+    assertEquals(1, vm.uiState.value.currentIndex)
+    assertNotNull(vm.uiState.value.savedInProgressSession)
+
+    // Returning to foreground resumes cleanly (idempotent if called multiple times)
+    vm.resumeCountdownForLifecycle()
+    vm.resumeCountdownForLifecycle()
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(remainingBeforePause, vm.uiState.value.remainingSeconds)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+    assertEquals(1, vm.uiState.value.currentIndex)
+
+    // Confirm dialog pauses timer across background/foreground and resumes on dismiss
+    vm.requestSubmitConfirmation()
+    vm.pauseCountdownForLifecycle()
+    vm.resumeCountdownForLifecycle()
+    assertTrue(vm.uiState.value.showSubmitConfirmDialog)
+    vm.tickOneSecond()
+    assertEquals(remainingBeforePause, vm.uiState.value.remainingSeconds)
+
+    vm.dismissSubmitConfirmation()
+    assertFalse(vm.uiState.value.showSubmitConfirmDialog)
+    vm.tickOneSecond()
+    assertEquals(remainingBeforePause - 1, vm.uiState.value.remainingSeconds)
+
+    // Navigating back to Hub pauses and saves, resuming restores exact session
+    assertTrue(vm.handleBackAction())
+    assertEquals(QuizZoneStage.HUB, vm.uiState.value.stage)
+    vm.resumeSavedQuiz()
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(remainingBeforePause - 1, vm.uiState.value.remainingSeconds)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+    assertEquals(1, vm.uiState.value.currentIndex)
+
+    // Drive real QuizZoneScreen LifecycleEventObserver through ON_PAUSE -> ON_STOP -> ON_RESUME
+    val fakeOwner = object : LifecycleOwner {
+      val registry = LifecycleRegistry(this)
+      override val lifecycle: Lifecycle get() = registry
+    }
+    composeTestRule.runOnIdle { fakeOwner.registry.currentState = Lifecycle.State.RESUMED }
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalLifecycleOwner provides fakeOwner) {
+        MyApplicationTheme(darkTheme = false) {
+          QuizZoneScreen(
+            onNavigateBack = {},
+            onRecordResult = { listenerCalls++ },
+            quizZoneViewModel = vm
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnIdle {
+      fakeOwner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+      fakeOwner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+    }
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(remainingBeforePause - 1, vm.uiState.value.remainingSeconds)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+
+    composeTestRule.runOnIdle {
+      fakeOwner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+      fakeOwner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    }
+    assertEquals(QuizZoneStage.ACTIVE, vm.uiState.value.stage)
+    assertEquals(remainingBeforePause - 1, vm.uiState.value.remainingSeconds)
+    assertEquals(q0.correctIndex, vm.uiState.value.selectedAnswers[q0.id])
+
+    // Duplicate submits after final submit are ignored
+    vm.confirmSubmitQuiz(timedOut = false)
+    vm.confirmSubmitQuiz(timedOut = true)
+    assertEquals(1, listenerCalls)
   }
 }
