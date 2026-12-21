@@ -544,17 +544,21 @@ const PBrainMindFresh = (() => {
 
     const memesEl = document.getElementById("mfMemesList");
     if (memesEl) {
-      const memes = (typeof MIND_FRESH_DATA !== "undefined" && MIND_FRESH_DATA.memes) || [
-        { title: "Works on My Machine™", setup: "QA: \"The app crashes immediately on launch!\"", punchline: "Dev: \"Weird, it runs cleanly on localhost with 14 environment variables I forgot to document.\"", tag: "Deployment" },
-        { title: "Semicolon Hide & Seek", setup: "Spent 3 hours debugging a compiler error in C++.", punchline: "Turns out line 42 was missing a single `;` that broke line 118.", tag: "C / C++" },
-        { title: "Documentation Paradox", setup: "Me 6 months ago: \"This code is so clean it doesn't even need comments!\"", punchline: "Me today: \"Who wrote this ancient dark magic and how does it work?!\"", tag: "Clean Code" },
-        { title: "CSS Centering", setup: "Backend Logic: 20 minutes.\nDatabase Indexing: 15 minutes.", punchline: "Centering a `<div>` vertically and horizontally: 2 hours and 11 StackOverflow tabs.", tag: "HTML & CSS" }
-      ];
-      memesEl.innerHTML = memes.map(m =>
-        `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(m.title)}</div><span class="diff-badge">${escapeHtml(m.tag)}</span></div>
-        <p style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-line;">${escapeHtml(m.setup)}</p>
-        <div class="sample-box" style="font-weight:700;font-size:0.82rem;">${escapeHtml(m.punchline)}</div></div>`
-      ).join("");
+      if (typeof PBrainDevMemes !== "undefined" && PBrainDevMemes.render) {
+        PBrainDevMemes.render("mfMemesList");
+      } else {
+        const memes = (typeof MIND_FRESH_DATA !== "undefined" && MIND_FRESH_DATA.memes) || [
+          { title: "Works on My Machine™", setup: "QA: \"The app crashes immediately on launch!\"", punchline: "Dev: \"Weird, it runs cleanly on localhost with 14 environment variables I forgot to document.\"", tag: "Deployment" },
+          { title: "Semicolon Hide & Seek", setup: "Spent 3 hours debugging a compiler error in C++.", punchline: "Turns out line 42 was missing a single `;` that broke line 118.", tag: "C / C++" },
+          { title: "Documentation Paradox", setup: "Me 6 months ago: \"This code is so clean it doesn't even need comments!\"", punchline: "Me today: \"Who wrote this ancient dark magic and how does it work?!\"", tag: "Clean Code" },
+          { title: "CSS Centering", setup: "Backend Logic: 20 minutes.\nDatabase Indexing: 15 minutes.", punchline: "Centering a `<div>` vertically and horizontally: 2 hours and 11 StackOverflow tabs.", tag: "HTML & CSS" }
+        ];
+        memesEl.innerHTML = memes.map(m =>
+          `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(m.title)}</div><span class="diff-badge">${escapeHtml(m.tag)}</span></div>
+          <p style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-line;">${escapeHtml(m.setup)}</p>
+          <div class="sample-box" style="font-weight:700;font-size:0.82rem;">${escapeHtml(m.punchline)}</div></div>`
+        ).join("");
+      }
     }
   }
 

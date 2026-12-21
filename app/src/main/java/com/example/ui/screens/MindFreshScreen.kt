@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.mindfresh.MindFreshRepository
 import com.example.model.MindFreshCategory
+import com.example.ui.screens.mindfresh.DevMemesGalleryView
 import com.example.ui.screens.mindfresh.MindFreshCategoryLobbyView
 import com.example.ui.screens.mindfresh.MindFreshChallengeArenaView
 import com.example.ui.screens.mindfresh.MindFreshColorfulCategoryCard
@@ -123,26 +124,32 @@ fun MindFreshScreen(
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
-    containerColor = if (mfState.viewMode == MindFreshViewMode.FIND_MISSING_WORDS) Color(0xFFE7F4FD) else Color.White,
+    containerColor = when (mfState.viewMode) {
+      MindFreshViewMode.FIND_MISSING_WORDS -> Color(0xFFE7F4FD)
+      MindFreshViewMode.PROGRAMMING_MEMES -> MaterialTheme.colorScheme.background
+      else -> Color.White
+    },
     topBar = {
       if (mfState.viewMode != MindFreshViewMode.FIND_MISSING_WORDS) {
+        val isMemesMode = mfState.viewMode == MindFreshViewMode.PROGRAMMING_MEMES
         TopAppBar(
           title = {
             Column {
               Text(
-                text = "Mind Fresh Zone",
+                text = if (isMemesMode) "Dev Memes" else "Mind Fresh Zone",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A)
+                color = if (isMemesMode) MaterialTheme.colorScheme.onSurface else Color(0xFF0F172A)
               )
               Text(
-                text = if (mfState.cachedCategoryCounts.isNotEmpty()) {
-                  "Brain Training • ${mfState.cachedCategoryCounts.size}/15 Categories Cached Offline"
-                } else {
-                  "Brain Training • 15 Categories • Daily Rewards"
+                text = when {
+                  isMemesMode -> "Just for Fun • 32 Funny Programming Pictures"
+                  mfState.cachedCategoryCounts.isNotEmpty() ->
+                    "Brain Training • ${mfState.cachedCategoryCounts.size}/15 Categories Cached Offline"
+                  else -> "Brain Training • 15 Categories • Daily Rewards"
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF64748B)
+                color = if (isMemesMode) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF64748B)
               )
             }
           },
@@ -154,11 +161,13 @@ fun MindFreshScreen(
               Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
-                tint = Color(0xFF0F172A)
+                tint = if (isMemesMode) MaterialTheme.colorScheme.onSurface else Color(0xFF0F172A)
               )
             }
           },
-          colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+          colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = if (isMemesMode) MaterialTheme.colorScheme.surface else Color.White
+          )
         )
       }
     }
@@ -174,9 +183,18 @@ fun MindFreshScreen(
       return@Scaffold
     }
 
+    if (mfState.viewMode == MindFreshViewMode.PROGRAMMING_MEMES) {
+      DevMemesGalleryView(
+        onBackToHub = { mindFreshViewModel.openHub() },
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(paddingValues)
+      )
+      return@Scaffold
+    }
+
     val listState = rememberLazyListState()
     val categoryPairs = remember { MindFreshCategory.entries.chunked(2) }
-    val memes = remember(viewModel) { viewModel.programmingMemes }
 
     LazyColumn(
       state = listState,
@@ -304,76 +322,7 @@ fun MindFreshScreen(
           }
         }
 
-        MindFreshViewMode.PROGRAMMING_MEMES -> {
-          item(key = "memes_header", contentType = "header") {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Text(
-                text = "Developer Humor Break",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A)
-              )
-              OutlinedButton(onClick = { mindFreshViewModel.openHub() }) {
-                Text("15 Brain Categories")
-              }
-            }
-          }
-          items(items = memes, key = { it.id }, contentType = { "meme" }) { meme ->
-            Card(
-              shape = RoundedCornerShape(16.dp),
-              colors = CardDefaults.cardColors(containerColor = Color.White),
-              border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-              modifier = Modifier.fillMaxWidth()
-            ) {
-              Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Text(
-                    text = meme.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A)
-                  )
-                  Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFE5F2FE)
-                  ) {
-                    Text(
-                      text = meme.tag,
-                      fontSize = 11.sp,
-                      fontWeight = FontWeight.SemiBold,
-                      color = Color(0xFF0369A1),
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                  }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(meme.setup, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF475569))
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                  shape = RoundedCornerShape(10.dp),
-                  color = Color(0xFFF8FAFC),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Text(
-                    text = meme.punchline,
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF0F172A)
-                  )
-                }
-              }
-            }
-          }
-        }
+        MindFreshViewMode.PROGRAMMING_MEMES -> Unit
 
         MindFreshViewMode.FIND_MISSING_WORDS -> Unit
       }
