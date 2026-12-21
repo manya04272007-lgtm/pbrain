@@ -369,10 +369,14 @@ body.dark .promo-grad-card.quiz-grad { background: linear-gradient(145deg, #3b07
 /* Grids & Horizontal Strips */
 .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-cat-grid > :nth-child(3) { grid-column: 1 / -1; }
 .zone-3-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 @media (min-width: 760px) {
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-cat-grid > :nth-child(3) { grid-column: auto; }
 }
 
 .zone-action-card {

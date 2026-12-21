@@ -268,9 +268,9 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("practice_zone_row").assertIsDisplayed()
 
-    composeTestRule.onNodeWithTag("quiz_zone_row").performScrollTo()
+    composeTestRule.onNodeWithTag("home_quiz_zone_card").performScrollTo()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("quiz_zone_row").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("home_quiz_zone_card").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("mind_fresh_card").performScrollTo()
     composeTestRule.waitForIdle()
@@ -292,7 +292,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify main dashboard displays categorized learning cards for Languages AI Linux and Interview Prep`() {
+  fun `verify main dashboard displays categorized learning cards and omits removed home sections`() {
     val vm = PbrainViewModel()
     composeTestRule.setContent {
       HomeScreen(
@@ -305,8 +305,7 @@ class ExampleRobolectricTest {
     val categoryTags = listOf(
       "category_card_languages",
       "category_card_ai",
-      "category_card_linux",
-      "category_card_interview_prep"
+      "category_card_linux"
     )
     categoryTags.forEach { tag ->
       composeTestRule.onNodeWithTag(tag).performScrollTo()
@@ -314,7 +313,19 @@ class ExampleRobolectricTest {
       composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
     }
 
-    // Verify click navigation for each categorized learning card
+    val removedHomeTags = listOf(
+      "category_card_interview_prep",
+      "home_campus_interview_section",
+      "quiz_zone_row",
+      "card_programming_mcqs",
+      "card_quick_quiz",
+      "card_daily_challenge"
+    )
+    removedHomeTags.forEach { tag ->
+      composeTestRule.onNodeWithTag(tag).assertDoesNotExist()
+    }
+
+    // Verify click navigation for each remaining categorized learning card
     composeTestRule.onNodeWithTag("category_card_languages").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     assertEquals(Screen.Learn, vm.uiState.value.currentScreen)
@@ -329,10 +340,6 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     val linuxScreen = vm.uiState.value.currentScreen
     assertTrue(linuxScreen is Screen.LinuxCourse)
-
-    composeTestRule.onNodeWithTag("category_card_interview_prep").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(Screen.InterviewPrep, vm.uiState.value.currentScreen)
   }
 
   @Test

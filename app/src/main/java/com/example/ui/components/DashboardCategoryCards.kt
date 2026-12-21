@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -76,11 +75,9 @@ data class DashboardCategoryCardUiModel(
 fun LearningCategoriesSection(
   allTopics: List<HomeTopicItem>,
   completedTopicIds: Set<String>,
-  interviewQuestionCount: Int,
   onLanguagesClick: () -> Unit,
   onAiClick: () -> Unit,
   onLinuxClick: () -> Unit,
-  onInterviewPrepClick: () -> Unit,
   onSeeAllClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -96,18 +93,12 @@ fun LearningCategoriesSection(
   val linuxSubtitle = stringResource(R.string.category_linux_subtitle)
   val linuxBadge = stringResource(R.string.category_linux_badge)
 
-  val interviewTitle = stringResource(R.string.category_interview_prep_title)
-  val interviewSubtitle = stringResource(R.string.category_interview_prep_subtitle)
-  val interviewBadge = stringResource(R.string.category_interview_prep_badge)
-
   val categoryCards = remember(
     allTopics,
     completedTopicIds,
-    interviewQuestionCount,
     languagesTitle,
     aiTitle,
-    linuxTitle,
-    interviewTitle
+    linuxTitle
   ) {
     val languageTopics = allTopics.filter { it.category == TopicCategory.PROGRAMMING_LANGUAGES }
     val languageLessons = languageTopics.sumOf { it.totalLessons }
@@ -138,15 +129,6 @@ fun LearningCategoriesSection(
     val linuxCompleted = linuxTopics.count { completedTopicIds.contains(it.id) }
     val linuxProgress = if (linuxTopics.isNotEmpty()) {
       linuxCompleted.toFloat() / linuxTopics.size.toFloat()
-    } else {
-      0f
-    }
-
-    val prepTopics = allTopics.filter { it.category == TopicCategory.CAMPUS_INTERVIEW_PREP }
-    val prepLessons = prepTopics.sumOf { it.totalLessons }
-    val prepCompleted = prepTopics.count { completedTopicIds.contains(it.id) }
-    val prepProgress = if (prepTopics.isNotEmpty()) {
-      prepCompleted.toFloat() / prepTopics.size.toFloat()
     } else {
       0f
     }
@@ -199,22 +181,6 @@ fun LearningCategoriesSection(
         badgeTextColor = Color(0xFF4338CA),
         testTag = "category_card_linux",
         onClick = onLinuxClick
-      ),
-      DashboardCategoryCardUiModel(
-        id = "interview_prep",
-        title = interviewTitle,
-        subtitle = interviewSubtitle,
-        badge = interviewBadge,
-        metaLabel = "$prepLessons Lessons • $interviewQuestionCount Q&As",
-        progressFraction = prepProgress,
-        icon = Icons.Default.Work,
-        accentColor = Color(0xFF6D28D9),
-        gradientStart = Color(0xFFFFFFFF),
-        gradientEnd = Color(0xFFFFFFFF),
-        badgeBackground = Color(0xFFF5F3FF),
-        badgeTextColor = Color(0xFF5B21B6),
-        testTag = "category_card_interview_prep",
-        onClick = onInterviewPrepClick
       )
     )
   }
@@ -306,25 +272,10 @@ fun LearningCategoriesSection(
                 .fillMaxHeight()
             )
           }
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            CategorizedLearningCard(
-              data = categoryCards[2],
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            )
-            CategorizedLearningCard(
-              data = categoryCards[3],
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            )
-          }
+          CategorizedLearningCard(
+            data = categoryCards[2],
+            modifier = Modifier.fillMaxWidth()
+          )
         }
       }
     }

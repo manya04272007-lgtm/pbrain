@@ -220,14 +220,13 @@
 
             <!-- 8. Learning Categories -->
             <div class="section-head">
-              <div><div class="section-title">Learning Categories</div><div class="section-sub">Core programming, AI, Systems &amp; Careers</div></div>
+              <div><div class="section-title">Learning Categories</div><div class="section-sub">Core programming, AI &amp; Systems</div></div>
               <button class="see-all-link" data-nav="learn" type="button">See All ›</button>
             </div>
-            <div class="grid-3">
+            <div class="home-cat-grid">
               <button class="quick-tile" onclick="filterLearnAndOpen('Languages')" type="button"><span class="tile-badge" style="background:#EFF6FF;color:#2563EB;">&lt;/&gt;</span><span class="tile-title">Languages</span><span class="tile-sub">C, C++, Java, Python, Web</span></button>
               <button class="quick-tile" onclick="openTrackInLearn('ai')" type="button"><span class="tile-badge" style="background:#F3E8FF;color:#7C3AED;">AI</span><span class="tile-title">AI &amp; ML</span><span class="tile-sub">Neural Nets &amp; Data Science</span></button>
               <button class="quick-tile" data-nav="cyber-security" type="button"><span class="tile-badge" style="background:#ECFDF5;color:#059669;">🛡️</span><span class="tile-title">Cyber Security</span><span class="tile-sub">CIA, SHA-256 &amp; Hardening</span></button>
-              <button class="quick-tile" data-nav="interview-prep" type="button"><span class="tile-badge" style="background:#FFF7ED;color:#EA580C;">💼</span><span class="tile-title">Interview Prep</span><span class="tile-sub">25 Categories • 1,250 MCQs</span></button>
             </div>
 
             <!-- 9. DSA Visual Studio + AI Studio Launchers (Paired on Desktop) -->
@@ -310,42 +309,17 @@
               </div>
             </div>
 
-            <!-- 11. Linux CLI Simulator + Campus Interview Prep (Paired on Desktop) -->
-            <div class="desktop-pair">
-              <div class="card card-click" data-nav="linux-terminal">
-                <div class="section-head">
-                  <div class="icon-header-left">
-                    <div class="sq-icon-badge" style="background:#F3E8FF;color:#7C3AED;">💻</div>
-                    <div>
-                      <div class="section-title">Linux CLI Practice Simulator</div>
-                      <div class="section-sub">15 Modules • 24 Tiered Missions • Interactive Bash Sandbox</div>
-                    </div>
+            <!-- 11. Linux CLI Simulator -->
+            <div class="card card-click" data-nav="linux-terminal">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <div class="sq-icon-badge" style="background:#F3E8FF;color:#7C3AED;">💻</div>
+                  <div>
+                    <div class="section-title">Linux CLI Practice Simulator</div>
+                    <div class="section-sub">15 Modules • 24 Tiered Missions • Interactive Bash Sandbox</div>
                   </div>
-                  <button class="btn" style="background:#7C3AED;color:#fff;min-height:38px;" data-nav="linux-terminal" type="button">Practice →</button>
                 </div>
-              </div>
-
-              <div class="card">
-                <div class="section-head">
-                  <div class="icon-header-left">
-                    <div class="circle-icon-badge" style="background:#6D28D9;">💼</div>
-                    <div>
-                      <div class="section-title">Campus Interview Prep</div>
-                      <div class="section-sub">25 Categories • 1,250 Verified MCQs</div>
-                    </div>
-                  </div>
-                  <button class="see-all-link" data-nav="interview-prep" type="button">See All ›</button>
-                </div>
-                <div class="h-scroll-chips">
-                  <button class="chip" onclick="openInterviewGroup('languages')" type="button">Languages (10)</button>
-                  <button class="chip" onclick="openInterviewGroup('technical')" type="button">Tech Subjects (8)</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('technical_interview', 'all')" type="button">Technical Round</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('hr_interview', 'all')" type="button">HR Round</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('aptitude', 'all')" type="button">Aptitude</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('company_prep', 'all')" type="button">Company Prep</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('sql', 'all')" type="button">SQL</button>
-                  <button class="chip" onclick="openCampusInterviewCategory('dbms', 'all')" type="button">DBMS</button>
-                </div>
+                <button class="btn" style="background:#7C3AED;color:#fff;min-height:38px;" data-nav="linux-terminal" type="button">Practice →</button>
               </div>
             </div>
 
@@ -384,7 +358,7 @@
               </div>
             </div>
 
-            <!-- 13. Quiz Zone Section (16-Subject Card + 3 Quick Quiz Cards) -->
+            <!-- 13. Quiz Zone Section (16-Subject Card) -->
             <div class="section-head">
               <div class="icon-header-left">
                 <div class="circle-icon-badge" style="background:#7C3AED;">🧠</div>
@@ -413,20 +387,6 @@
                 <button class="chip" onclick="event.stopPropagation();openQuizSubject('ml')" type="button">ML</button>
                 <button class="chip" onclick="event.stopPropagation();openQuizSubject('ai')" type="button">AI</button>
               </div>
-            </div>
-            <div class="zone-3-row">
-              <button class="zone-action-card" onclick="openQuizSubject('all','All')" type="button">
-                <div class="zone-icon-box" style="background:rgba(109,40,217,0.12);color:#6D28D9;">📄</div>
-                <div><div class="zone-title">Programming MCQs</div><div class="zone-sub">Multiple choice →</div></div>
-              </button>
-              <button class="zone-action-card" onclick="openQuizSubject('all','Easy')" type="button">
-                <div class="zone-icon-box" style="background:rgba(37,99,235,0.12);color:#2563EB;">⚡</div>
-                <div><div class="zone-title">Quick Quiz</div><div class="zone-sub">Short &amp; fun →</div></div>
-              </button>
-              <button class="zone-action-card" onclick="openQuizSubject('dsa','Medium')" type="button">
-                <div class="zone-icon-box" style="background:rgba(79,70,229,0.12);color:#4F46E5;">🏆</div>
-                <div><div class="zone-title">Daily Challenge</div><div class="zone-sub">Earn points →</div></div>
-              </button>
             </div>
 
             <!-- 14. Mind Fresh Card (4 Tiles) -->

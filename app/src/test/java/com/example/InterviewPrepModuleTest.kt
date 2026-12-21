@@ -246,7 +246,7 @@ class InterviewPrepModuleTest {
   }
 
   @Test
-  fun `home screen displays dedicated campus interview preparation section`() {
+  fun `home screen omits campus interview preparation section while feature remains accessible`() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     val pbrainVm = PbrainViewModel()
     pbrainVm.attachContext(app)
@@ -258,12 +258,14 @@ class InterviewPrepModuleTest {
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("home_scroll_list")
-      .performScrollToNode(hasTestTag("home_campus_interview_section"))
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("home_campus_interview_section").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("home_campus_interview_section")
-      .assertTextContains("Campus Interview Prep", substring = true)
+    composeTestRule.onNodeWithTag("home_campus_interview_section").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("category_card_interview_prep").assertDoesNotExist()
+
+    pbrainVm.openInterviewPrep(InterviewPrepTab.TECHNICAL)
+    org.junit.Assert.assertEquals(
+      com.example.model.Screen.InterviewPrep,
+      pbrainVm.uiState.value.currentScreen
+    )
   }
 
   @Test

@@ -40,14 +40,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Extension
@@ -67,7 +65,6 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.ViewInAr
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
@@ -106,7 +103,6 @@ import com.example.data.MasteryTier
 import com.example.data.OverallMasterySummary
 import com.example.model.DsaCourseTab
 import com.example.model.HomeTopicItem
-import com.example.model.InterviewPrepTab
 import com.example.model.MindFreshTab
 import com.example.model.PbrainThemeMode
 import com.example.model.PracticeMode
@@ -412,11 +408,10 @@ private fun HomeScreenContent(
           )
         }
 
-        // 3a. Categorized Learning Cards (Languages, AI, Linux, Interview Prep)
+        // 3a. Categorized Learning Cards (Languages, AI, Linux)
         LearningCategoriesSection(
           allTopics = viewModel.allTopics,
           completedTopicIds = uiState.completedTopicIds,
-          interviewQuestionCount = viewModel.interviewCards.size,
           onLanguagesClick = {
             viewModel.onLearnFilterSelected("Languages")
             viewModel.navigateTo(Screen.Learn)
@@ -438,9 +433,6 @@ private fun HomeScreenContent(
               viewModel.onLearnFilterSelected("Systems & Career")
               viewModel.navigateTo(Screen.Learn)
             }
-          },
-          onInterviewPrepClick = {
-            viewModel.navigateTo(Screen.InterviewPrep)
           },
           onSeeAllClick = {
             viewModel.onLearnFilterSelected("All")
@@ -543,37 +535,13 @@ private fun HomeScreenContent(
           )
         }
 
-        // 3f & 3g. Linux CLI Simulator + Campus Interview Preparation
-        if (isExpanded) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Top
-          ) {
-            LinuxTerminalLauncherCard(
-              onOpenSimulator = { viewModel.navigateTo(Screen.LinuxTerminal) },
-              modifier = Modifier.weight(1f)
-            )
-            CampusInterviewHomeSection(
-              onOpenTab = { tab -> viewModel.openInterviewPrep(tab) },
-              modifier = Modifier.weight(1f)
-            )
-          }
-        } else {
-          LinuxTerminalLauncherCard(
-            onOpenSimulator = {
-              viewModel.navigateTo(Screen.LinuxTerminal)
-            },
-            modifier = Modifier.padding(horizontal = 16.dp)
-          )
-
-          CampusInterviewHomeSection(
-            onOpenTab = { tab -> viewModel.openInterviewPrep(tab) },
-            modifier = Modifier.padding(horizontal = 16.dp)
-          )
-        }
+        // 3f. Linux CLI Simulator
+        LinuxTerminalLauncherCard(
+          onOpenSimulator = {
+            viewModel.navigateTo(Screen.LinuxTerminal)
+          },
+          modifier = Modifier.padding(horizontal = 16.dp)
+        )
 
 
         // 5. Practice Zone Section (3 cards across)
@@ -700,49 +668,6 @@ private fun HomeScreenContent(
             },
             modifier = Modifier.padding(horizontal = 16.dp)
           )
-
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(IntrinsicSize.Max)
-              .padding(horizontal = 16.dp)
-              .testTag("quiz_zone_row"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            ZoneActionCard(
-              title = "Programming MCQs",
-              subtitle = "Multiple choice questions",
-              icon = Icons.Default.Description,
-              iconTint = Color(0xFF6D28D9),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF6D28D9),
-              onClick = { viewModel.navigateTo(Screen.Quiz(QuizMode.PROGRAMMING_MCQS)) },
-              testTag = "card_programming_mcqs",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Quick Quiz",
-              subtitle = "Short & fun",
-              icon = Icons.Default.Bolt,
-              iconTint = Color(0xFF2563EB),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF2563EB),
-              onClick = { viewModel.navigateTo(Screen.Quiz(QuizMode.QUICK_QUIZ)) },
-              testTag = "card_quick_quiz",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Daily Challenge",
-              subtitle = "Earn points",
-              icon = Icons.Default.EmojiEvents,
-              iconTint = Color(0xFF4F46E5),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF4F46E5),
-              onClick = { viewModel.navigateTo(Screen.Quiz(QuizMode.DAILY_CHALLENGE)) },
-              testTag = "card_daily_challenge",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-          }
         }
 
         // 7. Mind Fresh Section (card with subtle shadow, adaptive border, and 4 mini cards)
@@ -1585,76 +1510,6 @@ private fun DsaVisualLauncherCard(
               fontWeight = FontWeight.Bold,
               color = if (isDark) Color(0xFFA5B4FC) else practiceAccent
             )
-          }
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun CampusInterviewHomeSection(
-  onOpenTab: (InterviewPrepTab) -> Unit,
-  modifier: Modifier = Modifier
-) {
-  Card(
-    modifier = modifier
-      .fillMaxWidth()
-      .testTag("home_campus_interview_section"),
-    shape = RoundedCornerShape(18.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-  ) {
-    Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-      IconSectionHeader(
-        icon = Icons.Default.Work,
-        iconBgColor = Color(0xFF6D28D9),
-        title = "Campus Interview Prep",
-        subtitle = "Technical • HR • Aptitude • Coding • AI & Voice Mock",
-        onSeeAllClick = { onOpenTab(InterviewPrepTab.TECHNICAL) }
-      )
-
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        listOf(
-          InterviewPrepTab.TECHNICAL to Color(0xFF2563EB),
-          InterviewPrepTab.HR to Color(0xFFE11D48),
-          InterviewPrepTab.APTITUDE to Color(0xFF059669),
-          InterviewPrepTab.CODING to Color(0xFF4F46E5),
-          InterviewPrepTab.AI_MOCK to Color(0xFF7C3AED),
-          InterviewPrepTab.PROGRESS to Color(0xFFD97706)
-        ).forEach { (tab, baseAccent) ->
-          val resolvedAccent = pbrainAdaptiveAccent(baseAccent)
-          Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = resolvedAccent.copy(alpha = 0.12f),
-            border = BorderStroke(1.dp, resolvedAccent.copy(alpha = 0.28f)),
-            modifier = Modifier
-              .defaultMinSize(minHeight = 48.dp)
-              .clip(RoundedCornerShape(12.dp))
-              .clickable { onOpenTab(tab) }
-              .testTag("home_interview_pill_${tab.name.lowercase()}")
-          ) {
-            Box(
-              contentAlignment = Alignment.Center,
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-              Text(
-                text = tab.label,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = resolvedAccent,
-                maxLines = 1
-              )
-            }
           }
         }
       }
