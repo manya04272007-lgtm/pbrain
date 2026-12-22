@@ -899,6 +899,10 @@ class PbrainViewModel internal constructor(
     _uiState.update { it.copy(activeMindFreshTab = tab) }
   }
 
+  fun clearMindFreshTab() {
+    _uiState.update { it.copy(activeMindFreshTab = null) }
+  }
+
   // Profile Edit & Management
   fun toggleEditProfileDialog(show: Boolean) {
     _uiState.update { it.copy(showEditProfileDialog = show) }

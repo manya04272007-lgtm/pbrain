@@ -35,6 +35,7 @@ enum class MindFreshViewMode {
   CATEGORY_LOBBY,
   ACTIVE_CHALLENGE,
   SUMMARY,
+  MEMORY_GAME,
   PROGRAMMING_MEMES,
   FIND_MISSING_WORDS
 }
@@ -149,7 +150,7 @@ class MindFreshViewModel(
     when (tab) {
       null -> openHub()
       MindFreshTab.LOGIC_PUZZLES -> openCategory(MindFreshCategory.LOGIC_PUZZLES)
-      MindFreshTab.MEMORY_GAME -> openCategory(MindFreshCategory.MEMORY_CHALLENGES)
+      MindFreshTab.MEMORY_GAME -> openMemoryGame()
       MindFreshTab.CODING_RIDDLES -> openCategory(MindFreshCategory.CODING_LOGIC_PUZZLES)
       MindFreshTab.PROGRAMMING_MEMES -> openProgrammingMemes()
     }
@@ -160,6 +161,8 @@ class MindFreshViewModel(
     categoryLoadJob?.cancel()
     challengeLoadJob?.cancel()
     activeLoadingCategory = null
+    hasAppliedInitialHomeTab = false
+    lastAppliedHomeTab = null
     _uiState.update {
       it.copy(
         viewMode = MindFreshViewMode.CATEGORY_HUB,
@@ -257,6 +260,22 @@ class MindFreshViewModel(
   fun retryCategoryLoad() {
     val cur = _uiState.value
     openCategory(cur.selectedCategory, pageIndex = cur.previewPageIndex)
+  }
+
+  fun openMemoryGame() {
+    stopTimer()
+    categoryLoadJob?.cancel()
+    challengeLoadJob?.cancel()
+    activeLoadingCategory = null
+    _uiState.update {
+      it.copy(
+        viewMode = MindFreshViewMode.MEMORY_GAME,
+        isTimerRunning = false,
+        isCategoryLoading = false,
+        isStartingChallenge = false,
+        errorMessage = null
+      )
+    }
   }
 
   fun openProgrammingMemes() {

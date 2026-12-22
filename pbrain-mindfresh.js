@@ -454,120 +454,231 @@ const PBrainMindFresh = (() => {
     openIdx = []; moves = 0;
   }
 
+  function getModuleMeta() {
+    if (activeTab === "riddles") {
+      return { title: "Coding Riddles Arena", sub: "238+ Interactive Coding Challenges • 6 Categories • 5 Tiers" };
+    }
+    if (activeTab === "memory") {
+      return { title: "Picture Memory Game", sub: "76 Unique Picture Cards • 7 Categories • 4 Difficulties" };
+    }
+    if (activeTab === "missingwords") {
+      return { title: "Find the Missing Words", sub: "Interactive Word Search • 52 Levels" };
+    }
+    if (activeTab === "memes") {
+      return { title: "Dev Memes", sub: "Just for Fun • 32 Funny Programming Pictures" };
+    }
+    if (activeTab === "challenge") {
+      const cat = CATEGORIES.find(c => c.id === selectedCatId) || CATEGORIES[0];
+      return { title: cat.title, sub: cat.subtitle };
+    }
+    return { title: "Mind Fresh Zone", sub: "15 Categories • 1,530+ Puzzles & Games" };
+  }
+
+  function syncParentHeaderAndHash(pushHistory) {
+    const meta = getModuleMeta();
+    const titleEl = document.getElementById("topBarTitle");
+    const subEl = document.getElementById("topBarSubtitle");
+    if (typeof appState === "undefined" || appState.currentPage === "mind-fresh") {
+      if (titleEl) titleEl.textContent = meta.title;
+      if (subEl) subEl.textContent = meta.sub;
+    }
+    if (typeof window !== "undefined") {
+      if (pushHistory && typeof window.syncPBrainUrlHashPush === "function") {
+        window.syncPBrainUrlHashPush();
+      } else if (typeof window.syncPBrainUrlHash === "function") {
+        window.syncPBrainUrlHash();
+      }
+    }
+  }
+
+  function scrollViewportTop() {
+    const vp = document.getElementById("mainViewport");
+    if (vp) vp.scrollTop = 0;
+  }
+
   function render() {
     const bank = getCategoryQuestions();
+    const isHub = activeTab === "categories";
+    const dashHeader = document.getElementById("mfDashboardHeader");
+    const modBar = document.getElementById("mfModuleBar");
+    const meta = getModuleMeta();
+
+    // Hide the 15-category dashboard header completely whenever an individual module is active
+    if (dashHeader) dashHeader.style.display = isHub ? "block" : "none";
+    const topTitleEl = document.getElementById("topBarTitle");
+    const topSubEl = document.getElementById("topBarSubtitle");
+    if (typeof appState === "undefined" || appState.currentPage === "mind-fresh") {
+      if (topTitleEl) topTitleEl.textContent = meta.title;
+      if (topSubEl) topSubEl.textContent = meta.sub;
+    }
+    if (modBar) {
+      if (isHub) {
+        modBar.style.display = "none";
+        modBar.innerHTML = "";
+      } else {
+        modBar.style.display = "flex";
+        modBar.innerHTML = `
+          <button type="button" class="mf-mod-back-btn" onclick="PBrainMindFresh.openHub(true)" aria-label="Back to Mind Fresh Hub">← Mind Fresh</button>
+          <div class="mf-mod-titles">
+            <div class="mf-mod-title">${escapeHtml(meta.title)}</div>
+            <div class="mf-mod-sub">${escapeHtml(meta.sub)}</div>
+          </div>
+          ${activeTab === "challenge" ? `<span class="diff-badge">${escapeHtml(selectedDiff)}</span>` : ""}
+        `;
+      }
+    }
+
     const tabsEl = document.getElementById("mfTabChips");
-    if (tabsEl) {
+    if (tabsEl && isHub) {
       tabsEl.innerHTML = [
-        { id: "categories", label: "15 Brain Categories (1,530+ Qs)" },
+        { id: "categories", label: "All 15 Categories" },
         { id: "riddles", label: "Coding Riddles Arena" },
+        { id: "memory", label: "Picture Memory Game" },
         { id: "missingwords", label: "Find the Missing Words" },
-        { id: "challenge", label: "Active Challenge" },
-        { id: "memory", label: "Memory Grid & Binary Blitz" },
         { id: "memes", label: "Dev Memes" }
       ].map(t => `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="PBrainMindFresh.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
     }
+
+    // Show STRICTLY the single active module panel — hide every sibling panel
     ["categories", "riddles", "missingwords", "challenge", "memory", "memes"].forEach(id => {
       const el = document.getElementById(`mf-panel-${id}`);
       if (el) el.style.display = activeTab === id ? "block" : "none";
     });
-    if (activeTab === "riddles" && typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render) {
-      PBrainRiddlesArena.render("mf-panel-riddles");
-    }
-    if (activeTab === "missingwords" && typeof PBrainMissingWords !== "undefined") {
-      PBrainMissingWords.render();
-    }
 
-    const catHost = document.getElementById("mf-panel-categories");
-    if (catHost) {
-      catHost.innerHTML = `
-        <div class="card" style="margin-bottom:12px;">
-          <div class="section-head">
-            <div><div class="section-title">15 Mind Fresh Brain Categories</div><div class="section-sub">Filter difficulty and launch a 10-question sprint</div></div>
-            <div class="chip-row">${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="PBrainMindFresh.setDiff('${d}')" type="button">${d}</button>`).join("")}</div>
+    // Render ONLY the active module to prevent cross-module content or DOM leakage
+    if (activeTab === "categories") {
+      const catHost = document.getElementById("mf-panel-categories");
+      if (catHost) {
+        catHost.innerHTML = `
+          <div class="mf-hub-launchers" style="margin-bottom:14px;">
+            <button class="mf-launcher-card" style="--lc:#4338ca;" onclick="PBrainMindFresh.setTab('memory')" type="button">
+              <span class="mf-launcher-icon">🎮</span>
+              <div><strong>Picture Memory Game</strong><span>76 cards • 7 themes • 4 levels</span></div>
+            </button>
+            <button class="mf-launcher-card" style="--lc:#0891b2;" onclick="PBrainMindFresh.setTab('riddles')" type="button">
+              <span class="mf-launcher-icon">⚡</span>
+              <div><strong>Coding Riddles Arena</strong><span>238+ challenges • 3D arena</span></div>
+            </button>
+            <button class="mf-launcher-card" style="--lc:#059669;" onclick="PBrainMindFresh.setTab('missingwords')" type="button">
+              <span class="mf-launcher-icon">🔍</span>
+              <div><strong>Find the Missing Words</strong><span>52 word-grid levels</span></div>
+            </button>
+            <button class="mf-launcher-card" style="--lc:#7c3aed;" onclick="PBrainMindFresh.setTab('memes')" type="button">
+              <span class="mf-launcher-icon">😄</span>
+              <div><strong>Dev Memes Gallery</strong><span>32 funny coding memes</span></div>
+            </button>
           </div>
-          <div class="grid-3">${CATEGORIES.map(c => {
-            const count = (bank[c.id] || []).length;
-            return `<button class="quick-tile" onclick="PBrainMindFresh.startCategory('${c.id}')" type="button">
-              <span class="tile-badge" style="background:${c.accent}18;color:${c.accent};">${count}</span>
-              <span class="tile-title">${escapeHtml(c.title)}</span>
-              <span class="tile-sub">${escapeHtml(c.subtitle)}</span>
-            </button>`;
-          }).join("")}</div>
-        </div>
-      `;
-    }
-
-    const chHost = document.getElementById("mf-panel-challenge");
-    if (chHost && activeTab === "challenge") {
-      if (!challengeQs.length) challengeQs = (bank[selectedCatId] || []).slice(0, 10);
-      const cat = CATEGORIES.find(c => c.id === selectedCatId) || CATEGORIES[0];
-      if (!submitted) {
-        const q = challengeQs[qIdx];
-        chHost.innerHTML = `<div class="card">
-          <div class="section-head"><div><div class="section-title">${escapeHtml(cat.title)} — Q${qIdx + 1}/${challengeQs.length}</div><div class="section-sub">Difficulty: ${q.difficulty}</div></div><button class="top-pill-btn" onclick="PBrainMindFresh.setTab('categories')" type="button">Back to Categories</button></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${Math.round(((qIdx + 1) / challengeQs.length) * 100)}%;background:${cat.accent};"></div></div>
-          <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(q.prompt)}</div>
-          <div style="display:flex;flex-direction:column;gap:8px;">${q.options.map((o, oi) => `<button class="btn ${picked[q.id] === oi ? "btn-indigo" : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="PBrainMindFresh.pick(${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`).join("")}</div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            ${qIdx > 0 ? `<button class="btn btn-outline" onclick="PBrainMindFresh.prevQ()" type="button">← Prev</button>` : ""}
-            <button class="btn btn-primary" onclick="PBrainMindFresh.nextQ()" type="button">${qIdx === challengeQs.length - 1 ? "Submit Sprint" : "Next →"}</button>
+          <div class="card" style="margin-bottom:12px;">
+            <div class="section-head">
+              <div><div class="section-title">15 Mind Fresh Brain Categories</div><div class="section-sub">Tap any category to open its dedicated challenge screen</div></div>
+              <div class="chip-row">${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="PBrainMindFresh.setDiff('${d}')" type="button">${d}</button>`).join("")}</div>
+            </div>
+            <div class="grid-3">${CATEGORIES.map(c => {
+              const count = (bank[c.id] || []).length;
+              return `<button class="quick-tile" onclick="PBrainMindFresh.startCategory('${c.id}')" type="button">
+                <span class="tile-badge" style="background:${c.accent}18;color:${c.accent};">${count}</span>
+                <span class="tile-title">${escapeHtml(c.title)}</span>
+                <span class="tile-sub">${escapeHtml(c.subtitle)}</span>
+              </button>`;
+            }).join("")}</div>
           </div>
-        </div>`;
-      } else {
-        let score = 0;
-        challengeQs.forEach(q => { if (picked[q.id] === q.correctIndex) score++; });
-        chHost.innerHTML = `<div class="card">
-          <div class="section-head"><div><div class="section-title">${escapeHtml(cat.title)} Results: ${score}/${challengeQs.length}</div><div class="section-sub">Earned +${score * 15} Mind Fresh XP</div></div>
-          <button class="btn btn-primary" onclick="PBrainMindFresh.startCategory('${cat.id}')" type="button">New Set</button></div>
-          ${challengeQs.map((q, idx) => {
-            const ok = picked[q.id] === q.correctIndex;
-            return `<div class="sample-box" style="border-left:4px solid ${ok ? "#059669" : "#e11d48"};">
-              <div style="font-weight:700;font-size:0.84rem;">${idx + 1}. ${escapeHtml(q.prompt)}</div>
-              <div class="section-sub" style="margin:4px 0;">Picked: <strong>${picked[q.id] != null ? escapeHtml(q.options[picked[q.id]]) : "Skipped"}</strong> | Correct: <strong>${escapeHtml(q.options[q.correctIndex])}</strong></div>
-              <div style="font-size:0.78rem;">${escapeHtml(q.explanation)}</div>
-            </div>`;
-          }).join("")}
-        </div>`;
+        `;
       }
-    }
-
-    if (typeof PBrainMemory !== "undefined" && PBrainMemory.render && document.getElementById("mfMemoryHost")) {
-      if (activeTab === "memory") {
+    } else if (activeTab === "riddles") {
+      if (typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render) {
+        PBrainRiddlesArena.render("mf-panel-riddles");
+      }
+    } else if (activeTab === "missingwords") {
+      if (typeof PBrainMissingWords !== "undefined") {
+        PBrainMissingWords.render();
+      }
+    } else if (activeTab === "challenge") {
+      const chHost = document.getElementById("mf-panel-challenge");
+      if (chHost) {
+        if (!challengeQs.length) challengeQs = (bank[selectedCatId] || []).slice(0, 10);
+        const cat = CATEGORIES.find(c => c.id === selectedCatId) || CATEGORIES[0];
+        const memoryGameLink = selectedCatId === "MEMORY_CHALLENGES"
+          ? `<div class="sample-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <span style="font-size:0.82rem;font-weight:700;">Want to play the 3D Picture Memory Card Game?</span>
+              <button class="btn btn-primary btn-sm" onclick="PBrainMindFresh.setTab('memory')" type="button">Open Picture Memory →</button>
+            </div>`
+          : "";
+        if (!submitted) {
+          const q = challengeQs[qIdx];
+          chHost.innerHTML = `${memoryGameLink}<div class="card">
+            <div class="section-head">
+              <div><div class="section-title">${escapeHtml(cat.title)} — Q${qIdx + 1}/${challengeQs.length}</div><div class="section-sub">Difficulty: ${q.difficulty}</div></div>
+              <div class="chip-row">${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="PBrainMindFresh.setDiff('${d}');PBrainMindFresh.startCategory('${cat.id}', false)" type="button">${d}</button>`).join("")}</div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.round(((qIdx + 1) / challengeQs.length) * 100)}%;background:${cat.accent};"></div></div>
+            <div style="font-weight:700;font-size:0.95rem;line-height:1.45;">${escapeHtml(q.prompt)}</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">${q.options.map((o, oi) => `<button class="btn ${picked[q.id] === oi ? "btn-indigo" : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="PBrainMindFresh.pick(${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`).join("")}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="PBrainMindFresh.openHub(true)" type="button">← All Categories</button>
+              <div style="display:flex;gap:8px;">
+                ${qIdx > 0 ? `<button class="btn btn-outline" onclick="PBrainMindFresh.prevQ()" type="button">← Prev</button>` : ""}
+                <button class="btn btn-primary" onclick="PBrainMindFresh.nextQ()" type="button">${qIdx === challengeQs.length - 1 ? "Submit Sprint" : "Next →"}</button>
+              </div>
+            </div>
+          </div>`;
+        } else {
+          let score = 0;
+          challengeQs.forEach(q => { if (picked[q.id] === q.correctIndex) score++; });
+          chHost.innerHTML = `${memoryGameLink}<div class="card">
+            <div class="section-head">
+              <div><div class="section-title">${escapeHtml(cat.title)} Results: ${score}/${challengeQs.length}</div><div class="section-sub">Earned +${score * 15} Mind Fresh XP</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-outline" onclick="PBrainMindFresh.openHub(true)" type="button">← Mind Fresh Hub</button>
+                <button class="btn btn-primary" onclick="PBrainMindFresh.startCategory('${cat.id}', false)" type="button">New Set</button>
+              </div>
+            </div>
+            ${challengeQs.map((q, idx) => {
+              const ok = picked[q.id] === q.correctIndex;
+              return `<div class="sample-box" style="border-left:4px solid ${ok ? "#059669" : "#e11d48"};">
+                <div style="font-weight:700;font-size:0.84rem;">${idx + 1}. ${escapeHtml(q.prompt)}</div>
+                <div class="section-sub" style="margin:4px 0;">Picked: <strong>${picked[q.id] != null ? escapeHtml(q.options[picked[q.id]]) : "Skipped"}</strong> | Correct: <strong>${escapeHtml(q.options[q.correctIndex])}</strong></div>
+                <div style="font-size:0.78rem;">${escapeHtml(q.explanation)}</div>
+              </div>`;
+            }).join("")}
+          </div>`;
+        }
+      }
+    } else if (activeTab === "memory") {
+      if (typeof PBrainMemory !== "undefined" && PBrainMemory.render && document.getElementById("mfMemoryHost")) {
         PBrainMemory.render("mfMemoryHost");
-      }
-    } else {
-      if (!cards.length) resetMemory();
-      const mv = document.getElementById("mfMovesBadge");
-      if (mv) mv.textContent = `Moves: ${moves}`;
-      const mg = document.getElementById("mfMemoryGrid");
-      if (mg) {
-        mg.innerHTML = cards.map((c, idx) =>
-          `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="PBrainMindFresh.flip(${idx})" type="button">${(c.open || c.matched) ? escapeHtml(c.sym) : "?"}</button>`
-        ).join("");
-      }
-    }
-    const bp = document.getElementById("mfBinaryPrompt");
-    if (bp) bp.textContent = `Convert Decimal ${binaryTarget} to Binary:`;
-    const fb = document.getElementById("mfFocusBadge");
-    if (fb) fb.textContent = `${focusLeft}s`;
-
-    const memesEl = document.getElementById("mfMemesList");
-    if (memesEl) {
-      if (typeof PBrainDevMemes !== "undefined" && PBrainDevMemes.render) {
-        PBrainDevMemes.render("mfMemesList");
       } else {
-        const memes = (typeof MIND_FRESH_DATA !== "undefined" && MIND_FRESH_DATA.memes) || [
-          { title: "Works on My Machine™", setup: "QA: \"The app crashes immediately on launch!\"", punchline: "Dev: \"Weird, it runs cleanly on localhost with 14 environment variables I forgot to document.\"", tag: "Deployment" },
-          { title: "Semicolon Hide & Seek", setup: "Spent 3 hours debugging a compiler error in C++.", punchline: "Turns out line 42 was missing a single `;` that broke line 118.", tag: "C / C++" },
-          { title: "Documentation Paradox", setup: "Me 6 months ago: \"This code is so clean it doesn't even need comments!\"", punchline: "Me today: \"Who wrote this ancient dark magic and how does it work?!\"", tag: "Clean Code" },
-          { title: "CSS Centering", setup: "Backend Logic: 20 minutes.\nDatabase Indexing: 15 minutes.", punchline: "Centering a `<div>` vertically and horizontally: 2 hours and 11 StackOverflow tabs.", tag: "HTML & CSS" }
-        ];
-        memesEl.innerHTML = memes.map(m =>
-          `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(m.title)}</div><span class="diff-badge">${escapeHtml(m.tag)}</span></div>
-          <p style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-line;">${escapeHtml(m.setup)}</p>
-          <div class="sample-box" style="font-weight:700;font-size:0.82rem;">${escapeHtml(m.punchline)}</div></div>`
-        ).join("");
+        if (!cards.length) resetMemory();
+        const mv = document.getElementById("mfMovesBadge");
+        if (mv) mv.textContent = `Moves: ${moves}`;
+        const mg = document.getElementById("mfMemoryGrid");
+        if (mg) {
+          mg.innerHTML = cards.map((c, idx) =>
+            `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="PBrainMindFresh.flip(${idx})" type="button">${(c.open || c.matched) ? escapeHtml(c.sym) : "?"}</button>`
+          ).join("");
+        }
+      }
+      const bp = document.getElementById("mfBinaryPrompt");
+      if (bp) bp.textContent = `Convert Decimal ${binaryTarget} to Binary:`;
+      const fb = document.getElementById("mfFocusBadge");
+      if (fb) fb.textContent = `${focusLeft}s`;
+    } else if (activeTab === "memes") {
+      const memesEl = document.getElementById("mfMemesList");
+      if (memesEl) {
+        if (typeof PBrainDevMemes !== "undefined" && PBrainDevMemes.render) {
+          PBrainDevMemes.render("mfMemesList");
+        } else {
+          const memes = (typeof MIND_FRESH_DATA !== "undefined" && MIND_FRESH_DATA.memes) || [
+            { title: "Works on My Machine™", setup: "QA: \"The app crashes immediately on launch!\"", punchline: "Dev: \"Weird, it runs cleanly on localhost with 14 environment variables I forgot to document.\"", tag: "Deployment" },
+            { title: "Semicolon Hide & Seek", setup: "Spent 3 hours debugging a compiler error in C++.", punchline: "Turns out line 42 was missing a single `;` that broke line 118.", tag: "C / C++" },
+            { title: "Documentation Paradox", setup: "Me 6 months ago: \"This code is so clean it doesn't even need comments!\"", punchline: "Me today: \"Who wrote this ancient dark magic and how does it work?!\"", tag: "Clean Code" },
+            { title: "CSS Centering", setup: "Backend Logic: 20 minutes.\nDatabase Indexing: 15 minutes.", punchline: "Centering a `<div>` vertically and horizontally: 2 hours and 11 StackOverflow tabs.", tag: "HTML & CSS" }
+          ];
+          memesEl.innerHTML = memes.map(m =>
+            `<div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.9rem;">${escapeHtml(m.title)}</div><span class="diff-badge">${escapeHtml(m.tag)}</span></div>
+            <p style="font-size:0.8rem;color:var(--text-secondary);white-space:pre-line;">${escapeHtml(m.setup)}</p>
+            <div class="sample-box" style="font-weight:700;font-size:0.82rem;">${escapeHtml(m.punchline)}</div></div>`
+          ).join("");
+        }
       }
     }
   }
@@ -575,13 +686,38 @@ const PBrainMindFresh = (() => {
   return {
     CATEGORIES,
     getCategoryQuestions,
+    getModuleMeta,
+    getState() {
+      return { activeTab, selectedCatId, selectedDiff, isChallengeActive: activeTab === "challenge" };
+    },
     render,
-    setTab(t) { activeTab = t; render(); },
+    openHub(pushHistory = true) {
+      activeTab = "categories";
+      render();
+      scrollViewportTop();
+      syncParentHeaderAndHash(pushHistory);
+    },
+    setTab(t, pushHistory = true) {
+      const allowed = ["categories", "riddles", "missingwords", "challenge", "memory", "memes"];
+      activeTab = allowed.includes(t) ? t : "categories";
+      render();
+      scrollViewportTop();
+      syncParentHeaderAndHash(pushHistory);
+    },
     setDiff(d) { selectedDiff = d; render(); },
-    startCategory(catId) {
+    startCategory(catId, pushHistory = true) {
+      const validCat = CATEGORIES.find(c => c.id === catId);
+      if (!validCat) {
+        activeTab = "categories";
+        render();
+        syncParentHeaderAndHash(pushHistory);
+        return;
+      }
       if (catId === "RIDDLES" && typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render && document.getElementById("mf-panel-riddles")) {
         activeTab = "riddles";
         render();
+        scrollViewportTop();
+        syncParentHeaderAndHash(pushHistory);
         return;
       }
       selectedCatId = catId;
@@ -589,6 +725,8 @@ const PBrainMindFresh = (() => {
       challengeQs = shuffleDeterministic(pool.length ? pool : getCategoryQuestions(catId), `${catId}_${Date.now()}`).slice(0, 10);
       qIdx = 0; picked = {}; submitted = false; activeTab = "challenge";
       render();
+      scrollViewportTop();
+      syncParentHeaderAndHash(pushHistory);
     },
     pick(oi) { if (challengeQs[qIdx]) { picked[challengeQs[qIdx].id] = oi; render(); } },
     prevQ() { qIdx = Math.max(0, qIdx - 1); render(); },

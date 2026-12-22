@@ -83,7 +83,8 @@ fun MindFreshOverviewDashboard(
   onStartDailyChallenge: () -> Unit,
   onOpenMemes: () -> Unit,
   modifier: Modifier = Modifier,
-  onOpenMissingWords: () -> Unit = {}
+  onOpenMissingWords: () -> Unit = {},
+  onOpenMemoryGame: () -> Unit = {}
 ) {
   val todayCompleted = progress.completedDailyDates.contains(MindFreshRepository.currentDateKey())
 
@@ -247,6 +248,52 @@ fun MindFreshOverviewDashboard(
           }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open Find the Missing Words", tint = Color.White)
+      }
+    }
+
+    Card(
+      shape = RoundedCornerShape(18.dp),
+      colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(18.dp))
+        .clickable { onOpenMemoryGame() }
+        .testTag("memory_game_launcher_card")
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(Brush.linearGradient(listOf(Color(0xFF4338CA), Color(0xFF7C3AED))))
+          .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+          Box(
+            modifier = Modifier
+              .size(44.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(Color.White.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(Icons.Default.Memory, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+          }
+          Spacer(modifier = Modifier.width(12.dp))
+          Column {
+            Text(
+              text = "Picture Memory Game",
+              fontWeight = FontWeight.ExtraBold,
+              fontSize = 15.sp,
+              color = Color.White
+            )
+            Text(
+              text = "76 Unique Picture Cards • 7 Categories • 4 Levels",
+              fontSize = 11.5.sp,
+              color = Color.White.copy(alpha = 0.94f)
+            )
+          }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open Picture Memory Game", tint = Color.White)
       }
     }
   }

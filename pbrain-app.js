@@ -480,6 +480,16 @@ function buildUrlHash() {
   if (p === "compiler") {
     return `#compiler/${encodeURIComponent(compilerLang || "java")}`;
   }
+  if (p === "mind-fresh") {
+    const mf = typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.getState ? PBrainMindFresh.getState() : null;
+    if (mf && mf.activeTab && mf.activeTab !== "categories") {
+      if (mf.activeTab === "challenge" && mf.selectedCatId) {
+        return `#mind-fresh/category/${encodeURIComponent(mf.selectedCatId)}`;
+      }
+      return `#mind-fresh/${encodeURIComponent(mf.activeTab)}`;
+    }
+    return "#mind-fresh";
+  }
   return `#${p}`;
 }
 
@@ -496,6 +506,7 @@ function syncUrlHash(pushHistory = false) {
 
 if (typeof window !== "undefined") {
   window.syncPBrainUrlHash = () => syncUrlHash(false);
+  window.syncPBrainUrlHashPush = () => syncUrlHash(true);
 }
 
 function navigateTo(pageId, pushHistory = true) {
@@ -685,6 +696,23 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       if (parts[1] && typeof QuizZoneModule !== "undefined" && QuizZoneModule.openSubject) QuizZoneModule.openSubject(parts[1]);
       return;
     }
+    if (head === "mind-fresh") {
+      const seg1 = parts[1] || "";
+      const seg2 = parts[2] || "";
+      navigateTo("mind-fresh", pushHistory);
+      if (typeof PBrainMindFresh !== "undefined") {
+        if (seg1 === "category" && seg2) {
+          PBrainMindFresh.startCategory(seg2, false);
+        } else if (["riddles", "memory", "missingwords", "memes"].includes(seg1)) {
+          PBrainMindFresh.setTab(seg1, false);
+        } else if (seg1 && PBrainMindFresh.CATEGORIES && PBrainMindFresh.CATEGORIES.some(c => c.id === seg1)) {
+          PBrainMindFresh.startCategory(seg1, false);
+        } else if (PBrainMindFresh.openHub) {
+          PBrainMindFresh.openHub(false);
+        }
+      }
+      return;
+    }
     if (head === "compiler") {
       if (parts[1] && COMPILER_TEMPLATES[parts[1]]) compilerLang = parts[1];
       navigateTo("compiler", pushHistory);
@@ -784,10 +812,17 @@ function openQuizSubject(subjId, diff) {
   QuizZoneModule.openSubject(subjId || "all", diff);
 }
 function openMindFreshTab(tabId) {
-  navigateTo("mind-fresh");
-  if (tabId === "puzzles") PBrainMindFresh.startCategory("LOGIC_PUZZLES");
-  else if (tabId === "riddles") PBrainMindFresh.setTab("riddles");
-  else PBrainMindFresh.setTab(tabId || "memory");
+  if (typeof PBrainMindFresh !== "undefined") {
+    if (tabId === "puzzles") PBrainMindFresh.startCategory("LOGIC_PUZZLES", false);
+    else if (tabId === "riddles") PBrainMindFresh.setTab("riddles", false);
+    else if (["memory", "missingwords", "memes"].includes(tabId)) PBrainMindFresh.setTab(tabId, false);
+    else if (PBrainMindFresh.CATEGORIES && PBrainMindFresh.CATEGORIES.some(c => c.id === tabId)) {
+      PBrainMindFresh.startCategory(tabId, false);
+    } else if (PBrainMindFresh.openHub) {
+      PBrainMindFresh.openHub(false);
+    }
+  }
+  navigateTo("mind-fresh", true);
 }
 
 // ============================================================================
@@ -1794,6 +1829,13 @@ if (typeof window !== "undefined") {
         const iv = InterviewModule.getState();
         if (iv && (iv.selectedItemKey || iv.inMcqSession) && InterviewModule.closeItem) {
           InterviewModule.closeItem();
+          return;
+        }
+      }
+      if (appState.currentPage === "mind-fresh" && typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.getState) {
+        const mf = PBrainMindFresh.getState();
+        if (mf && mf.activeTab && mf.activeTab !== "categories" && PBrainMindFresh.openHub) {
+          PBrainMindFresh.openHub(true);
           return;
         }
       }
