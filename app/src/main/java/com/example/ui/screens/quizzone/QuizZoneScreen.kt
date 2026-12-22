@@ -211,15 +211,17 @@ fun QuizZoneScreen(
           }
 
           QuizZoneStage.CONFIG -> {
-            QuizZoneConfigContent(
-              uiState = uiState,
-              onSelectTopic = quizZoneViewModel::selectTopicFilter,
-              onSelectDifficulty = quizZoneViewModel::selectDifficultyFilter,
-              onSelectCount = quizZoneViewModel::selectRequestedCount,
-              onToggleRandomize = quizZoneViewModel::setRandomizeQuestions,
-              onResetFilters = quizZoneViewModel::resetConfigFilters,
-              onStartQuiz = quizZoneViewModel::startConfiguredQuiz
-            )
+            androidx.compose.runtime.key(uiState.selectedCategory) {
+              QuizZoneConfigContent(
+                uiState = uiState,
+                onSelectTopic = quizZoneViewModel::selectTopicFilter,
+                onSelectDifficulty = quizZoneViewModel::selectDifficultyFilter,
+                onSelectCount = quizZoneViewModel::selectRequestedCount,
+                onToggleRandomize = quizZoneViewModel::setRandomizeQuestions,
+                onResetFilters = quizZoneViewModel::resetConfigFilters,
+                onStartQuiz = quizZoneViewModel::startConfiguredQuiz
+              )
+            }
           }
 
           QuizZoneStage.ACTIVE -> {

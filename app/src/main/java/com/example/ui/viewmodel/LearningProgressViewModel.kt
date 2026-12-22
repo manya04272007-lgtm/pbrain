@@ -327,30 +327,43 @@ class LearningProgressViewModel(
   }
 
   companion object {
-    fun courseIdForMcqSubject(subjectId: String?): String? = when (subjectId) {
-      TechnicalMcqSeedData.SUBJECT_C -> "lang_c"
-      TechnicalMcqSeedData.SUBJECT_CPP -> "lang_cpp"
-      TechnicalMcqSeedData.SUBJECT_PYTHON -> "lang_python"
-      TechnicalMcqSeedData.SUBJECT_JAVA -> "lang_java"
-      TechnicalMcqSeedData.SUBJECT_HTML_CSS -> "lang_html_css"
-      TechnicalMcqSeedData.SUBJECT_R -> "r_programming"
-      TechnicalMcqSeedData.SUBJECT_LINUX -> "linux"
-      TechnicalMcqSeedData.SUBJECT_AI -> "ai"
-      TechnicalMcqSeedData.SUBJECT_OS -> "linux"
+    fun courseIdForMcqSubject(subjectId: String?): String? = when (subjectId?.trim()?.lowercase()) {
+      TechnicalMcqSeedData.SUBJECT_C, "c_programming", "c" -> "lang_c"
+      TechnicalMcqSeedData.SUBJECT_CPP, "cpp", "c++" -> "lang_cpp"
+      TechnicalMcqSeedData.SUBJECT_PYTHON, "python" -> "lang_python"
+      TechnicalMcqSeedData.SUBJECT_JAVA, "java" -> "lang_java"
+      TechnicalMcqSeedData.SUBJECT_HTML_CSS, "html", "css", "javascript", "html_css" -> "lang_html_css"
+      TechnicalMcqSeedData.SUBJECT_R, "r_programming", "r" -> "r_programming"
+      TechnicalMcqSeedData.SUBJECT_LINUX, "linux" -> "linux"
+      TechnicalMcqSeedData.SUBJECT_AI, "artificial_intelligence", "ai" -> "ai"
+      "machine_learning", "ml" -> "machine_learning"
+      "data_science", "ds", "sql", "dbms" -> "data_science"
+      "cyber_security", "cyber" -> "cyber_security"
+      TechnicalMcqSeedData.SUBJECT_OS, "operating_systems", "os" -> "linux"
       else -> null
     }
 
-    fun roadmapPathIdForMcqSubject(subjectId: String?): String? = when (subjectId) {
+    fun roadmapPathIdForMcqSubject(subjectId: String?): String? = when (subjectId?.trim()?.lowercase()) {
       TechnicalMcqSeedData.SUBJECT_HTML_CSS,
-      TechnicalMcqSeedData.SUBJECT_JAVA -> "full_stack"
+      "html", "css", "javascript", "html_css",
+      TechnicalMcqSeedData.SUBJECT_JAVA,
+      "java" -> "full_stack"
       TechnicalMcqSeedData.SUBJECT_AI,
-      TechnicalMcqSeedData.SUBJECT_PYTHON -> "ai_engineer"
+      "artificial_intelligence", "ai", "machine_learning", "ml",
+      TechnicalMcqSeedData.SUBJECT_PYTHON,
+      "python" -> "ai_engineer"
       TechnicalMcqSeedData.SUBJECT_C,
+      "c_programming", "c",
       TechnicalMcqSeedData.SUBJECT_CPP,
+      "cpp", "c++",
       TechnicalMcqSeedData.SUBJECT_OS,
+      "operating_systems", "os",
       TechnicalMcqSeedData.SUBJECT_LINUX,
-      TechnicalMcqSeedData.SUBJECT_DSA -> "systems_dsa"
-      TechnicalMcqSeedData.SUBJECT_R -> "data_scientist"
+      "linux", "cyber_security", "cyber", "computer_networks", "cn", "computer_fundamentals", "cf",
+      TechnicalMcqSeedData.SUBJECT_DSA,
+      "data_structures", "dsa" -> "systems_dsa"
+      TechnicalMcqSeedData.SUBJECT_R,
+      "r_programming", "r", "data_science", "ds", "sql", "dbms" -> "data_scientist"
       else -> null
     }
 

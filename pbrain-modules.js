@@ -490,7 +490,7 @@ const QuizZoneModule = (() => {
   // Active session snapshot
   let activeBankMode = "quizzone";
   let activeSubjectKey = "all";
-  let activeSubjectName = "All 16 Subjects";
+  let activeSubjectName = "All 19 Subjects";
   let activeTopicFilter = "All Topics";
   let activeDifficulty = "All";
   let questions = [];
@@ -551,11 +551,84 @@ const QuizZoneModule = (() => {
     return "Needs Practice — Study every detailed solution below and retake the quiz.";
   }
 
-  function resolveSubjectKey(raw) {
-    if (!raw || raw === "all") return "all";
-    const found = QUIZ_ZONE_SUBJECTS.find(s => s.id === raw || s.enumName === raw);
-    if (found) return bankMode === "quizzone" ? found.enumName : raw;
-    return raw;
+  const QUIZ_ZONE_ALIASES = {
+    c: "C_PROGRAMMING", lang_c: "C_PROGRAMMING", sub_c: "C_PROGRAMMING", c_programming: "C_PROGRAMMING",
+    "c++": "CPP", cpp: "CPP", lang_cpp: "CPP", sub_cpp: "CPP",
+    java: "JAVA", lang_java: "JAVA", sub_java: "JAVA",
+    py: "PYTHON", python: "PYTHON", lang_python: "PYTHON", sub_python: "PYTHON",
+    js: "JAVASCRIPT", javascript: "JAVASCRIPT",
+    html: "HTML", html5: "HTML", html_css: "HTML", "html/css": "HTML", lang_html_css: "HTML", sub_html_css: "HTML",
+    css: "CSS", css3: "CSS",
+    sql: "SQL",
+    dbms: "DBMS", sql_dbms: "DBMS",
+    r: "R_PROGRAMMING", r_prog: "R_PROGRAMMING", r_programming: "R_PROGRAMMING", sub_r: "R_PROGRAMMING",
+    linux: "LINUX", bash: "LINUX", shell: "LINUX", sub_linux: "LINUX",
+    dsa: "DATA_STRUCTURES", sub_dsa: "DATA_STRUCTURES", data_structures: "DATA_STRUCTURES",
+    ai: "ARTIFICIAL_INTELLIGENCE", sub_ai: "ARTIFICIAL_INTELLIGENCE", artificial_intelligence: "ARTIFICIAL_INTELLIGENCE",
+    ml: "MACHINE_LEARNING", machine_learning: "MACHINE_LEARNING",
+    ds: "DATA_SCIENCE", data_science: "DATA_SCIENCE",
+    cf: "COMPUTER_FUNDAMENTALS", cs: "COMPUTER_FUNDAMENTALS", computer_fundamentals: "COMPUTER_FUNDAMENTALS",
+    cyber: "CYBER_SECURITY", sec: "CYBER_SECURITY", security: "CYBER_SECURITY", cyber_security: "CYBER_SECURITY",
+    os: "OPERATING_SYSTEMS", sub_os: "OPERATING_SYSTEMS", operating_systems: "OPERATING_SYSTEMS",
+    cn: "COMPUTER_NETWORKS", networks: "COMPUTER_NETWORKS", computer_networks: "COMPUTER_NETWORKS"
+  };
+
+  const TECH_MCQ_ALIASES = {
+    c: "sub_c", c_programming: "sub_c", lang_c: "sub_c", sub_c: "sub_c",
+    cpp: "sub_cpp", "c++": "sub_cpp", lang_cpp: "sub_cpp", sub_cpp: "sub_cpp",
+    python: "sub_python", py: "sub_python", lang_python: "sub_python", sub_python: "sub_python",
+    java: "sub_java", lang_java: "sub_java", sub_java: "sub_java",
+    html: "sub_html_css", css: "sub_html_css", html_css: "sub_html_css", "html/css": "sub_html_css", lang_html_css: "sub_html_css", sub_html_css: "sub_html_css",
+    r: "sub_r", r_programming: "sub_r", sub_r: "sub_r",
+    linux: "sub_linux", sub_linux: "sub_linux",
+    dsa: "sub_dsa", data_structures: "sub_dsa", sub_dsa: "sub_dsa",
+    ai: "sub_ai", ml: "sub_ai", artificial_intelligence: "sub_ai", machine_learning: "sub_ai", sub_ai: "sub_ai",
+    os: "sub_os", operating_systems: "sub_os", sub_os: "sub_os"
+  };
+
+  function scrollViewportTop() {
+    const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+    if (vp) vp.scrollTop = 0;
+  }
+
+  function resolveSubjectKey(raw, mode = bankMode) {
+    if (!raw) return "all";
+    const trimmed = String(raw).trim();
+    if (!trimmed || trimmed.toLowerCase() === "all") return "all";
+    const lower = trimmed.toLowerCase();
+    const norm = lower.replace(/[\s-]+/g, "_");
+
+    if (mode === "techmcq") {
+      if (TECH_MCQ_ALIASES[lower]) return TECH_MCQ_ALIASES[lower];
+      if (TECH_MCQ_ALIASES[norm]) return TECH_MCQ_ALIASES[norm];
+      if (quizData && Array.isArray(quizData.techMcqSubjects)) {
+        const hit = quizData.techMcqSubjects.find(s =>
+          String(s.id || "").toLowerCase() === lower ||
+          String(s.name || s.title || "").toLowerCase() === lower
+        );
+        if (hit) return hit.id;
+      }
+      return "all";
+    }
+
+    if (QUIZ_ZONE_ALIASES[lower]) return QUIZ_ZONE_ALIASES[lower];
+    if (QUIZ_ZONE_ALIASES[norm]) return QUIZ_ZONE_ALIASES[norm];
+    const found = (typeof QUIZ_ZONE_SUBJECTS !== "undefined" ? QUIZ_ZONE_SUBJECTS : []).find(s =>
+      String(s.id || "").toLowerCase() === lower ||
+      String(s.enumName || "").toLowerCase() === lower ||
+      String(s.name || "").toLowerCase() === lower
+    );
+    if (found) return found.enumName;
+    if (quizData && Array.isArray(quizData.quizZoneCategories)) {
+      const cat = quizData.quizZoneCategories.find(c =>
+        String(c.id || "").toLowerCase() === lower ||
+        String(c.enumName || "").toLowerCase() === lower ||
+        String(c.displayName || "").toLowerCase() === lower ||
+        String(c.shortTag || "").toLowerCase() === lower
+      );
+      if (cat) return cat.enumName;
+    }
+    return "all";
   }
 
   function getSubjectDisplayName(data, mode, subjKey) {
@@ -684,6 +757,10 @@ const QuizZoneModule = (() => {
       ensureLoaded().then(() => render());
     }
 
+    if (quizData && selectedSubject !== "all") {
+      selectedSubject = resolveSubjectKey(selectedSubject, bankMode);
+    }
+
     const qzCatsCount = quizData && Array.isArray(quizData.quizZoneCategories) ? quizData.quizZoneCategories.length : QUIZ_ZONE_SUBJECTS.length;
     const qzCount = quizData ? (quizData.quizZoneQuestions || []).length : 2156;
     const tmCatsCount = quizData && Array.isArray(quizData.techMcqSubjects) ? quizData.techMcqSubjects.length : 10;
@@ -692,13 +769,37 @@ const QuizZoneModule = (() => {
     const modeChips = document.getElementById("qzModeChips");
     if (modeChips) {
       modeChips.innerHTML = `
+        ${selectedSubject !== "all" ? `<button class="btn btn-outline btn-sm" onclick="QuizZoneModule.pickSubject('all')" type="button">← All Subjects</button>` : ""}
         <button class="chip ${bankMode === "quizzone" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">${qzCatsCount} Subjects Quiz Zone (${qzCount} Qs)</button>
         <button class="chip ${bankMode === "techmcq" ? "active" : ""}" onclick="QuizZoneModule.setBankMode('techmcq')" type="button">Technical MCQs (${tmCatsCount} Subjects • ${tmCount} Qs)</button>
-        ${selectedSubject !== "all" ? `<button class="chip" onclick="QuizZoneModule.pickSubject('all')" type="button">All Subjects</button>` : ""}
       `;
     }
 
-    renderSubjectGrid();
+    const gridEl = document.getElementById("qzSubjectGrid");
+    if (gridEl) {
+      const showGrid = stage === "hub" && selectedSubject === "all";
+      gridEl.style.display = showGrid ? "" : "none";
+      if (showGrid) renderSubjectGrid();
+    }
+
+    const topTitleEl = document.getElementById("topBarTitle");
+    const topSubEl = document.getElementById("topBarSubtitle");
+    if (typeof appState !== "undefined" && appState.currentPage === "quiz-zone") {
+      const curName = getSubjectDisplayName(quizData, bankMode, selectedSubject);
+      if (stage === "active") {
+        if (topTitleEl) topTitleEl.textContent = curName;
+        if (topSubEl) topSubEl.textContent = questions.length ? `${activeTopicFilter} • Question ${qIndex + 1}/${questions.length}` : "Active Quiz";
+      } else if (stage === "result") {
+        if (topTitleEl) topTitleEl.textContent = "Quiz Results & Review";
+        if (topSubEl) topSubEl.textContent = lastResult ? `${lastResult.subject} Score Summary` : "Score Summary";
+      } else if (selectedSubject !== "all") {
+        if (topTitleEl) topTitleEl.textContent = `${curName} Quiz`;
+        if (topSubEl) topSubEl.textContent = "Configure topic, difficulty & question count";
+      } else {
+        if (topTitleEl) topTitleEl.textContent = "PBrain Quiz Zone";
+        if (topSubEl) topSubEl.textContent = `${qzCatsCount} Subjects (${qzCount} Qs) + ${tmCatsCount} Tech MCQ Banks (${tmCount} Qs)`;
+      }
+    }
 
     const hub = document.getElementById("qzHubView");
     const act = document.getElementById("qzActiveView");
@@ -1064,11 +1165,15 @@ const QuizZoneModule = (() => {
       render();
     },
     pickSubject(raw) {
-      const mapped = resolveSubjectKey(raw);
-      selectedSubject = (mapped === "all" || selectedSubject === mapped) ? "all" : mapped;
+      const mapped = resolveSubjectKey(raw, bankMode);
+      selectedSubject = mapped;
       selectedTopic = "All Topics";
+      selectedDiff = "All";
+      questionLimit = 10;
       setupNotice = "";
+      stage = "hub";
       render();
+      scrollViewportTop();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     openSubject(subjId, diff) {
@@ -1076,14 +1181,18 @@ const QuizZoneModule = (() => {
       submitConfirmOpen = false;
       bankMode = "quizzone";
       stage = "hub";
-      selectedSubject = (!subjId || String(subjId).toLowerCase() === "all") ? "all" : resolveSubjectKey(subjId);
+      selectedSubject = (!subjId || String(subjId).toLowerCase() === "all") ? "all" : resolveSubjectKey(subjId, "quizzone");
       selectedTopic = "All Topics";
+      questionLimit = 10;
       setupNotice = "";
       if (diff) {
         const up = String(diff).toUpperCase();
         selectedDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      } else {
+        selectedDiff = "All";
       }
       render();
+      scrollViewportTop();
       if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
     },
     setDiff(d) {

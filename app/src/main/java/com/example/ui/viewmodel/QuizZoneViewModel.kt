@@ -114,6 +114,7 @@ class QuizZoneViewModel(
   private var timerJob: Job? = null
   private var timerGeneration: Long = 0L
   private var onQuizCompletedListener: ((QuizZoneResultRecord) -> Unit)? = null
+  private var lastAppliedInitialCategoryId: String? = null
 
   init {
     if (store != null) {
@@ -136,10 +137,19 @@ class QuizZoneViewModel(
   }
 
   fun openInitialCategoryIfProvided(categoryId: String?) {
-    if (categoryId.isNullOrBlank()) return
+    if (categoryId.isNullOrBlank()) {
+      lastAppliedInitialCategoryId = null
+      return
+    }
     val cat = QuizZoneCategory.fromId(categoryId) ?: return
-    if (_uiState.value.stage == QuizZoneStage.HUB) {
+    val current = _uiState.value
+    if (current.stage == QuizZoneStage.ACTIVE) return
+    val isSameAsLast = lastAppliedInitialCategoryId == cat.id
+    if (current.stage == QuizZoneStage.HUB || (!isSameAsLast && current.selectedCategory != cat)) {
+      lastAppliedInitialCategoryId = cat.id
       openCategoryConfig(cat)
+    } else if (!isSameAsLast) {
+      lastAppliedInitialCategoryId = cat.id
     }
   }
 
@@ -515,6 +525,7 @@ class QuizZoneViewModel(
       persistActiveSessionSnapshot()
     }
     stopTimer()
+    lastAppliedInitialCategoryId = null
     _uiState.update {
       it.copy(
         stage = QuizZoneStage.HUB,

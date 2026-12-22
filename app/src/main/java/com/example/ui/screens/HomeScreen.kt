@@ -1567,7 +1567,7 @@ private fun PBrainQuizZoneLauncherCard(
             color = MaterialTheme.colorScheme.onSurface
           )
           Text(
-            text = "16 Subjects • 480+ Timed Qs • Easy/Medium/Hard & Solutions",
+            text = "19 Subjects • 2,150+ Timed Qs • Easy/Medium/Hard & Solutions",
             fontSize = 11.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

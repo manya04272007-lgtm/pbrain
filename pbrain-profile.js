@@ -227,30 +227,32 @@ const PBrainProfile = (() => {
     let courseId = "";
     let roadmapPathId = "";
 
-    if (s === "c" || s === "c_programming" || s.includes("c programming")) {
+    if (s === "c" || s === "c_programming" || s === "sub_c" || s.includes("c programming")) {
       courseId = "lang_c"; roadmapPathId = "systems_dsa";
-    } else if (s === "cpp" || s === "c++" || s.includes("c++")) {
+    } else if (s === "cpp" || s === "c++" || s === "sub_cpp" || s.includes("c++")) {
       courseId = "lang_cpp"; roadmapPathId = "systems_dsa";
-    } else if (s === "java" || s.includes("java")) {
-      courseId = "lang_java"; roadmapPathId = "systems_dsa";
-    } else if (s === "python" || s.includes("python")) {
-      courseId = "lang_python"; roadmapPathId = "ai_engineer";
-    } else if (s === "html" || s === "css" || s === "javascript" || s === "js" || s.includes("html") || s.includes("javascript")) {
+    } else if (s === "html" || s === "css" || s === "javascript" || s === "js" || s === "sub_html_css" || s.includes("html") || s.includes("css") || s.includes("javascript")) {
       courseId = "lang_html_css"; roadmapPathId = "full_stack";
-    } else if (s === "r" || s === "r_programming" || s.includes("r programming")) {
+    } else if (s === "java" || s === "sub_java" || s.includes("java")) {
+      courseId = "lang_java"; roadmapPathId = "systems_dsa";
+    } else if (s === "python" || s === "py" || s === "sub_python" || s.includes("python")) {
+      courseId = "lang_python"; roadmapPathId = "ai_engineer";
+    } else if (s === "r" || s === "r_programming" || s === "sub_r" || s.includes("r programming")) {
       courseId = "r_programming"; roadmapPathId = "data_scientist";
-    } else if (s === "dsa" || s === "data_structures" || s.includes("data structures")) {
+    } else if (s === "dsa" || s === "data_structures" || s === "sub_dsa" || s.includes("data structures")) {
       courseId = "dsa"; roadmapPathId = "systems_dsa";
-    } else if (s === "linux" || s.includes("linux")) {
+    } else if (s === "linux" || s === "sub_linux" || s.includes("linux") || s === "os" || s === "operating_systems" || s === "sub_os" || s.includes("operating system")) {
       courseId = "linux"; roadmapPathId = "systems_dsa";
     } else if (s === "ds" || s === "data_science" || s.includes("data science") || s === "sql" || s === "dbms") {
       courseId = "data_science"; roadmapPathId = "data_scientist";
     } else if (s === "ml" || s === "machine_learning" || s.includes("machine learning")) {
       courseId = "machine_learning"; roadmapPathId = "ai_engineer";
-    } else if (s === "ai" || s === "artificial_intelligence" || s.includes("artificial intelligence")) {
+    } else if (s === "ai" || s === "artificial_intelligence" || s === "sub_ai" || s.includes("artificial intelligence")) {
       courseId = "ai"; roadmapPathId = "ai_engineer";
     } else if (s.includes("cyber")) {
       courseId = "cyber_security"; roadmapPathId = "systems_dsa";
+    } else if (s === "cn" || s === "computer_networks" || s.includes("computer network") || s === "cf" || s === "cs" || s === "computer_fundamentals" || s.includes("computer fundamental")) {
+      roadmapPathId = "systems_dsa";
     } else if (s.includes("full") && s.includes("stack")) {
       roadmapPathId = "full_stack";
     }

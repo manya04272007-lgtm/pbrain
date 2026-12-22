@@ -181,7 +181,83 @@ enum class QuizZoneCategory(
   );
 
   companion object {
-    fun fromId(id: String?): QuizZoneCategory? = entries.firstOrNull { it.id == id }
+    private val ALIAS_TO_CATEGORY: Map<String, QuizZoneCategory> = mapOf(
+      "c" to C_PROGRAMMING,
+      "lang_c" to C_PROGRAMMING,
+      "sub_c" to C_PROGRAMMING,
+      "c_programming" to C_PROGRAMMING,
+      "c++" to CPP,
+      "cpp" to CPP,
+      "lang_cpp" to CPP,
+      "sub_cpp" to CPP,
+      "java" to JAVA,
+      "lang_java" to JAVA,
+      "sub_java" to JAVA,
+      "py" to PYTHON,
+      "python" to PYTHON,
+      "lang_python" to PYTHON,
+      "sub_python" to PYTHON,
+      "js" to JAVASCRIPT,
+      "javascript" to JAVASCRIPT,
+      "html" to HTML,
+      "html5" to HTML,
+      "html_css" to HTML,
+      "html/css" to HTML,
+      "lang_html_css" to HTML,
+      "sub_html_css" to HTML,
+      "css" to CSS,
+      "css3" to CSS,
+      "sql" to SQL,
+      "dbms" to DBMS,
+      "sql_dbms" to DBMS,
+      "r" to R_PROGRAMMING,
+      "r_prog" to R_PROGRAMMING,
+      "r_programming" to R_PROGRAMMING,
+      "sub_r" to R_PROGRAMMING,
+      "linux" to LINUX,
+      "bash" to LINUX,
+      "shell" to LINUX,
+      "sub_linux" to LINUX,
+      "dsa" to DATA_STRUCTURES,
+      "sub_dsa" to DATA_STRUCTURES,
+      "data_structures" to DATA_STRUCTURES,
+      "ai" to ARTIFICIAL_INTELLIGENCE,
+      "sub_ai" to ARTIFICIAL_INTELLIGENCE,
+      "artificial_intelligence" to ARTIFICIAL_INTELLIGENCE,
+      "ml" to MACHINE_LEARNING,
+      "machine_learning" to MACHINE_LEARNING,
+      "ds" to DATA_SCIENCE,
+      "data_science" to DATA_SCIENCE,
+      "cf" to COMPUTER_FUNDAMENTALS,
+      "cs" to COMPUTER_FUNDAMENTALS,
+      "computer_fundamentals" to COMPUTER_FUNDAMENTALS,
+      "cyber" to CYBER_SECURITY,
+      "sec" to CYBER_SECURITY,
+      "security" to CYBER_SECURITY,
+      "cyber_security" to CYBER_SECURITY,
+      "os" to OPERATING_SYSTEMS,
+      "sub_os" to OPERATING_SYSTEMS,
+      "operating_systems" to OPERATING_SYSTEMS,
+      "cn" to COMPUTER_NETWORKS,
+      "networks" to COMPUTER_NETWORKS,
+      "computer_networks" to COMPUTER_NETWORKS
+    )
+
+    fun fromId(id: String?): QuizZoneCategory? {
+      if (id.isNullOrBlank()) return null
+      val trimmed = id.trim()
+      val normalized = trimmed.lowercase()
+        .replace("-", "_")
+        .replace(" ", "_")
+      return ALIAS_TO_CATEGORY[trimmed.lowercase()]
+        ?: ALIAS_TO_CATEGORY[normalized]
+        ?: entries.firstOrNull {
+          it.id.equals(trimmed, ignoreCase = true) ||
+            it.name.equals(trimmed, ignoreCase = true) ||
+            it.displayName.equals(trimmed, ignoreCase = true) ||
+            it.shortTag.equals(trimmed, ignoreCase = true)
+        }
+    }
   }
 }
 

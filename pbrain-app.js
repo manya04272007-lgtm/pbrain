@@ -141,7 +141,7 @@ const PAGE_META = {
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
-  "quiz-zone": { title: "PBrain Quiz Zone", sub: "16 Subjects (480 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },
+  "quiz-zone": { title: "PBrain Quiz Zone", sub: "19 Subjects (2,156 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
   "linux-terminal": { title: "Linux CLI Simulator", sub: "15 Modules • Interactive Bash Sandbox • 24 Missions & 70 Command Guides", tab: "practice" },
@@ -693,7 +693,10 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "quiz-zone") {
       navigateTo("quiz-zone", pushHistory);
-      if (parts[1] && typeof QuizZoneModule !== "undefined" && QuizZoneModule.openSubject) QuizZoneModule.openSubject(parts[1]);
+      if (typeof QuizZoneModule !== "undefined" && QuizZoneModule.openSubject) {
+        if (parts[1]) QuizZoneModule.openSubject(parts[1], parts[2]);
+        else QuizZoneModule.openSubject("all");
+      }
       return;
     }
     if (head === "mind-fresh") {
@@ -1836,6 +1839,17 @@ if (typeof window !== "undefined") {
         const mf = PBrainMindFresh.getState();
         if (mf && mf.activeTab && mf.activeTab !== "categories" && PBrainMindFresh.openHub) {
           PBrainMindFresh.openHub(true);
+          return;
+        }
+      }
+      if (appState.currentPage === "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState) {
+        const qz = QuizZoneModule.getState();
+        if (qz && (qz.stage === "active" || qz.stage === "result") && QuizZoneModule.backToHub) {
+          QuizZoneModule.backToHub();
+          return;
+        }
+        if (qz && qz.selectedSubject && qz.selectedSubject !== "all" && QuizZoneModule.pickSubject) {
+          QuizZoneModule.pickSubject("all");
           return;
         }
       }
