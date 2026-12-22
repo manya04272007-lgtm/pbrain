@@ -786,7 +786,7 @@ function openQuizSubject(subjId, diff) {
 function openMindFreshTab(tabId) {
   navigateTo("mind-fresh");
   if (tabId === "puzzles") PBrainMindFresh.startCategory("LOGIC_PUZZLES");
-  else if (tabId === "riddles") PBrainMindFresh.startCategory("RIDDLES");
+  else if (tabId === "riddles") PBrainMindFresh.setTab("riddles");
   else PBrainMindFresh.setTab(tabId || "memory");
 }
 

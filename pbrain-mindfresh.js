@@ -460,16 +460,20 @@ const PBrainMindFresh = (() => {
     if (tabsEl) {
       tabsEl.innerHTML = [
         { id: "categories", label: "15 Brain Categories (1,530+ Qs)" },
+        { id: "riddles", label: "Coding Riddles Arena" },
         { id: "missingwords", label: "Find the Missing Words" },
         { id: "challenge", label: "Active Challenge" },
         { id: "memory", label: "Memory Grid & Binary Blitz" },
         { id: "memes", label: "Dev Memes" }
       ].map(t => `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="PBrainMindFresh.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
     }
-    ["categories", "missingwords", "challenge", "memory", "memes"].forEach(id => {
+    ["categories", "riddles", "missingwords", "challenge", "memory", "memes"].forEach(id => {
       const el = document.getElementById(`mf-panel-${id}`);
       if (el) el.style.display = activeTab === id ? "block" : "none";
     });
+    if (activeTab === "riddles" && typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render) {
+      PBrainRiddlesArena.render("mf-panel-riddles");
+    }
     if (activeTab === "missingwords" && typeof PBrainMissingWords !== "undefined") {
       PBrainMissingWords.render();
     }
@@ -575,6 +579,11 @@ const PBrainMindFresh = (() => {
     setTab(t) { activeTab = t; render(); },
     setDiff(d) { selectedDiff = d; render(); },
     startCategory(catId) {
+      if (catId === "RIDDLES" && typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render && document.getElementById("mf-panel-riddles")) {
+        activeTab = "riddles";
+        render();
+        return;
+      }
       selectedCatId = catId;
       const pool = getCategoryQuestions(catId).filter(q => selectedDiff === "All" || q.difficulty === selectedDiff);
       challengeQs = shuffleDeterministic(pool.length ? pool : getCategoryQuestions(catId), `${catId}_${Date.now()}`).slice(0, 10);
