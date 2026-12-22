@@ -528,14 +528,20 @@ const PBrainMindFresh = (() => {
       }
     }
 
-    if (!cards.length) resetMemory();
-    const mv = document.getElementById("mfMovesBadge");
-    if (mv) mv.textContent = `Moves: ${moves}`;
-    const mg = document.getElementById("mfMemoryGrid");
-    if (mg) {
-      mg.innerHTML = cards.map((c, idx) =>
-        `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="PBrainMindFresh.flip(${idx})" type="button">${(c.open || c.matched) ? escapeHtml(c.sym) : "?"}</button>`
-      ).join("");
+    if (typeof PBrainMemory !== "undefined" && PBrainMemory.render && document.getElementById("mfMemoryHost")) {
+      if (activeTab === "memory") {
+        PBrainMemory.render("mfMemoryHost");
+      }
+    } else {
+      if (!cards.length) resetMemory();
+      const mv = document.getElementById("mfMovesBadge");
+      if (mv) mv.textContent = `Moves: ${moves}`;
+      const mg = document.getElementById("mfMemoryGrid");
+      if (mg) {
+        mg.innerHTML = cards.map((c, idx) =>
+          `<button class="memory-tile ${c.matched ? "matched" : c.open ? "open" : ""}" onclick="PBrainMindFresh.flip(${idx})" type="button">${(c.open || c.matched) ? escapeHtml(c.sym) : "?"}</button>`
+        ).join("");
+      }
     }
     const bp = document.getElementById("mfBinaryPrompt");
     if (bp) bp.textContent = `Convert Decimal ${binaryTarget} to Binary:`;
@@ -587,7 +593,14 @@ const PBrainMindFresh = (() => {
       }
       render();
     },
-    resetMemory() { resetMemory(); render(); },
+    resetMemory() {
+      if (typeof PBrainMemory !== "undefined" && PBrainMemory.newGame) {
+        PBrainMemory.newGame();
+      } else {
+        resetMemory();
+        render();
+      }
+    },
     flip(idx) {
       if (openIdx.length >= 2 || cards[idx].open || cards[idx].matched) return;
       cards[idx].open = true; openIdx.push(idx); render();

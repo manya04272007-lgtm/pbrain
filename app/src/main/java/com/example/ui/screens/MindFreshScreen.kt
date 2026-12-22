@@ -1,15 +1,11 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,44 +13,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.mindfresh.MindFreshRepository
 import com.example.model.MindFreshCategory
 import com.example.ui.screens.mindfresh.DevMemesGalleryView
+import com.example.ui.screens.mindfresh.MemoryMatchGameCard
 import com.example.ui.screens.mindfresh.MindFreshCategoryLobbyView
 import com.example.ui.screens.mindfresh.MindFreshChallengeArenaView
 import com.example.ui.screens.mindfresh.MindFreshColorfulCategoryCard
@@ -67,13 +51,6 @@ import com.example.ui.viewmodel.MissingWordsScreenMode
 import com.example.ui.viewmodel.MissingWordsViewModel
 import com.example.ui.viewmodel.PbrainUiState
 import com.example.ui.viewmodel.PbrainViewModel
-
-private data class MemoryTile(
-  val uid: Int,
-  val symbol: String,
-  val isRevealed: Boolean = false,
-  val isMatched: Boolean = false
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -329,150 +306,6 @@ fun MindFreshScreen(
 
       item(key = "bottom_spacer", contentType = "spacer") {
         Spacer(modifier = Modifier.height(20.dp))
-      }
-    }
-  }
-}
-
-@Composable
-private fun MemoryMatchGameCard() {
-  val symbols = remember { listOf("{ }", "</>", "0/1", "R()", "AI", "C++") }
-  fun createShuffledDeck(): List<MemoryTile> {
-    return (symbols + symbols).shuffled().mapIndexed { idx, sym ->
-      MemoryTile(uid = idx, symbol = sym)
-    }
-  }
-
-  var tiles by remember { mutableStateOf(createShuffledDeck()) }
-  var firstSelectedIndex by remember { mutableStateOf<Int?>(null) }
-  var secondSelectedIndex by remember { mutableStateOf<Int?>(null) }
-  var moves by remember { mutableIntStateOf(0) }
-
-  val matchedPairs = tiles.count { it.isMatched } / 2
-  val allMatched = matchedPairs == symbols.size
-
-  Card(
-    shape = RoundedCornerShape(18.dp),
-    colors = CardDefaults.cardColors(containerColor = Color.White),
-    border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-    modifier = Modifier.fillMaxWidth().testTag("memory_match_game_card")
-  ) {
-    Column(modifier = Modifier.padding(16.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Column {
-          Text(
-            text = "Interactive Symbol Memory Grid",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A)
-          )
-          Text(
-            text = "Pairs: $matchedPairs / ${symbols.size} • Moves: $moves",
-            style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF64748B)
-          )
-        }
-        IconButton(onClick = {
-          tiles = createShuffledDeck()
-          firstSelectedIndex = null
-          secondSelectedIndex = null
-          moves = 0
-        }) {
-          Icon(Icons.Default.Refresh, contentDescription = "Restart Game")
-        }
-      }
-
-      Spacer(modifier = Modifier.height(12.dp))
-
-      if (allMatched) {
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = Color(0xFFD9F7E8),
-          modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-        ) {
-          Text(
-            text = "Awesome! You matched all pairs in $moves moves!",
-            modifier = Modifier.padding(12.dp),
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF065F46),
-            textAlign = TextAlign.Center
-          )
-        }
-      }
-
-      for (row in 0 until 3) {
-        Row(
-          modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          for (col in 0 until 4) {
-            val index = row * 4 + col
-            val tile = tiles[index]
-            val isVisible = tile.isRevealed || tile.isMatched
-
-            Surface(
-              shape = RoundedCornerShape(12.dp),
-              color = when {
-                tile.isMatched -> Color(0xFFD9F7E8)
-                tile.isRevealed -> Color(0xFFEEE9FE)
-                else -> Color(0xFF4F6CF7)
-              },
-              modifier = Modifier
-                .weight(1f)
-                .aspectRatio(1.1f)
-                .clickable(enabled = !tile.isMatched && !tile.isRevealed) {
-                  if (firstSelectedIndex != null && secondSelectedIndex != null) {
-                    val f = firstSelectedIndex!!
-                    val s = secondSelectedIndex!!
-                    tiles = tiles.mapIndexed { idx, t ->
-                      if (idx == f || idx == s) t.copy(isRevealed = false) else t
-                    }
-                    firstSelectedIndex = null
-                    secondSelectedIndex = null
-                  }
-
-                  val updated = tiles.mapIndexed { idx, t ->
-                    if (idx == index) t.copy(isRevealed = true) else t
-                  }
-                  tiles = updated
-
-                  if (firstSelectedIndex == null) {
-                    firstSelectedIndex = index
-                  } else {
-                    val firstIdx = firstSelectedIndex!!
-                    moves++
-                    if (updated[firstIdx].symbol == updated[index].symbol) {
-                      tiles = updated.mapIndexed { idx, t ->
-                        if (idx == firstIdx || idx == index) t.copy(isMatched = true) else t
-                      }
-                      firstSelectedIndex = null
-                      secondSelectedIndex = null
-                    } else {
-                      secondSelectedIndex = index
-                    }
-                  }
-                }
-            ) {
-              Box(contentAlignment = Alignment.Center) {
-                Text(
-                  text = if (isVisible) tile.symbol else "?",
-                  fontFamily = FontFamily.Monospace,
-                  fontWeight = FontWeight.ExtraBold,
-                  fontSize = 15.sp,
-                  color = when {
-                    tile.isMatched -> Color(0xFF065F46)
-                    tile.isRevealed -> Color(0xFF5B21B6)
-                    else -> Color.White
-                  }
-                )
-              }
-            }
-          }
-        }
       }
     }
   }

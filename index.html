@@ -844,19 +844,17 @@
             <div id="mf-panel-missingwords" style="display:none;"></div>
             <div id="mf-panel-challenge" style="display:none;"></div>
             <div id="mf-panel-memory" style="display:none;">
+              <div id="mfMemoryHost" style="margin-bottom:14px;"></div>
               <div class="grid-2">
-                <div class="card">
-                  <div class="section-head"><div class="section-title">Interactive Symbol Memory Grid</div><span class="diff-badge" id="mfMovesBadge">Moves: 0</span></div>
-                  <div class="memory-grid" id="mfMemoryGrid"></div>
-                  <button class="btn btn-outline" onclick="PBrainMindFresh.resetMemory()" type="button">↻ New Board</button>
-                </div>
                 <div class="card">
                   <div class="section-title">Binary-Decimal Speed Blitz</div>
                   <div style="font-weight:700;" id="mfBinaryPrompt">Convert Decimal 13 to Binary:</div>
                   <div style="display:flex;gap:8px;"><input class="search-input" id="mfBinaryInput" placeholder="e.g. 1101" /><button class="btn btn-primary" onclick="PBrainMindFresh.checkBinary()" type="button">Verify</button></div>
                   <div id="mfBinaryMsg" class="section-sub"></div>
-                  <hr style="border:none;border-top:1px solid var(--border);margin:6px 0;" />
+                </div>
+                <div class="card">
                   <div class="section-head"><div class="section-title">60s Focus Breathing Timer</div><span class="diff-badge" id="mfFocusBadge">60s</span></div>
+                  <div class="section-sub">Take a quick 60-second eye &amp; mind reset between coding sessions.</div>
                   <button class="btn btn-emerald" id="mfFocusBtn" onclick="PBrainMindFresh.toggleFocusTimer()" type="button">Start 60s Reset</button>
                 </div>
               </div>
@@ -1500,6 +1498,7 @@
   <script src="./pbrain-3d.js"></script>
   <script src="./pbrain-dsa-viz.js"></script>
   <script src="./pbrain-memes.js"></script>
+  <script src="./pbrain-memory.js"></script>
   <script src="./pbrain-mindfresh.js"></script>
   <script src="./pbrain-missing-words.js"></script>
   <script src="./pbrain-linux.js"></script>
