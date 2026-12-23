@@ -232,26 +232,89 @@ class PbrainViewModel internal constructor(
     }
   }
 
+  private var activeBottomTab: com.example.ui.components.PbrainBottomTab =
+    com.example.ui.components.PbrainBottomTab.HOME
+  private val tabBackStacks: MutableMap<com.example.ui.components.PbrainBottomTab, List<Screen>> =
+    mutableMapOf()
+
+  private var pendingBugHunterChallengeId: String? = null
+  private var pendingOutputMasterChallengeId: String? = null
+
+  fun requestBugHunterChallenge(challengeId: String) {
+    pendingBugHunterChallengeId = challengeId
+  }
+
+  fun consumePendingBugHunterChallengeId(): String? =
+    pendingBugHunterChallengeId.also { pendingBugHunterChallengeId = null }
+
+  fun requestOutputMasterChallenge(challengeId: String) {
+    pendingOutputMasterChallengeId = challengeId
+  }
+
+  fun consumePendingOutputMasterChallengeId(): String? =
+    pendingOutputMasterChallengeId.also { pendingOutputMasterChallengeId = null }
+
   fun navigateTo(screen: Screen) {
     _uiState.update { state ->
       val newStack = when {
-        screen is Screen.Home -> listOf(Screen.Home)
+        screen is Screen.Home -> {
+          activeBottomTab = com.example.ui.components.PbrainBottomTab.HOME
+          listOf(Screen.Home)
+        }
         state.backStack.lastOrNull() == screen -> state.backStack
-        else -> state.backStack + screen
+        else -> {
+          val existingIndex = state.backStack.indexOf(screen)
+          if (existingIndex >= 0) {
+            state.backStack.subList(0, existingIndex + 1).toList()
+          } else {
+            state.backStack + screen
+          }
+        }
+      }
+      if (newStack.size > 1) {
+        tabBackStacks[activeBottomTab] = newStack
+      } else {
+        tabBackStacks.remove(activeBottomTab)
       }
       applyScreenState(state.copy(backStack = newStack, currentScreen = screen), screen, resetQuizIfNew = true)
     }
   }
 
   fun navigateFromBottomBar(screen: Screen) {
+    val targetTab = com.example.ui.components.activeBottomTabFor(screen)
     _uiState.update { state ->
-      val newStack = if (screen is Screen.Home) {
-        listOf(Screen.Home)
-      } else {
-        listOf(Screen.Home, screen)
+      val currentTab = activeBottomTab
+      if (currentTab != targetTab) {
+        if (currentTab != com.example.ui.components.PbrainBottomTab.HOME && state.backStack.size > 1) {
+          tabBackStacks[currentTab] = state.backStack
+        }
       }
-      val shouldResetQuiz = state.currentScreen != screen
-      applyScreenState(state.copy(backStack = newStack, currentScreen = screen), screen, resetQuizIfNew = shouldResetQuiz)
+      val newStack = when {
+        targetTab == com.example.ui.components.PbrainBottomTab.HOME -> {
+          tabBackStacks.remove(com.example.ui.components.PbrainBottomTab.HOME)
+          listOf(Screen.Home)
+        }
+        targetTab == currentTab -> {
+          // Re-tapping active tab pops cleanly back to that tab's root screen
+          val rootStack = listOf(Screen.Home, screen)
+          tabBackStacks[targetTab] = rootStack
+          rootStack
+        }
+        else -> {
+          val saved = tabBackStacks[targetTab]
+          if (!saved.isNullOrEmpty() && saved.size > 1 && saved.firstOrNull() is Screen.Home) {
+            saved
+          } else {
+            val fresh = listOf(Screen.Home, screen)
+            tabBackStacks[targetTab] = fresh
+            fresh
+          }
+        }
+      }
+      activeBottomTab = targetTab
+      val targetScreen = newStack.last()
+      val shouldResetQuiz = state.currentScreen != targetScreen
+      applyScreenState(state.copy(backStack = newStack, currentScreen = targetScreen), targetScreen, resetQuizIfNew = shouldResetQuiz)
     }
   }
 
@@ -279,6 +342,12 @@ class PbrainViewModel internal constructor(
     return if (stack.size > 1) {
       val newStack = stack.dropLast(1)
       val previousScreen = newStack.last()
+      if (newStack.size == 1 && previousScreen is Screen.Home) {
+        tabBackStacks.remove(activeBottomTab)
+        activeBottomTab = com.example.ui.components.PbrainBottomTab.HOME
+      } else {
+        tabBackStacks[activeBottomTab] = newStack
+      }
       _uiState.update { state ->
         applyScreenState(
           state.copy(backStack = newStack, currentScreen = previousScreen),

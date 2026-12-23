@@ -84,6 +84,125 @@ const PBrainProfile = (() => {
     return computeSha256(`pbrain:${String(pin).trim()}`);
   }
 
+  const LEGACY_WEB_BUG_PREFIX = "prac_mcq_bugchallenges_";
+  const LEGACY_WEB_OUTPUT_PREFIX = "prac_mcq_outputchallenges_";
+
+  const PBrainXpCalculator = {
+    XP_PER_PRACTICE_PROBLEM: 25,
+    XP_PER_BUG_HUNTER: 20,
+    XP_PER_OUTPUT_MASTER: 15,
+    XP_PER_SUCCESSFUL_RUN: 5,
+    MAX_RUN_XP_COUNT: 20,
+
+    normalizeId(raw) {
+      return raw == null ? "" : String(raw).trim().toLowerCase();
+    },
+
+    isBugLegacyId(normalizedId) {
+      const s = this.normalizeId(normalizedId);
+      if (!s) return false;
+      if (s.startsWith(LEGACY_WEB_BUG_PREFIX) || s.startsWith("bug_") || s.startsWith("bh_")) return true;
+      return s.startsWith("bug") && s.length > 3 && /^\d+$/.test(s.slice(3));
+    },
+
+    isOutputLegacyId(normalizedId) {
+      const s = this.normalizeId(normalizedId);
+      if (!s) return false;
+      if (s.startsWith(LEGACY_WEB_OUTPUT_PREFIX) || s.startsWith("out_") || s.startsWith("om_")) return true;
+      return s.startsWith("out") && s.length > 3 && /^\d+$/.test(s.slice(3));
+    },
+
+    canonicalBugId(raw) {
+      const norm = this.normalizeId(raw);
+      if (!norm) return "";
+      return norm.startsWith(LEGACY_WEB_BUG_PREFIX) ? norm.slice(LEGACY_WEB_BUG_PREFIX.length) : norm;
+    },
+
+    canonicalOutputId(raw) {
+      const norm = this.normalizeId(raw);
+      if (!norm) return "";
+      return norm.startsWith(LEGACY_WEB_OUTPUT_PREFIX) ? norm.slice(LEGACY_WEB_OUTPUT_PREFIX.length) : norm;
+    },
+
+    extractLegacyBugIds(solvedPracticeIds) {
+      const out = new Set();
+      (Array.isArray(solvedPracticeIds) ? solvedPracticeIds : []).forEach(raw => {
+        const norm = this.normalizeId(raw);
+        if (norm && this.isBugLegacyId(norm)) {
+          const canon = this.canonicalBugId(norm);
+          if (canon) out.add(canon);
+        }
+      });
+      return Array.from(out);
+    },
+
+    extractLegacyOutputIds(solvedPracticeIds) {
+      const out = new Set();
+      (Array.isArray(solvedPracticeIds) ? solvedPracticeIds : []).forEach(raw => {
+        const norm = this.normalizeId(raw);
+        if (norm && this.isOutputLegacyId(norm)) {
+          const canon = this.canonicalOutputId(norm);
+          if (canon) out.add(canon);
+        }
+      });
+      return Array.from(out);
+    },
+
+    computeBreakdown(solvedPracticeIds, bugHunterSolvedIds, outputMasterSolvedIds, successfulPrograms) {
+      const normPractice = new Set();
+      (Array.isArray(solvedPracticeIds) ? solvedPracticeIds : []).forEach(raw => {
+        const n = this.normalizeId(raw);
+        if (n) normPractice.add(n);
+      });
+      const purePractice = new Set();
+      const uniqueBugs = new Set();
+      const uniqueOutputs = new Set();
+
+      normPractice.forEach(id => {
+        if (this.isBugLegacyId(id)) {
+          const c = this.canonicalBugId(id);
+          if (c) uniqueBugs.add(c);
+        } else if (this.isOutputLegacyId(id)) {
+          const c = this.canonicalOutputId(id);
+          if (c) uniqueOutputs.add(c);
+        } else {
+          purePractice.add(id);
+        }
+      });
+
+      (Array.isArray(bugHunterSolvedIds) ? bugHunterSolvedIds : []).forEach(raw => {
+        const c = this.canonicalBugId(raw);
+        if (c) uniqueBugs.add(c);
+      });
+      (Array.isArray(outputMasterSolvedIds) ? outputMasterSolvedIds : []).forEach(raw => {
+        const c = this.canonicalOutputId(raw);
+        if (c) uniqueOutputs.add(c);
+      });
+
+      const cappedRuns = Math.max(0, Math.min(this.MAX_RUN_XP_COUNT, Math.floor(Number(successfulPrograms) || 0)));
+      const practiceXp = purePractice.size * this.XP_PER_PRACTICE_PROBLEM;
+      const bugHunterXp = uniqueBugs.size * this.XP_PER_BUG_HUNTER;
+      const outputMasterXp = uniqueOutputs.size * this.XP_PER_OUTPUT_MASTER;
+      const runXp = cappedRuns * this.XP_PER_SUCCESSFUL_RUN;
+
+      return {
+        practiceSolvedCount: purePractice.size,
+        bugHunterSolvedCount: uniqueBugs.size,
+        outputMasterSolvedCount: uniqueOutputs.size,
+        cappedSuccessfulRuns: cappedRuns,
+        practiceXp,
+        bugHunterXp,
+        outputMasterXp,
+        runXp,
+        totalXp: practiceXp + bugHunterXp + outputMasterXp + runXp
+      };
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    window.PBrainXpCalculator = PBrainXpCalculator;
+  }
+
   function createEmptyTelemetry() {
     return {
       totalProgramsExecuted: 0,
@@ -96,6 +215,8 @@ const PBrainProfile = (() => {
       quizAttemptsCount: 0,
       quizScoreSumPercent: 0,
       solvedPracticeIds: [],
+      bugHunterSolvedIds: [],
+      outputMasterSolvedIds: [],
       recentActivity: []
     };
   }
@@ -150,13 +271,24 @@ const PBrainProfile = (() => {
     }
     const emptyT = createEmptyTelemetry();
     const curT = appState.telemetry || {};
+    const solvedPractice = Array.isArray(curT.solvedPracticeIds) ? curT.solvedPracticeIds : [];
+    const mergedBugIds = Array.from(new Set([
+      ...(Array.isArray(curT.bugHunterSolvedIds) ? curT.bugHunterSolvedIds.map(x => PBrainXpCalculator.canonicalBugId(x)).filter(Boolean) : []),
+      ...PBrainXpCalculator.extractLegacyBugIds(solvedPractice)
+    ]));
+    const mergedOutIds = Array.from(new Set([
+      ...(Array.isArray(curT.outputMasterSolvedIds) ? curT.outputMasterSolvedIds.map(x => PBrainXpCalculator.canonicalOutputId(x)).filter(Boolean) : []),
+      ...PBrainXpCalculator.extractLegacyOutputIds(solvedPractice)
+    ]));
     appState.telemetry = {
       ...emptyT,
       ...curT,
       perLanguageTotalRuns: { ...(curT.perLanguageTotalRuns || {}) },
       perLanguageSuccessfulRuns: { ...(curT.perLanguageSuccessfulRuns || {}) },
       activeDatesIso: Array.isArray(curT.activeDatesIso) ? curT.activeDatesIso : [],
-      solvedPracticeIds: Array.isArray(curT.solvedPracticeIds) ? curT.solvedPracticeIds : [],
+      solvedPracticeIds: solvedPractice,
+      bugHunterSolvedIds: mergedBugIds,
+      outputMasterSolvedIds: mergedOutIds,
       recentActivity: Array.isArray(curT.recentActivity) ? curT.recentActivity : []
     };
 
@@ -545,6 +677,81 @@ const PBrainProfile = (() => {
     });
     if (typeof saveAppState === "function") saveAppState();
     refreshIfVisible();
+  }
+
+  function recordBugHunterSolved(challengeId, title, langId, modeLabel) {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return false;
+    const canonId = PBrainXpCalculator.canonicalBugId(challengeId);
+    if (!canonId) return false;
+    const t = appState.telemetry;
+    const today = todayIso();
+    const resolvedLang = normalizeLangKey(langId || "python");
+    const alreadySolved = t.bugHunterSolvedIds.some(id => PBrainXpCalculator.canonicalBugId(id) === canonId) ||
+      t.solvedPracticeIds.some(id => PBrainXpCalculator.isBugLegacyId(PBrainXpCalculator.normalizeId(id)) && PBrainXpCalculator.canonicalBugId(id) === canonId);
+    if (!t.bugHunterSolvedIds.includes(canonId)) {
+      t.bugHunterSolvedIds.push(canonId);
+    }
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+    if (!alreadySolved) {
+      pushRecentActivity({
+        id: `bh_${canonId}_${Date.now()}`,
+        title: `Bug Hunter: ${title}`,
+        languageId: resolvedLang,
+        languageLabel: langDisplayName(resolvedLang),
+        status: "COMPLETED",
+        durationSeconds: null,
+        detail: `${modeLabel || "Debugged"} (+${PBrainXpCalculator.XP_PER_BUG_HUNTER} XP)`,
+        timestampMillis: Date.now()
+      });
+    }
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+    if (typeof renderHomeStats === "function") renderHomeStats();
+    return !alreadySolved;
+  }
+
+  function recordOutputMasterSolved(challengeId, title, langId) {
+    ensureStateShape();
+    if (!appState.privacySettings.telemetryEnabled) return false;
+    const canonId = PBrainXpCalculator.canonicalOutputId(challengeId);
+    if (!canonId) return false;
+    const t = appState.telemetry;
+    const today = todayIso();
+    const resolvedLang = normalizeLangKey(langId || "python");
+    const alreadySolved = t.outputMasterSolvedIds.some(id => PBrainXpCalculator.canonicalOutputId(id) === canonId) ||
+      t.solvedPracticeIds.some(id => PBrainXpCalculator.isOutputLegacyId(PBrainXpCalculator.normalizeId(id)) && PBrainXpCalculator.canonicalOutputId(id) === canonId);
+    if (!t.outputMasterSolvedIds.includes(canonId)) {
+      t.outputMasterSolvedIds.push(canonId);
+    }
+    if (!t.activeDatesIso.includes(today)) t.activeDatesIso.push(today);
+    if (!alreadySolved) {
+      pushRecentActivity({
+        id: `om_${canonId}_${Date.now()}`,
+        title: `Output Master: ${title}`,
+        languageId: resolvedLang,
+        languageLabel: langDisplayName(resolvedLang),
+        status: "COMPLETED",
+        durationSeconds: null,
+        detail: `Prediction verified (+${PBrainXpCalculator.XP_PER_OUTPUT_MASTER} XP)`,
+        timestampMillis: Date.now()
+      });
+    }
+    if (typeof saveAppState === "function") saveAppState();
+    refreshIfVisible();
+    if (typeof renderHomeStats === "function") renderHomeStats();
+    return !alreadySolved;
+  }
+
+  function computeXpBreakdown(telemetryOverride) {
+    ensureStateShape();
+    const t = telemetryOverride || appState.telemetry || createEmptyTelemetry();
+    return PBrainXpCalculator.computeBreakdown(
+      t.solvedPracticeIds,
+      t.bugHunterSolvedIds,
+      t.outputMasterSolvedIds,
+      t.successfulPrograms
+    );
   }
 
   function recordQuizCompleted(title, pct, subjectHint) {
@@ -1391,7 +1598,7 @@ const PBrainProfile = (() => {
         practiceTickerId = setInterval(() => {
           if (typeof document !== "undefined" && document.hidden) return;
           if (!appState || !appState.privacySettings || !appState.privacySettings.telemetryEnabled) return;
-          const activeScreens = ["learn", "practice", "dsa", "compiler", "java-algorithms", "quiz-zone", "cyber-security", "linux-terminal", "interview-prep"];
+          const activeScreens = ["learn", "practice", "bug-hunter", "output-master", "dsa", "compiler", "java-algorithms", "quiz-zone", "cyber-security", "linux-terminal", "interview-prep"];
           if (!activeScreens.includes(appState.currentPage)) return;
           if ((Date.now() - lastActiveInteractAt) > 90000) return;
           const today = todayIso();
@@ -1818,6 +2025,10 @@ const PBrainProfile = (() => {
     toggleBookmark,
     recordCodeExecution,
     recordPracticeSolved,
+    recordBugHunterSolved,
+    recordOutputMasterSolved,
+    computeXpBreakdown,
+    xpCalculator: PBrainXpCalculator,
     recordQuizCompleted,
     recordSavedQuizAttempt,
     resolveQuizMappings,
@@ -1841,5 +2052,5 @@ const PBrainProfile = (() => {
 })();
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { PBrainProfile };
+  module.exports = { PBrainProfile, PBrainXpCalculator: PBrainProfile.xpCalculator };
 }

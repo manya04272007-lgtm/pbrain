@@ -100,6 +100,47 @@ fun getCategoryIcon(category: TopicCategory): ImageVector {
   }
 }
 
+enum class PbrainBottomTab {
+  HOME,
+  LEARN,
+  PRACTICE,
+  PROGRESS,
+  PROFILE
+}
+
+fun activeBottomTabFor(screen: Screen): PbrainBottomTab = when (screen) {
+  is Screen.Home -> PbrainBottomTab.HOME
+  is Screen.Learn,
+  is Screen.TopicDetail,
+  is Screen.CCourse,
+  is Screen.CppCourse,
+  is Screen.PythonCourse,
+  is Screen.JavaCourse,
+  is Screen.HtmlCssCourse,
+  is Screen.RCourse,
+  is Screen.DataScienceCourse,
+  is Screen.MachineLearningCourse,
+  is Screen.AiCourse,
+  is Screen.LinuxCourse,
+  is Screen.CyberSecurityCourse,
+  is Screen.DsaCourse,
+  is Screen.LearningRoadmap,
+  is Screen.InterviewPrep -> PbrainBottomTab.LEARN
+  is Screen.CodingPractice,
+  is Screen.BugHunter,
+  is Screen.OutputMaster,
+  is Screen.Quiz,
+  is Screen.QuizZone,
+  is Screen.TechnicalMcqBank,
+  is Screen.LinuxTerminal,
+  is Screen.CodePlayground,
+  is Screen.MindFresh,
+  is Screen.AiStudio -> PbrainBottomTab.PRACTICE
+  is Screen.Progress -> PbrainBottomTab.PROGRESS
+  is Screen.Profile,
+  is Screen.StorageBackup -> PbrainBottomTab.PROFILE
+}
+
 @Composable
 fun PbrainBottomBar(
   currentScreen: Screen,
@@ -108,6 +149,7 @@ fun PbrainBottomBar(
 ) {
   val activeBlue = MaterialTheme.colorScheme.primary
   val inactiveGray = MaterialTheme.colorScheme.onSurfaceVariant
+  val activeTab = activeBottomTabFor(currentScreen)
 
   Surface(
     modifier = modifier.fillMaxWidth(),
@@ -129,26 +171,17 @@ fun PbrainBottomBar(
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
       ) {
+        val isHomeSelected = activeTab == PbrainBottomTab.HOME
         BottomNavTabItem(
           label = "Home",
-          icon = if (currentScreen is Screen.Home) Icons.Filled.Home else Icons.Outlined.Home,
-          selected = currentScreen is Screen.Home,
+          icon = if (isHomeSelected) Icons.Filled.Home else Icons.Outlined.Home,
+          selected = isHomeSelected,
           activeColor = activeBlue,
           inactiveColor = inactiveGray,
           onClick = { onNavigate(Screen.Home) },
           modifier = Modifier.weight(1f).testTag("nav_home")
         )
-        val isLearnSelected = currentScreen is Screen.Learn ||
-          currentScreen is Screen.TopicDetail ||
-          currentScreen is Screen.CCourse ||
-          currentScreen is Screen.CppCourse ||
-          currentScreen is Screen.PythonCourse ||
-          currentScreen is Screen.JavaCourse ||
-          currentScreen is Screen.HtmlCssCourse ||
-          currentScreen is Screen.RCourse ||
-          currentScreen is Screen.DataScienceCourse ||
-          currentScreen is Screen.CyberSecurityCourse ||
-          currentScreen is Screen.DsaCourse
+        val isLearnSelected = activeTab == PbrainBottomTab.LEARN
         BottomNavTabItem(
           label = "Learn",
           icon = if (isLearnSelected) {
@@ -162,28 +195,31 @@ fun PbrainBottomBar(
           onClick = { onNavigate(Screen.Learn) },
           modifier = Modifier.weight(1f).testTag("nav_learn")
         )
+        val isPracticeSelected = activeTab == PbrainBottomTab.PRACTICE
         BottomNavTabItem(
           label = "Practice",
-          icon = if (currentScreen is Screen.CodingPractice || currentScreen is Screen.Quiz || currentScreen is Screen.QuizZone) Icons.Filled.Code else Icons.Outlined.Code,
-          selected = currentScreen is Screen.CodingPractice || currentScreen is Screen.Quiz || currentScreen is Screen.QuizZone,
+          icon = if (isPracticeSelected) Icons.Filled.Code else Icons.Outlined.Code,
+          selected = isPracticeSelected,
           activeColor = activeBlue,
           inactiveColor = inactiveGray,
           onClick = { onNavigate(Screen.CodingPractice()) },
           modifier = Modifier.weight(1f).testTag("nav_practice")
         )
+        val isProgressSelected = activeTab == PbrainBottomTab.PROGRESS
         BottomNavTabItem(
           label = "Progress",
-          icon = if (currentScreen is Screen.Progress) Icons.Filled.BarChart else Icons.Outlined.BarChart,
-          selected = currentScreen is Screen.Progress,
+          icon = if (isProgressSelected) Icons.Filled.BarChart else Icons.Outlined.BarChart,
+          selected = isProgressSelected,
           activeColor = activeBlue,
           inactiveColor = inactiveGray,
           onClick = { onNavigate(Screen.Progress) },
           modifier = Modifier.weight(1f).testTag("nav_progress")
         )
+        val isProfileSelected = activeTab == PbrainBottomTab.PROFILE
         BottomNavTabItem(
           label = "Profile",
-          icon = if (currentScreen is Screen.Profile) Icons.Filled.Person else Icons.Outlined.Person,
-          selected = currentScreen is Screen.Profile,
+          icon = if (isProfileSelected) Icons.Filled.Person else Icons.Outlined.Person,
+          selected = isProfileSelected,
           activeColor = activeBlue,
           inactiveColor = inactiveGray,
           onClick = { onNavigate(Screen.Profile) },

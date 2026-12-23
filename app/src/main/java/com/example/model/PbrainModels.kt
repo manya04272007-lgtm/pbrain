@@ -181,6 +181,8 @@ data class PbrainActivityTelemetry(
   val quizAttemptsCount: Int = 0,
   val quizScoreSumPercent: Int = 0,
   val solvedPracticeIds: Set<String> = emptySet(),
+  val bugHunterSolvedIds: Set<String> = emptySet(),
+  val outputMasterSolvedIds: Set<String> = emptySet(),
   val recentActivity: List<RecentCodingActivityItem> = emptyList()
 )
 
@@ -277,6 +279,8 @@ sealed class Screen {
   ) : Screen()
   data class TopicDetail(val topic: HomeTopicItem) : Screen()
   data class CodingPractice(val mode: PracticeMode = PracticeMode.CODING_PROBLEMS) : Screen()
+  data object BugHunter : Screen()
+  data object OutputMaster : Screen()
   data class Quiz(val mode: QuizMode = QuizMode.PROGRAMMING_MCQS) : Screen()
   data class QuizZone(val initialCategoryId: String? = null) : Screen()
   data class TechnicalMcqBank(val initialSubjectId: String? = null) : Screen()

@@ -169,6 +169,8 @@ data class ProfileBackupDto(
   val quizAttemptsCount: Int = 0,
   val quizScoreSumPercent: Int = 0,
   val solvedPracticeIds: List<String> = emptyList(),
+  val bugHunterSolvedIds: List<String> = emptyList(),
+  val outputMasterSolvedIds: List<String> = emptyList(),
   val recentActivity: List<RecentActivityBackupDto> = emptyList()
 )
 

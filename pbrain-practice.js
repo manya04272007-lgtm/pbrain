@@ -1232,18 +1232,20 @@ const PBrainPractice = (() => {
     if (!item) return;
     state.bugSelections[challengeId] = idx;
     if (idx === item.correctOptionIndex) {
-      const solveId = `prac_mcq_bugChallenges_${challengeId}`;
-      const alreadySolved = (typeof appState !== "undefined" && appState.telemetry && Array.isArray(appState.telemetry.solvedPracticeIds))
-        ? appState.telemetry.solvedPracticeIds.includes(solveId) : false;
-      if (!alreadySolved) {
-        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordBugHunterSolved) {
+        PBrainProfile.recordBugHunterSolved(challengeId, item.title, item.lang || item.language || "c", "Find the Bug");
+      } else {
+        const solveId = `prac_mcq_bugChallenges_${challengeId}`;
+        const alreadySolved = (typeof appState !== "undefined" && appState.telemetry && Array.isArray(appState.telemetry.solvedPracticeIds))
+          ? appState.telemetry.solvedPracticeIds.includes(solveId) : false;
+        if (!alreadySolved && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
           PBrainProfile.recordPracticeSolved(solveId, item.title, item.lang || item.language || "c");
         } else if (typeof recordActivity === "function") {
           recordActivity(`Fixed bug: ${item.title}`);
         }
-        if (typeof renderHomeStats === "function") renderHomeStats();
-        if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
       }
+      if (typeof renderHomeStats === "function") renderHomeStats();
+      if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
     }
     render();
   }
@@ -1254,18 +1256,20 @@ const PBrainPractice = (() => {
     if (!item) return;
     state.outputSelections[challengeId] = idx;
     if (idx === item.correctOptionIndex) {
-      const solveId = `prac_mcq_outputChallenges_${challengeId}`;
-      const alreadySolved = (typeof appState !== "undefined" && appState.telemetry && Array.isArray(appState.telemetry.solvedPracticeIds))
-        ? appState.telemetry.solvedPracticeIds.includes(solveId) : false;
-      if (!alreadySolved) {
-        if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
+      if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordOutputMasterSolved) {
+        PBrainProfile.recordOutputMasterSolved(challengeId, item.title, item.lang || item.language || "python");
+      } else {
+        const solveId = `prac_mcq_outputChallenges_${challengeId}`;
+        const alreadySolved = (typeof appState !== "undefined" && appState.telemetry && Array.isArray(appState.telemetry.solvedPracticeIds))
+          ? appState.telemetry.solvedPracticeIds.includes(solveId) : false;
+        if (!alreadySolved && typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
           PBrainProfile.recordPracticeSolved(solveId, item.title, item.lang || item.language || "python");
         } else if (typeof recordActivity === "function") {
           recordActivity(`Predicted output: ${item.title}`);
         }
-        if (typeof renderHomeStats === "function") renderHomeStats();
-        if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
       }
+      if (typeof renderHomeStats === "function") renderHomeStats();
+      if (typeof PBrainProgress !== "undefined" && PBrainProgress.render) PBrainProgress.render();
     }
     render();
   }
@@ -1454,6 +1458,40 @@ const PBrainPractice = (() => {
               <span class="practice-dsa-banner-sub">Switch to isolated DSA Practice for Arrays, Strings, Trees &amp; Sorting in C, C++, Java &amp; Python</span>
             </span>
             <span class="practice-dsa-banner-arrow" aria-hidden="true">→</span>
+          </button>
+        `;
+      }
+    }
+
+    const bugBannerEl = document.getElementById("practiceBugHunterBanner");
+    if (bugBannerEl) {
+      bugBannerEl.style.display = state.activeCourseId === "all" ? "block" : "none";
+      if (state.activeCourseId === "all") {
+        bugBannerEl.innerHTML = `
+          <button class="practice-dsa-banner bh-launch-banner" data-testid="practice_bug_hunter_card" onclick="navigateTo('bug-hunter')" type="button">
+            <span class="bh-launch-icon" aria-hidden="true">🐞</span>
+            <span class="practice-dsa-banner-copy">
+              <span class="practice-dsa-banner-title">Bug Hunter – Find &amp; Fix the Bug</span>
+              <span class="practice-dsa-banner-sub">4 levels • Hints, Fix-the-Code editor &amp; live test grading (+20 XP)</span>
+            </span>
+            <span class="practice-dsa-banner-arrow" style="color:#d97706;" aria-hidden="true">→</span>
+          </button>
+        `;
+      }
+    }
+
+    const outBannerEl = document.getElementById("practiceOutputMasterBanner");
+    if (outBannerEl) {
+      outBannerEl.style.display = state.activeCourseId === "all" ? "block" : "none";
+      if (state.activeCourseId === "all") {
+        outBannerEl.innerHTML = `
+          <button class="practice-dsa-banner om-launch-banner" data-testid="practice_output_master_card" onclick="navigateTo('output-master')" type="button">
+            <span class="om-launch-icon" aria-hidden="true">⚡</span>
+            <span class="practice-dsa-banner-copy">
+              <span class="practice-dsa-banner-title">Output Master – Predict &amp; Run</span>
+              <span class="practice-dsa-banner-sub">4 levels • 8 topics • Predict first, then run live (+15 XP)</span>
+            </span>
+            <span class="practice-dsa-banner-arrow" style="color:#7c3aed;" aria-hidden="true">→</span>
           </button>
         `;
       }

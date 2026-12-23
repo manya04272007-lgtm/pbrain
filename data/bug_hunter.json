@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "description": "Verified 4-level Bug Hunter & Fix-the-Code challenges loaded alongside all 25 existing data/course_practice.json bugChallenges.",
+  "challenges": [
+    {
+      "id": "bug_c_macro_fix",
+      "courseId": "lang_c",
+      "lang": "C",
+      "langId": "c",
+      "difficulty": "Intermediate",
+      "topic": "Preprocessor Macros",
+      "title": "Fix Macro Precedence Trap",
+      "summary": "SQR(1 + 2) evaluates to 5 instead of 9 due to missing parentheses.",
+      "code": "#include <stdio.h>\n#define SQR(x) (x * x)\nint main(void) {\n    printf(\"%d\\n\", SQR(1 + 2));\n    return 0;\n}",
+      "fixedCode": "#include <stdio.h>\n#define SQR(x) ((x) * (x))\nint main(void) {\n    printf(\"%d\\n\", SQR(1 + 2));\n    return 0;\n}",
+      "options": [
+        "Wrap parameter occurrences in parentheses: ((x) * (x))",
+        "Remove outer parentheses",
+        "Change %d to %f",
+        "Declare x as int inside #define"
+      ],
+      "correct": 0,
+      "hints": [
+        "Preprocessor performs blind text substitution: (1 + 2 * 1 + 2).",
+        "Change #define SQR(x) (x * x) to #define SQR(x) ((x) * (x))."
+      ],
+      "explanation": "Wrapping each macro argument in parentheses ensures operator precedence gives (1 + 2) * (1 + 2) = 9.",
+      "testCases": [
+        { "label": "SQR(1 + 2)", "stdin": "", "expectedOutput": "9" }
+      ]
+    },
+    {
+      "id": "bug_c_avg_div",
+      "courseId": "lang_c",
+      "lang": "C",
+      "langId": "c",
+      "difficulty": "Advanced",
+      "topic": "Types & Casting",
+      "title": "Fix Integer Division Loss",
+      "summary": "Average of 5 and 2 prints 3.0 instead of 3.5.",
+      "code": "#include <stdio.h>\nint main(void) {\n    int a = 5, b = 2;\n    double avg = (a + b) / 2;\n    printf(\"%.1f\\n\", avg);\n    return 0;\n}",
+      "fixedCode": "#include <stdio.h>\nint main(void) {\n    int a = 5, b = 2;\n    double avg = (a + b) / 2.0;\n    printf(\"%.1f\\n\", avg);\n    return 0;\n}",
+      "options": [
+        "Divide by 2.0 (or cast to double) for floating-point division",
+        "Change avg to int",
+        "Use %d instead of %.1f",
+        "Multiply by 2 first"
+      ],
+      "correct": 0,
+      "hints": [
+        "Both (a + b) and 2 are integers, so 7 / 2 truncates to 3.",
+        "Change 2 to 2.0."
+      ],
+      "explanation": "Integer division truncates before assignment to double. Dividing by 2.0 evaluates in floating point and prints 3.5.",
+      "testCases": [
+        { "label": "Average of 5 and 2", "stdin": "", "expectedOutput": "3.5" }
+      ]
+    },
+    {
+      "id": "bug_cpp_swap_ref",
+      "courseId": "lang_cpp",
+      "lang": "C++",
+      "langId": "cpp",
+      "difficulty": "Beginner",
+      "topic": "References",
+      "title": "Fix Pass-by-Value Swap",
+      "summary": "swapNums swaps local copies so x and y never change.",
+      "code": "#include <iostream>\nusing namespace std;\n\nvoid swapNums(int a, int b) {\n    int t = a; a = b; b = t;\n}\n\nint main() {\n    int x = 3, y = 7;\n    swapNums(x, y);\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}",
+      "fixedCode": "#include <iostream>\nusing namespace std;\n\nvoid swapNums(int &a, int &b) {\n    int t = a; a = b; b = t;\n}\n\nint main() {\n    int x = 3, y = 7;\n    swapNums(x, y);\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}",
+      "options": [
+        "Pass parameters by reference: void swapNums(int &a, int &b)",
+        "Return a from swapNums",
+        "Make t static",
+        "Change int to double"
+      ],
+      "correct": 0,
+      "hints": [
+        "Without &, C++ copies x and y into a and b.",
+        "Add & to both parameters."
+      ],
+      "explanation": "Pass-by-reference aliases the caller variables directly, printing 7 3.",
+      "testCases": [
+        { "label": "Swap 3 and 7", "stdin": "", "expectedOutput": "7 3" }
+      ]
+    },
+    {
+      "id": "bug_cpp_bsearch_exit",
+      "courseId": "dsa",
+      "lang": "C++",
+      "langId": "cpp",
+      "difficulty": "Expert",
+      "topic": "Binary Search & DSA",
+      "title": "Fix Binary Search Boundary",
+      "summary": "Strict lo < hi misses the target sitting at the final index.",
+      "code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint bsearch(const vector<int>& a, int target) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> nums = {2, 5, 8, 12, 16};\n    cout << bsearch(nums, 16) << \"\\n\";\n    return 0;\n}",
+      "fixedCode": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint bsearch(const vector<int>& a, int target) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\nint main() {\n    vector<int> nums = {2, 5, 8, 12, 16};\n    cout << bsearch(nums, 16) << \"\\n\";\n    return 0;\n}",
+      "options": [
+        "Change while (lo < hi) to while (lo <= hi)",
+        "Initialize hi = a.size()",
+        "Change lo = mid + 1 to lo = mid",
+        "Return lo instead of -1"
+      ],
+      "correct": 0,
+      "hints": [
+        "When target is at index 4, lo and hi both converge to 4.",
+        "Use lo <= hi so the final single-element interval is checked."
+      ],
+      "explanation": "Closed-interval binary search requires while (lo <= hi) to inspect the last candidate element.",
+      "testCases": [
+        { "label": "Find 16 at index 4", "stdin": "", "expectedOutput": "4" }
+      ]
+    },
+    {
+      "id": "bug_py_late_binding",
+      "courseId": "lang_python",
+      "lang": "Python",
+      "langId": "python",
+      "difficulty": "Expert",
+      "topic": "Closures & Lambdas",
+      "title": "Fix Closure Late-Binding Trap",
+      "summary": "All lambdas return x + 2 instead of x + 0, x + 1, x + 2.",
+      "code": "funcs = [lambda x: x + i for i in range(3)]\nprint([f(10) for f in funcs])",
+      "fixedCode": "funcs = [lambda x, i=i: x + i for i in range(3)]\nprint([f(10) for f in funcs])",
+      "options": [
+        "Capture loop variable via default arg: lambda x, i=i: x + i",
+        "Use range(1, 3)",
+        "Convert list to tuple",
+        "Add global i"
+      ],
+      "correct": 0,
+      "hints": [
+        "Closures look up i when called, after the loop ends at i = 2.",
+        "Add i=i to bind each iteration value eagerly."
+      ],
+      "explanation": "Default arguments evaluate when the lambda is defined, fixing output to [10, 11, 12].",
+      "testCases": [
+        { "label": "Apply closures to 10", "stdin": "", "expectedOutput": "[10, 11, 12]" }
+      ]
+    },
+    {
+      "id": "bug_js_numeric_sort",
+      "courseId": "lang_html_css",
+      "lang": "JavaScript",
+      "langId": "javascript",
+      "difficulty": "Intermediate",
+      "topic": "Arrays & Sorting",
+      "title": "Fix JavaScript Numeric Sort",
+      "summary": "Default sort() compares numbers as strings, placing 10 before 2.",
+      "code": "const nums = [10, 2, 30, 5];\nnums.sort();\nconsole.log(nums.join(\",\"));",
+      "fixedCode": "const nums = [10, 2, 30, 5];\nnums.sort((a, b) => a - b);\nconsole.log(nums.join(\",\"));",
+      "options": [
+        "Pass numeric comparator: nums.sort((a, b) => a - b)",
+        "Call nums.reverse()",
+        "Convert items to strings",
+        "Pass true to sort()"
+      ],
+      "correct": 0,
+      "hints": [
+        "Without a comparator, Array.prototype.sort uses UTF-16 string order.",
+        "Use (a, b) => a - b."
+      ],
+      "explanation": "A numeric comparator ensures ascending numeric order: 2,5,10,30.",
+      "testCases": [
+        { "label": "Numeric ascending order", "stdin": "", "expectedOutput": "2,5,10,30" }
+      ]
+    },
+    {
+      "id": "bug_r_modulo_fix",
+      "courseId": "r_programming",
+      "lang": "R",
+      "langId": "r",
+      "difficulty": "Beginner",
+      "topic": "Operators",
+      "title": "Fix R Modulo Operator",
+      "summary": "Uses % instead of R's %% remainder operator.",
+      "code": "x <- 17\ncat(x % 5, \"\\n\", sep=\"\")",
+      "fixedCode": "x <- 17\ncat(x %% 5, \"\\n\", sep=\"\")",
+      "options": [
+        "Use %% for modulo in R",
+        "Use mod(x, 5)",
+        "Change <- to ==",
+        "Use paste instead of cat"
+      ],
+      "correct": 0,
+      "hints": [
+        "Single % is not a valid modulo operator in R.",
+        "Replace % with %%."
+      ],
+      "explanation": "R uses %% for remainder, so 17 %% 5 prints 2.",
+      "testCases": [
+        { "label": "17 mod 5", "stdin": "", "expectedOutput": "2" }
+      ]
+    },
+    {
+      "id": "bug_sql_null_fix",
+      "courseId": "sql_dbms",
+      "lang": "SQL",
+      "langId": "sql",
+      "difficulty": "Intermediate",
+      "topic": "NULL Semantics",
+      "title": "Fix SQL NULL Comparison",
+      "summary": "email = NULL never matches rows in SQL.",
+      "code": "CREATE TABLE users (id INT, name TEXT, email TEXT);\nINSERT INTO users VALUES (1, 'Asha', NULL), (2, 'Rohan', 'r@pbrain.dev');\nSELECT name FROM users WHERE email = NULL;",
+      "fixedCode": "CREATE TABLE users (id INT, name TEXT, email TEXT);\nINSERT INTO users VALUES (1, 'Asha', NULL), (2, 'Rohan', 'r@pbrain.dev');\nSELECT name FROM users WHERE email IS NULL;",
+      "options": [
+        "Replace email = NULL with email IS NULL",
+        "Use email == NULL",
+        "Wrap NULL in quotes",
+        "Add GROUP BY name"
+      ],
+      "correct": 0,
+      "hints": [
+        "Comparing with = NULL produces UNKNOWN in SQL.",
+        "Use IS NULL."
+      ],
+      "explanation": "SQL three-valued logic requires IS NULL / IS NOT NULL, returning Asha.",
+      "testCases": [
+        { "label": "Find user without email", "stdin": "", "expectedOutput": "Asha" }
+      ]
+    },
+    {
+      "id": "bug_bash_space_fix",
+      "courseId": "linux",
+      "lang": "Bash",
+      "langId": "bash",
+      "difficulty": "Beginner",
+      "topic": "Shell Syntax",
+      "title": "Fix Bash Assignment Spacing",
+      "summary": "Spaces around = cause Bash to invoke name as a command.",
+      "code": "name = \"PBrain\"\necho \"Hello $name\"",
+      "fixedCode": "name=\"PBrain\"\necho \"Hello $name\"",
+      "options": [
+        "Remove spaces around =: name=\"PBrain\"",
+        "Add $ on left: $name = \"PBrain\"",
+        "Use let name = \"PBrain\"",
+        "Wrap in square brackets"
+      ],
+      "correct": 0,
+      "hints": [
+        "Variable assignments in Bash allow zero whitespace around =.",
+        "Write name=\"PBrain\"."
+      ],
+      "explanation": "Removing spaces around = properly assigns the variable and prints Hello PBrain.",
+      "testCases": [
+        { "label": "Print greeting", "stdin": "", "expectedOutput": "Hello PBrain" }
+      ]
+    }
+  ]
+}

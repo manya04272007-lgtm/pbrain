@@ -106,6 +106,7 @@ import com.example.model.HomeTopicItem
 import com.example.model.MindFreshTab
 import com.example.model.PbrainThemeMode
 import com.example.model.PracticeMode
+import com.example.ui.components.CodingPracticeHubSection
 import com.example.model.QuizMode
 import com.example.model.Screen
 import androidx.compose.ui.draw.drawBehind
@@ -544,112 +545,12 @@ private fun HomeScreenContent(
         )
 
 
-        // 5. Practice Zone Section (3 cards across)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          IconSectionHeader(
-            icon = Icons.Default.Code,
-            iconBgColor = if (isDarkHome) Color(0xFF4F6CF7) else Color(0xFF2563EB),
-            title = "Practice Zone",
-            subtitle = "Sharpen your coding skills",
-            onSeeAllClick = { viewModel.navigateTo(Screen.CodingPractice()) },
-            modifier = Modifier.padding(horizontal = 16.dp)
-          )
-
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(IntrinsicSize.Max)
-              .padding(horizontal = 16.dp)
-              .testTag("practice_zone_row"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            ZoneActionCard(
-              title = "Coding Problems",
-              subtitle = "Solve & improve",
-              icon = Icons.Default.Extension,
-              iconTint = Color(0xFF2563EB),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF2563EB),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS)) },
-              testTag = "card_coding_problems",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Find the Bug",
-              subtitle = "Spot the error",
-              icon = Icons.Default.BugReport,
-              iconTint = Color(0xFF7C3AED),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF7C3AED),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.FIND_THE_BUG)) },
-              testTag = "card_find_bug",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Guess the Output",
-              subtitle = "Predict the result",
-              icon = Icons.Default.Terminal,
-              iconTint = Color(0xFF4F46E5),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF4F46E5),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT)) },
-              testTag = "card_guess_output",
-              modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-          }
-
-          Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 1.dp,
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp)
-              .defaultMinSize(minHeight = 48.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .clickable {
-                viewModel.navigateTo(Screen.DsaCourse(initialTab = DsaCourseTab.PRACTICE))
-              }
-              .testTag("home_dsa_practice_card")
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-              Icon(
-                imageVector = Icons.Default.AccountTree,
-                contentDescription = "DSA Practice Labs",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-              )
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = "DSA Coding Practice Labs (29 Exercises)",
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                  text = "Arrays, Strings, Lists, Stacks, Queues, Trees & Sorting in C/C++/Java/Python",
-                  fontSize = 11.sp,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
-              Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Open DSA Practice Zone",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-              )
-            }
-          }
-        }
+        // 5. Redesigned Coding Practice Hub (Daily Challenge, 3 Cards, XP, Journey, 12 Routes, Search, Recent, DSA)
+        CodingPracticeHubSection(
+          viewModel = viewModel,
+          uiState = uiState,
+          isDark = isDarkHome
+        )
 
         // 6. Quiz Zone Section (PBrain Quiz Zone + 3 quick quiz cards)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

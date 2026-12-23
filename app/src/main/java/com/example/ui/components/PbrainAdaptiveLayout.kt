@@ -121,20 +121,12 @@ fun PbrainNavigationRail(
 ) {
   val activeColor = MaterialTheme.colorScheme.primary
   val inactiveColor = contentColor.copy(alpha = 0.68f)
-  val isLearnSelected = currentScreen is Screen.Learn ||
-    currentScreen is Screen.TopicDetail ||
-    currentScreen is Screen.CCourse ||
-    currentScreen is Screen.CppCourse ||
-    currentScreen is Screen.PythonCourse ||
-    currentScreen is Screen.JavaCourse ||
-    currentScreen is Screen.HtmlCssCourse ||
-    currentScreen is Screen.RCourse ||
-    currentScreen is Screen.DataScienceCourse ||
-    currentScreen is Screen.CyberSecurityCourse ||
-    currentScreen is Screen.DsaCourse
-  val isPracticeSelected = currentScreen is Screen.CodingPractice ||
-    currentScreen is Screen.Quiz ||
-    currentScreen is Screen.QuizZone
+  val activeTab = activeBottomTabFor(currentScreen)
+  val isHomeSelected = activeTab == PbrainBottomTab.HOME
+  val isLearnSelected = activeTab == PbrainBottomTab.LEARN
+  val isPracticeSelected = activeTab == PbrainBottomTab.PRACTICE
+  val isProgressSelected = activeTab == PbrainBottomTab.PROGRESS
+  val isProfileSelected = activeTab == PbrainBottomTab.PROFILE
 
   NavigationRail(
     modifier = modifier
@@ -173,11 +165,11 @@ fun PbrainNavigationRail(
     )
 
     NavigationRailItem(
-      selected = currentScreen is Screen.Home,
+      selected = isHomeSelected,
       onClick = { onNavigate(Screen.Home) },
       icon = {
         Icon(
-          imageVector = if (currentScreen is Screen.Home) Icons.Filled.Home else Icons.Outlined.Home,
+          imageVector = if (isHomeSelected) Icons.Filled.Home else Icons.Outlined.Home,
           contentDescription = "Home"
         )
       },
@@ -218,11 +210,11 @@ fun PbrainNavigationRail(
         .testTag("nav_practice")
     )
     NavigationRailItem(
-      selected = currentScreen is Screen.Progress,
+      selected = isProgressSelected,
       onClick = { onNavigate(Screen.Progress) },
       icon = {
         Icon(
-          imageVector = if (currentScreen is Screen.Progress) Icons.Filled.BarChart else Icons.Outlined.BarChart,
+          imageVector = if (isProgressSelected) Icons.Filled.BarChart else Icons.Outlined.BarChart,
           contentDescription = "Progress"
         )
       },
@@ -233,11 +225,11 @@ fun PbrainNavigationRail(
         .testTag("nav_progress")
     )
     NavigationRailItem(
-      selected = currentScreen is Screen.Profile,
+      selected = isProfileSelected,
       onClick = { onNavigate(Screen.Profile) },
       icon = {
         Icon(
-          imageVector = if (currentScreen is Screen.Profile) Icons.Filled.Person else Icons.Outlined.Person,
+          imageVector = if (isProfileSelected) Icons.Filled.Person else Icons.Outlined.Person,
           contentDescription = "Profile"
         )
       },

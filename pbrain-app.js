@@ -137,6 +137,8 @@ const PAGE_META = {
   "home": { title: "PBrain", sub: "Learn • Code • Practice • Grow", tab: "home" },
   "learn": { title: "Learn & Curriculum", sub: "Basic • Intermediate • Advanced", tab: "learn" },
   "practice": { title: "Practice Zone", sub: "14-Course Dedicated Practice • Find the Bug • Guess the Output", tab: "practice" },
+  "bug-hunter": { title: "Bug Hunter", sub: "4 Levels • Find & Fix the Bug • Live Test Grading (+20 XP)", tab: "practice" },
+  "output-master": { title: "Output Master", sub: "4 Levels • 8 Topics • Predict First, Then Run (+15 XP)", tab: "practice" },
   "dsa": { title: "DSA Hub", sub: "15 Visualizers • 37 Practice Problems • 13 Notes & Blind-75", tab: "practice" },
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
@@ -509,7 +511,24 @@ if (typeof window !== "undefined") {
   window.syncPBrainUrlHashPush = () => syncUrlHash(true);
 }
 
-function navigateTo(pageId, pushHistory = true) {
+const TOP_LEVEL_TABS = new Set(["home", "learn", "practice", "progress", "profile"]);
+const MAX_HISTORY_STACK = 30;
+const pageScrollPositions = {};
+
+function deduplicateHistoryStack(stack, activePage) {
+  const out = [];
+  for (const item of Array.isArray(stack) ? stack : []) {
+    if (!item || item === "login" || !PAGE_META[item] || item === activePage) continue;
+    const existing = out.indexOf(item);
+    if (existing >= 0) {
+      out.length = existing;
+    }
+    out.push(item);
+  }
+  return out.slice(-MAX_HISTORY_STACK);
+}
+
+function navigateTo(pageId, pushHistory = true, options = {}) {
   if (!isSessionAuthenticated() && pageId !== "login") {
     pageId = "login";
     pushHistory = false;
@@ -517,10 +536,30 @@ function navigateTo(pageId, pushHistory = true) {
     pageId = "home";
   }
   if (!PAGE_META[pageId]) pageId = isSessionAuthenticated() ? "home" : "login";
-  if (pushHistory && appState.currentPage !== pageId && pageId !== "login") {
-    appState.historyStack.push(appState.currentPage);
+
+  const viewport = document.getElementById("mainViewport");
+  const prevPage = appState.currentPage;
+  if (viewport && prevPage && prevPage !== "login" && prevPage !== pageId) {
+    pageScrollPositions[prevPage] = Math.max(0, Number(viewport.scrollTop) || 0);
   }
-  if (appState.currentPage === "quiz-zone" && pageId !== "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.stopTimer) {
+
+  if (pageId === "login") {
+    appState.historyStack = [];
+  } else if (pushHistory && prevPage !== pageId && prevPage && prevPage !== "login") {
+    const cleaned = deduplicateHistoryStack(appState.historyStack, null);
+    const existingIdx = cleaned.indexOf(pageId);
+    if (existingIdx >= 0) {
+      // Navigating to an already-visited page unwinds back to it instead of creating a loop
+      appState.historyStack = cleaned.slice(0, existingIdx);
+    } else {
+      if (cleaned[cleaned.length - 1] !== prevPage) cleaned.push(prevPage);
+      appState.historyStack = deduplicateHistoryStack(cleaned, pageId);
+    }
+  } else {
+    appState.historyStack = deduplicateHistoryStack(appState.historyStack, pageId);
+  }
+
+  if (prevPage === "quiz-zone" && pageId !== "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.stopTimer) {
     QuizZoneModule.stopTimer();
   }
   appState.currentPage = pageId;
@@ -551,13 +590,20 @@ function navigateTo(pageId, pushHistory = true) {
   document.querySelectorAll(".nav-btn, .rail-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === meta.tab);
   });
-  const viewport = document.getElementById("mainViewport");
-  if (viewport) viewport.scrollTop = 0;
+
+  if (viewport) {
+    const shouldRestore = options.restoreScroll === true ||
+      (!pushHistory && options.resetScroll !== true) ||
+      (TOP_LEVEL_TABS.has(pageId) && options.resetScroll !== true);
+    viewport.scrollTop = shouldRestore ? (Number(pageScrollPositions[pageId]) || 0) : 0;
+  }
 
   if (pageId === "login") renderLoginScreen();
   if (pageId === "home") renderHomePage();
   if (pageId === "learn") renderLearnPage();
   if (pageId === "practice") renderPracticePage();
+  if (pageId === "bug-hunter" && typeof BugHunterModule !== "undefined") BugHunterModule.render();
+  if (pageId === "output-master" && typeof OutputMasterModule !== "undefined") OutputMasterModule.render();
   if (pageId === "dsa") PBrainDsaViz.initHub();
   if (pageId === "progress" || pageId === "profile") renderProgressAndProfile();
   if (pageId === "ai-studio") AiStudioModule.render();
@@ -568,6 +614,31 @@ function navigateTo(pageId, pushHistory = true) {
   if (pageId === "interview-prep") InterviewModule.render();
   if (pageId === "mind-fresh") PBrainMindFresh.render();
   if (pageId === "roadmap") CareerRoadmapModule.render();
+}
+
+function switchBottomTab(tabId) {
+  const tab = TOP_LEVEL_TABS.has(tabId) ? tabId : "home";
+  const viewport = document.getElementById("mainViewport");
+  if (appState.currentPage === tab) {
+    if (tab === "learn" && activeTrackId) {
+      activeTrackId = null;
+      if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
+      renderLearnPage();
+    }
+    pageScrollPositions[tab] = 0;
+    if (viewport) viewport.scrollTop = 0;
+    return;
+  }
+  if (viewport && appState.currentPage && appState.currentPage !== "login") {
+    pageScrollPositions[appState.currentPage] = Math.max(0, Number(viewport.scrollTop) || 0);
+  }
+  appState.historyStack = tab === "home" ? [] : ["home"];
+  navigateTo(tab, false, { restoreScroll: true });
+}
+
+if (typeof window !== "undefined") {
+  window.switchPBrainTab = switchBottomTab;
+  window.getPBrainScrollPositions = () => ({ ...pageScrollPositions });
 }
 
 function restoreFromUrlHash(rawHash, pushHistory = false) {
@@ -857,6 +928,7 @@ function renderHomeStats() {
   if (sl) sl.textContent = String(m.cDone);
   if (sq) sq.textContent = `${appState.quizScore} XP`;
   if (ss) ss.textContent = String(m.dDone);
+  if (typeof CodingPracticeHubModule !== "undefined") CodingPracticeHubModule.render();
 }
 
 function renderHomePage() {
@@ -1777,13 +1849,8 @@ if (typeof window !== "undefined") {
 
     document.querySelectorAll(".nav-btn, .rail-btn, .rail-brand").forEach(btn => {
       btn.addEventListener("click", () => {
-        appState.historyStack = [];
         const tab = btn.dataset.tab || "home";
-        if (tab === "learn") {
-          activeTrackId = null;
-          if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
-        }
-        navigateTo(tab, true);
+        switchBottomTab(tab);
       });
     });
     document.querySelectorAll("[data-nav]").forEach(el => {
@@ -1853,7 +1920,15 @@ if (typeof window !== "undefined") {
           return;
         }
       }
-      navigateTo(appState.historyStack.pop() || "home", false);
+      let prev = null;
+      while (Array.isArray(appState.historyStack) && appState.historyStack.length) {
+        const candidate = appState.historyStack.pop();
+        if (candidate && candidate !== "login" && candidate !== appState.currentPage && PAGE_META[candidate]) {
+          prev = candidate;
+          break;
+        }
+      }
+      navigateTo(prev || "home", false, { restoreScroll: true });
     });
 
     document.getElementById("homeThemeBtn").addEventListener("click", () => {

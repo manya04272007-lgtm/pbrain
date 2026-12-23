@@ -113,6 +113,8 @@ class PbrainProfileDataStore(private val context: Context) {
     val QUIZ_ATTEMPTS = intPreferencesKey("stat_quiz_attempts")
     val QUIZ_SCORE_SUM = intPreferencesKey("stat_quiz_score_sum")
     val SOLVED_PRACTICE_IDS = stringSetPreferencesKey("stat_solved_practice_ids")
+    val BUG_HUNTER_SOLVED_IDS = stringSetPreferencesKey("stat_bug_hunter_solved_ids")
+    val OUTPUT_MASTER_SOLVED_IDS = stringSetPreferencesKey("stat_output_master_solved_ids")
     val RECENT_ACTIVITY_JSON = stringPreferencesKey("stat_recent_activity_json")
   }
 
@@ -161,6 +163,10 @@ class PbrainProfileDataStore(private val context: Context) {
     val quizAttempts = prefs[Keys.QUIZ_ATTEMPTS] ?: 0
     val quizScoreSum = prefs[Keys.QUIZ_SCORE_SUM] ?: 0
     val solvedPracticeIds = prefs[Keys.SOLVED_PRACTICE_IDS].orEmpty()
+    val rawBugIds = prefs[Keys.BUG_HUNTER_SOLVED_IDS].orEmpty()
+    val rawOutputIds = prefs[Keys.OUTPUT_MASTER_SOLVED_IDS].orEmpty()
+    val migratedBugIds = rawBugIds + com.example.data.practice.PbrainXpCalculator.extractLegacyBugIds(solvedPracticeIds)
+    val migratedOutputIds = rawOutputIds + com.example.data.practice.PbrainXpCalculator.extractLegacyOutputIds(solvedPracticeIds)
     val recentActivity = decodeRecentList(prefs[Keys.RECENT_ACTIVITY_JSON])
 
     val telemetry = PbrainActivityTelemetry(
@@ -174,6 +180,8 @@ class PbrainProfileDataStore(private val context: Context) {
       quizAttemptsCount = quizAttempts,
       quizScoreSumPercent = quizScoreSum,
       solvedPracticeIds = solvedPracticeIds,
+      bugHunterSolvedIds = migratedBugIds,
+      outputMasterSolvedIds = migratedOutputIds,
       recentActivity = recentActivity
     )
 
@@ -364,6 +372,8 @@ class PbrainProfileDataStore(private val context: Context) {
       prefs[Keys.QUIZ_ATTEMPTS] = telemetry.quizAttemptsCount
       prefs[Keys.QUIZ_SCORE_SUM] = telemetry.quizScoreSumPercent
       prefs[Keys.SOLVED_PRACTICE_IDS] = telemetry.solvedPracticeIds
+      prefs[Keys.BUG_HUNTER_SOLVED_IDS] = telemetry.bugHunterSolvedIds
+      prefs[Keys.OUTPUT_MASTER_SOLVED_IDS] = telemetry.outputMasterSolvedIds
       prefs[Keys.RECENT_ACTIVITY_JSON] = recentListAdapter.toJson(
         telemetry.recentActivity.take(MAX_RECENT_ACTIVITY_ITEMS).map { item ->
           RecentActivityDto(
@@ -438,6 +448,8 @@ class PbrainProfileDataStore(private val context: Context) {
       prefs[Keys.QUIZ_ATTEMPTS] = maxOf(prefs[Keys.QUIZ_ATTEMPTS] ?: 0, incoming.quizAttemptsCount)
       prefs[Keys.QUIZ_SCORE_SUM] = maxOf(prefs[Keys.QUIZ_SCORE_SUM] ?: 0, incoming.quizScoreSumPercent)
       prefs[Keys.SOLVED_PRACTICE_IDS] = prefs[Keys.SOLVED_PRACTICE_IDS].orEmpty() + incoming.solvedPracticeIds
+      prefs[Keys.BUG_HUNTER_SOLVED_IDS] = prefs[Keys.BUG_HUNTER_SOLVED_IDS].orEmpty() + incoming.bugHunterSolvedIds
+      prefs[Keys.OUTPUT_MASTER_SOLVED_IDS] = prefs[Keys.OUTPUT_MASTER_SOLVED_IDS].orEmpty() + incoming.outputMasterSolvedIds
 
       val currentRecent = decodeRecentList(prefs[Keys.RECENT_ACTIVITY_JSON]).map { item ->
         RecentActivityDto(
@@ -674,6 +686,93 @@ object PbrainActivityTracker {
       }
       current.copy(
         solvedPracticeIds = newSolved,
+        activeDatesIso = current.activeDatesIso + today,
+        recentActivity = newRecent
+      )
+    }
+    persistAsync(updated)
+  }
+
+  fun recordBugHunterSolved(
+    challengeId: String,
+    title: String,
+    language: CompilerLanguage,
+    modeLabel: String
+  ) {
+    if (!_privacyFlow.value.analyticsTelemetryEnabled) return
+    val normId = com.example.data.practice.PbrainXpCalculator.canonicalBugId(challengeId)
+    if (normId.isEmpty()) return
+    val today = currentIsoDate()
+    val shouldSaveHistory = _accountFlow.value.autoSaveCodeHistory && !_privacyFlow.value.privateActivityMode
+
+    val updated = _telemetryFlow.updateAndGet { current ->
+      val alreadySolved = current.bugHunterSolvedIds.any {
+        com.example.data.practice.PbrainXpCalculator.canonicalBugId(it) == normId
+      } || current.solvedPracticeIds.any {
+        com.example.data.practice.PbrainXpCalculator.isBugLegacyId(
+          com.example.data.practice.PbrainXpCalculator.normalizeId(it)
+        ) && com.example.data.practice.PbrainXpCalculator.canonicalBugId(it) == normId
+      }
+      val newBugIds = current.bugHunterSolvedIds + normId
+      val newRecent = if (shouldSaveHistory && !alreadySolved) {
+        val entry = RecentCodingActivityItem(
+          id = "bh_${normId}_${System.currentTimeMillis()}",
+          title = "Bug Hunter: $title",
+          languageId = language.id,
+          languageLabel = language.displayName,
+          status = ProfileActivityStatus.COMPLETED,
+          detail = "$modeLabel (+${com.example.data.practice.PbrainXpCalculator.XP_PER_BUG_HUNTER} XP)",
+          timestampMillis = System.currentTimeMillis()
+        )
+        (listOf(entry) + current.recentActivity).take(PbrainProfileDataStore.MAX_RECENT_ACTIVITY_ITEMS)
+      } else {
+        current.recentActivity
+      }
+      current.copy(
+        bugHunterSolvedIds = newBugIds,
+        activeDatesIso = current.activeDatesIso + today,
+        recentActivity = newRecent
+      )
+    }
+    persistAsync(updated)
+  }
+
+  fun recordOutputMasterSolved(
+    challengeId: String,
+    title: String,
+    language: CompilerLanguage
+  ) {
+    if (!_privacyFlow.value.analyticsTelemetryEnabled) return
+    val normId = com.example.data.practice.PbrainXpCalculator.canonicalOutputId(challengeId)
+    if (normId.isEmpty()) return
+    val today = currentIsoDate()
+    val shouldSaveHistory = _accountFlow.value.autoSaveCodeHistory && !_privacyFlow.value.privateActivityMode
+
+    val updated = _telemetryFlow.updateAndGet { current ->
+      val alreadySolved = current.outputMasterSolvedIds.any {
+        com.example.data.practice.PbrainXpCalculator.canonicalOutputId(it) == normId
+      } || current.solvedPracticeIds.any {
+        com.example.data.practice.PbrainXpCalculator.isOutputLegacyId(
+          com.example.data.practice.PbrainXpCalculator.normalizeId(it)
+        ) && com.example.data.practice.PbrainXpCalculator.canonicalOutputId(it) == normId
+      }
+      val newOutIds = current.outputMasterSolvedIds + normId
+      val newRecent = if (shouldSaveHistory && !alreadySolved) {
+        val entry = RecentCodingActivityItem(
+          id = "om_${normId}_${System.currentTimeMillis()}",
+          title = "Output Master: $title",
+          languageId = language.id,
+          languageLabel = language.displayName,
+          status = ProfileActivityStatus.COMPLETED,
+          detail = "Prediction verified (+${com.example.data.practice.PbrainXpCalculator.XP_PER_OUTPUT_MASTER} XP)",
+          timestampMillis = System.currentTimeMillis()
+        )
+        (listOf(entry) + current.recentActivity).take(PbrainProfileDataStore.MAX_RECENT_ACTIVITY_ITEMS)
+      } else {
+        current.recentActivity
+      }
+      current.copy(
+        outputMasterSolvedIds = newOutIds,
         activeDatesIso = current.activeDatesIso + today,
         recentActivity = newRecent
       )

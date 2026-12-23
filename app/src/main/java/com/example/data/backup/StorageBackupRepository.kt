@@ -565,6 +565,8 @@ class StorageBackupRepository(context: Context) {
       quizAttemptsCount = profileBundle.telemetry.quizAttemptsCount,
       quizScoreSumPercent = profileBundle.telemetry.quizScoreSumPercent,
       solvedPracticeIds = profileBundle.telemetry.solvedPracticeIds.sorted(),
+      bugHunterSolvedIds = profileBundle.telemetry.bugHunterSolvedIds.sorted(),
+      outputMasterSolvedIds = profileBundle.telemetry.outputMasterSolvedIds.sorted(),
       recentActivity = profileBundle.telemetry.recentActivity.map {
         RecentActivityBackupDto(
           id = it.id,

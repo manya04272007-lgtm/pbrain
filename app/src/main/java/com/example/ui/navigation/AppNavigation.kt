@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -400,6 +401,22 @@ private fun PbrainMainScreenHost(
         CodingPracticeScreen(
           viewModel = pbrainViewModel,
           uiState = uiState
+        )
+      }
+      is Screen.BugHunter -> {
+        val pendingId = remember { pbrainViewModel.consumePendingBugHunterChallengeId() }
+        com.example.ui.screens.practice.BugHunterScreen(
+          onNavigateBack = { pbrainViewModel.navigateBack() },
+          onNavigateBottomBar = { pbrainViewModel.navigateFromBottomBar(it) },
+          initialChallengeId = pendingId
+        )
+      }
+      is Screen.OutputMaster -> {
+        val pendingId = remember { pbrainViewModel.consumePendingOutputMasterChallengeId() }
+        com.example.ui.screens.practice.OutputMasterScreen(
+          onNavigateBack = { pbrainViewModel.navigateBack() },
+          onNavigateBottomBar = { pbrainViewModel.navigateFromBottomBar(it) },
+          initialChallengeId = pendingId
         )
       }
       is Screen.Quiz -> {

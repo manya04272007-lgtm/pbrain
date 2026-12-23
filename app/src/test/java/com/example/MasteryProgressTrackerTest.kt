@@ -148,7 +148,7 @@ class MasteryProgressTrackerTest {
     }
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("home_mastery_card").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("home_mastery_card").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_mastery_level_badge", useUnmergedTree = true).assertTextContains("Builder")
     composeTestRule.onNodeWithTag("home_mastery_percent_text", useUnmergedTree = true).assertTextContains("60%")
     composeTestRule.onNodeWithTag("home_mastery_lessons_text", useUnmergedTree = true).assertTextContains("4 Lessons Completed")

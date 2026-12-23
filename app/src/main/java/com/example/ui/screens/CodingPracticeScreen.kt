@@ -281,6 +281,108 @@ fun CodingPracticeScreen(
         }
       }
 
+      item {
+        val bugTint = pbrainAdaptiveAccent(Color(0xFFD97706))
+        Card(
+          shape = RoundedCornerShape(14.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, bugTint.copy(alpha = 0.45f)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { viewModel.navigateTo(Screen.BugHunter) }
+            .testTag("practice_bug_hunter_card")
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = bugTint.copy(alpha = 0.14f)
+            ) {
+              Text(
+                text = "🐞",
+                fontSize = 18.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+              )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Bug Hunter – Find & Fix the Bug",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+              Text(
+                text = "4 levels • Hints, Fix-the-Code editor & live test grading (+20 XP)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+            }
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+              contentDescription = "Open Bug Hunter",
+              tint = bugTint,
+              modifier = Modifier.size(18.dp)
+            )
+          }
+        }
+      }
+
+      item {
+        val outTint = pbrainAdaptiveAccent(Color(0xFF7C3AED))
+        Card(
+          shape = RoundedCornerShape(14.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, outTint.copy(alpha = 0.45f)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { viewModel.navigateTo(Screen.OutputMaster) }
+            .testTag("practice_output_master_card")
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = outTint.copy(alpha = 0.14f)
+            ) {
+              Text(
+                text = "⚡",
+                fontSize = 18.sp,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+              )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Output Master – Guess the Output",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+              Text(
+                text = "4 levels • 8 topics • Predict first, then run live code (+15 XP)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+            }
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+              contentDescription = "Open Output Master",
+              tint = outTint,
+              modifier = Modifier.size(18.dp)
+            )
+          }
+        }
+      }
+
       when (activeMode) {
         PracticeMode.CODING_PROBLEMS -> {
           // Problem Selector Row
@@ -736,7 +838,17 @@ fun CodingPracticeScreen(
                     border = BorderStroke(1.dp, border),
                     modifier = Modifier
                       .fillMaxWidth()
-                      .clickable { bugSelections[challenge.id] = idx }
+                      .clickable {
+                        bugSelections[challenge.id] = idx
+                        if (idx == challenge.correctOptionIndex) {
+                          com.example.data.PbrainActivityTracker.recordBugHunterSolved(
+                            challengeId = challenge.id,
+                            title = challenge.title,
+                            language = CompilerLanguage.fromId(challenge.language) ?: CompilerLanguage.PYTHON,
+                            modeLabel = "Find the Bug"
+                          )
+                        }
+                      }
                   ) {
                     Text(
                       text = opt,
@@ -830,7 +942,16 @@ fun CodingPracticeScreen(
                     border = BorderStroke(1.dp, border),
                     modifier = Modifier
                       .fillMaxWidth()
-                      .clickable { outputSelections[challenge.id] = idx }
+                      .clickable {
+                        outputSelections[challenge.id] = idx
+                        if (idx == challenge.correctOptionIndex) {
+                          com.example.data.PbrainActivityTracker.recordOutputMasterSolved(
+                            challengeId = challenge.id,
+                            title = challenge.title,
+                            language = CompilerLanguage.fromId(challenge.language) ?: CompilerLanguage.PYTHON
+                          )
+                        }
+                      }
                   ) {
                     Text(
                       text = opt,
