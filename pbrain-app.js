@@ -928,7 +928,6 @@ function renderHomeStats() {
   if (sl) sl.textContent = String(m.cDone);
   if (sq) sq.textContent = `${appState.quizScore} XP`;
   if (ss) ss.textContent = String(m.dDone);
-  if (typeof CodingPracticeHubModule !== "undefined") CodingPracticeHubModule.render();
 }
 
 function renderHomePage() {

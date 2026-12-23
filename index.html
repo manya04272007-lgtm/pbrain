@@ -323,8 +323,40 @@
               </div>
             </div>
 
-            <!-- 12. Redesigned Coding Practice Hub (Daily Challenge, 3 Cards, XP, Journey, 12 Routes, Search, Recent, DSA) -->
-            <div id="homePracticeHubRoot" class="cph-root"></div>
+            <!-- 12. Practice Zone Section (3 Action Cards + DSA Banner) -->
+            <div class="section-head">
+              <div class="icon-header-left">
+                <div class="circle-icon-badge" style="background:#2563EB;">&lt;/&gt;</div>
+                <div><div class="section-title">Practice Zone</div><div class="section-sub">Sharpen your coding skills</div></div>
+              </div>
+              <button class="see-all-link" data-nav="practice" type="button">See All ›</button>
+            </div>
+            <div class="zone-3-row">
+              <button class="zone-action-card" onclick="openPracticeMode('coding_problems')" type="button">
+                <div class="zone-icon-box" style="background:rgba(37,99,235,0.12);color:#2563EB;">🧩</div>
+                <div><div class="zone-title">Coding Problems</div><div class="zone-sub">Solve &amp; improve →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openPracticeMode('find_the_bug')" type="button">
+                <div class="zone-icon-box" style="background:rgba(124,58,237,0.12);color:#7C3AED;">🐞</div>
+                <div><div class="zone-title">Find the Bug</div><div class="zone-sub">Spot the error →</div></div>
+              </button>
+              <button class="zone-action-card" onclick="openPracticeMode('guess_the_output')" type="button">
+                <div class="zone-icon-box" style="background:rgba(79,70,229,0.12);color:#4F46E5;">⌨</div>
+                <div><div class="zone-title">Guess the Output</div><div class="zone-sub">Predict the result →</div></div>
+              </button>
+            </div>
+            <div class="card card-click" data-nav="dsa">
+              <div class="section-head">
+                <div class="icon-header-left">
+                  <span style="font-size:1.15rem;">🌳</span>
+                  <div>
+                    <div class="section-title" style="font-size:0.86rem;">DSA Coding Practice Labs (37 Exercises)</div>
+                    <div class="section-sub">Arrays, Strings, Lists, Stacks, Trees, Sorting &amp; 5 Graph Labs</div>
+                  </div>
+                </div>
+                <span style="color:var(--blue);font-weight:900;">→</span>
+              </div>
+            </div>
 
             <!-- 13. Quiz Zone Section (16-Subject Card) -->
             <div class="section-head">
