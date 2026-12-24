@@ -584,13 +584,22 @@ const PBrainInterview = (() => {
       ? (bank.byCategory[session.catId] || [])
       : bank.questions;
     const nextTopic = topic != null ? topic : (session.topicFilter || "ALL");
-    const nextDiff = diff != null ? diff : (session.diffFilter || "ALL");
+    let nextDiff = diff != null ? diff : (session.diffFilter || "ALL");
     const nextSearch = sQuery != null ? String(sQuery) : (session.searchQuery || "");
     const qLow = nextSearch.trim().toLowerCase();
-    const filtered = pool.filter(q =>
+    let filtered = pool.filter(q =>
       (nextTopic === "ALL" || q.topic === nextTopic) &&
       matchesFilters(q, qLow, nextDiff)
     );
+    if (topic != null && nextTopic !== "ALL" && filtered.length === 0 && nextDiff !== "ALL") {
+      const fallback = pool.filter(q =>
+        q.topic === nextTopic && matchesFilters(q, qLow, "ALL")
+      );
+      if (fallback.length > 0) {
+        nextDiff = "ALL";
+        filtered = fallback;
+      }
+    }
     session.topicFilter = nextTopic;
     session.diffFilter = nextDiff;
     session.searchQuery = nextSearch;

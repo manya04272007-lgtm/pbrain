@@ -486,6 +486,7 @@ const QuizZoneModule = (() => {
   let selectedDiff = "All";
   let questionLimit = 10;
   let setupNotice = "";
+  let filterHint = "";
 
   // Active session snapshot
   let activeBankMode = "quizzone";
@@ -837,9 +838,31 @@ const QuizZoneModule = (() => {
     if (topicWrap && topicEl) {
       if (topics.length > 0) {
         topicWrap.style.display = "flex";
-        topicEl.innerHTML = topics.map(t =>
-          `<button class="chip ${selectedTopic === t ? "active" : ""}" onclick="QuizZoneModule.setTopic(${JSON.stringify(t).replace(/"/g, "&quot;")})" type="button">${escapeHtml(t)}</button>`
-        ).join("");
+        const subjQs = quizData ? getMatchingPool(quizData, bankMode, selectedSubject, "All Topics", "All") : [];
+        const topicTotalCounts = new Map();
+        const topicDiffCounts = new Map();
+        const targetDiffUp = selectedDiff !== "All" ? String(selectedDiff).toUpperCase() : null;
+        let diffTotalForAll = 0;
+        for (const q of subjQs) {
+          if (q.topic) {
+            topicTotalCounts.set(q.topic, (topicTotalCounts.get(q.topic) || 0) + 1);
+          }
+          if (!targetDiffUp || String(q.difficulty || "").toUpperCase() === targetDiffUp) {
+            diffTotalForAll++;
+            if (q.topic) {
+              topicDiffCounts.set(q.topic, (topicDiffCounts.get(q.topic) || 0) + 1);
+            }
+          }
+        }
+        topicEl.innerHTML = topics.map(t => {
+          const isAll = t === "All Topics";
+          const tTotal = quizData ? (isAll ? subjQs.length : (topicTotalCounts.get(t) || 0)) : null;
+          const tDiff = quizData ? (isAll ? diffTotalForAll : (topicDiffCounts.get(t) || 0)) : null;
+          const suffix = tTotal !== null
+            ? (targetDiffUp && tDiff !== tTotal ? ` (${tDiff}/${tTotal})` : ` (${tTotal})`)
+            : "";
+          return `<button class="chip ${selectedTopic === t ? "active" : ""}" onclick="QuizZoneModule.setTopic(${JSON.stringify(t).replace(/"/g, "&quot;")})" type="button">${escapeHtml(t)}${suffix}</button>`;
+        }).join("");
       } else {
         topicWrap.style.display = "none";
         topicEl.innerHTML = "";
@@ -887,18 +910,24 @@ const QuizZoneModule = (() => {
 
     const noticeEl = document.getElementById("qzSetupNotice");
     if (noticeEl) {
-      const msg = setupNotice || (quizData && availableCount === 0
+      const errorMsg = setupNotice || (quizData && availableCount === 0
         ? `No ${diffLabel} questions match ${subjName}${selectedTopic !== "All Topics" ? ` (${selectedTopic})` : ""}. Please choose a different difficulty, topic, or subject.`
         : "");
-      if (msg) {
+      if (errorMsg) {
         noticeEl.style.display = "flex";
         noticeEl.className = "qz-empty-notice";
         noticeEl.innerHTML = `
           <div style="flex:1;min-width:180px;">
             <div style="font-weight:800;font-size:0.84rem;color:var(--rose);">No Matching Questions</div>
-            <div style="font-size:0.78rem;color:var(--text-primary);margin-top:2px;">${escapeHtml(msg)}</div>
+            <div style="font-size:0.78rem;color:var(--text-primary);margin-top:2px;">${escapeHtml(errorMsg)}</div>
           </div>
           <button class="btn btn-outline" onclick="QuizZoneModule.resetFilters()" type="button">Reset Filters</button>
+        `;
+      } else if (filterHint) {
+        noticeEl.style.display = "flex";
+        noticeEl.className = "sample-box";
+        noticeEl.innerHTML = `
+          <div style="flex:1;min-width:180px;font-size:0.78rem;color:var(--text-primary);">${escapeHtml(filterHint)}</div>
         `;
       } else {
         noticeEl.style.display = "none";
@@ -1161,6 +1190,7 @@ const QuizZoneModule = (() => {
       selectedSubject = "all";
       selectedTopic = "All Topics";
       setupNotice = "";
+      filterHint = "";
       stage = "hub";
       render();
     },
@@ -1171,6 +1201,7 @@ const QuizZoneModule = (() => {
       selectedDiff = "All";
       questionLimit = 10;
       setupNotice = "";
+      filterHint = "";
       stage = "hub";
       render();
       scrollViewportTop();
@@ -1185,6 +1216,7 @@ const QuizZoneModule = (() => {
       selectedTopic = "All Topics";
       questionLimit = 10;
       setupNotice = "";
+      filterHint = "";
       if (diff) {
         const up = String(diff).toUpperCase();
         selectedDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
@@ -1197,12 +1229,46 @@ const QuizZoneModule = (() => {
     },
     setDiff(d) {
       const up = String(d || "").toUpperCase();
-      selectedDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      const nextDiff = (up === "EASY" || up === "MEDIUM" || up === "HARD") ? up : "All";
+      filterHint = "";
+      if (quizData && nextDiff !== "All" && selectedTopic !== "All Topics") {
+        const matchInTopic = getMatchingPool(quizData, bankMode, selectedSubject, selectedTopic, nextDiff).length;
+        if (matchInTopic === 0) {
+          const matchInSubject = getMatchingPool(quizData, bankMode, selectedSubject, "All Topics", nextDiff).length;
+          if (matchInSubject > 0) {
+            const prevTopic = selectedTopic;
+            const dLabel = nextDiff.charAt(0) + nextDiff.slice(1).toLowerCase();
+            selectedTopic = "All Topics";
+            filterHint = `Showing All Topics for ${dLabel} (no ${dLabel} questions in "${prevTopic}").`;
+          }
+        }
+      }
+      selectedDiff = nextDiff;
       setupNotice = "";
       render();
     },
     setTopic(t) {
-      selectedTopic = t || "All Topics";
+      const raw = String(t || "").trim();
+      let resolvedTopic = raw || "All Topics";
+      if (quizData && resolvedTopic !== "All Topics") {
+        const availableTopics = getTopicsForSelection(quizData);
+        const exact = availableTopics.find(x => x === resolvedTopic);
+        const ci = exact || availableTopics.find(x => x.trim().toLowerCase() === resolvedTopic.toLowerCase());
+        if (ci) resolvedTopic = ci;
+      }
+      filterHint = "";
+      if (quizData && selectedDiff !== "All" && resolvedTopic !== "All Topics") {
+        const matchAtDiff = getMatchingPool(quizData, bankMode, selectedSubject, resolvedTopic, selectedDiff).length;
+        if (matchAtDiff === 0) {
+          const matchAll = getMatchingPool(quizData, bankMode, selectedSubject, resolvedTopic, "All").length;
+          if (matchAll > 0) {
+            const prevLabel = selectedDiff.charAt(0) + selectedDiff.slice(1).toLowerCase();
+            selectedDiff = "All";
+            filterHint = `Showing All Levels for "${resolvedTopic}" (no ${prevLabel} questions in this topic).`;
+          }
+        }
+      }
+      selectedTopic = resolvedTopic;
       setupNotice = "";
       render();
     },
@@ -1210,18 +1276,20 @@ const QuizZoneModule = (() => {
       const parsed = Number(n);
       if (Number.isFinite(parsed) && parsed > 0) questionLimit = Math.floor(parsed);
       setupNotice = "";
+      filterHint = "";
       render();
     },
     resetFilters() {
       selectedDiff = "All";
       selectedTopic = "All Topics";
-      selectedSubject = "all";
       questionLimit = 10;
       setupNotice = "";
+      filterHint = "";
       render();
     },
     async start() {
       stopTimer();
+      filterHint = "";
       const data = await ensureLoaded();
       if (!data) {
         setupNotice = loadError || "Could not load quiz questions. Please retry.";
