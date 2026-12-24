@@ -30,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +41,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.quizzone.QuizZoneBrowseCategory
 import com.example.data.quizzone.QuizZoneResultRecord
 import com.example.ui.components.PbrainLogoMark
 import com.example.ui.viewmodel.QuizZoneHubTab
@@ -94,13 +94,13 @@ fun QuizZoneScreen(
 
   val headerTitle = when (uiState.stage) {
     QuizZoneStage.HUB -> "PBrain Quiz Zone"
-    QuizZoneStage.CONFIG -> "${uiState.selectedCategory.displayName} Quiz"
-    QuizZoneStage.ACTIVE -> uiState.selectedCategory.displayName
+    QuizZoneStage.CONFIG -> uiState.activeCategoryDisplayName
+    QuizZoneStage.ACTIVE -> uiState.activeCategoryDisplayName
     QuizZoneStage.RESULT -> "Quiz Results & Review"
   }
   val headerSubtitle = when (uiState.stage) {
-    QuizZoneStage.HUB -> "${com.example.data.quizzone.QuizZoneCategory.entries.size} Subjects • Easy, Medium & Hard"
-    QuizZoneStage.CONFIG -> "Configure topic, difficulty & timer"
+    QuizZoneStage.HUB -> "${QuizZoneBrowseCategory.SUBJECT_CATEGORIES.size} Categories • ${uiState.totalBankQuestionsCount} MCQs"
+    QuizZoneStage.CONFIG -> "Browse MCQs or start a timed quiz"
     QuizZoneStage.ACTIVE -> {
       val total = uiState.activeQuestions.size
       if (total > 0) "${uiState.selectedTopic} • ${uiState.currentIndex + 1}/$total" else uiState.selectedTopic
@@ -189,7 +189,7 @@ fun QuizZoneScreen(
         .padding(paddingValues),
       contentAlignment = Alignment.TopCenter
     ) {
-      val contentMaxWidth = if (uiState.stage == QuizZoneStage.HUB) 1080.dp else 720.dp
+      val contentMaxWidth = if (uiState.stage == QuizZoneStage.HUB) 1080.dp else 760.dp
       val contentModifier = Modifier
         .fillMaxSize()
         .widthIn(max = contentMaxWidth)
@@ -201,8 +201,8 @@ fun QuizZoneScreen(
               uiState = uiState,
               onSelectTab = quizZoneViewModel::selectHubTab,
               onSearchQueryChanged = quizZoneViewModel::onSearchQueryChanged,
-              onSelectGroup = quizZoneViewModel::selectCategoryGroup,
-              onOpenCategory = quizZoneViewModel::openCategoryConfig,
+              onOpenBrowseCategory = { cat -> quizZoneViewModel.openBrowseCategory(cat) },
+              onOpenAllQuestionsWithSearch = quizZoneViewModel::openAllQuestionsWithSearch,
               onResumeSavedQuiz = quizZoneViewModel::resumeSavedQuiz,
               onDiscardSavedQuiz = quizZoneViewModel::discardSavedQuiz,
               onOpenHistoryReview = quizZoneViewModel::openHistoryResultReview,
@@ -211,14 +211,19 @@ fun QuizZoneScreen(
           }
 
           QuizZoneStage.CONFIG -> {
-            androidx.compose.runtime.key(uiState.selectedCategory) {
+            val configKey = if (uiState.isBrowseMode) "browse_${uiState.selectedBrowseCategory.id}" else "legacy_${uiState.selectedCategory.id}"
+            androidx.compose.runtime.key(configKey) {
               QuizZoneConfigContent(
                 uiState = uiState,
+                onQuestionSearchChanged = quizZoneViewModel::onQuestionSearchChanged,
                 onSelectTopic = quizZoneViewModel::selectTopicFilter,
                 onSelectDifficulty = quizZoneViewModel::selectDifficultyFilter,
                 onSelectCount = quizZoneViewModel::selectRequestedCount,
                 onToggleRandomize = quizZoneViewModel::setRandomizeQuestions,
                 onResetFilters = quizZoneViewModel::resetConfigFilters,
+                onToggleRevealQuestion = quizZoneViewModel::toggleRevealQuestion,
+                onToggleRevealAllAnswers = quizZoneViewModel::toggleRevealAllAnswers,
+                onShowMoreQuestions = quizZoneViewModel::showMoreBrowseQuestions,
                 onStartQuiz = quizZoneViewModel::startConfiguredQuiz
               )
             }

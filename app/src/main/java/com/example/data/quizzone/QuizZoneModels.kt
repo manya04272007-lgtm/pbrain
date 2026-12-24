@@ -247,16 +247,238 @@ enum class QuizZoneCategory(
       if (id.isNullOrBlank()) return null
       val trimmed = id.trim()
       val normalized = trimmed.lowercase()
-        .replace("-", "_")
-        .replace(" ", "_")
+        .replace(Regex("[\\s\\-]+"), "_")
+        .replace(Regex("[^a-z0-9_/+]"), "")
+        .trim('_')
       return ALIAS_TO_CATEGORY[trimmed.lowercase()]
         ?: ALIAS_TO_CATEGORY[normalized]
         ?: entries.firstOrNull {
           it.id.equals(trimmed, ignoreCase = true) ||
             it.name.equals(trimmed, ignoreCase = true) ||
             it.displayName.equals(trimmed, ignoreCase = true) ||
-            it.shortTag.equals(trimmed, ignoreCase = true)
+            it.shortTag.equals(trimmed, ignoreCase = true) ||
+            normalizeTopicKey(it.displayName) == normalizeTopicKey(trimmed)
         }
+    }
+  }
+}
+
+/**
+ * Normalizes topic and category strings so lookups never fail due to
+ * casing, extra whitespace, hyphens, underscores, or punctuation differences.
+ */
+fun normalizeTopicKey(raw: String?): String {
+  if (raw.isNullOrBlank()) return ""
+  return raw.trim()
+    .lowercase()
+    .replace("&", " and ")
+    .replace(Regex("[^a-z0-9+*#]+"), " ")
+    .trim()
+    .replace(Regex("\\s+"), " ")
+}
+
+/**
+ * Clean, user-facing category model for the simplified Category-Based Quiz Zone.
+ * Maps every existing QuizZoneQuestion deterministically with zero loss or duplication.
+ */
+enum class QuizZoneBrowseCategory(
+  val id: String,
+  val displayName: String,
+  val subtitle: String,
+  val isAll: Boolean = false
+) {
+  ALL_QUESTIONS(
+    id = "all",
+    displayName = "All Questions",
+    subtitle = "Search, filter, and practice every MCQ across all 12 categories",
+    isAll = true
+  ),
+  PROGRAMMING_BASICS(
+    id = "programming_basics",
+    displayName = "Programming Basics",
+    subtitle = "Variables, control flow, pointers, memory, syntax & fundamentals"
+  ),
+  OOP_CONCEPTS(
+    id = "oop_concepts",
+    displayName = "OOP Concepts",
+    subtitle = "Classes, inheritance, polymorphism, encapsulation & interfaces"
+  ),
+  DATA_STRUCTURES(
+    id = "data_structures",
+    displayName = "Data Structures",
+    subtitle = "Arrays, strings, linked lists, stacks, queues, trees & graphs"
+  ),
+  ALGORITHMS(
+    id = "algorithms",
+    displayName = "Algorithms",
+    subtitle = "Sorting, searching, recursion, DP, greedy & heuristic search"
+  ),
+  DBMS(
+    id = "dbms",
+    displayName = "DBMS",
+    subtitle = "SQL queries, joins, indexing, normalization, ACID & locking"
+  ),
+  OPERATING_SYSTEMS(
+    id = "operating_systems",
+    displayName = "Operating Systems",
+    subtitle = "Processes, threads, scheduling, virtual memory & Linux systems"
+  ),
+  COMPUTER_NETWORKS(
+    id = "computer_networks",
+    displayName = "Computer Networks",
+    subtitle = "OSI model, TCP/IP, HTTP/HTTPS, DNS, subnetting & routing"
+  ),
+  CYBER_SECURITY(
+    id = "cyber_security",
+    displayName = "Cyber Security",
+    subtitle = "Cryptography, AppSec, OWASP, hardening & incident response"
+  ),
+  R_PROGRAMMING(
+    id = "r_programming",
+    displayName = "R Programming",
+    subtitle = "Vectors, data frames, tidyverse, apply family & ggplot2"
+  ),
+  WEB_DEVELOPMENT(
+    id = "web_development",
+    displayName = "Web Development",
+    subtitle = "HTML5 semantics, accessibility, CSS Flexbox/Grid & JavaScript"
+  ),
+  DATA_SCIENCE(
+    id = "data_science",
+    displayName = "Data Science",
+    subtitle = "EDA, probability, hypothesis testing & feature engineering"
+  ),
+  MACHINE_LEARNING(
+    id = "machine_learning",
+    displayName = "Machine Learning",
+    subtitle = "Supervised/unsupervised ML, deep learning, LLMs & RAG"
+  );
+
+  companion object {
+    val SUBJECT_CATEGORIES: List<QuizZoneBrowseCategory>
+      get() = entries.filter { !it.isAll }
+
+    private val ALIASES: Map<String, QuizZoneBrowseCategory> = mapOf(
+      "all" to ALL_QUESTIONS,
+      "all_questions" to ALL_QUESTIONS,
+      "programming_basics" to PROGRAMMING_BASICS,
+      "c" to PROGRAMMING_BASICS,
+      "c_programming" to PROGRAMMING_BASICS,
+      "cpp" to PROGRAMMING_BASICS,
+      "c++" to PROGRAMMING_BASICS,
+      "java" to PROGRAMMING_BASICS,
+      "python" to PROGRAMMING_BASICS,
+      "py" to PROGRAMMING_BASICS,
+      "computer_fundamentals" to PROGRAMMING_BASICS,
+      "cs" to PROGRAMMING_BASICS,
+      "oop" to OOP_CONCEPTS,
+      "oop_concepts" to OOP_CONCEPTS,
+      "dsa" to DATA_STRUCTURES,
+      "data_structures" to DATA_STRUCTURES,
+      "algo" to ALGORITHMS,
+      "algorithms" to ALGORITHMS,
+      "dbms" to DBMS,
+      "sql" to DBMS,
+      "sql_dbms" to DBMS,
+      "os" to OPERATING_SYSTEMS,
+      "operating_systems" to OPERATING_SYSTEMS,
+      "linux" to OPERATING_SYSTEMS,
+      "cn" to COMPUTER_NETWORKS,
+      "computer_networks" to COMPUTER_NETWORKS,
+      "cyber" to CYBER_SECURITY,
+      "cyber_security" to CYBER_SECURITY,
+      "r" to R_PROGRAMMING,
+      "r_programming" to R_PROGRAMMING,
+      "web" to WEB_DEVELOPMENT,
+      "web_development" to WEB_DEVELOPMENT,
+      "html" to WEB_DEVELOPMENT,
+      "css" to WEB_DEVELOPMENT,
+      "js" to WEB_DEVELOPMENT,
+      "javascript" to WEB_DEVELOPMENT,
+      "ds" to DATA_SCIENCE,
+      "data_science" to DATA_SCIENCE,
+      "ml" to MACHINE_LEARNING,
+      "machine_learning" to MACHINE_LEARNING,
+      "ai" to MACHINE_LEARNING,
+      "artificial_intelligence" to MACHINE_LEARNING
+    )
+
+    fun fromId(raw: String?): QuizZoneBrowseCategory? {
+      if (raw.isNullOrBlank()) return null
+      val trimmed = raw.trim()
+      val lower = trimmed.lowercase()
+      val slug = lower.replace(Regex("[\\s\\-]+"), "_").trim('_')
+      return ALIASES[lower]
+        ?: ALIASES[slug]
+        ?: entries.firstOrNull {
+          it.id.equals(trimmed, ignoreCase = true) ||
+            it.name.equals(trimmed, ignoreCase = true) ||
+            it.displayName.equals(trimmed, ignoreCase = true) ||
+            normalizeTopicKey(it.displayName) == normalizeTopicKey(trimmed)
+        }
+    }
+
+    private val ALGO_REGEX = Regex(
+      "(sort|search|dynamic programming|\\bdp\\b|complexity|big-?o|greedy|backtrack|dijkstra|shortest path|bellman|kruskal|prim|floyd|topo|bfs|dfs|algorithm|binary search|two pointer|sliding window|divide and conquer|recursion|recursive|memoiz|knapsack|lcs)",
+      RegexOption.IGNORE_CASE
+    )
+    private val AI_SEARCH_REGEX = Regex(
+      "(search|heuristic|a\\*|minimax|alpha-beta|adversarial|csp|constraint|planning|backtrack|bfs|dfs|uniform cost|greedy|dijkstra)",
+      RegexOption.IGNORE_CASE
+    )
+    private val NETWORK_REGEX = Regex(
+      "(network|tcp|udp|http|dns|osi|\\bip\\b|subnet|arp|dhcp|nat)",
+      RegexOption.IGNORE_CASE
+    )
+    private val OS_REGEX = Regex(
+      "(operating|virtual memory|deadlock|scheduling|process|thread|page|cpu|cache|\\bos\\b|linux|bash|kernel)",
+      RegexOption.IGNORE_CASE
+    )
+    private val OOP_TOPIC_REGEX = Regex(
+      "(oop|object[- ]oriented|class|object|inherit|polymorph|encapsul|abstract|interface|constructor|destructor|virtual|vtable|mro|dunder|magic method|raii|override|overload|diamond|super\\(\\)|getter|setter|enum|solid|design pattern|s3|s4|r6|method dispatch|value categor)",
+      RegexOption.IGNORE_CASE
+    )
+    private val OOP_TEXT_REGEX = Regex(
+      "(polymorphism|inheritance|encapsulation|abstraction|abstract class|interface |virtual function|constructor|destructor|vtable|method overriding|method overloading|\\boop\\b)",
+      RegexOption.IGNORE_CASE
+    )
+    private val DS_REGEX = Regex(
+      "(array|string|linked list|stack|queue|tree|heap|hash|trie|vector|list|tuple|dict|dictionary|set|collection|stl|generic|container|iterator|pointer|slice|slicing|matrix)",
+      RegexOption.IGNORE_CASE
+    )
+
+    fun classify(question: QuizZoneQuestion): QuizZoneBrowseCategory {
+      val topic = question.topic
+      val text = question.questionText
+      return when (question.category) {
+        QuizZoneCategory.DBMS, QuizZoneCategory.SQL -> DBMS
+        QuizZoneCategory.R_PROGRAMMING -> R_PROGRAMMING
+        QuizZoneCategory.CYBER_SECURITY -> CYBER_SECURITY
+        QuizZoneCategory.COMPUTER_NETWORKS -> COMPUTER_NETWORKS
+        QuizZoneCategory.OPERATING_SYSTEMS, QuizZoneCategory.LINUX -> OPERATING_SYSTEMS
+        QuizZoneCategory.HTML, QuizZoneCategory.CSS, QuizZoneCategory.JAVASCRIPT -> WEB_DEVELOPMENT
+        QuizZoneCategory.DATA_SCIENCE -> DATA_SCIENCE
+        QuizZoneCategory.MACHINE_LEARNING -> MACHINE_LEARNING
+        QuizZoneCategory.DATA_STRUCTURES ->
+          if (ALGO_REGEX.containsMatchIn(topic)) ALGORITHMS else DATA_STRUCTURES
+        QuizZoneCategory.ARTIFICIAL_INTELLIGENCE ->
+          if (AI_SEARCH_REGEX.containsMatchIn(topic)) ALGORITHMS else MACHINE_LEARNING
+        QuizZoneCategory.COMPUTER_FUNDAMENTALS -> when {
+          NETWORK_REGEX.containsMatchIn(topic) -> COMPUTER_NETWORKS
+          OS_REGEX.containsMatchIn(topic) -> OPERATING_SYSTEMS
+          else -> PROGRAMMING_BASICS
+        }
+        QuizZoneCategory.C_PROGRAMMING,
+        QuizZoneCategory.CPP,
+        QuizZoneCategory.JAVA,
+        QuizZoneCategory.PYTHON -> when {
+          OOP_TOPIC_REGEX.containsMatchIn(topic) -> OOP_CONCEPTS
+          ALGO_REGEX.containsMatchIn(topic) -> ALGORITHMS
+          DS_REGEX.containsMatchIn(topic) -> DATA_STRUCTURES
+          OOP_TEXT_REGEX.containsMatchIn(text) -> OOP_CONCEPTS
+          else -> PROGRAMMING_BASICS
+        }
+      }
     }
   }
 }

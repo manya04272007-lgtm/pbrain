@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.quizzone.InProgressQuizSession
+import com.example.data.quizzone.QuizZoneBrowseCategory
+import com.example.data.quizzone.QuizZoneBrowseCategoryStats
 import com.example.data.quizzone.QuizZoneCategory
 import com.example.data.quizzone.QuizZoneCategoryGroup
 import com.example.data.quizzone.QuizZoneCategoryProgress
@@ -48,14 +50,24 @@ enum class QuizReviewFilter(val label: String) {
 data class QuizZoneUiState(
   val stage: QuizZoneStage = QuizZoneStage.HUB,
   val hubTab: QuizZoneHubTab = QuizZoneHubTab.CATEGORIES,
+  val isBrowseMode: Boolean = true,
+  val selectedBrowseCategory: QuizZoneBrowseCategory = QuizZoneBrowseCategory.ALL_QUESTIONS,
   val categorySearchQuery: String = "",
+  val questionSearchQuery: String = "",
   val selectedGroup: QuizZoneCategoryGroup = QuizZoneCategoryGroup.ALL,
   val selectedCategory: QuizZoneCategory = QuizZoneCategory.C_PROGRAMMING,
   val availableTopics: List<String> = listOf(QuizZoneRepository.TOPIC_ALL),
   val selectedTopic: String = QuizZoneRepository.TOPIC_ALL,
   val selectedDifficulty: QuizZoneDifficulty? = null,
   val requestedCount: Int = 10,
-  val availableMatchingCount: Int = 30,
+  val availableMatchingCount: Int = 0,
+  val totalInSelectedCategory: Int = 0,
+  val matchingQuestions: List<QuizZoneQuestion> = emptyList(),
+  val difficultyCounts: Map<QuizZoneDifficulty, Int> = emptyMap(),
+  val revealedQuestionIds: Set<String> = emptySet(),
+  val revealAllAnswers: Boolean = false,
+  val visibleBrowseCount: Int = 25,
+  val filterHintMessage: String? = null,
   val randomizeQuestions: Boolean = true,
   val activeQuestions: List<QuizZoneQuestion> = emptyList(),
   val currentIndex: Int = 0,
@@ -70,10 +82,17 @@ data class QuizZoneUiState(
   val history: List<QuizZoneResultRecord> = emptyList(),
   val savedInProgressSession: InProgressQuizSession? = null,
   val categoryProgress: Map<QuizZoneCategory, QuizZoneCategoryProgress> = emptyMap(),
+  val browseCategoryStats: Map<QuizZoneBrowseCategory, QuizZoneBrowseCategoryStats> = emptyMap(),
   val statusMessage: String? = null
 ) {
   val currentQuestion: QuizZoneQuestion?
     get() = activeQuestions.getOrNull(currentIndex)
+
+  val activeCategoryDisplayName: String
+    get() = if (isBrowseMode) selectedBrowseCategory.displayName else selectedCategory.displayName
+
+  val activeCategorySubtitle: String
+    get() = if (isBrowseMode) selectedBrowseCategory.subtitle else selectedCategory.subtitle
 
   val answeredCount: Int
     get() = activeQuestions.count { selectedAnswers.containsKey(it.id) }
@@ -87,6 +106,9 @@ data class QuizZoneUiState(
   val categoriesPracticedCount: Int
     get() = categoryProgress.values.count { it.isCompleted }
 
+  val browseCategoriesPracticedCount: Int
+    get() = browseCategoryStats.entries.count { !it.key.isAll && it.value.isCompleted }
+
   val overallAveragePercentage: Int
     get() = if (history.isEmpty()) 0 else (history.sumOf { it.percentage } / history.size)
 
@@ -94,7 +116,8 @@ data class QuizZoneUiState(
     get() = history.maxOfOrNull { it.percentage } ?: 0
 
   val totalBankQuestionsCount: Int
-    get() = categoryProgress.values.sumOf { it.totalBankQuestions }
+    get() = browseCategoryStats[QuizZoneBrowseCategory.ALL_QUESTIONS]?.totalQuestions
+      ?: categoryProgress.values.sumOf { it.totalBankQuestions }
 }
 
 class QuizZoneViewModel(
@@ -106,7 +129,8 @@ class QuizZoneViewModel(
 
   private val _uiState = MutableStateFlow(
     QuizZoneUiState(
-      categoryProgress = repository.computeCategoryProgress(emptyList())
+      categoryProgress = repository.computeCategoryProgress(emptyList()),
+      browseCategoryStats = repository.computeBrowseCategoryStats(emptyList())
     )
   )
   val uiState: StateFlow<QuizZoneUiState> = _uiState.asStateFlow()
@@ -124,7 +148,8 @@ class QuizZoneViewModel(
             state.copy(
               history = persisted.history,
               savedInProgressSession = persisted.inProgressSession,
-              categoryProgress = repository.computeCategoryProgress(persisted.history)
+              categoryProgress = repository.computeCategoryProgress(persisted.history),
+              browseCategoryStats = repository.computeBrowseCategoryStats(persisted.history)
             )
           }
         }
@@ -141,15 +166,28 @@ class QuizZoneViewModel(
       lastAppliedInitialCategoryId = null
       return
     }
-    val cat = QuizZoneCategory.fromId(categoryId) ?: return
     val current = _uiState.value
     if (current.stage == QuizZoneStage.ACTIVE) return
-    val isSameAsLast = lastAppliedInitialCategoryId == cat.id
-    if (current.stage == QuizZoneStage.HUB || (!isSameAsLast && current.selectedCategory != cat)) {
-      lastAppliedInitialCategoryId = cat.id
-      openCategoryConfig(cat)
+
+    val legacyCat = QuizZoneCategory.fromId(categoryId)
+    if (legacyCat != null) {
+      val isSameAsLast = lastAppliedInitialCategoryId == legacyCat.id
+      if (current.stage == QuizZoneStage.HUB || (!isSameAsLast && (current.isBrowseMode || current.selectedCategory != legacyCat))) {
+        lastAppliedInitialCategoryId = legacyCat.id
+        openCategoryConfig(legacyCat)
+      } else if (!isSameAsLast) {
+        lastAppliedInitialCategoryId = legacyCat.id
+      }
+      return
+    }
+
+    val browseCat = QuizZoneBrowseCategory.fromId(categoryId) ?: return
+    val isSameAsLast = lastAppliedInitialCategoryId == browseCat.id
+    if (current.stage == QuizZoneStage.HUB || (!isSameAsLast && (!current.isBrowseMode || current.selectedBrowseCategory != browseCat))) {
+      lastAppliedInitialCategoryId = browseCat.id
+      openBrowseCategory(browseCat)
     } else if (!isSameAsLast) {
-      lastAppliedInitialCategoryId = cat.id
+      lastAppliedInitialCategoryId = browseCat.id
     }
   }
 
@@ -165,19 +203,101 @@ class QuizZoneViewModel(
     _uiState.update { it.copy(selectedGroup = group) }
   }
 
-  fun openCategoryConfig(category: QuizZoneCategory) {
+  fun openBrowseCategory(
+    browseCategory: QuizZoneBrowseCategory,
+    initialSearchQuery: String = ""
+  ) {
     stopTimer()
-    val topics = repository.topicsForCategory(category)
-    val available = repository.countMatching(category, QuizZoneRepository.TOPIC_ALL, null)
+    val basePool = repository.questionsForBrowseCategory(browseCategory)
+    val topics = repository.topicsForBrowseCategory(browseCategory)
+    val matches = repository.filterQuestions(
+      browseCategory = browseCategory,
+      topicFilter = QuizZoneRepository.TOPIC_ALL,
+      difficultyFilter = null,
+      searchQuery = initialSearchQuery
+    )
+    val diffCounts = repository.countByDifficulty(matches)
     _uiState.update { state ->
       state.copy(
         stage = QuizZoneStage.CONFIG,
-        selectedCategory = category,
+        isBrowseMode = true,
+        selectedBrowseCategory = browseCategory,
+        questionSearchQuery = initialSearchQuery,
         availableTopics = topics,
         selectedTopic = QuizZoneRepository.TOPIC_ALL,
         selectedDifficulty = null,
-        requestedCount = if (available == 0) 0 else minOf(10, available),
-        availableMatchingCount = available,
+        matchingQuestions = matches,
+        difficultyCounts = diffCounts,
+        totalInSelectedCategory = basePool.size,
+        availableMatchingCount = matches.size,
+        requestedCount = if (matches.isEmpty()) 0 else minOf(10, matches.size),
+        revealedQuestionIds = emptySet(),
+        revealAllAnswers = false,
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = null,
+        statusMessage = null
+      )
+    }
+  }
+
+  fun openAllQuestionsWithSearch() {
+    openBrowseCategory(
+      browseCategory = QuizZoneBrowseCategory.ALL_QUESTIONS,
+      initialSearchQuery = _uiState.value.categorySearchQuery.trim()
+    )
+  }
+
+  fun openCategoryConfig(category: QuizZoneCategory) {
+    stopTimer()
+    val basePool = repository.questionsForCategory(category)
+    val topics = repository.topicsForCategory(category)
+    val diffCounts = repository.countByDifficulty(basePool)
+    _uiState.update { state ->
+      state.copy(
+        stage = QuizZoneStage.CONFIG,
+        isBrowseMode = false,
+        selectedCategory = category,
+        questionSearchQuery = "",
+        availableTopics = topics,
+        selectedTopic = QuizZoneRepository.TOPIC_ALL,
+        selectedDifficulty = null,
+        matchingQuestions = basePool,
+        difficultyCounts = diffCounts,
+        totalInSelectedCategory = basePool.size,
+        availableMatchingCount = basePool.size,
+        requestedCount = if (basePool.isEmpty()) 0 else minOf(10, basePool.size),
+        revealedQuestionIds = emptySet(),
+        revealAllAnswers = false,
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = null,
+        statusMessage = null
+      )
+    }
+  }
+
+  fun onQuestionSearchChanged(query: String) {
+    val state = _uiState.value
+    val matches = computeMatches(
+      state = state,
+      topic = state.selectedTopic,
+      difficulty = state.selectedDifficulty,
+      searchQuery = query
+    )
+    val allDiffMatches = computeMatches(
+      state = state,
+      topic = state.selectedTopic,
+      difficulty = null,
+      searchQuery = query
+    )
+    _uiState.update {
+      it.copy(
+        questionSearchQuery = query,
+        matchingQuestions = matches,
+        difficultyCounts = repository.countByDifficulty(allDiffMatches),
+        availableMatchingCount = matches.size,
+        requestedCount = adjustedRequestedCount(it.requestedCount, matches.size),
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = null,
         statusMessage = null
       )
     }
@@ -185,16 +305,49 @@ class QuizZoneViewModel(
 
   fun selectTopicFilter(topic: String) {
     val state = _uiState.value
-    val available = repository.countMatching(state.selectedCategory, topic, state.selectedDifficulty)
+    val resolvedTopic = repository.resolveTopicMatch(topic, state.availableTopics)
+    var effectiveDifficulty = state.selectedDifficulty
+    var hint: String? = null
+
+    var matches = computeMatches(
+      state = state,
+      topic = resolvedTopic,
+      difficulty = effectiveDifficulty,
+      searchQuery = state.questionSearchQuery
+    )
+
+    if (matches.isEmpty() && effectiveDifficulty != null && resolvedTopic != QuizZoneRepository.TOPIC_ALL) {
+      val anyDiffMatches = computeMatches(
+        state = state,
+        topic = resolvedTopic,
+        difficulty = null,
+        searchQuery = state.questionSearchQuery
+      )
+      if (anyDiffMatches.isNotEmpty()) {
+        val prevDiffLabel = effectiveDifficulty.label
+        effectiveDifficulty = null
+        matches = anyDiffMatches
+        hint = "Showing all difficulties for \"$resolvedTopic\" (no $prevDiffLabel questions in this topic)."
+      }
+    }
+
+    val diffPool = computeMatches(
+      state = state,
+      topic = resolvedTopic,
+      difficulty = null,
+      searchQuery = state.questionSearchQuery
+    )
+
     _uiState.update {
       it.copy(
-        selectedTopic = topic,
-        availableMatchingCount = available,
-        requestedCount = when {
-          available == 0 -> 0
-          it.requestedCount <= 0 -> minOf(10, available)
-          else -> it.requestedCount.coerceIn(1, available)
-        },
+        selectedTopic = resolvedTopic,
+        selectedDifficulty = effectiveDifficulty,
+        matchingQuestions = matches,
+        difficultyCounts = repository.countByDifficulty(diffPool),
+        availableMatchingCount = matches.size,
+        requestedCount = adjustedRequestedCount(it.requestedCount, matches.size),
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = hint,
         statusMessage = null
       )
     }
@@ -202,32 +355,96 @@ class QuizZoneViewModel(
 
   fun selectDifficultyFilter(difficulty: QuizZoneDifficulty?) {
     val state = _uiState.value
-    val available = repository.countMatching(state.selectedCategory, state.selectedTopic, difficulty)
+    var effectiveTopic = state.selectedTopic
+    var hint: String? = null
+
+    var matches = computeMatches(
+      state = state,
+      topic = effectiveTopic,
+      difficulty = difficulty,
+      searchQuery = state.questionSearchQuery
+    )
+
+    if (matches.isEmpty() && difficulty != null && effectiveTopic != QuizZoneRepository.TOPIC_ALL) {
+      val allTopicMatches = computeMatches(
+        state = state,
+        topic = QuizZoneRepository.TOPIC_ALL,
+        difficulty = difficulty,
+        searchQuery = state.questionSearchQuery
+      )
+      if (allTopicMatches.isNotEmpty()) {
+        val prevTopic = effectiveTopic
+        effectiveTopic = QuizZoneRepository.TOPIC_ALL
+        matches = allTopicMatches
+        hint = "Switched to All Topics to show ${difficulty.label} questions (\"$prevTopic\" has none at this level)."
+      }
+    }
+
+    val diffPool = computeMatches(
+      state = state,
+      topic = effectiveTopic,
+      difficulty = null,
+      searchQuery = state.questionSearchQuery
+    )
+
     _uiState.update {
       it.copy(
+        selectedTopic = effectiveTopic,
         selectedDifficulty = difficulty,
-        availableMatchingCount = available,
-        requestedCount = when {
-          available == 0 -> 0
-          it.requestedCount <= 0 -> minOf(10, available)
-          else -> it.requestedCount.coerceIn(1, available)
-        },
+        matchingQuestions = matches,
+        difficultyCounts = repository.countByDifficulty(diffPool),
+        availableMatchingCount = matches.size,
+        requestedCount = adjustedRequestedCount(it.requestedCount, matches.size),
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = hint,
         statusMessage = null
       )
     }
   }
 
   fun resetConfigFilters() {
-    val category = _uiState.value.selectedCategory
-    val available = repository.countMatching(category, QuizZoneRepository.TOPIC_ALL, null)
+    val state = _uiState.value
+    val basePool = computeBasePool(state)
     _uiState.update {
       it.copy(
         selectedTopic = QuizZoneRepository.TOPIC_ALL,
         selectedDifficulty = null,
-        availableMatchingCount = available,
-        requestedCount = if (available == 0) 0 else minOf(10, available),
+        questionSearchQuery = "",
+        matchingQuestions = basePool,
+        difficultyCounts = repository.countByDifficulty(basePool),
+        totalInSelectedCategory = basePool.size,
+        availableMatchingCount = basePool.size,
+        requestedCount = if (basePool.isEmpty()) 0 else minOf(10, basePool.size),
+        visibleBrowseCount = BROWSE_PAGE_SIZE,
+        filterHintMessage = null,
         statusMessage = null
       )
+    }
+  }
+
+  fun toggleRevealQuestion(questionId: String) {
+    _uiState.update { state ->
+      val next = if (questionId in state.revealedQuestionIds) {
+        state.revealedQuestionIds - questionId
+      } else {
+        state.revealedQuestionIds + questionId
+      }
+      state.copy(revealedQuestionIds = next)
+    }
+  }
+
+  fun toggleRevealAllAnswers() {
+    _uiState.update { state ->
+      state.copy(
+        revealAllAnswers = !state.revealAllAnswers,
+        revealedQuestionIds = emptySet()
+      )
+    }
+  }
+
+  fun showMoreBrowseQuestions() {
+    _uiState.update { state ->
+      state.copy(visibleBrowseCount = state.visibleBrowseCount + BROWSE_PAGE_SIZE)
     }
   }
 
@@ -247,42 +464,70 @@ class QuizZoneViewModel(
   fun startConfiguredQuiz() {
     stopTimer()
     val state = _uiState.value
-    val available = repository.countMatching(
-      category = state.selectedCategory,
-      topicFilter = state.selectedTopic,
-      difficultyFilter = state.selectedDifficulty
+    val pool = computeMatches(
+      state = state,
+      topic = state.selectedTopic,
+      difficulty = state.selectedDifficulty,
+      searchQuery = state.questionSearchQuery
     )
+    val available = pool.size
     if (available <= 0 || state.requestedCount <= 0) {
       _uiState.update {
         it.copy(
+          matchingQuestions = pool,
           availableMatchingCount = available,
           requestedCount = if (available <= 0) 0 else minOf(10, available),
-          statusMessage = "No questions match the selected topic and difficulty. Change your filters or tap Reset Filters."
+          statusMessage = "No questions match the current filters. Try changing your search, topic, or difficulty."
         )
       }
       return
     }
     val effectiveCount = state.requestedCount.coerceIn(1, available)
+    val activeCategoryId = if (state.isBrowseMode) state.selectedBrowseCategory.id else state.selectedCategory.id
     val recentlySeenIds = state.history
       .asSequence()
-      .filter { it.categoryId == state.selectedCategory.id }
+      .filter { it.categoryId == activeCategoryId }
       .flatMap { rec -> rec.reviews.asSequence().map { it.questionId } }
       .toSet()
-    val picked = repository.selectQuizQuestions(
-      category = state.selectedCategory,
-      topicFilter = state.selectedTopic,
-      difficultyFilter = state.selectedDifficulty,
-      requestedCount = effectiveCount,
-      randomize = state.randomizeQuestions,
-      random = random,
-      recentlySeenIds = recentlySeenIds
-    )
+
+    val picked = if (state.isBrowseMode) {
+      repository.selectQuizQuestionsForBrowse(
+        browseCategory = state.selectedBrowseCategory,
+        topicFilter = state.selectedTopic,
+        difficultyFilter = state.selectedDifficulty,
+        searchQuery = state.questionSearchQuery,
+        requestedCount = effectiveCount,
+        randomize = state.randomizeQuestions,
+        random = random,
+        recentlySeenIds = recentlySeenIds
+      )
+    } else if (state.questionSearchQuery.isBlank()) {
+      repository.selectQuizQuestions(
+        category = state.selectedCategory,
+        topicFilter = state.selectedTopic,
+        difficultyFilter = state.selectedDifficulty,
+        requestedCount = effectiveCount,
+        randomize = state.randomizeQuestions,
+        random = random,
+        recentlySeenIds = recentlySeenIds
+      )
+    } else {
+      val unseen = pool.filter { it.id !in recentlySeenIds }
+      val seen = pool.filter { it.id in recentlySeenIds }
+      val ordered = if (state.randomizeQuestions) {
+        unseen.shuffled(random) + seen.shuffled(random)
+      } else {
+        unseen + seen
+      }
+      ordered.take(effectiveCount)
+    }
+
     if (picked.isEmpty()) {
       _uiState.update {
         it.copy(
           availableMatchingCount = 0,
           requestedCount = 0,
-          statusMessage = "No questions match the selected topic and difficulty. Change your filters or tap Reset Filters."
+          statusMessage = "No questions match the current filters. Try changing your search, topic, or difficulty."
         )
       }
       return
@@ -312,12 +557,18 @@ class QuizZoneViewModel(
 
   fun resumeSavedQuiz() {
     val saved = _uiState.value.savedInProgressSession ?: return
-    val category = QuizZoneCategory.fromId(saved.categoryId) ?: return
     val resolvedQuestions = repository.resolveQuestionsByIds(saved.questionIds)
     if (resolvedQuestions.isEmpty()) {
       discardSavedQuiz()
       return
     }
+
+    val exactBrowseCat = QuizZoneBrowseCategory.entries.firstOrNull { it.id == saved.categoryId }
+    val legacyCat = QuizZoneCategory.fromId(saved.categoryId)
+    val useBrowseMode = resolveUseBrowseMode(saved.categoryId, _uiState.value.isBrowseMode)
+    val browseCategory = exactBrowseCat ?: QuizZoneBrowseCategory.fromId(saved.categoryId) ?: QuizZoneBrowseCategory.ALL_QUESTIONS
+    val resolvedLegacyCat = legacyCat ?: _uiState.value.selectedCategory
+
     stopTimer()
     val validQuestionMap = resolvedQuestions.associateBy { it.id }
     val sanitizedAnswers = saved.selectedAnswers.filter { (qId, idx) ->
@@ -327,15 +578,43 @@ class QuizZoneViewModel(
     val difficultyFilter = QuizZoneDifficulty.entries.firstOrNull { it.name == saved.difficultyFilterName }
     val safeTotalDuration = saved.totalDurationSeconds.coerceAtLeast(60)
     val safeRemaining = saved.remainingSeconds.coerceIn(1, safeTotalDuration)
-    val availableCount = repository.countMatching(category, saved.topicFilter, difficultyFilter)
+
+    val topics = if (useBrowseMode) {
+      repository.topicsForBrowseCategory(browseCategory)
+    } else {
+      repository.topicsForCategory(resolvedLegacyCat)
+    }
+    val resolvedTopic = repository.resolveTopicMatch(saved.topicFilter, topics)
+    val basePool = if (useBrowseMode) {
+      repository.questionsForBrowseCategory(browseCategory)
+    } else {
+      repository.questionsForCategory(resolvedLegacyCat)
+    }
+    val matches = if (useBrowseMode) {
+      repository.filterQuestions(browseCategory, resolvedTopic, difficultyFilter, "")
+    } else {
+      repository.filterQuestionsForLegacyCategory(resolvedLegacyCat, resolvedTopic, difficultyFilter, "")
+    }
+    val diffPool = if (useBrowseMode) {
+      repository.filterQuestions(browseCategory, resolvedTopic, null, "")
+    } else {
+      repository.filterQuestionsForLegacyCategory(resolvedLegacyCat, resolvedTopic, null, "")
+    }
+
     _uiState.update { state ->
       state.copy(
         stage = QuizZoneStage.ACTIVE,
-        selectedCategory = category,
-        availableTopics = repository.topicsForCategory(category),
-        selectedTopic = saved.topicFilter,
+        isBrowseMode = useBrowseMode,
+        selectedBrowseCategory = browseCategory,
+        selectedCategory = resolvedLegacyCat,
+        questionSearchQuery = "",
+        availableTopics = topics,
+        selectedTopic = resolvedTopic,
         selectedDifficulty = difficultyFilter,
-        availableMatchingCount = availableCount,
+        matchingQuestions = matches,
+        difficultyCounts = repository.countByDifficulty(diffPool),
+        totalInSelectedCategory = basePool.size,
+        availableMatchingCount = matches.size,
         requestedCount = resolvedQuestions.size,
         randomizeQuestions = saved.randomizeQuestions,
         activeQuestions = resolvedQuestions,
@@ -346,6 +625,7 @@ class QuizZoneViewModel(
         activeSessionId = saved.sessionId,
         activeSessionStartedAtMillis = saved.startedAtMillis,
         showSubmitConfirmDialog = false,
+        filterHintMessage = null,
         statusMessage = null
       )
     }
@@ -430,16 +710,29 @@ class QuizZoneViewModel(
       } else {
         val timeTaken = (current.totalDurationSeconds - current.remainingSeconds)
           .coerceIn(0, current.totalDurationSeconds)
-        val result = repository.evaluateQuiz(
-          sessionId = current.activeSessionId.ifBlank { UUID.randomUUID().toString() },
-          category = current.selectedCategory,
-          topicFilter = current.selectedTopic,
-          difficultyFilter = current.selectedDifficulty,
-          questions = current.activeQuestions,
-          selectedAnswers = current.selectedAnswers,
-          timeTakenSeconds = timeTaken,
-          timedOut = timedOut
-        )
+        val result = if (current.isBrowseMode) {
+          repository.evaluateQuizForBrowse(
+            sessionId = current.activeSessionId.ifBlank { UUID.randomUUID().toString() },
+            browseCategory = current.selectedBrowseCategory,
+            topicFilter = current.selectedTopic,
+            difficultyFilter = current.selectedDifficulty,
+            questions = current.activeQuestions,
+            selectedAnswers = current.selectedAnswers,
+            timeTakenSeconds = timeTaken,
+            timedOut = timedOut
+          )
+        } else {
+          repository.evaluateQuiz(
+            sessionId = current.activeSessionId.ifBlank { UUID.randomUUID().toString() },
+            category = current.selectedCategory,
+            topicFilter = current.selectedTopic,
+            difficultyFilter = current.selectedDifficulty,
+            questions = current.activeQuestions,
+            selectedAnswers = current.selectedAnswers,
+            timeTakenSeconds = timeTaken,
+            timedOut = timedOut
+          )
+        }
         evaluatedResult = result
         val updatedHistory = if (current.history.any { it.sessionId == result.sessionId }) {
           current.history
@@ -454,6 +747,7 @@ class QuizZoneViewModel(
           history = updatedHistory,
           savedInProgressSession = null,
           categoryProgress = repository.computeCategoryProgress(updatedHistory),
+          browseCategoryStats = repository.computeBrowseCategoryStats(updatedHistory),
           statusMessage = if (timedOut) "Time's up! Your quiz has been submitted automatically." else null
         )
       }
@@ -469,50 +763,80 @@ class QuizZoneViewModel(
   fun retakeLastQuiz() {
     val latest = _uiState.value.latestResult
     if (latest != null) {
-      val category = QuizZoneCategory.fromId(latest.categoryId) ?: _uiState.value.selectedCategory
-      val topics = repository.topicsForCategory(category)
-      val topic = if (latest.topicFilter in topics) latest.topicFilter else QuizZoneRepository.TOPIC_ALL
-      val diff = QuizZoneDifficulty.entries.firstOrNull {
-        it.label.equals(latest.difficultyFilterLabel, ignoreCase = true)
-      }
-      val available = repository.countMatching(category, topic, diff)
-      _uiState.update {
-        it.copy(
-          selectedCategory = category,
-          availableTopics = topics,
-          selectedTopic = topic,
-          selectedDifficulty = diff,
-          availableMatchingCount = available,
-          requestedCount = if (available == 0) 0 else latest.totalQuestions.coerceIn(1, available),
-          statusMessage = null
-        )
-      }
+      applyRecordContext(latest, nextStage = null)
     }
     startConfiguredQuiz()
   }
 
   fun openHistoryResultReview(record: QuizZoneResultRecord) {
     stopTimer()
-    val category = QuizZoneCategory.fromId(record.categoryId) ?: _uiState.value.selectedCategory
-    val topics = repository.topicsForCategory(category)
-    val topic = if (record.topicFilter in topics) record.topicFilter else QuizZoneRepository.TOPIC_ALL
+    applyRecordContext(record, nextStage = QuizZoneStage.RESULT)
+  }
+
+  private fun applyRecordContext(record: QuizZoneResultRecord, nextStage: QuizZoneStage?) {
+    val exactBrowseCat = QuizZoneBrowseCategory.entries.firstOrNull { it.id == record.categoryId }
+    val legacyCat = QuizZoneCategory.fromId(record.categoryId)
+    val useBrowseMode = resolveUseBrowseMode(record.categoryId, _uiState.value.isBrowseMode)
+    val browseCat = exactBrowseCat ?: QuizZoneBrowseCategory.fromId(record.categoryId) ?: QuizZoneBrowseCategory.ALL_QUESTIONS
+    val resolvedLegacyCat = legacyCat ?: _uiState.value.selectedCategory
+
+    val topics = if (useBrowseMode) {
+      repository.topicsForBrowseCategory(browseCat)
+    } else {
+      repository.topicsForCategory(resolvedLegacyCat)
+    }
+    val topic = repository.resolveTopicMatch(record.topicFilter, topics)
     val diff = QuizZoneDifficulty.entries.firstOrNull {
       it.label.equals(record.difficultyFilterLabel, ignoreCase = true)
     }
-    val available = repository.countMatching(category, topic, diff)
-    _uiState.update {
-      it.copy(
-        stage = QuizZoneStage.RESULT,
-        selectedCategory = category,
+    val basePool = if (useBrowseMode) {
+      repository.questionsForBrowseCategory(browseCat)
+    } else {
+      repository.questionsForCategory(resolvedLegacyCat)
+    }
+    val matches = if (useBrowseMode) {
+      repository.filterQuestions(browseCat, topic, diff, "")
+    } else {
+      repository.filterQuestionsForLegacyCategory(resolvedLegacyCat, topic, diff, "")
+    }
+    val diffPool = if (useBrowseMode) {
+      repository.filterQuestions(browseCat, topic, null, "")
+    } else {
+      repository.filterQuestionsForLegacyCategory(resolvedLegacyCat, topic, null, "")
+    }
+
+    _uiState.update { state ->
+      state.copy(
+        stage = nextStage ?: state.stage,
+        isBrowseMode = useBrowseMode,
+        selectedBrowseCategory = browseCat,
+        selectedCategory = resolvedLegacyCat,
+        questionSearchQuery = "",
         availableTopics = topics,
         selectedTopic = topic,
         selectedDifficulty = diff,
-        availableMatchingCount = available,
-        requestedCount = if (available == 0) 0 else record.totalQuestions.coerceIn(1, available),
-        latestResult = record,
-        reviewFilter = QuizReviewFilter.ALL,
+        matchingQuestions = matches,
+        difficultyCounts = repository.countByDifficulty(diffPool),
+        totalInSelectedCategory = basePool.size,
+        availableMatchingCount = matches.size,
+        requestedCount = if (matches.isEmpty()) 0 else record.totalQuestions.coerceIn(1, matches.size),
+        latestResult = if (nextStage == QuizZoneStage.RESULT) record else state.latestResult,
+        reviewFilter = if (nextStage == QuizZoneStage.RESULT) QuizReviewFilter.ALL else state.reviewFilter,
+        filterHintMessage = null,
         statusMessage = null
       )
+    }
+  }
+
+  private fun resolveUseBrowseMode(categoryId: String, currentIsBrowseMode: Boolean): Boolean {
+    val exactBrowseCat = QuizZoneBrowseCategory.entries.firstOrNull { it.id == categoryId }
+    val exactLegacyCat = QuizZoneCategory.entries.firstOrNull { it.id == categoryId }
+    return when {
+      exactBrowseCat != null && exactLegacyCat == null -> true
+      exactLegacyCat != null && exactBrowseCat == null -> false
+      exactBrowseCat != null && exactLegacyCat != null -> currentIsBrowseMode
+      QuizZoneCategory.fromId(categoryId) != null -> false
+      else -> true
     }
   }
 
@@ -531,6 +855,7 @@ class QuizZoneViewModel(
         stage = QuizZoneStage.HUB,
         hubTab = tab,
         showSubmitConfirmDialog = false,
+        filterHintMessage = null,
         statusMessage = null
       )
     }
@@ -564,6 +889,7 @@ class QuizZoneViewModel(
       it.copy(
         history = emptyList(),
         categoryProgress = repository.computeCategoryProgress(emptyList()),
+        browseCategoryStats = repository.computeBrowseCategoryStats(emptyList()),
         statusMessage = "Quiz history cleared"
       )
     }
@@ -632,7 +958,7 @@ class QuizZoneViewModel(
     if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty()) return
     val snapshot = InProgressQuizSession(
       sessionId = state.activeSessionId,
-      categoryId = state.selectedCategory.id,
+      categoryId = if (state.isBrowseMode) state.selectedBrowseCategory.id else state.selectedCategory.id,
       topicFilter = state.selectedTopic,
       difficultyFilterName = state.selectedDifficulty?.name ?: "MIXED",
       questionIds = state.activeQuestions.map { it.id },
@@ -650,12 +976,49 @@ class QuizZoneViewModel(
     }
   }
 
+  private fun computeBasePool(state: QuizZoneUiState): List<QuizZoneQuestion> =
+    if (state.isBrowseMode) {
+      repository.questionsForBrowseCategory(state.selectedBrowseCategory)
+    } else {
+      repository.questionsForCategory(state.selectedCategory)
+    }
+
+  private fun computeMatches(
+    state: QuizZoneUiState,
+    topic: String,
+    difficulty: QuizZoneDifficulty?,
+    searchQuery: String
+  ): List<QuizZoneQuestion> =
+    if (state.isBrowseMode) {
+      repository.filterQuestions(
+        browseCategory = state.selectedBrowseCategory,
+        topicFilter = topic,
+        difficultyFilter = difficulty,
+        searchQuery = searchQuery
+      )
+    } else {
+      repository.filterQuestionsForLegacyCategory(
+        category = state.selectedCategory,
+        topicFilter = topic,
+        difficultyFilter = difficulty,
+        searchQuery = searchQuery
+      )
+    }
+
+  private fun adjustedRequestedCount(current: Int, available: Int): Int = when {
+    available <= 0 -> 0
+    current <= 0 -> minOf(10, available)
+    else -> current.coerceIn(1, available)
+  }
+
   override fun onCleared() {
     stopTimer()
     super.onCleared()
   }
 
   companion object {
+    const val BROWSE_PAGE_SIZE = 25
+
     fun factory(context: Context): ViewModelProvider.Factory {
       val appCtx = context.applicationContext
       return object : ViewModelProvider.Factory {

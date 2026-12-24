@@ -46,26 +46,66 @@ class QuizZoneRepository(
     questions.associateBy { it.id }
   }
 
+  private val browseCategoryByQuestionId: Map<String, QuizZoneBrowseCategory> by lazy {
+    questions.associate { it.id to QuizZoneBrowseCategory.classify(it) }
+  }
+
   fun allQuestions(): List<QuizZoneQuestion> = questions
+
+  fun browseCategoryFor(question: QuizZoneQuestion): QuizZoneBrowseCategory =
+    browseCategoryByQuestionId[question.id] ?: QuizZoneBrowseCategory.classify(question)
 
   fun questionsForCategory(category: QuizZoneCategory): List<QuizZoneQuestion> =
     questions.filter { it.category == category }
 
-  fun topicsForCategory(category: QuizZoneCategory): List<String> {
-    val distinctFromBank = questions
-      .asSequence()
-      .filter { it.category == category }
-      .map { it.topic }
-      .distinct()
-      .toList()
-    return listOf(TOPIC_ALL) + distinctFromBank
+  fun questionsForBrowseCategory(browseCategory: QuizZoneBrowseCategory): List<QuizZoneQuestion> =
+    if (browseCategory.isAll) questions
+    else questions.filter { browseCategoryFor(it) == browseCategory }
+
+  fun topicsForCategory(category: QuizZoneCategory): List<String> =
+    deduplicateTopics(questions.asSequence().filter { it.category == category }.map { it.topic })
+
+  fun topicsForBrowseCategory(browseCategory: QuizZoneBrowseCategory): List<String> {
+    val source = questionsForBrowseCategory(browseCategory)
+    return deduplicateTopics(source.asSequence().map { it.topic })
+  }
+
+  fun resolveTopicMatch(rawTopic: String?, availableTopics: List<String>): String {
+    val trimmed = rawTopic?.trim().orEmpty()
+    if (trimmed.isEmpty() || normalizeTopicKey(trimmed) == normalizeTopicKey(TOPIC_ALL)) {
+      return TOPIC_ALL
+    }
+    availableTopics.firstOrNull { it == trimmed }?.let { return it }
+    val targetKey = normalizeTopicKey(trimmed)
+    return availableTopics.firstOrNull { normalizeTopicKey(it) == targetKey } ?: TOPIC_ALL
   }
 
   fun countMatching(
     category: QuizZoneCategory,
     topicFilter: String = TOPIC_ALL,
-    difficultyFilter: QuizZoneDifficulty? = null
-  ): Int = filterPool(category, topicFilter, difficultyFilter).size
+    difficultyFilter: QuizZoneDifficulty? = null,
+    searchQuery: String = ""
+  ): Int = filterPool(category, topicFilter, difficultyFilter, searchQuery).size
+
+  fun filterQuestions(
+    browseCategory: QuizZoneBrowseCategory,
+    topicFilter: String = TOPIC_ALL,
+    difficultyFilter: QuizZoneDifficulty? = null,
+    searchQuery: String = ""
+  ): List<QuizZoneQuestion> {
+    val pool = questionsForBrowseCategory(browseCategory)
+    return applyFilters(pool, topicFilter, difficultyFilter, searchQuery)
+  }
+
+  fun filterQuestionsForLegacyCategory(
+    category: QuizZoneCategory,
+    topicFilter: String = TOPIC_ALL,
+    difficultyFilter: QuizZoneDifficulty? = null,
+    searchQuery: String = ""
+  ): List<QuizZoneQuestion> = filterPool(category, topicFilter, difficultyFilter, searchQuery)
+
+  fun countByDifficulty(pool: List<QuizZoneQuestion>): Map<QuizZoneDifficulty, Int> =
+    QuizZoneDifficulty.entries.associateWith { diff -> pool.count { it.difficulty == diff } }
 
   fun selectQuizQuestions(
     category: QuizZoneCategory,
@@ -77,16 +117,21 @@ class QuizZoneRepository(
     recentlySeenIds: Set<String> = emptySet()
   ): List<QuizZoneQuestion> {
     val pool = filterPool(category, topicFilter, difficultyFilter)
-    if (pool.isEmpty() || requestedCount <= 0) return emptyList()
-    val target = requestedCount.coerceIn(1, pool.size)
-    val unseen = if (recentlySeenIds.isEmpty()) pool else pool.filter { it.id !in recentlySeenIds }
-    val seen = if (recentlySeenIds.isEmpty()) emptyList() else pool.filter { it.id in recentlySeenIds }
-    val ordered = if (randomize) {
-      unseen.shuffled(random) + seen.shuffled(random)
-    } else {
-      unseen + seen
-    }
-    return ordered.take(target)
+    return sampleFromPool(pool, requestedCount, randomize, random, recentlySeenIds)
+  }
+
+  fun selectQuizQuestionsForBrowse(
+    browseCategory: QuizZoneBrowseCategory,
+    topicFilter: String = TOPIC_ALL,
+    difficultyFilter: QuizZoneDifficulty? = null,
+    searchQuery: String = "",
+    requestedCount: Int = 10,
+    randomize: Boolean = true,
+    random: Random = Random.Default,
+    recentlySeenIds: Set<String> = emptySet()
+  ): List<QuizZoneQuestion> {
+    val pool = filterQuestions(browseCategory, topicFilter, difficultyFilter, searchQuery)
+    return sampleFromPool(pool, requestedCount, randomize, random, recentlySeenIds)
   }
 
   fun resolveQuestionsByIds(ids: List<String>): List<QuizZoneQuestion> =
@@ -107,6 +152,53 @@ class QuizZoneRepository(
     timeTakenSeconds: Int,
     timedOut: Boolean,
     completedAtMillis: Long = System.currentTimeMillis()
+  ): QuizZoneResultRecord = evaluateQuizInternal(
+    sessionId = sessionId,
+    categoryId = category.id,
+    categoryName = category.displayName,
+    topicFilter = topicFilter,
+    difficultyFilter = difficultyFilter,
+    questions = questions,
+    selectedAnswers = selectedAnswers,
+    timeTakenSeconds = timeTakenSeconds,
+    timedOut = timedOut,
+    completedAtMillis = completedAtMillis
+  )
+
+  fun evaluateQuizForBrowse(
+    sessionId: String,
+    browseCategory: QuizZoneBrowseCategory,
+    topicFilter: String,
+    difficultyFilter: QuizZoneDifficulty?,
+    questions: List<QuizZoneQuestion>,
+    selectedAnswers: Map<String, Int>,
+    timeTakenSeconds: Int,
+    timedOut: Boolean,
+    completedAtMillis: Long = System.currentTimeMillis()
+  ): QuizZoneResultRecord = evaluateQuizInternal(
+    sessionId = sessionId,
+    categoryId = browseCategory.id,
+    categoryName = browseCategory.displayName,
+    topicFilter = topicFilter,
+    difficultyFilter = difficultyFilter,
+    questions = questions,
+    selectedAnswers = selectedAnswers,
+    timeTakenSeconds = timeTakenSeconds,
+    timedOut = timedOut,
+    completedAtMillis = completedAtMillis
+  )
+
+  private fun evaluateQuizInternal(
+    sessionId: String,
+    categoryId: String,
+    categoryName: String,
+    topicFilter: String,
+    difficultyFilter: QuizZoneDifficulty?,
+    questions: List<QuizZoneQuestion>,
+    selectedAnswers: Map<String, Int>,
+    timeTakenSeconds: Int,
+    timedOut: Boolean,
+    completedAtMillis: Long
   ): QuizZoneResultRecord {
     var correct = 0
     var incorrect = 0
@@ -143,8 +235,8 @@ class QuizZoneRepository(
 
     return QuizZoneResultRecord(
       sessionId = sessionId,
-      categoryId = category.id,
-      categoryName = category.displayName,
+      categoryId = categoryId,
+      categoryName = categoryName,
       topicFilter = topicFilter,
       difficultyFilterLabel = difficultyFilter?.label ?: "Mixed",
       totalQuestions = questions.size,
@@ -184,6 +276,34 @@ class QuizZoneRepository(
     }
   }
 
+  fun computeBrowseCategoryStats(
+    history: List<QuizZoneResultRecord>
+  ): Map<QuizZoneBrowseCategory, QuizZoneBrowseCategoryStats> {
+    return QuizZoneBrowseCategory.entries.associateWith { browseCat ->
+      val records = if (browseCat.isAll) {
+        history
+      } else {
+        history.filter { rec ->
+          rec.categoryId == browseCat.id ||
+            QuizZoneBrowseCategory.fromId(rec.categoryId) == browseCat
+        }
+      }
+      val uniqueAnswered = records
+        .flatMap { it.reviews }
+        .filter { it.selectedIndex != null }
+        .map { it.questionId }
+        .toSet()
+        .size
+      QuizZoneBrowseCategoryStats(
+        category = browseCat,
+        totalQuestions = questionsForBrowseCategory(browseCat).size,
+        attemptsCount = records.size,
+        bestPercentage = records.maxOfOrNull { it.percentage } ?: 0,
+        uniqueQuestionsAnsweredCount = uniqueAnswered
+      )
+    }
+  }
+
   fun performanceFeedbackFor(percentage: Int): String = when {
     percentage >= 90 -> "Outstanding Mastery! Interview-ready command of the concepts."
     percentage >= 75 -> "Strong Performance! Great accuracy across core and tricky questions."
@@ -191,15 +311,80 @@ class QuizZoneRepository(
     else -> "Needs Practice — Study every detailed solution below and retake the quiz."
   }
 
+  private fun deduplicateTopics(rawTopics: Sequence<String>): List<String> {
+    val seenKeys = HashSet<String>()
+    val result = ArrayList<String>()
+    for (topic in rawTopics) {
+      val trimmed = topic.trim()
+      if (trimmed.isEmpty()) continue
+      val key = normalizeTopicKey(trimmed)
+      if (key.isEmpty() || key == normalizeTopicKey(TOPIC_ALL)) continue
+      if (seenKeys.add(key)) result.add(trimmed)
+    }
+    return listOf(TOPIC_ALL) + result
+  }
+
+  private fun sampleFromPool(
+    pool: List<QuizZoneQuestion>,
+    requestedCount: Int,
+    randomize: Boolean,
+    random: Random,
+    recentlySeenIds: Set<String>
+  ): List<QuizZoneQuestion> {
+    if (pool.isEmpty() || requestedCount <= 0) return emptyList()
+    val target = requestedCount.coerceIn(1, pool.size)
+    val unseen = if (recentlySeenIds.isEmpty()) pool else pool.filter { it.id !in recentlySeenIds }
+    val seen = if (recentlySeenIds.isEmpty()) emptyList() else pool.filter { it.id in recentlySeenIds }
+    val ordered = if (randomize) {
+      unseen.shuffled(random) + seen.shuffled(random)
+    } else {
+      unseen + seen
+    }
+    return ordered.take(target)
+  }
+
   private fun filterPool(
     category: QuizZoneCategory,
     topicFilter: String,
-    difficultyFilter: QuizZoneDifficulty?
+    difficultyFilter: QuizZoneDifficulty?,
+    searchQuery: String = ""
+  ): List<QuizZoneQuestion> = applyFilters(
+    pool = questions.filter { it.category == category },
+    topicFilter = topicFilter,
+    difficultyFilter = difficultyFilter,
+    searchQuery = searchQuery
+  )
+
+  private fun applyFilters(
+    pool: List<QuizZoneQuestion>,
+    topicFilter: String,
+    difficultyFilter: QuizZoneDifficulty?,
+    searchQuery: String
   ): List<QuizZoneQuestion> {
-    return questions.filter { q ->
-      q.category == category &&
-        (topicFilter == TOPIC_ALL || q.topic == topicFilter) &&
-        (difficultyFilter == null || q.difficulty == difficultyFilter)
+    val targetTopicKey = normalizeTopicKey(topicFilter)
+    val matchAllTopics = targetTopicKey.isEmpty() || targetTopicKey == normalizeTopicKey(TOPIC_ALL)
+    val query = searchQuery.trim().lowercase()
+    return pool.filter { q ->
+      val topicOk = matchAllTopics || normalizeTopicKey(q.topic) == targetTopicKey
+      val diffOk = difficultyFilter == null || q.difficulty == difficultyFilter
+      val searchOk = query.isEmpty() ||
+        q.questionText.lowercase().contains(query) ||
+        q.topic.lowercase().contains(query) ||
+        q.category.displayName.lowercase().contains(query) ||
+        (q.codeSnippet?.lowercase()?.contains(query) == true) ||
+        q.options.any { it.lowercase().contains(query) }
+      topicOk && diffOk && searchOk
     }
   }
+}
+
+data class QuizZoneBrowseCategoryStats(
+  val category: QuizZoneBrowseCategory,
+  val totalQuestions: Int,
+  val attemptsCount: Int,
+  val bestPercentage: Int,
+  val uniqueQuestionsAnsweredCount: Int
+) {
+  val isCompleted: Boolean
+    get() = attemptsCount > 0
 }
