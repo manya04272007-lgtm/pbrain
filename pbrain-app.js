@@ -143,7 +143,7 @@ const PAGE_META = {
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
-  "quiz-zone": { title: "PBrain Quiz Zone", sub: "19 Subjects (2,156 Qs) + 10 Tech MCQ Banks (53 Qs)", tab: "practice" },
+  "quiz-zone": { title: "PBrain Quiz Zone", sub: "12 Categories • 2,156 Verified MCQs", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
   "linux-terminal": { title: "Linux CLI Simulator", sub: "15 Modules • Interactive Bash Sandbox • 24 Missions & 70 Command Guides", tab: "practice" },
@@ -476,7 +476,7 @@ function buildUrlHash() {
   }
   if (p === "quiz-zone") {
     const qz = typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState ? QuizZoneModule.getState() : null;
-    if (qz && qz.selectedSubject && qz.selectedSubject !== "all") return `#quiz-zone/${encodeURIComponent(qz.selectedSubject)}`;
+    if (qz && qz.stage && qz.stage !== "dashboard") return `#quiz-zone/${encodeURIComponent(qz.selectedSubject || "all")}`;
     return "#quiz-zone";
   }
   if (p === "compiler") {
@@ -1914,8 +1914,8 @@ if (typeof window !== "undefined") {
           QuizZoneModule.backToHub();
           return;
         }
-        if (qz && qz.selectedSubject && qz.selectedSubject !== "all" && QuizZoneModule.pickSubject) {
-          QuizZoneModule.pickSubject("all");
+        if (qz && qz.stage === "category" && QuizZoneModule.backToDashboard) {
+          QuizZoneModule.backToDashboard();
           return;
         }
       }

@@ -636,49 +636,132 @@
           </div>
         </section>
 
-        <!-- 8. 16-SUBJECT QUIZ ZONE + 10-SUBJECT TECH MCQs SCREEN -->
+        <!-- 8. CATEGORY-BASED QUIZ ZONE (12 Categories • 2,156 MCQs + All Questions) -->
         <section class="page" id="page-quiz-zone" aria-label="Quiz Zone Page">
-          <div class="page-inner">
-            <div id="qzHubView" style="display:flex;flex-direction:column;gap:14px;">
-              <div class="card">
-                <div class="section-head" style="flex-wrap:wrap;gap:10px;">
-                  <div style="flex:1;min-width:200px;">
-                    <div class="section-title">PBrain Quiz Zone</div>
-                    <div class="section-sub" id="qzSelectedLabel">All 19 Subjects (2156 Qs) • Difficulty: All</div>
+          <div class="page-inner qz-shell">
+            <!-- DASHBOARD VIEW (Direct Entry — No Course Selection) -->
+            <div id="qzHubView" class="qz-hub-view">
+              <div class="qz-hero">
+                <div class="qz-hero-bg" aria-hidden="true"></div>
+                <div class="qz-hero-content">
+                  <div class="qz-hero-top">
+                    <span class="qz-brand-pill">PBRAIN • QUIZ ZONE</span>
+                    <button class="qz-hero-bank-btn" id="qzTechBankToggle" onclick="QuizZoneModule.toggleTechMcqBank()" type="button">Tech MCQs (53)</button>
                   </div>
-                  <button class="btn btn-indigo" id="qzStartBtn" onclick="QuizZoneModule.start()" type="button">▶ Start Timed Quiz</button>
+                  <h2 class="qz-hero-title">Master Concepts by Category</h2>
+                  <p class="qz-hero-sub" id="qzHeroSub">Pick any topic below to browse verified MCQs, filter by difficulty, or launch a timed quiz instantly.</p>
+                  <div class="qz-hero-metrics">
+                    <div class="qz-metric-chip"><strong id="qzStatTotal">2,156</strong><span>Questions</span></div>
+                    <div class="qz-metric-chip"><strong>12</strong><span>Categories</span></div>
+                    <div class="qz-metric-chip"><strong id="qzStatAttempts">0</strong><span>Quizzes Taken</span></div>
+                  </div>
                 </div>
-                <div class="chip-row" id="qzModeChips"></div>
-                <div class="qz-config-group">
-                  <div class="qz-config-label">Difficulty Level</div>
-                  <div class="chip-row" id="qzDiffChips"></div>
-                </div>
-                <div class="qz-config-group" id="qzTopicWrap" style="display:none;">
-                  <div class="qz-config-label">Topic Focus</div>
-                  <div class="chip-row" id="qzTopicChips"></div>
-                </div>
-                <div class="qz-config-group">
-                  <div class="qz-config-label">Number of Questions</div>
-                  <div class="chip-row" id="qzCountChips"></div>
-                </div>
-                <div id="qzSetupNotice" style="display:none;"></div>
               </div>
-              <div class="grid-3" id="qzSubjectGrid"></div>
-              <div class="card"><div class="section-title">Recent Quiz Score History</div><div id="qzHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+
+              <!-- Quick Search across all questions -->
+              <div class="qz-dash-toolbar">
+                <div class="qz-search-box">
+                  <span class="qz-search-ico" aria-hidden="true">⌕</span>
+                  <input id="qzDashSearch" class="qz-search-input" type="search" placeholder="Search categories or jump to matching questions..." oninput="QuizZoneModule.onDashSearch(this.value)" onkeydown="if(event.key==='Enter'){QuizZoneModule.openAllWithSearch();}" aria-label="Search quiz categories or questions">
+                  <button id="qzDashSearchClear" class="qz-search-clear" type="button" style="display:none;" onclick="QuizZoneModule.onDashSearch('')" aria-label="Clear search">✕</button>
+                </div>
+                <button class="qz-all-cta" onclick="QuizZoneModule.openCategory('all')" type="button">
+                  <span>All Questions</span>
+                  <span class="qz-all-cta-count" id="qzAllCtaCount">2,156</span>
+                </button>
+              </div>
+
+              <!-- Category Grid (12 Categories + All Questions card) -->
+              <div class="qz-section-bar">
+                <div>
+                  <div class="qz-section-title" id="qzGridHeading">Quiz Categories</div>
+                  <div class="qz-section-sub" id="qzGridSub">Select a category to view its MCQ bank and start a quiz</div>
+                </div>
+                <button class="qz-reset-bank-btn" id="qzBackToMainBank" style="display:none;" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">← Back to 12 Categories</button>
+              </div>
+              <div class="qz-cat-grid" id="qzCategoryGrid" aria-label="Quiz categories"></div>
+
+              <!-- Recent Quiz Score History -->
+              <div class="qz-history-card">
+                <div class="qz-history-head">
+                  <div class="qz-section-title">Recent Quiz Score History</div>
+                  <span class="qz-history-hint" id="qzHistoryCount">0 Attempts</span>
+                </div>
+                <div id="qzHistoryList" class="qz-history-list"></div>
+              </div>
             </div>
 
-            <div class="card" id="qzActiveView" style="display:none;">
-              <div class="section-head" style="flex-wrap:wrap;gap:8px;align-items:center;">
-                <div style="flex:1;min-width:160px;">
-                  <div class="section-title" id="qzCounter">Question 1 of 10</div>
-                  <div class="section-sub" id="qzAnsweredMeta">0 answered</div>
+            <!-- CATEGORY QUESTION BROWSER & QUIZ CONFIG VIEW -->
+            <div id="qzCategoryView" class="qz-cat-view" style="display:none;">
+              <div class="qz-cat-banner" id="qzCatBanner">
+                <div class="qz-cat-banner-top">
+                  <button class="qz-back-btn" onclick="QuizZoneModule.backToDashboard()" type="button" aria-label="Back to quiz categories">← Categories</button>
+                  <span class="qz-cat-banner-badge" id="qzCatBannerCount">0 Qs</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="diff-badge" id="qzDiffBadge">Mixed</span>
+                <div class="qz-cat-banner-body">
+                  <div class="qz-cat-banner-icon" id="qzCatBannerIcon" aria-hidden="true"></div>
+                  <div class="qz-cat-banner-text">
+                    <h2 class="qz-cat-banner-title" id="qzCatBannerTitle">Category</h2>
+                    <p class="qz-cat-banner-desc" id="qzCatBannerDesc"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Start Quiz & Filter Panel -->
+              <div class="qz-panel">
+                <div class="qz-panel-top">
+                  <div class="qz-search-box">
+                    <span class="qz-search-ico" aria-hidden="true">⌕</span>
+                    <input id="qzSearchInput" class="qz-search-input" type="search" placeholder="Search questions, topics, or keywords..." oninput="QuizZoneModule.setSearch(this.value)" aria-label="Search questions in this category">
+                    <button id="qzSearchClear" class="qz-search-clear" type="button" style="display:none;" onclick="QuizZoneModule.setSearch('')" aria-label="Clear question search">✕</button>
+                  </div>
+                  <button class="qz-start-btn" id="qzStartBtn" onclick="QuizZoneModule.start()" type="button">▶ Start Quiz</button>
+                </div>
+
+                <div class="qz-filter-grid">
+                  <div class="qz-config-group">
+                    <div class="qz-config-label">Difficulty Filter</div>
+                    <div class="qz-chip-row" id="qzDiffChips"></div>
+                  </div>
+                  <div class="qz-config-group">
+                    <div class="qz-config-label">Quiz Length</div>
+                    <div class="qz-chip-row" id="qzCountChips"></div>
+                  </div>
+                </div>
+
+                <div class="qz-selected-meta" id="qzSelectedLabel">Loading questions...</div>
+                <div id="qzSetupNotice" style="display:none;"></div>
+              </div>
+
+              <!-- Filtered Question Bank Browser -->
+              <div class="qz-browser-head">
+                <div>
+                  <div class="qz-section-title">MCQ Question Bank</div>
+                  <div class="qz-section-sub" id="qzQuestionCountMeta">Showing 0 questions</div>
+                </div>
+                <div class="qz-browser-actions">
+                  <button class="qz-ghost-btn" id="qzToggleAnswersBtn" onclick="QuizZoneModule.toggleRevealAll()" type="button">Show Answers</button>
+                </div>
+              </div>
+              <div class="qz-question-list" id="qzQuestionList" aria-label="Category MCQ questions"></div>
+              <div class="qz-load-more-wrap" id="qzLoadMoreWrap" style="display:none;">
+                <button class="qz-load-more-btn" id="qzShowMoreBtn" onclick="QuizZoneModule.showMoreQuestions()" type="button">Load More Questions</button>
+              </div>
+            </div>
+
+            <!-- ACTIVE TIMED QUIZ VIEW -->
+            <div class="qz-panel qz-active-view" id="qzActiveView" style="display:none;">
+              <div class="qz-active-head">
+                <div style="flex:1;min-width:160px;">
+                  <div class="qz-section-title" id="qzCounter">Question 1 of 10</div>
+                  <div class="qz-section-sub" id="qzAnsweredMeta">0 answered</div>
+                </div>
+                <div class="qz-active-badges">
+                  <span class="qz-diff-pill" id="qzDiffBadge">Mixed</span>
                   <span class="qz-timer-badge" id="qzTimerBadge">⏱ 00:00</span>
                 </div>
               </div>
-              <div class="progress-track"><div class="progress-fill" id="qzProgress" style="width:0%;"></div></div>
+              <div class="qz-progress-track"><div class="qz-progress-fill" id="qzProgress" style="width:0%;"></div></div>
               <div class="qz-palette" id="qzPalette" aria-label="Question navigation palette"></div>
               <div class="qz-question-card">
                 <div class="qz-question-head">
@@ -686,36 +769,37 @@
                   <span class="qz-qtag" id="qzQuestionTag">Q1</span>
                 </div>
                 <div id="qzQuestionText" class="qz-question-text"></div>
-                <pre class="code-pre" id="qzCodeSnippet" style="display:none;"></pre>
+                <pre class="code-pre qz-code-pre" id="qzCodeSnippet" style="display:none;"></pre>
               </div>
               <div id="qzOptionsBox" class="qz-options-list"></div>
               <div id="qzFeedbackBox" class="qz-feedback-card" style="display:none;" role="status" aria-live="polite"></div>
               <div id="qzSubmitConfirmBox" class="qz-confirm-bar" style="display:none;" role="dialog" aria-label="Confirm quiz submission"></div>
               <div class="qz-action-bar">
-                <button class="btn btn-outline" onclick="QuizZoneModule.backToHub()" type="button">Exit</button>
+                <button class="qz-ghost-btn" onclick="QuizZoneModule.backToHub()" type="button">← Back</button>
                 <div class="qz-action-nav">
-                  <button class="btn btn-outline" id="qzPrevBtn" onclick="QuizZoneModule.prev()" type="button">← Prev</button>
-                  <button class="btn btn-outline" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
-                  <button class="btn btn-indigo" id="qzSubmitBtn" onclick="QuizZoneModule.requestSubmit()" type="button">Submit Quiz</button>
+                  <button class="qz-ghost-btn" id="qzPrevBtn" onclick="QuizZoneModule.prev()" type="button">← Prev</button>
+                  <button class="qz-ghost-btn" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
+                  <button class="qz-start-btn" id="qzSubmitBtn" onclick="QuizZoneModule.requestSubmit()" type="button">Submit Quiz</button>
                 </div>
               </div>
             </div>
 
-            <div class="card" id="qzResultView" style="display:none;">
-              <div class="section-head" style="flex-wrap:wrap;gap:10px;align-items:center;">
+            <!-- RESULT & REVIEW VIEW -->
+            <div class="qz-panel qz-result-view" id="qzResultView" style="display:none;">
+              <div class="qz-active-head">
                 <div style="flex:1;min-width:190px;">
-                  <div class="section-title" id="qzResultTitle">Quiz Results &amp; Review</div>
-                  <div class="section-sub" id="qzResultScore">0 / 0 (0%)</div>
+                  <div class="qz-section-title" id="qzResultTitle">Quiz Results &amp; Review</div>
+                  <div class="qz-section-sub" id="qzResultScore">0 / 0 (0%)</div>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn btn-indigo" id="qzRetakeBtn" onclick="QuizZoneModule.retake()" type="button">↻ Retake Quiz</button>
-                  <button class="btn btn-outline" onclick="QuizZoneModule.backToHub()" type="button">Back to Quiz Hub</button>
+                <div class="qz-active-badges">
+                  <button class="qz-start-btn" id="qzRetakeBtn" onclick="QuizZoneModule.retake()" type="button">↻ Retake Quiz</button>
+                  <button class="qz-ghost-btn" onclick="QuizZoneModule.backToHub()" type="button">← Back to Category</button>
                 </div>
               </div>
               <div id="qzResultBanner" style="display:none;"></div>
               <div id="qzResultStats" class="qz-stat-grid"></div>
-              <div class="chip-row" id="qzReviewFilters"></div>
-              <div id="qzReviewList" style="display:flex;flex-direction:column;gap:10px;"></div>
+              <div class="qz-chip-row" id="qzReviewFilters"></div>
+              <div id="qzReviewList" class="qz-review-list"></div>
             </div>
           </div>
         </section>
