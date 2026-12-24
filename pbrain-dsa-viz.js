@@ -663,7 +663,7 @@ const PBrainDsaViz = (() => {
           <strong style="font-size:0.82rem;">DSA Mastery: ${masteryPct}% Complete</strong>
           <span class="section-sub" style="font-weight:700;">Topics: ${topicsDone}/${totalTopics} • Solved: ${solvedCount}/${totalProblems}</span>
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${masteryPct}%;background:linear-gradient(90deg,#2563EB,#4F46E5);"></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${masteryPct}%;background:linear-gradient(90deg,#1E3A8A,#1D4ED8);"></div></div>
       </div>
     `;
   }
@@ -682,7 +682,7 @@ const PBrainDsaViz = (() => {
 
     host.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#4338CA;">
+        <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
           <div class="course-hero-top">
             <span class="course-hero-pill">Data Structures &amp; Algorithms • Full Course</span>
             <span class="course-hero-emblem" aria-hidden="true">DSA</span>

@@ -89,9 +89,6 @@ fun CppHomeTab(
         kicker = "COMPLETE C++ MASTERY • ZERO TO ADVANCED",
         title = "Master C++ Programming",
         description = "${viewModel.allLessons.size} step-by-step lessons, 100 practical programs & mini projects, live GCC 14.1.0 compiler, coding practice grader, quizzes & 100 interview Q&As.",
-        primaryColor = Color(0xFF4C1D95),
-        secondaryColor = Color(0xFF6D28D9),
-        accentColor = Color(0xFFA78BFA),
         badgeText = "C++",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
@@ -101,8 +98,6 @@ fun CppHomeTab(
         ),
         ctaLabel = "Continue: $resumeLessonTitle",
         ctaTestTag = "cpp_resume_lesson_button",
-        ctaContainerColor = Color(0xFF10B981),
-        ctaContentColor = Color.White,
         onCtaClick = {
           if (onResumeLastLessonClick != null) {
             onResumeLastLessonClick(resumeLessonId)

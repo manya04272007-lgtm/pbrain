@@ -342,9 +342,6 @@ private fun DsaVisualHomeTab(
       kicker = "DSA INFORMATION & INTERACTIVE VISUAL ZONE",
       title = "Learn Every Data Structure & Algorithm Visually",
       description = "Step through ${DsaTopicId.entries.size} animated structures, inspect Big-O time & space complexity, run examples in C, C++, Java & Python, and practice $totalProblems graded problems.",
-      primaryColor = Color(0xFF1E3A8A),
-      secondaryColor = Color(0xFF4338CA),
-      accentColor = Color(0xFF60A5FA),
       badgeText = "DSA",
       metrics = listOf(
         CourseHeroMetric("${DsaTopicId.entries.size} Visual Topics"),

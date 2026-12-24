@@ -61,23 +61,29 @@ data class CourseWorkspaceFeature(
   val onClick: () -> Unit
 )
 
+val UniversalCourseHeroPrimary = Color(0xFF1E3A8A)
+val UniversalCourseHeroSecondary = Color(0xFF1D4ED8)
+val UniversalCourseHeroAccent = Color(0xFF60A5FA)
+val UniversalCourseCtaContainer = Color(0xFFF59E0B)
+val UniversalCourseCtaContent = Color(0xFF0F172A)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CourseDashboardHeroCard(
   kicker: String,
   title: String,
   description: String,
-  primaryColor: Color,
-  secondaryColor: Color,
-  accentColor: Color,
   ctaLabel: String,
   ctaTestTag: String,
   onCtaClick: () -> Unit,
   modifier: Modifier = Modifier,
+  primaryColor: Color = UniversalCourseHeroPrimary,
+  secondaryColor: Color = UniversalCourseHeroSecondary,
+  accentColor: Color = UniversalCourseHeroAccent,
   badgeText: String? = null,
   metrics: List<CourseHeroMetric> = emptyList(),
-  ctaContainerColor: Color = Color(0xFFF59E0B),
-  ctaContentColor: Color = Color(0xFF0F172A),
+  ctaContainerColor: Color = UniversalCourseCtaContainer,
+  ctaContentColor: Color = UniversalCourseCtaContent,
   secondaryCtaLabel: String? = null,
   secondaryCtaIcon: ImageVector? = null,
   secondaryCtaTestTag: String? = null,

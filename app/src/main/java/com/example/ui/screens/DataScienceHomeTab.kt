@@ -88,9 +88,6 @@ fun DataScienceHomeTab(
         kicker = "COMPLETE 50-TOPIC DATA SCIENCE & ML TRACK",
         title = "Master Complete Data Science",
         description = "${viewModel.allLessons.size} structured lessons from Statistics & Cleaning to Python, R, SQL, Deep Learning & NLP, ${viewModel.allPrograms.size} code programs, ${viewModel.miniProjects.size} portfolio projects, ${viewModel.allQuizQuestions.size} MCQs & live Python/R/SQL sandbox.",
-        primaryColor = Color(0xFF064E3B),
-        secondaryColor = Color(0xFF047857),
-        accentColor = Color(0xFF10B981),
         badgeText = "DS",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
@@ -100,8 +97,6 @@ fun DataScienceHomeTab(
         ),
         ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
         ctaTestTag = "ds_resume_button",
-        ctaContainerColor = Color.White,
-        ctaContentColor = Color(0xFF065F46),
         onCtaClick = { viewModel.resumeLastLesson() }
       )
     }

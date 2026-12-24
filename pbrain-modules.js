@@ -2859,7 +2859,7 @@ const CyberModule = (() => {
       } else {
         activeInfoTopicNumber = null;
         body.innerHTML = `
-          <div class="course-hero-banner" style="--hero-bg:#134E4A;--hero-bg-end:#0D9488;">
+          <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
             <div class="course-hero-top">
               <span class="course-hero-pill">Cyber Security Mastery • Beginner to Advanced</span>
               <span class="course-hero-emblem" aria-hidden="true">Sec</span>

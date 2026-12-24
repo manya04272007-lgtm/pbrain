@@ -88,9 +88,6 @@ fun HtmlCssHomeTab(
         kicker = "WHATWG HTML5 & MODERN CSS3 STUDIO",
         title = "Master Complete Web Design",
         description = "${viewModel.htmlLessons.size} HTML lessons + ${viewModel.cssLessons.size} CSS lessons (${viewModel.allLessons.size} total), ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} website projects, ${viewModel.allQuizQuestions.size} quizzes, ${viewModel.allInterviewQuestions.size} interview Q&As & Live Preview Editor.",
-        primaryColor = Color(0xFF881337),
-        secondaryColor = Color(0xFFE11D48),
-        accentColor = Color(0xFFFB7185),
         badgeText = "Web",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
@@ -100,8 +97,6 @@ fun HtmlCssHomeTab(
         ),
         ctaLabel = "Continue: ${resumeLesson.topicName}",
         ctaTestTag = "html_css_resume_button",
-        ctaContainerColor = Color.White,
-        ctaContentColor = Color(0xFF9F1239),
         onCtaClick = { viewModel.resumeLastLesson() }
       )
     }

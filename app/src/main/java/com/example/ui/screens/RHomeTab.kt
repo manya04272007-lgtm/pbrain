@@ -86,9 +86,6 @@ fun RHomeTab(
         kicker = "COMPLETE R PROGRAMMING • BEGINNER TO ADVANCED",
         title = "Master R Programming & Data Science",
         description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allPrograms.size} practical programs, graded R coding practice, ${viewModel.allQuizQuestions.size} MCQs, ${viewModel.allInterviewQuestions.size} interview Q&As & live R compiler.",
-        primaryColor = Color(0xFF4C1D95),
-        secondaryColor = Color(0xFF0284C7),
-        accentColor = Color(0xFF38BDF8),
         badgeText = "R",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),

@@ -86,9 +86,6 @@ fun PythonHomeTab(
         kicker = "COMPLETE PYTHON MASTERY • BEGINNER TO ADVANCED",
         title = "Master Python Programming",
         description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} complete mini projects, live Python 3 compiler, test-case practice grader, quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
-        primaryColor = Color(0xFF064E3B),
-        secondaryColor = Color(0xFF059669),
-        accentColor = Color(0xFF34D399),
         badgeText = "Py",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),

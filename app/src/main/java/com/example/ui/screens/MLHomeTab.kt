@@ -87,9 +87,6 @@ fun MLHomeTab(
         kicker = "COMPLETE MACHINE LEARNING • 11 MODULES",
         title = "Master Machine Learning",
         description = "${viewModel.allLessons.size} comprehensive lessons across 11 modules, 30 Python ML programs, 10 end-to-end projects, live-graded practice problems, 45 quizzes & 26 interview Q&As.",
-        primaryColor = Color(0xFF881337),
-        secondaryColor = Color(0xFFBE123C),
-        accentColor = Color(0xFFFB7185),
         badgeText = "ML",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),

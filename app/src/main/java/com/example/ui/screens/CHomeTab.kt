@@ -86,9 +86,6 @@ fun CHomeTab(
         kicker = "COMPLETE C MASTERY • BEGINNER TO ADVANCED",
         title = "Master C Programming",
         description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allStructuredPrograms.size} practical programs, ${viewModel.miniProjects.size} C mini projects, live GCC compiler, graded practice, quizzes, Kannada explanations & 100 interview Q&As.",
-        primaryColor = Color(0xFF1E3A8A),
-        secondaryColor = Color(0xFF1D4ED8),
-        accentColor = Color(0xFF60A5FA),
         badgeText = "C",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),

@@ -435,7 +435,7 @@ const PBrainCourseHub = (() => {
       coursePracticeList.length ? `${coursePracticeList.length} Practice` : ""
     ].filter(Boolean);
     const heroHtml = `
-      <div class="course-hero-banner" style="--hero-bg:${escapeHtml(accent)};--hero-bg-end:#0f172a;">
+      <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
         <div class="course-hero-top">
           <span class="course-hero-kicker">${escapeHtml(trackMeta.category)} • ${escapeHtml(trackMeta.level)}</span>
           <span class="course-hero-emblem" aria-hidden="true">${escapeHtml(trackMeta.short || trackMeta.title.slice(0, 3))}</span>
@@ -1293,7 +1293,6 @@ const PBrainCourseHub = (() => {
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${trackId === "r_programming" ? `<button class="chip" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 Open 12 R Graph Labs</button>` : ""}
-          <button class="chip" onclick="openCoursePractice('${escapeHtml(trackId)}', '${escapeHtml(cur.id)}')" type="button">⚡ Full Practice Zone (Incl. Bug &amp; Output Drills) →</button>
         </div>
       </div>`;
 
@@ -2036,19 +2035,19 @@ const PBrainCourseHub = (() => {
 
     const tabs = [{ id: "home", label: "Home" }];
     if (lessons.length) tabs.push({ id: "lessons", label: `Lessons (${lessons.length})` });
-    if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice Zone (${coursePracticeList.length})` });
+    if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
+    if (projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
+    if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice (${coursePracticeList.length})` });
+    const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
+    if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
+    if (interviews.length || mappedIvCats.length) tabs.push({ id: "interviews", label: `Interview Q&A (${mappedIvCats.length ? `${mappedIvCats.length * 50}` : interviews.length})` });
     if (trackMeta.id === "lang_java" && frameworks.length) tabs.push({ id: "frameworks", label: `Frameworks (${frameworks.length})` });
     if (trackMeta.id === "lang_html_css") tabs.push({ id: "editor", label: "Live Editor" });
     if (trackMeta.id === "data_science") tabs.push({ id: "sandbox", label: "Analytics Sandbox" });
     if (rVizExamples.length) tabs.push({ id: "visuals", label: `Graphs & ggplot2 (${rVizExamples.length})` });
     if (trackMeta.id === "linux" && commands.length) tabs.push({ id: "commands", label: `Commands (${commands.length})` });
     if (trackMeta.id === "linux") tabs.push({ id: "terminal", label: "Terminal" });
-    if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
-    if (projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
     if (tests.length) tabs.push({ id: "tests", label: `Tests (${tests.length})` });
-    const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
-    if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
-    if (interviews.length || mappedIvCats.length) tabs.push({ id: "interviews", label: `Interviews (${mappedIvCats.length ? `${mappedIvCats.length * 50} MCQs` : interviews.length})` });
     if (hasEmbeddedCompiler) tabs.push({ id: "compiler", label: "Compiler" });
 
     if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
@@ -2063,7 +2062,7 @@ const PBrainCourseHub = (() => {
           <span><strong>Course Progress:</strong> ${doneLessonsCount} / ${totalLessonsCount} Lessons Completed</span>
           <span class="learn-hub-pct">${coursePct}%</span>
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:${escapeHtml(trackMeta.color || "var(--blue)")};"></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:linear-gradient(90deg,#1E3A8A,#1D4ED8);"></div></div>
         <div class="learn-hub-stats-row">
           ${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
           ${coursePracticeList.length ? `<span>⚡ ${coursePracticeList.length} Practice Exercises</span>` : ""}

@@ -93,9 +93,6 @@ fun AiHomeTab(
       kicker = "COMPLETE ARTIFICIAL INTELLIGENCE • 15 MODULES",
       title = "Master Artificial Intelligence",
       description = "${viewModel.allLessons.size} comprehensive lessons across 15 modules, 30 Python AI programs, 15 college-level projects, live-graded coding practice, 45 quizzes & 30 interview Q&As.",
-      primaryColor = Color(0xFF1E1B4B),
-      secondaryColor = Color(0xFF4338CA),
-      accentColor = Color(0xFFF59E0B),
       badgeText = "AI",
       metrics = listOf(
         CourseHeroMetric("${viewModel.allLessons.size} Topics"),

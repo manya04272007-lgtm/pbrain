@@ -89,9 +89,6 @@ fun JavaHomeTab(
         kicker = "COMPLETE JAVA MASTERY • ${info.defaultTargetVersion.uppercase()}",
         title = "Master Modern Java Programming",
         description = "${viewModel.allLessons.size} structured lessons (Java 25 LTS default & Java 27 updates), 100 practical programs, 10 mini projects, 12 frameworks, live Java compiler, graded practice, 45 quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
-        primaryColor = Color(0xFF78350F),
-        secondaryColor = Color(0xFFD97706),
-        accentColor = Color(0xFFFBBF24),
         badgeText = "Java",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),

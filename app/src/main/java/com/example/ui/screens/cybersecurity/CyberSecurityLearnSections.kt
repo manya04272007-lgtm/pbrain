@@ -104,9 +104,6 @@ fun CyberInfoZoneTab(
         kicker = "CYBER SECURITY MASTERY • BEGINNER TO ADVANCED",
         title = info.headline,
         description = info.introduction,
-        primaryColor = Color(0xFF134E4A),
-        secondaryColor = Color(0xFF0D9488),
-        accentColor = Color(0xFF2DD4BF),
         badgeText = "Sec",
         metrics = listOf(
           CourseHeroMetric("${info.topics.size} Core Topics"),

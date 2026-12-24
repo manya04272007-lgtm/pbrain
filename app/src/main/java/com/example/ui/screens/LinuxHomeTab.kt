@@ -104,9 +104,6 @@ fun LinuxHomeTab(
         kicker = "COMPLETE LINUX PROGRAMMING • 16 MODULES + GIT",
         title = "Master Linux, Bash & POSIX C",
         description = info.courseSubtitle,
-        primaryColor = Color(0xFF0F172A),
-        secondaryColor = Color(0xFF0E7490),
-        accentColor = Color(0xFF22D3EE),
         badgeText = "CLI",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Topics"),
