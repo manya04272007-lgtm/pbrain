@@ -11,6 +11,7 @@ import com.example.data.PbrainRepository
 import com.example.model.CCourseTab
 import com.example.model.CExerciseLevel
 import com.example.model.CQuestionType
+import com.example.model.DsaCourseTab
 import com.example.model.MindFreshTab
 import com.example.model.PracticeMode
 import com.example.model.QuizMode
@@ -340,6 +341,52 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     val linuxScreen = vm.uiState.value.currentScreen
     assertTrue(linuxScreen is Screen.LinuxCourse)
+  }
+
+  @Test
+  fun `verify restored home practice zone omits hub and navigates all cards`() {
+    val vm = PbrainViewModel()
+    composeTestRule.setContent {
+      HomeScreen(
+        viewModel = vm,
+        uiState = vm.uiState.value
+      )
+    }
+    composeTestRule.waitForIdle()
+
+    val removedHubTags = listOf(
+      "coding_practice_hub_card",
+      "hub_see_all_btn",
+      "home_hub_quick_start_btn",
+      "home_daily_challenge_card",
+      "hub_coding_journey_card",
+      "hub_search_input",
+      "hub_lang_c",
+      "hub_lang_python",
+      "hub_lang_sql_dbms",
+      "hub_lang_ai"
+    )
+    removedHubTags.forEach { tag ->
+      composeTestRule.onNodeWithTag(tag).assertDoesNotExist()
+    }
+
+    composeTestRule.onNodeWithTag("practice_zone_row").performScrollTo().assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("card_coding_problems").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS), vm.uiState.value.currentScreen)
+
+    composeTestRule.onNodeWithTag("card_find_bug").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(Screen.CodingPractice(PracticeMode.FIND_THE_BUG), vm.uiState.value.currentScreen)
+
+    composeTestRule.onNodeWithTag("card_guess_output").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT), vm.uiState.value.currentScreen)
+
+    composeTestRule.onNodeWithTag("home_dsa_practice_card").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(Screen.DsaCourse(initialTab = DsaCourseTab.PRACTICE), vm.uiState.value.currentScreen)
   }
 
   @Test
