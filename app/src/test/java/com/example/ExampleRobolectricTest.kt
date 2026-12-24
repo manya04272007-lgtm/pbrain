@@ -265,9 +265,9 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("programming_languages_row").assertIsDisplayed()
 
-    composeTestRule.onNodeWithTag("practice_zone_row").performScrollTo()
+    composeTestRule.onNodeWithTag("home_dsa_practice_card").performScrollTo()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("practice_zone_row").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("home_dsa_practice_card").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("home_quiz_zone_card").performScrollTo()
     composeTestRule.waitForIdle()
@@ -370,23 +370,22 @@ class ExampleRobolectricTest {
       composeTestRule.onNodeWithTag(tag).assertDoesNotExist()
     }
 
-    composeTestRule.onNodeWithTag("practice_zone_row").performScrollTo().assertIsDisplayed()
-
-    composeTestRule.onNodeWithTag("card_coding_problems").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS), vm.uiState.value.currentScreen)
-
-    composeTestRule.onNodeWithTag("card_find_bug").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(Screen.CodingPractice(PracticeMode.FIND_THE_BUG), vm.uiState.value.currentScreen)
-
-    composeTestRule.onNodeWithTag("card_guess_output").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT), vm.uiState.value.currentScreen)
+    composeTestRule.onNodeWithTag("practice_zone_row").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("card_coding_problems").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("card_find_bug").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("card_guess_output").assertDoesNotExist()
 
     composeTestRule.onNodeWithTag("home_dsa_practice_card").performScrollTo().performClick()
     composeTestRule.waitForIdle()
     assertEquals(Screen.DsaCourse(initialTab = DsaCourseTab.PRACTICE), vm.uiState.value.currentScreen)
+
+    // Verify all three practice modes remain accessible via dedicated Practice Zone routes
+    vm.navigateTo(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS))
+    assertEquals(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS), vm.uiState.value.currentScreen)
+    vm.navigateTo(Screen.CodingPractice(PracticeMode.FIND_THE_BUG))
+    assertEquals(Screen.CodingPractice(PracticeMode.FIND_THE_BUG), vm.uiState.value.currentScreen)
+    vm.navigateTo(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT))
+    assertEquals(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT), vm.uiState.value.currentScreen)
   }
 
   @Test

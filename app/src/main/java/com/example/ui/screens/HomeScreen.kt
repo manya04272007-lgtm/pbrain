@@ -555,55 +555,6 @@ private fun HomeScreenContent(
             modifier = Modifier.padding(horizontal = 16.dp)
           )
 
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp)
-              .height(IntrinsicSize.Max)
-              .testTag("practice_zone_row"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            ZoneActionCard(
-              title = "Coding Problems",
-              subtitle = "Solve & improve",
-              icon = Icons.Default.Extension,
-              iconTint = Color(0xFF2563EB),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF2563EB),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.CODING_PROBLEMS)) },
-              testTag = "card_coding_problems",
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Find the Bug",
-              subtitle = "Spot the error",
-              icon = Icons.Default.BugReport,
-              iconTint = Color(0xFF7C3AED),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF7C3AED),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.FIND_THE_BUG)) },
-              testTag = "card_find_bug",
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            )
-            ZoneActionCard(
-              title = "Guess the Output",
-              subtitle = "Predict the result",
-              icon = Icons.Default.Terminal,
-              iconTint = Color(0xFF4F46E5),
-              cardBackground = MaterialTheme.colorScheme.surface,
-              arrowTint = Color(0xFF4F46E5),
-              onClick = { viewModel.navigateTo(Screen.CodingPractice(PracticeMode.GUESS_THE_OUTPUT)) },
-              testTag = "card_guess_output",
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-            )
-          }
-
           Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
