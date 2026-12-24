@@ -1864,7 +1864,7 @@ const PBrainCourseHub = (() => {
             <button class="btn btn-outline" style="min-height:42px;" data-testid="topic_back_btn" onclick="PBrainCourseHub.backToTopics()" type="button">← Back to Topics</button>
             <div class="topic-nav-crumbs">
               <span class="diff-badge">${escapeHtml(trackMeta.short)}</span>
-              <span class="section-sub" style="font-weight:700;">Topic ${selectedLessonIdx + 1} of ${filteredLen}</span>
+              <span class="section-sub" style="font-weight:700;">Lesson ${resolvedIdx + 1} of ${(courseData && Array.isArray(courseData.lessons)) ? courseData.lessons.length : filteredLen} • ${isDone ? "✓ Completed" : "In Progress"}</span>
             </div>
           </div>
           <div class="topic-nav-actions">
@@ -1901,10 +1901,11 @@ const PBrainCourseHub = (() => {
             ${l.commandDescription ? `<div class="sample-box" style="margin-top:8px;font-size:0.8rem;color:var(--text-secondary);"><strong>Command Purpose:</strong> ${escapeHtml(l.commandDescription)}</div>` : ""}
           </div>` : ""}
 
-        ${(l.syntax || (Array.isArray(l.commandOptions) && l.commandOptions.length)) ? `
+        ${(l.syntax || l.syntaxExplanation || (Array.isArray(l.commandOptions) && l.commandOptions.length)) ? `
           <div class="topic-section-card">
-            <div class="topic-section-heading"><span>Syntax &amp; Rules</span></div>
+            <div class="topic-section-heading"><span>Syntax &amp; Explanation</span></div>
             ${l.syntax ? `<pre class="code-pre">${escapeHtml(l.syntax)}</pre>` : ""}
+            ${l.syntaxExplanation ? `<p style="font-size:0.81rem;color:var(--text-secondary);line-height:1.58;margin:8px 0 0;white-space:pre-wrap;">${escapeHtml(l.syntaxExplanation)}</p>` : ""}
             ${renderBullets("Command Options & Flags", l.commandOptions)}
           </div>` : ""}
 
@@ -1954,6 +1955,14 @@ const PBrainCourseHub = (() => {
 
         ${renderTopicInterviewQuestions(l.interviewQuestions)}
         ${mcqsHtml}
+
+        ${(Array.isArray(l.quickRevision) && l.quickRevision.length) ? `
+          <div class="topic-section-card topic-revision-card" data-testid="topic_quick_revision_card">
+            <div class="topic-section-heading"><span>⚡ Quick Revision (${l.quickRevision.length} Key Takeaways)</span></div>
+            <ul class="topic-objectives-list">
+              ${l.quickRevision.map(item => `<li>${escapeHtml(typeof item === "string" ? item : formatPairItem(item))}</li>`).join("")}
+            </ul>
+          </div>` : ""}
 
         <div class="topic-footer-nav">
           <button class="btn btn-outline" style="min-height:46px;" onclick="PBrainCourseHub.backToTopics()" type="button">← Back to Topics</button>

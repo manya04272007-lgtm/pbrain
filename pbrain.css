@@ -3480,6 +3480,14 @@ body.dark .topic-objectives-card {
 body.dark .topic-mistakes-card {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), transparent 65%), var(--bg-surface);
 }
+.topic-revision-card {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.06), transparent 65%), var(--bg-surface);
+  border-color: rgba(5, 150, 105, 0.28);
+}
+body.dark .topic-revision-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), transparent 65%), var(--bg-surface);
+  border-color: rgba(52, 211, 153, 0.34);
+}
 
 @media (max-width: 720px) {
   .topics-directory-grid {
