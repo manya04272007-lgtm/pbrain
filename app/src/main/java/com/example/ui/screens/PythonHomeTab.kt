@@ -54,6 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.PythonCourseTab
 import com.example.model.PythonLevel
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.PythonCourseUiState
 import com.example.ui.viewmodel.PythonCourseViewModel
 
@@ -77,136 +82,95 @@ fun PythonHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF065F46)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFF059669)
-          ) {
-            Text(
-              text = "COMPLETE PYTHON MASTERY • BEGINNER TO ADVANCED",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Python Programming",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} structured lessons, 100 practical programs, 10 complete mini projects, live Python 3 compiler, test-case practice grader, quizzes, and 100 interview Q&As.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFD1FAE5)
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("py_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE PYTHON MASTERY • BEGINNER TO ADVANCED",
+        title = "Master Python Programming",
+        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} complete mini projects, live Python 3 compiler, test-case practice grader, quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
+        primaryColor = Color(0xFF064E3B),
+        secondaryColor = Color(0xFF059669),
+        accentColor = Color(0xFF34D399),
+        badgeText = "Py",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.miniProjects.size} Projects"),
+          CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
+        ),
+        ctaLabel = "Continue: ${resumeLesson.topicName}",
+        ctaTestTag = "py_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Quick Hub Navigation Cards
     item {
-      Text(
-        text = "Python Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "Python Learning Workspace",
+        subtitle = "Explore lessons, programs, projects, grader, quizzes & live Python 3"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          PyHomeActionTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Complete Python Tutorial",
             subtitle = "${viewModel.allLessons.size} Structured Lessons",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(PythonCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_lessons")
-          )
-          PyHomeActionTile(
+            testTag = "py_home_tile_lessons",
+            onClick = { onOpenTab(PythonCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "100 Practical Programs",
             subtitle = "Basic to OOP & Async",
             icon = Icons.Default.Code,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(PythonCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          PyHomeActionTile(
+            testTag = "py_home_tile_programs",
+            onClick = { onOpenTab(PythonCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "10 Mini Projects",
             subtitle = "Step-by-Step + Full Code",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF0284C7),
-            onClick = { onOpenTab(PythonCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_projects")
-          )
-          PyHomeActionTile(
+            testTag = "py_home_tile_projects",
+            onClick = { onOpenTab(PythonCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Python Coding Practice",
             subtitle = "12 Challenges + Grader",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(PythonCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_practice")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          PyHomeActionTile(
+            testTag = "py_home_tile_practice",
+            onClick = { onOpenTab(PythonCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "Python Quizzes",
             subtitle = "45 Level-wise MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(PythonCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_quiz")
-          )
-          PyHomeActionTile(
+            testTag = "py_home_tile_quiz",
+            onClick = { onOpenTab(PythonCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "100+ Interview Q&A",
             subtitle = "23 Core Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(PythonCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("py_home_tile_interview")
+            testTag = "py_home_tile_interview",
+            onClick = { onOpenTab(PythonCourseTab.INTERVIEW) }
           )
-        }
-        PyHomeActionTile(
+        ),
+        wideTrailingFeature = CourseWorkspaceFeature(
           title = "Python Code Editor & Live Compiler",
           subtitle = "Syntax highlighting, line numbers, auto-indent, custom stdin & Judge0 Python 3",
           icon = Icons.Default.Terminal,
           accent = Color(0xFF0F172A),
-          onClick = { onOpenTab(PythonCourseTab.COMPILER) },
-          modifier = Modifier.fillMaxWidth().testTag("py_home_tile_compiler")
+          testTag = "py_home_tile_compiler",
+          onClick = { onOpenTab(PythonCourseTab.COMPILER) }
         )
-      }
+      )
     }
 
     // Learning Levels: Beginner, Intermediate, Advanced

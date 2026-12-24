@@ -57,6 +57,11 @@ import androidx.compose.ui.unit.sp
 import com.example.model.LinuxCourseTab
 import com.example.model.LinuxLevel
 import com.example.model.LinuxModule
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.LinuxCourseUiState
 import com.example.ui.viewmodel.LinuxCourseViewModel
 
@@ -95,134 +100,90 @@ fun LinuxHomeTab(
     verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          LinuxPillBadge(
-            text = "COMPLETE LINUX PROGRAMMING • 16 MODULES + GIT",
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary
-          )
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Linux, Bash & POSIX C",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = info.courseSubtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .minimumInteractiveComponentSize()
-              .testTag("linux_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Resume lesson", modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontWeight = FontWeight.Bold
-            )
-          }
-          Spacer(modifier = Modifier.height(8.dp))
-          OutlinedButton(
-            onClick = onOpenCliSimulator,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .minimumInteractiveComponentSize()
-              .testTag("open_cli_simulator_from_hub_button")
-          ) {
-            Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Launch Interactive CLI Practice Simulator", fontWeight = FontWeight.SemiBold)
-          }
-        }
-      }
-    }
-
-    item {
-      Text(
-        text = "Linux Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE LINUX PROGRAMMING • 16 MODULES + GIT",
+        title = "Master Linux, Bash & POSIX C",
+        description = info.courseSubtitle,
+        primaryColor = Color(0xFF0F172A),
+        secondaryColor = Color(0xFF0E7490),
+        accentColor = Color(0xFF22D3EE),
+        badgeText = "CLI",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Topics"),
+          CourseHeroMetric("${viewModel.allCommands.size} Commands"),
+          CourseHeroMetric("35 Programs"),
+          CourseHeroMetric("15 Projects")
+        ),
+        ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
+        ctaTestTag = "linux_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() },
+        secondaryCtaLabel = "Launch Interactive CLI Practice Simulator",
+        secondaryCtaIcon = Icons.Default.Terminal,
+        secondaryCtaTestTag = "open_cli_simulator_from_hub_button",
+        onSecondaryCtaClick = onOpenCliSimulator
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          LinuxHomeTile(
+      CourseWorkspaceSectionHeader(
+        title = "Linux Learning Workspace",
+        subtitle = "Open topics, command reference, Bash/C programs, projects & quizzes"
+      )
+    }
+
+    item {
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "376 Topics",
             subtitle = "16 Modules + Git • Beg–Exp",
             icon = Icons.AutoMirrored.Filled.MenuBook,
-            accent = MaterialTheme.colorScheme.primary,
-            onClick = { onOpenTab(LinuxCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_lessons")
-          )
-          LinuxHomeTile(
+            accent = Color(0xFF0284C7),
+            testTag = "linux_home_tile_lessons",
+            onClick = { onOpenTab(LinuxCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allCommands.size} Commands",
             subtitle = "Searchable CLI & Bash",
             icon = Icons.Default.Terminal,
-            accent = MaterialTheme.colorScheme.secondary,
-            onClick = { onOpenTab(LinuxCourseTab.COMMANDS) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_commands")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          LinuxHomeTile(
+            accent = Color(0xFF0F766E),
+            testTag = "linux_home_tile_commands",
+            onClick = { onOpenTab(LinuxCourseTab.COMMANDS) }
+          ),
+          CourseWorkspaceFeature(
             title = "35 Programs",
             subtitle = "Bash & C POSIX Code",
             icon = Icons.Default.Code,
-            accent = MaterialTheme.colorScheme.tertiary,
-            onClick = { onOpenTab(LinuxCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_programs")
-          )
-          LinuxHomeTile(
+            accent = Color(0xFF4F46E5),
+            testTag = "linux_home_tile_programs",
+            onClick = { onOpenTab(LinuxCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "15 Projects",
             subtitle = "SRE, Security & IPC",
             icon = Icons.Default.RocketLaunch,
-            accent = MaterialTheme.colorScheme.primary,
-            onClick = { onOpenTab(LinuxCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_projects")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          LinuxHomeTile(
+            accent = Color(0xFF059669),
+            testTag = "linux_home_tile_projects",
+            onClick = { onOpenTab(LinuxCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Practice & Quizzes",
             subtitle = "12 Graded • 30 MCQs",
             icon = Icons.Default.Quiz,
-            accent = MaterialTheme.colorScheme.secondary,
-            onClick = { onOpenTab(LinuxCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_practice")
-          )
-          LinuxHomeTile(
+            accent = Color(0xFFD97706),
+            testTag = "linux_home_tile_practice",
+            onClick = { onOpenTab(LinuxCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "Interview & Terminal",
             subtitle = "30 Q&As • Bash + GCC",
             icon = Icons.Default.QuestionAnswer,
-            accent = MaterialTheme.colorScheme.tertiary,
-            onClick = { onOpenTab(LinuxCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("linux_home_tile_interview")
+            accent = Color(0xFFE11D48),
+            testTag = "linux_home_tile_interview",
+            onClick = { onOpenTab(LinuxCourseTab.INTERVIEW) }
           )
-        }
-      }
+        )
+      )
     }
 
     item {

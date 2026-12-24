@@ -2623,7 +2623,7 @@ const CyberModule = (() => {
     ];
     el.innerHTML = tabs.map(t =>
       `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="CyberModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
-    ).join("") + `<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('cyber_security')" type="button">⚡ Cyber Practice Zone →</button>`;
+    ).join("");
 
     const toolsRow = document.getElementById("cyberToolsWidgetsRow");
     if (toolsRow) {
@@ -2859,46 +2859,74 @@ const CyberModule = (() => {
       } else {
         activeInfoTopicNumber = null;
         body.innerHTML = `
-          <div class="course-hero-banner" style="--hero-bg:#0F766E;--hero-bg-end:#0D9488;">
-            <span class="course-hero-pill">CYBER SECURITY MASTERY • BEGINNER TO ADVANCED</span>
+          <div class="course-hero-banner" style="--hero-bg:#134E4A;--hero-bg-end:#0D9488;">
+            <div class="course-hero-top">
+              <span class="course-hero-pill">Cyber Security Mastery • Beginner to Advanced</span>
+              <span class="course-hero-emblem" aria-hidden="true">Sec</span>
+            </div>
             <h2 class="course-hero-title">Defensive Cyber Security &amp; AppSec Hub</h2>
-            <p class="course-hero-sub">Master CIA Triad foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and 20 Python security visualizations.</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="openCoursePractice('cyber_security')" type="button">▶ Start Coding Practice (${(data.codeSamples || []).length} Programs)</button>
-              <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="CyberModule.setTab('dashboard')" type="button">📊 Open SOC Dashboard →</button>
+            <p class="course-hero-sub">Master CIA Triad foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and ${(data.pythonLabs || []).length} Python security visualizations.</p>
+            <div class="course-hero-metrics">
+              <span class="course-hero-metric">${topics.length} Topics</span>
+              <span class="course-hero-metric">${(data.pythonLabs || []).length} Python Labs</span>
+              <span class="course-hero-metric">${(data.codeSamples || []).length} Code Samples</span>
+              <span class="course-hero-metric">${(data.quizzes || []).length} Quizzes</span>
+            </div>
+            <div class="course-hero-cta-row">
+              <button class="course-continue-btn" onclick="CyberModule.setTab('code')" type="button">▶ Open Code Labs (${(data.codeSamples || []).length})</button>
+              <button class="course-hero-ghost-btn" onclick="CyberModule.setTab('dashboard')" type="button">📊 SOC Dashboard →</button>
             </div>
           </div>
 
+          <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Defensive labs, telemetry, and drills</span></div>
           <div class="workspace-tiles-grid">
             <button class="workspace-tile" onclick="CyberModule.setTab('dashboard')" type="button">
               <span class="workspace-tile-icon" style="background:#CCFBF1;color:#0F766E;">📊</span>
-              <strong class="workspace-tile-title">SOC Dashboard</strong>
-              <span class="workspace-tile-sub">7 Telemetry Charts &amp; 6 Simulations</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">SOC Dashboard</strong>
+                <span class="workspace-tile-sub">7 telemetry charts &amp; 6 simulations</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
-            <button class="workspace-tile" onclick="openCoursePractice('cyber_security')" type="button">
+            <button class="workspace-tile" onclick="CyberModule.setTab('code')" type="button">
               <span class="workspace-tile-icon" style="background:#EFF6FF;color:#2563EB;">🛡</span>
-              <strong class="workspace-tile-title">Practice Zone</strong>
-              <span class="workspace-tile-sub">${(data.codeSamples || []).length} Programs (Py, C, Java, Bash)</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">Code Samples Lab</strong>
+                <span class="workspace-tile-sub">${(data.codeSamples || []).length} runnable programs (Py, C, Java, Bash)</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('networking')" type="button">
               <span class="workspace-tile-icon" style="background:#ECFEFF;color:#0891B2;">🔐</span>
-              <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
-              <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
+                <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('python')" type="button">
               <span class="workspace-tile-icon" style="background:#E0F2FE;color:#0284C7;">🐍</span>
-              <strong class="workspace-tile-title">Python Visual Labs</strong>
-              <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib Security Labs</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">Python Visual Labs</strong>
+                <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib security labs</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('notes')" type="button">
               <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">📝</span>
-              <strong class="workspace-tile-title">Study Notes</strong>
-              <span class="workspace-tile-sub">${st.cyberStudyNotes.length} Saved Pinned Checklists</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">Study Notes</strong>
+                <span class="workspace-tile-sub">${st.cyberStudyNotes.length} saved pinned checklists</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('progress')" type="button">
               <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📈</span>
-              <strong class="workspace-tile-title">Progress Tracker</strong>
-              <span class="workspace-tile-sub">Domain Mastery &amp; Quiz Best</span>
+              <span class="workspace-tile-copy">
+                <strong class="workspace-tile-title">Progress Tracker</strong>
+                <span class="workspace-tile-sub">Domain mastery &amp; quiz best</span>
+              </span>
+              <span class="workspace-tile-arrow">→</span>
             </button>
           </div>
 

@@ -427,18 +427,29 @@ const PBrainCourseHub = (() => {
     const continueIdx = lastOpened && Number.isFinite(lastOpened.idx) ? lastOpened.idx : 0;
 
     // 1. Colored Course Hero Banner
+    const heroMetrics = [
+      lessons.length ? `${lessons.length} Lessons` : "",
+      programs.length ? `${programs.length} Programs` : "",
+      projects.length ? `${projects.length} Projects` : "",
+      quizzes.length ? `${quizzes.length} Quizzes` : "",
+      coursePracticeList.length ? `${coursePracticeList.length} Practice` : ""
+    ].filter(Boolean);
     const heroHtml = `
-      <div class="course-hero-banner" style="background:linear-gradient(135deg, ${escapeHtml(accent)} 0%, #0f172a 145%);">
-        <span class="course-hero-kicker">${escapeHtml(trackMeta.category)} • ${escapeHtml(trackMeta.level)} • ${lessons.length} Lessons</span>
-        <div class="course-hero-title">${escapeHtml(trackMeta.title)} Hub</div>
-        <div class="course-hero-sub">${escapeHtml(trackMeta.subtitle || trackMeta.summary || "")}</div>
+      <div class="course-hero-banner" style="--hero-bg:${escapeHtml(accent)};--hero-bg-end:#0f172a;">
+        <div class="course-hero-top">
+          <span class="course-hero-kicker">${escapeHtml(trackMeta.category)} • ${escapeHtml(trackMeta.level)}</span>
+          <span class="course-hero-emblem" aria-hidden="true">${escapeHtml(trackMeta.short || trackMeta.title.slice(0, 3))}</span>
+        </div>
+        <h2 class="course-hero-title">${escapeHtml(trackMeta.title)} Dashboard</h2>
+        <p class="course-hero-sub">${escapeHtml(trackMeta.subtitle || trackMeta.summary || "")}</p>
+        ${heroMetrics.length ? `<div class="course-hero-metrics">${heroMetrics.map(m => `<span class="course-hero-metric">${escapeHtml(m)}</span>`).join("")}</div>` : ""}
         <div class="course-hero-cta-row">
           ${lessons.length ? `<button class="course-continue-btn" onclick="PBrainCourseHub.jumpToLessonIndex(${continueIdx})" type="button">▶ ${escapeHtml(continueLabel)}</button>` : ""}
           ${coursePracticeList.length ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('practice')" type="button">⚡ Practice Zone (${coursePracticeList.length})</button>` : ""}
           ${trackMeta.id === "lang_html_css" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('editor')" type="button">&lt;/&gt; Open Live Editor</button>` : ""}
           ${trackMeta.id === "r_programming" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 12 R Graph Labs</button>` : ""}
           ${trackMeta.id === "data_science" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('sandbox')" type="button">🧪 Analytics Sandbox</button>` : ""}
-          ${trackMeta.id === "linux" ? `<button class="course-hero-ghost-btn" onclick="navigateTo('linux-terminal')" type="button">🐚 Launch CLI Shell</button>` : ""}
+          ${trackMeta.id === "linux" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('terminal')" type="button">🐚 Launch CLI Shell</button>` : ""}
         </div>
       </div>`;
 
@@ -487,7 +498,7 @@ const PBrainCourseHub = (() => {
     }
 
     const tilesHtml = `
-      <div class="course-section-heading"><span>Workspace Shortcuts</span></div>
+      <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Open dedicated ${escapeHtml(trackMeta.short)} modules</span></div>
       <div class="workspace-tiles-grid">
         ${tiles.map(tl => `
           <button class="workspace-tile" onclick="${tl.action}" type="button">
@@ -2068,7 +2079,7 @@ const PBrainCourseHub = (() => {
       </div>
       <div class="course-hub-tabs">${tabs.map(t =>
       `<button class="chip ${activeSubTab === t.id ? "active" : ""}" onclick="PBrainCourseHub.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
-    ).join("")}<button class="chip practice-shortcut-dsa" onclick="openCoursePractice('${escapeHtml(trackMeta.id)}')" type="button">⚡ Full ${escapeHtml(trackMeta.short)} Practice →</button></div>`;
+    ).join("")}</div>`;
 
     if (activeSubTab === "home") {
       bodyHtml += renderCourseHomeTab();

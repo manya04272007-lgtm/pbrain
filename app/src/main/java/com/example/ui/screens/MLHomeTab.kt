@@ -55,6 +55,11 @@ import androidx.compose.ui.unit.sp
 import com.example.model.MLCourseTab
 import com.example.model.MLLevel
 import com.example.model.MLModule
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.MLCourseUiState
 import com.example.ui.viewmodel.MLCourseViewModel
 
@@ -78,133 +83,95 @@ fun MLHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF881337)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFE11D48)) {
-            Text(
-              text = "COMPLETE MACHINE LEARNING • 11 MODULES",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Machine Learning",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} comprehensive lessons across 11 modules, 30 Python ML programs, 10 end-to-end projects, live-graded practice problems, 45 quizzes, and 26 interview Q&As.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFFFE4E6)
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("ml_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Continue lesson", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE MACHINE LEARNING • 11 MODULES",
+        title = "Master Machine Learning",
+        description = "${viewModel.allLessons.size} comprehensive lessons across 11 modules, 30 Python ML programs, 10 end-to-end projects, live-graded practice problems, 45 quizzes & 26 interview Q&As.",
+        primaryColor = Color(0xFF881337),
+        secondaryColor = Color(0xFFBE123C),
+        accentColor = Color(0xFFFB7185),
+        badgeText = "ML",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("30 Programs"),
+          CourseHeroMetric("10 Projects"),
+          CourseHeroMetric("45 Quizzes")
+        ),
+        ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
+        ctaTestTag = "ml_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Quick Hub Navigation Tiles
     item {
-      Text(
-        text = "ML Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "ML Learning Workspace",
+        subtitle = "Open lessons, Python ML programs, projects, grader, quizzes & compiler"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          MLHomeActionTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "100 ML Lessons",
             subtitle = "11 Modules • Beginner to Adv.",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(MLCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_lessons")
-          )
-          MLHomeActionTile(
+            testTag = "ml_home_tile_lessons",
+            onClick = { onOpenTab(MLCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "30 Python Programs",
             subtitle = "Math, Scaling, ML Algorithms",
             icon = Icons.Default.Code,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(MLCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          MLHomeActionTile(
+            testTag = "ml_home_tile_programs",
+            onClick = { onOpenTab(MLCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "10 Practical Projects",
             subtitle = "House Price, Spam, Churn...",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(MLCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_projects")
-          )
-          MLHomeActionTile(
+            testTag = "ml_home_tile_projects",
+            onClick = { onOpenTab(MLCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "ML Coding Practice",
             subtitle = "12 Problems + Python Grader",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(MLCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_practice")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          MLHomeActionTile(
+            testTag = "ml_home_tile_practice",
+            onClick = { onOpenTab(MLCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "ML Quizzes (45 Qs)",
             subtitle = "Beginner, Int. & Advanced",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(MLCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_quiz")
-          )
-          MLHomeActionTile(
+            testTag = "ml_home_tile_quiz",
+            onClick = { onOpenTab(MLCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "26 Interview Q&A",
             subtitle = "8 Key ML Interview Areas",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFF0284C7),
-            onClick = { onOpenTab(MLCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("ml_home_tile_interview")
+            testTag = "ml_home_tile_interview",
+            onClick = { onOpenTab(MLCourseTab.INTERVIEW) }
           )
-        }
-        MLHomeActionTile(
+        ),
+        wideTrailingFeature = CourseWorkspaceFeature(
           title = "Python ML Compiler Studio",
           subtitle = "Syntax highlighting, line numbers, custom stdin & Judge0 Python execution",
           icon = Icons.Default.Terminal,
           accent = Color(0xFF0F172A),
-          onClick = { onOpenTab(MLCourseTab.COMPILER) },
-          modifier = Modifier.fillMaxWidth().testTag("ml_home_tile_compiler")
+          testTag = "ml_home_tile_compiler",
+          onClick = { onOpenTab(MLCourseTab.COMPILER) }
         )
-      }
+      )
     }
 
     // Difficulty Level Roadmap

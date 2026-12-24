@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -63,6 +65,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.dsa.DsaRepository
 import com.example.model.DsaCourseTab
 import com.example.model.DsaTopicId
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.components.PbrainLogoMark
 import com.example.ui.viewmodel.DsaCourseViewModel
 import com.example.ui.viewmodel.DsaUiState
@@ -328,53 +335,74 @@ private fun DsaVisualHomeTab(
         .testTag("dsa_visual_home_scroll"),
       verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-    // Information Zone Overview Banner
-    Card(
-      shape = RoundedCornerShape(18.dp),
-      colors = CardDefaults.cardColors(containerColor = Color.White),
-      border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-      elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-      modifier = Modifier.fillMaxWidth()
-    ) {
-      Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFEFF6FF)) {
-          Text(
-            text = "DSA Information & Interactive Visual Zone",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = DsaAccentPrimary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-          )
-        }
-        Text(
-          text = "Learn Every Data Structure & Algorithm Visually",
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.ExtraBold,
-          color = Color(0xFF0F172A)
+    val nextTopic = DsaTopicId.entries.firstOrNull { !uiState.completedTopicIds.contains(it) } ?: DsaTopicId.ARRAYS
+
+    // Course Dashboard Hero Card + Continue Learning CTA
+    CourseDashboardHeroCard(
+      kicker = "DSA INFORMATION & INTERACTIVE VISUAL ZONE",
+      title = "Learn Every Data Structure & Algorithm Visually",
+      description = "Step through ${DsaTopicId.entries.size} animated structures, inspect Big-O time & space complexity, run examples in C, C++, Java & Python, and practice $totalProblems graded problems.",
+      primaryColor = Color(0xFF1E3A8A),
+      secondaryColor = Color(0xFF4338CA),
+      accentColor = Color(0xFF60A5FA),
+      badgeText = "DSA",
+      metrics = listOf(
+        CourseHeroMetric("${DsaTopicId.entries.size} Visual Topics"),
+        CourseHeroMetric("$totalProblems Problems"),
+        CourseHeroMetric("13 Note Modules"),
+        CourseHeroMetric("123 Blind-75 Qs")
+      ),
+      ctaLabel = "Continue: ${nextTopic.title}",
+      ctaTestTag = "dsa_resume_topic_button",
+      onCtaClick = { onExploreTopic(nextTopic) },
+      secondaryCtaLabel = "Open DSA Practice ($totalProblems Problems & 5 Graph Labs)",
+      secondaryCtaIcon = Icons.Default.Code,
+      secondaryCtaTestTag = "dsa_home_open_practice_btn",
+      onSecondaryCtaClick = onOpenPractice
+    )
+
+    // Structured DSA Learning Workspace
+    CourseWorkspaceSectionHeader(
+      title = "DSA Learning Workspace",
+      subtitle = "Stay inside your DSA Course Hub — visual labs, practice & study notes"
+    )
+
+    CourseWorkspaceGrid(
+      features = listOf(
+        CourseWorkspaceFeature(
+          title = "${DsaTopicId.entries.size} Visual Topics",
+          subtitle = "${uiState.completedTopicIds.size}/${DsaTopicId.entries.size} Studied • Animations & Code",
+          icon = Icons.Default.AccountTree,
+          accent = DsaAccentPrimary,
+          testTag = "dsa_workspace_tile_topics",
+          onClick = { onExploreTopic(nextTopic) }
+        ),
+        CourseWorkspaceFeature(
+          title = "DSA Practice Hub",
+          subtitle = "${uiState.solvedProblemIds.size}/$totalProblems Solved • 5 Graph Labs",
+          icon = Icons.Default.LaptopMac,
+          accent = Color(0xFF059669),
+          testTag = "dsa_workspace_tile_practice",
+          onClick = onOpenPractice
+        ),
+        CourseWorkspaceFeature(
+          title = "Notes & Blind-75",
+          subtitle = "${uiState.completedNotesQuestionIds.size}/123 Qs • 13 Modules",
+          icon = Icons.AutoMirrored.Filled.MenuBook,
+          accent = DsaAccentIndigo,
+          testTag = "dsa_workspace_tile_notes",
+          onClick = onOpenNotes
+        ),
+        CourseWorkspaceFeature(
+          title = "Interview Patterns",
+          subtitle = "Complexity Cheatsheets & Dry Runs",
+          icon = Icons.Default.Quiz,
+          accent = Color(0xFFD97706),
+          testTag = "dsa_workspace_tile_patterns",
+          onClick = onOpenNotes
         )
-        Text(
-          text = "Tap any topic card to launch live step-by-step animations, pseudocode, Big-O analysis, and runnable examples in C, C++, Java, and Python.",
-          fontSize = 13.sp,
-          lineHeight = 19.sp,
-          color = Color(0xFF475569)
-        )
-        Button(
-          onClick = onOpenPractice,
-          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
-          shape = RoundedCornerShape(10.dp),
-          modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .testTag("dsa_home_open_practice_btn")
-        ) {
-          Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(18.dp))
-          Spacer(modifier = Modifier.width(6.dp))
-          Text("Open DSA Practice ($totalProblems Problems & 5 Graph Labs)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-        }
-      }
-    }
+      )
+    )
 
     // Separate Section: DSA NOTES & INTERVIEW PREPARATION (13 Topics & 123 Questions)
     Card(

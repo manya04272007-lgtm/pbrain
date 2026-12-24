@@ -51,6 +51,11 @@ import androidx.compose.ui.unit.sp
 import com.example.model.AiCourseTab
 import com.example.model.AiLevel
 import com.example.model.AiModule
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.components.PbrainSearchBar
 import com.example.ui.viewmodel.AiCourseUiState
 import com.example.ui.viewmodel.AiCourseViewModel
@@ -84,64 +89,24 @@ fun AiHomeTab(
     verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     // Hero Banner + Continue Last Lesson CTA
-    Card(
-      shape = RoundedCornerShape(18.dp),
-      colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1B4B)),
-      modifier = Modifier.fillMaxWidth()
-    ) {
-      Column(
-        modifier = Modifier
-          .background(
-            Brush.linearGradient(
-              colors = listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF78350F))
-            )
-          )
-          .padding(18.dp)
-      ) {
-        Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFD97706)) {
-          Text(
-            text = "COMPLETE ARTIFICIAL INTELLIGENCE • 15 MODULES",
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-          )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-          text = "Master Artificial Intelligence",
-          style = MaterialTheme.typography.headlineSmall,
-          fontWeight = FontWeight.ExtraBold,
-          color = Color.White
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = "${viewModel.allLessons.size} comprehensive lessons across 15 modules, 30 Python AI programs, 15 college-level projects, live-graded coding practice, 45 quizzes, and 30 interview Q&As.",
-          fontSize = 13.sp,
-          lineHeight = 19.sp,
-          color = Color(0xFFFEF3C7)
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Button(
-          onClick = { viewModel.resumeLastLesson() },
-          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-          shape = RoundedCornerShape(10.dp),
-          modifier = Modifier
-            .fillMaxWidth()
-            .testTag("ai_resume_lesson_button")
-        ) {
-          Icon(Icons.Default.PlayArrow, contentDescription = "Continue lesson", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
-            maxLines = 1,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A)
-          )
-        }
-      }
-    }
+    CourseDashboardHeroCard(
+      kicker = "COMPLETE ARTIFICIAL INTELLIGENCE • 15 MODULES",
+      title = "Master Artificial Intelligence",
+      description = "${viewModel.allLessons.size} comprehensive lessons across 15 modules, 30 Python AI programs, 15 college-level projects, live-graded coding practice, 45 quizzes & 30 interview Q&As.",
+      primaryColor = Color(0xFF1E1B4B),
+      secondaryColor = Color(0xFF4338CA),
+      accentColor = Color(0xFFF59E0B),
+      badgeText = "AI",
+      metrics = listOf(
+        CourseHeroMetric("${viewModel.allLessons.size} Topics"),
+        CourseHeroMetric("30 Programs"),
+        CourseHeroMetric("15 Projects"),
+        CourseHeroMetric("45 Quizzes")
+      ),
+      ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
+      ctaTestTag = "ai_resume_lesson_button",
+      onCtaClick = { viewModel.resumeLastLesson() }
+    )
 
     // Bookmarked Topics Shortcut
     Card(
@@ -195,77 +160,71 @@ fun AiHomeTab(
     }
 
     // Workspace Quick Tiles
-    Text(
-      text = "AI Learning Workspace",
-      style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Bold,
-      color = Color(0xFF0F172A)
+    CourseWorkspaceSectionHeader(
+      title = "AI Learning Workspace",
+      subtitle = "Explore topics, Python programs, AI projects, grader, quizzes & career prep"
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AiHomeActionTile(
+    CourseWorkspaceGrid(
+      features = listOf(
+        CourseWorkspaceFeature(
           title = "222 AI Topics",
           subtitle = "15 Modules • Zero to Advanced",
           icon = Icons.AutoMirrored.Filled.MenuBook,
           accent = Color(0xFFD97706),
-          onClick = { onOpenTab(AiCourseTab.LESSONS) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_lessons")
-        )
-        AiHomeActionTile(
+          testTag = "ai_home_tile_lessons",
+          onClick = { onOpenTab(AiCourseTab.LESSONS) }
+        ),
+        CourseWorkspaceFeature(
           title = "30 Python Programs",
           subtitle = "Search, ML, DL, RAG & Vision",
           icon = Icons.Default.Code,
           accent = Color(0xFF4F46E5),
-          onClick = { onOpenTab(AiCourseTab.PROGRAMS) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_programs")
-        )
-      }
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AiHomeActionTile(
+          testTag = "ai_home_tile_programs",
+          onClick = { onOpenTab(AiCourseTab.PROGRAMS) }
+        ),
+        CourseWorkspaceFeature(
           title = "15 AI Projects",
           subtitle = "Chatbot, RAG, Vision & Agents",
           icon = Icons.Default.RocketLaunch,
           accent = Color(0xFF059669),
-          onClick = { onOpenTab(AiCourseTab.PROJECTS) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_projects")
-        )
-        AiHomeActionTile(
+          testTag = "ai_home_tile_projects",
+          onClick = { onOpenTab(AiCourseTab.PROJECTS) }
+        ),
+        CourseWorkspaceFeature(
           title = "AI Coding Practice",
           subtitle = "12 Problems + Live Grader",
           icon = Icons.Default.LaptopMac,
           accent = Color(0xFF7C3AED),
-          onClick = { onOpenTab(AiCourseTab.PRACTICE) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_practice")
-        )
-      }
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AiHomeActionTile(
+          testTag = "ai_home_tile_practice",
+          onClick = { onOpenTab(AiCourseTab.PRACTICE) }
+        ),
+        CourseWorkspaceFeature(
           title = "AI Quizzes (45 Qs)",
           subtitle = "Beginner, Int. & Advanced",
           icon = Icons.Default.Quiz,
           accent = Color(0xFFE11D48),
-          onClick = { onOpenTab(AiCourseTab.QUIZ) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_quiz")
-        )
-        AiHomeActionTile(
+          testTag = "ai_home_tile_quiz",
+          onClick = { onOpenTab(AiCourseTab.QUIZ) }
+        ),
+        CourseWorkspaceFeature(
           title = "30 Interview & Career",
           subtitle = "Q&As, Roles, Skills & Roadmap",
           icon = Icons.Default.QuestionAnswer,
           accent = Color(0xFF0284C7),
-          onClick = { onOpenTab(AiCourseTab.INTERVIEW) },
-          modifier = Modifier.weight(1f).testTag("ai_home_tile_interview")
+          testTag = "ai_home_tile_interview",
+          onClick = { onOpenTab(AiCourseTab.INTERVIEW) }
         )
-      }
-      AiHomeActionTile(
+      ),
+      wideTrailingFeature = CourseWorkspaceFeature(
         title = "Python AI Compiler Studio",
         subtitle = "Syntax highlighting, line numbers, custom stdin & Judge0 Python execution",
         icon = Icons.Default.Terminal,
         accent = Color(0xFF0F172A),
-        onClick = { onOpenTab(AiCourseTab.COMPILER) },
-        modifier = Modifier.fillMaxWidth().testTag("ai_home_tile_compiler")
+        testTag = "ai_home_tile_compiler",
+        onClick = { onOpenTab(AiCourseTab.COMPILER) }
       )
-    }
+    )
 
     // Difficulty Level Cards
     Text(

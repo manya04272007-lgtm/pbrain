@@ -55,6 +55,11 @@ import com.example.model.HtmlCssCourseTab
 import com.example.model.HtmlCssInfoTopic
 import com.example.model.HtmlCssLevel
 import com.example.model.HtmlCssTech
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.HtmlCssCourseUiState
 import com.example.ui.viewmodel.HtmlCssCourseViewModel
 
@@ -79,155 +84,108 @@ fun HtmlCssHomeTab(
   ) {
     // Hero Banner
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF881337)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFE11D48)) {
-            Text(
-              text = "WHATWG HTML5 & MODERN CSS3 STUDIO",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Complete Web Design",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.htmlLessons.size} HTML lessons + ${viewModel.cssLessons.size} CSS lessons (${viewModel.allLessons.size} total), ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} full website projects, ${viewModel.allQuizQuestions.size} quizzes, ${viewModel.allInterviewQuestions.size} interview Q&As & real isolated Live Preview Editor.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFFFE4E6)
-          )
-          Spacer(modifier = Modifier.height(10.dp))
-          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-              text = "Completed: ${uiState.progress.completedLessonIds.size} • Remaining: $remainingLessons • Bookmarked: ${uiState.progress.bookmarkedLessonIds.size}",
-              fontSize = 11.5.sp,
-              color = Color(0xFFFECDD3),
-              fontWeight = FontWeight.SemiBold
-            )
-          }
-          Spacer(modifier = Modifier.height(12.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("html_css_resume_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Resume lesson", tint = Color(0xFF9F1239), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF9F1239)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "WHATWG HTML5 & MODERN CSS3 STUDIO",
+        title = "Master Complete Web Design",
+        description = "${viewModel.htmlLessons.size} HTML lessons + ${viewModel.cssLessons.size} CSS lessons (${viewModel.allLessons.size} total), ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} website projects, ${viewModel.allQuizQuestions.size} quizzes, ${viewModel.allInterviewQuestions.size} interview Q&As & Live Preview Editor.",
+        primaryColor = Color(0xFF881337),
+        secondaryColor = Color(0xFFE11D48),
+        accentColor = Color(0xFFFB7185),
+        badgeText = "Web",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.miniProjects.size} Projects"),
+          CourseHeroMetric("Done ${uiState.progress.completedLessonIds.size} • Rem $remainingLessons")
+        ),
+        ctaLabel = "Continue: ${resumeLesson.topicName}",
+        ctaTestTag = "html_css_resume_button",
+        ctaContainerColor = Color.White,
+        ctaContentColor = Color(0xFF9F1239),
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Workspace Tiles
     item {
-      Text(
-        text = "HTML & CSS Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "HTML & CSS Learning Workspace",
+        subtitle = "Open lessons, live editor, projects, practice drills & quizzes"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HtmlCssHomeTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "106 Full Lessons",
             subtitle = "47 HTML5 + 59 CSS3 Topics",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(HtmlCssCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_lessons")
-          )
-          HtmlCssHomeTile(
+            testTag = "hc_tile_lessons",
+            onClick = { onOpenTab(HtmlCssCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allPrograms.size} Programs",
             subtitle = "Real HTML + CSS Examples",
             icon = Icons.Default.Code,
             accent = Color(0xFF9F1239),
-            onClick = { onOpenTab(HtmlCssCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HtmlCssHomeTile(
+            testTag = "hc_tile_programs",
+            onClick = { onOpenTab(HtmlCssCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "10 Full Projects",
             subtitle = "Portfolio, College, Gallery...",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(HtmlCssCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_projects")
-          )
-          HtmlCssHomeTile(
+            testTag = "hc_tile_projects",
+            onClick = { onOpenTab(HtmlCssCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Live Browser Editor",
             subtitle = "HTML + CSS Tabs & Mobile/Tab",
             icon = Icons.Default.Web,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(HtmlCssCourseTab.EDITOR) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_editor")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HtmlCssHomeTile(
+            testTag = "hc_tile_editor",
+            onClick = { onOpenTab(HtmlCssCourseTab.EDITOR) }
+          ),
+          CourseWorkspaceFeature(
             title = "Practice & Daily",
             subtitle = "Topic Tasks + Assignments",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(HtmlCssCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_practice")
-          )
-          HtmlCssHomeTile(
+            testTag = "hc_tile_practice",
+            onClick = { onOpenTab(HtmlCssCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allQuizQuestions.size} Quizzes",
             subtitle = "105 HTML + 105 CSS MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(HtmlCssCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_quiz")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HtmlCssHomeTile(
+            testTag = "hc_tile_quiz",
+            onClick = { onOpenTab(HtmlCssCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
             subtitle = "100 HTML + 100 CSS Answers",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFF0F172A),
-            onClick = { onOpenTab(HtmlCssCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("hc_tile_interview")
-          )
-          HtmlCssHomeTile(
+            testTag = "hc_tile_interview",
+            onClick = { onOpenTab(HtmlCssCourseTab.INTERVIEW) }
+          ),
+          CourseWorkspaceFeature(
             title = "Bookmarked Lessons",
             subtitle = "${uiState.progress.bookmarkedLessonIds.size} Saved for Quick Review",
             icon = Icons.Default.Bookmark,
             accent = Color(0xFFBE123C),
+            testTag = "hc_tile_bookmarks",
             onClick = {
               if (!uiState.bookmarkedOnly) viewModel.toggleBookmarkedFilter()
               onOpenTab(HtmlCssCourseTab.LESSONS)
-            },
-            modifier = Modifier.weight(1f).testTag("hc_tile_bookmarks")
+            }
           )
-        }
-      }
+        )
+      )
     }
 
     // Syllabus Roadmaps

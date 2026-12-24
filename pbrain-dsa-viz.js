@@ -677,39 +677,64 @@ const PBrainDsaViz = (() => {
     const totalSheetQs = (dsaDataset?.notesQuestions || []).length || 123;
     const topicDocs = dsaDataset?.topics || [];
 
+    const nextTopic = TOPIC_ORDER.find(t => !st.completedDsaTopicIds.includes(t.id)) || TOPIC_ORDER[0];
+    const nextTopicLabel = nextTopic ? `Continue: ${nextTopic.label}` : "Explore Topics";
+
     host.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="course-hero-banner" style="--hero-bg:#1D4ED8;--hero-bg-end:#4338CA;">
-          <span class="course-hero-pill">DATA STRUCTURES &amp; ALGORITHMS STUDIO</span>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#4338CA;">
+          <div class="course-hero-top">
+            <span class="course-hero-pill">Data Structures &amp; Algorithms • Full Course</span>
+            <span class="course-hero-emblem" aria-hidden="true">DSA</span>
+          </div>
           <h2 class="course-hero-title">Master DSA Visually &amp; Interactively</h2>
           <p class="course-hero-sub">Step through ${TOPIC_ORDER.length} core structures, inspect Big-O time &amp; space complexity, practice ${totalProblems} graded problems, and study ${totalSheetQs} Blind-75 patterns.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="PBrainDsaViz.setTab('practice')" type="button">▶ Open DSA Practice (${totalProblems})</button>
-            <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="PBrainDsaViz.setTab('graphlab')" type="button">Visual Graph Lab (5) →</button>
+          <div class="course-hero-metrics">
+            <span class="course-hero-metric">${TOPIC_ORDER.length} Visual Topics</span>
+            <span class="course-hero-metric">${totalProblems} Problems</span>
+            <span class="course-hero-metric">${totalSheetQs} Sheet Patterns</span>
+            <span class="course-hero-metric">5 Graph Labs</span>
+          </div>
+          <div class="course-hero-cta-row">
+            <button class="course-continue-btn" onclick="PBrainDsaViz.openTopicVisualizer('${nextTopic.id}')" type="button">▶ ${escapeHtml(nextTopicLabel)}</button>
+            <button class="course-hero-ghost-btn" onclick="PBrainDsaViz.setTab('practice')" type="button">⚡ DSA Practice (${totalProblems})</button>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="card card-click" onclick="PBrainDsaViz.setTab('notes')">
-            <div class="section-head">
-              <div>
-                <div class="section-title">📚 DSA Complete Notes &amp; Blind-75 Sheet</div>
-                <div class="section-sub">${totalNotesTopics} Core Topics • ${totalSheetQs} Interview Patterns &amp; Multi-Lang Code</div>
-              </div>
-              <span class="diff-badge done">Open Notes</span>
-            </div>
-            <button class="btn btn-indigo" style="margin-top:6px;" type="button">Open DSA Learning Notes →</button>
-          </div>
-          <div class="card card-click" onclick="openCoursePractice('dsa')">
-            <div class="section-head">
-              <div>
-                <div class="section-title">⚡ Dedicated DSA Practice Workspace</div>
-                <div class="section-sub">${st.solvedDsaNumbers.length}/${totalProblems} Problems Solved • C, C++, Java &amp; Python</div>
-              </div>
-              <span class="diff-badge">Practice</span>
-            </div>
-            <button class="btn btn-primary" style="margin-top:6px;" type="button">Launch Dedicated Practice →</button>
-          </div>
+        <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Everything inside the DSA Course Hub</span></div>
+        <div class="workspace-tiles-grid">
+          <button class="workspace-tile" onclick="PBrainDsaViz.openTopicVisualizer('${nextTopic.id}')" type="button">
+            <span class="workspace-tile-icon" style="background:#EFF6FF;color:#1D4ED8;">🎬</span>
+            <span class="workspace-tile-copy">
+              <strong class="workspace-tile-title">${TOPIC_ORDER.length} Visual Topics</strong>
+              <span class="workspace-tile-sub">${st.completedDsaTopicIds.length}/${TOPIC_ORDER.length} studied • Interactive dry runs</span>
+            </span>
+            <span class="workspace-tile-arrow">→</span>
+          </button>
+          <button class="workspace-tile" onclick="PBrainDsaViz.setTab('practice')" type="button">
+            <span class="workspace-tile-icon" style="background:#EEF2FF;color:#4F46E5;">⚡</span>
+            <span class="workspace-tile-copy">
+              <strong class="workspace-tile-title">${totalProblems} Practice Problems</strong>
+              <span class="workspace-tile-sub">${st.solvedDsaNumbers.length}/${totalProblems} solved • C, C++, Java &amp; Python</span>
+            </span>
+            <span class="workspace-tile-arrow">→</span>
+          </button>
+          <button class="workspace-tile" onclick="PBrainDsaViz.setTab('notes')" type="button">
+            <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📚</span>
+            <span class="workspace-tile-copy">
+              <strong class="workspace-tile-title">${totalNotesTopics} Notes &amp; Blind-75</strong>
+              <span class="workspace-tile-sub">${totalSheetQs} interview patterns &amp; code</span>
+            </span>
+            <span class="workspace-tile-arrow">→</span>
+          </button>
+          <button class="workspace-tile" onclick="PBrainDsaViz.setTab('graphlab')" type="button">
+            <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">🔗</span>
+            <span class="workspace-tile-copy">
+              <strong class="workspace-tile-title">5 Graph Visual Labs</strong>
+              <span class="workspace-tile-sub">BFS, DFS, Dijkstra, Prim &amp; Kruskal</span>
+            </span>
+            <span class="workspace-tile-arrow">→</span>
+          </button>
         </div>
 
         <div class="card">

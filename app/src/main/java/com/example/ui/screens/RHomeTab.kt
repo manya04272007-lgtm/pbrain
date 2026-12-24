@@ -54,6 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.RCourseTab
 import com.example.model.RLevel
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.RCourseUiState
 import com.example.ui.viewmodel.RCourseViewModel
 
@@ -77,142 +82,102 @@ fun RHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF4C1D95)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFF7C3AED)
-          ) {
-            Text(
-              text = "COMPLETE R PROGRAMMING • BEGINNER TO ADVANCED",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master R Programming & Data Science",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} structured lessons, ${viewModel.allPrograms.size} practical programs, graded R coding practice, ${viewModel.allQuizQuestions.size} MCQs, ${viewModel.allInterviewQuestions.size} interview Q&As, and a live R compiler.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFEDE9FE)
-          )
-          Spacer(modifier = Modifier.height(10.dp))
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE R PROGRAMMING • BEGINNER TO ADVANCED",
+        title = "Master R Programming & Data Science",
+        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allPrograms.size} practical programs, graded R coding practice, ${viewModel.allQuizQuestions.size} MCQs, ${viewModel.allInterviewQuestions.size} interview Q&As & live R compiler.",
+        primaryColor = Color(0xFF4C1D95),
+        secondaryColor = Color(0xFF0284C7),
+        accentColor = Color(0xFF38BDF8),
+        badgeText = "R",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.allQuizQuestions.size} MCQs"),
+          CourseHeroMetric("${viewModel.allInterviewQuestions.size} Q&As")
+        ),
+        ctaLabel = "Continue: ${resumeLesson.topicName}",
+        ctaTestTag = "r_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() },
+        extraInfoContent = {
           Surface(
             shape = RoundedCornerShape(10.dp),
-            color = Color(0xFF5B21B6),
-            border = BorderStroke(1.dp, Color(0xFFA78BFA))
+            color = Color.White.copy(alpha = 0.14f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
           ) {
             Text(
               text = "Current Stable Release: ${info.currentStableVersion} (\"${info.currentCodename}\" • ${info.currentReleaseDate})",
-              fontSize = 11.5.sp,
+              fontSize = 11.sp,
               fontWeight = FontWeight.SemiBold,
-              color = Color(0xFFF5F3FF),
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("r_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
+              color = Color.White,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
             )
           }
         }
-      }
+      )
     }
 
     // Quick Hub Navigation Cards
     item {
-      Text(
-        text = "R Programming Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "R Programming Workspace",
+        subtitle = "Open syllabus, statistical programs, practice grader, quizzes & R compiler"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          RHomeActionTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Complete R Syllabus",
             subtitle = "${viewModel.allLessons.size} Structured Lessons",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(RCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_lessons")
-          )
-          RHomeActionTile(
+            testTag = "r_home_tile_lessons",
+            onClick = { onOpenTab(RCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allPrograms.size} Practical Programs",
             subtitle = "Vectors, Stats & Plots",
             icon = Icons.Default.Code,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(RCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          RHomeActionTile(
+            testTag = "r_home_tile_programs",
+            onClick = { onOpenTab(RCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "R Coding Practice",
             subtitle = "${viewModel.practiceProblems.size} Problems + Grader",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(RCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_practice")
-          )
-          RHomeActionTile(
+            testTag = "r_home_tile_practice",
+            onClick = { onOpenTab(RCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "R Quizzes & Retry",
             subtitle = "${viewModel.allQuizQuestions.size} Level-Wise MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(RCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_quiz")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          RHomeActionTile(
+            testTag = "r_home_tile_quiz",
+            onClick = { onOpenTab(RCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allInterviewQuestions.size} Interview Q&As",
             subtitle = "Core R, Stats & Tidyverse",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(RCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_interview")
-          )
-          RHomeActionTile(
+            testTag = "r_home_tile_interview",
+            onClick = { onOpenTab(RCourseTab.INTERVIEW) }
+          ),
+          CourseWorkspaceFeature(
             title = "Live R Compiler",
             subtitle = "Syntax Highlight + Stdin",
             icon = Icons.Default.Terminal,
             accent = Color(0xFF0F172A),
-            onClick = { onOpenTab(RCourseTab.COMPILER) },
-            modifier = Modifier.weight(1f).testTag("r_home_tile_compiler")
+            testTag = "r_home_tile_compiler",
+            onClick = { onOpenTab(RCourseTab.COMPILER) }
           )
-        }
-      }
+        )
+      )
     }
 
     // Learning Levels

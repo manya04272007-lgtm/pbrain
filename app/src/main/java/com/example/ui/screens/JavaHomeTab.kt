@@ -57,6 +57,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.JavaCourseTab
 import com.example.model.JavaLevel
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.JavaCourseUiState
 import com.example.ui.viewmodel.JavaCourseViewModel
 
@@ -80,143 +85,103 @@ fun JavaHomeTab(
   ) {
     // Hero Card
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF78350F)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFD97706)) {
-            Text(
-              text = "COMPLETE JAVA MASTERY • ${info.defaultTargetVersion.uppercase()}",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Modern Java Programming",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} structured lessons (Java 25 LTS default & Java 27 updates), 100 practical programs, 10 mini projects, 12 frameworks, live Java compiler, graded practice, 45 quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFFEF3C7)
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("java_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Continue lesson", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE JAVA MASTERY • ${info.defaultTargetVersion.uppercase()}",
+        title = "Master Modern Java Programming",
+        description = "${viewModel.allLessons.size} structured lessons (Java 25 LTS default & Java 27 updates), 100 practical programs, 10 mini projects, 12 frameworks, live Java compiler, graded practice, 45 quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
+        primaryColor = Color(0xFF78350F),
+        secondaryColor = Color(0xFFD97706),
+        accentColor = Color(0xFFFBBF24),
+        badgeText = "Java",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("100 Programs"),
+          CourseHeroMetric("12 Frameworks"),
+          CourseHeroMetric("${viewModel.allInterviewQuestions.size} Q&As")
+        ),
+        ctaLabel = "Continue: ${resumeLesson.topicName}",
+        ctaTestTag = "java_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Workspace Tiles
     item {
-      Text(
-        text = "Java Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "Java Learning Workspace",
+        subtitle = "Access tutorials, programs, projects, frameworks, quizzes & compiler"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          JavaHomeTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Complete Java Tutorial",
             subtitle = "${viewModel.allLessons.size} Structured Lessons",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(JavaCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_lessons")
-          )
-          JavaHomeTile(
+            testTag = "java_home_tile_lessons",
+            onClick = { onOpenTab(JavaCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "100 Practical Programs",
             subtitle = "Basic to Collections & NIO",
             icon = Icons.Default.Code,
             accent = Color(0xFFEA580C),
-            onClick = { onOpenTab(JavaCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          JavaHomeTile(
+            testTag = "java_home_tile_programs",
+            onClick = { onOpenTab(JavaCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "10 Mini Projects",
             subtitle = "Banking, Chat, Library Apps",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(JavaCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_projects")
-          )
-          JavaHomeTile(
+            testTag = "java_home_tile_projects",
+            onClick = { onOpenTab(JavaCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "12 Java Frameworks",
             subtitle = "Spring Boot, Hibernate, JUnit",
             icon = Icons.Default.Hub,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(JavaCourseTab.FRAMEWORKS) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_frameworks")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          JavaHomeTile(
+            testTag = "java_home_tile_frameworks",
+            onClick = { onOpenTab(JavaCourseTab.FRAMEWORKS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Coding Practice",
             subtitle = "12 Graded Challenges",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(JavaCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_practice")
-          )
-          JavaHomeTile(
+            testTag = "java_home_tile_practice",
+            onClick = { onOpenTab(JavaCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "45 Java Quizzes",
             subtitle = "Beginner to Advanced MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFB45309),
-            onClick = { onOpenTab(JavaCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_quiz")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          JavaHomeTile(
+            testTag = "java_home_tile_quiz",
+            onClick = { onOpenTab(JavaCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
             subtitle = "${viewModel.interviewCategories.size - 1} Core & JVM Topics",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(JavaCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_interview")
-          )
-          JavaHomeTile(
+            testTag = "java_home_tile_interview",
+            onClick = { onOpenTab(JavaCourseTab.INTERVIEW) }
+          ),
+          CourseWorkspaceFeature(
             title = "Real Java Compiler",
             subtitle = "Syntax Highlight + Batch Stdin",
             icon = Icons.Default.Terminal,
             accent = Color(0xFF0F172A),
-            onClick = { onOpenTab(JavaCourseTab.COMPILER) },
-            modifier = Modifier.weight(1f).testTag("java_home_tile_compiler")
+            testTag = "java_home_tile_compiler",
+            onClick = { onOpenTab(JavaCourseTab.COMPILER) }
           )
-        }
-      }
+        )
+      )
     }
 
     // Syllabus Roadmap

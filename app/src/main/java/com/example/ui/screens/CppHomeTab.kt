@@ -50,6 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CppCourseTab
 import com.example.model.CppLevel
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.CppCourseUiState
 import com.example.ui.viewmodel.CppCourseViewModel
 
@@ -80,143 +85,103 @@ fun CppHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF4C1D95)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFF7C3AED)
-          ) {
-            Text(
-              text = "COMPLETE C++ MASTERY • ZERO TO ADVANCED",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master C++ Programming",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "82 step-by-step lessons, 100 practical programs & mini projects, live GCC 14.1.0 compiler, coding practice grader, quizzes, and 100 interview Q&As.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFEDE9FE)
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-              onClick = {
-                if (onResumeLastLessonClick != null) {
-                  onResumeLastLessonClick(resumeLessonId)
-                } else {
-                  viewModel.resumeLastLesson()
-                }
-              },
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-              shape = RoundedCornerShape(10.dp),
-              modifier = Modifier
-                .weight(1f)
-                .testTag("cpp_resume_lesson_button")
-            ) {
-              Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(6.dp))
-              Text(
-                text = "Continue: $resumeLessonTitle",
-                maxLines = 1,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE C++ MASTERY • ZERO TO ADVANCED",
+        title = "Master C++ Programming",
+        description = "${viewModel.allLessons.size} step-by-step lessons, 100 practical programs & mini projects, live GCC 14.1.0 compiler, coding practice grader, quizzes & 100 interview Q&As.",
+        primaryColor = Color(0xFF4C1D95),
+        secondaryColor = Color(0xFF6D28D9),
+        accentColor = Color(0xFFA78BFA),
+        badgeText = "C++",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("100 Programs"),
+          CourseHeroMetric("5 Projects"),
+          CourseHeroMetric("45 Quizzes")
+        ),
+        ctaLabel = "Continue: $resumeLessonTitle",
+        ctaTestTag = "cpp_resume_lesson_button",
+        ctaContainerColor = Color(0xFF10B981),
+        ctaContentColor = Color.White,
+        onCtaClick = {
+          if (onResumeLastLessonClick != null) {
+            onResumeLastLessonClick(resumeLessonId)
+          } else {
+            viewModel.resumeLastLesson()
           }
         }
-      }
+      )
     }
 
     // Quick Hub Navigation Cards
     item {
-      Text(
-        text = "C++ Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "C++ Learning Workspace",
+        subtitle = "Open lessons, OOP & STL programs, practice, quizzes, interviews & compiler"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HomeActionTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Complete C++ Tutorial",
             subtitle = "82 Structured Lessons",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(CppCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_lessons")
-          )
-          HomeActionTile(
+            testTag = "cpp_home_tile_lessons",
+            onClick = { onOpenTab(CppCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "100 Practical Programs",
             subtitle = "Basic to OOP & STL",
             icon = Icons.Default.Code,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(CppCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HomeActionTile(
+            testTag = "cpp_home_tile_programs",
+            onClick = { onOpenTab(CppCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "C++ Coding Practice",
             subtitle = "12 Problems + Judge0",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(CppCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_practice")
-          )
-          HomeActionTile(
+            testTag = "cpp_home_tile_practice",
+            onClick = { onOpenTab(CppCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "C++ Quiz Section",
             subtitle = "45 Level-wise MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(CppCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_quiz")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          HomeActionTile(
+            testTag = "cpp_home_tile_quiz",
+            onClick = { onOpenTab(CppCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "100+ Interview Q&A",
             subtitle = "15 Core Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(CppCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_interview")
-          )
-          HomeActionTile(
+            testTag = "cpp_home_tile_interview",
+            onClick = { onOpenTab(CppCourseTab.INTERVIEW) }
+          ),
+          CourseWorkspaceFeature(
             title = "C++ Mini Projects",
             subtitle = "5 Real Systems (#96-100)",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF0284C7),
-            onClick = onOpenMiniProjects,
-            modifier = Modifier.weight(1f).testTag("cpp_home_tile_projects")
+            testTag = "cpp_home_tile_projects",
+            onClick = onOpenMiniProjects
           )
-        }
-        HomeActionTile(
+        ),
+        wideTrailingFeature = CourseWorkspaceFeature(
           title = "C++ Online Compiler & Editor",
           subtitle = "Run real C++ with custom cin input, execution metrics & save programs",
           icon = Icons.Default.Terminal,
           accent = Color(0xFF0F172A),
-          onClick = { onOpenTab(CppCourseTab.COMPILER) },
-          modifier = Modifier.fillMaxWidth().testTag("cpp_home_tile_compiler")
+          testTag = "cpp_home_tile_compiler",
+          onClick = { onOpenTab(CppCourseTab.COMPILER) }
         )
-      }
+      )
     }
 
     // Learning Levels: Beginner, Intermediate, Advanced

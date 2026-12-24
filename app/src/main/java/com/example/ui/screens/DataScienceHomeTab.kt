@@ -55,6 +55,11 @@ import com.example.model.DsCodeLanguage
 import com.example.model.DsInfoTopic
 import com.example.model.DsLevel
 import com.example.model.DsModule
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.DataScienceCourseUiState
 import com.example.ui.viewmodel.DataScienceCourseViewModel
 
@@ -79,153 +84,108 @@ fun DataScienceHomeTab(
   ) {
     // Hero Banner
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF064E3B)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF059669)) {
-            Text(
-              text = "COMPLETE 50-TOPIC DATA SCIENCE & ML TRACK",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master Complete Data Science",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} structured lessons from Statistics & Cleaning to Python, R, SQL, Deep Learning & NLP, ${viewModel.allPrograms.size} code programs, ${viewModel.miniProjects.size} portfolio projects, ${viewModel.allQuizQuestions.size} MCQs, interview prep & live Python/R/SQL execution.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFD1FAE5)
-          )
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Completed: ${uiState.progress.completedLessonIds.size} • Remaining: $remainingLessons • Bookmarked: ${uiState.progress.bookmarkedLessonIds.size}",
-            fontSize = 11.5.sp,
-            color = Color(0xFFA7F3D0),
-            fontWeight = FontWeight.SemiBold
-          )
-          Spacer(modifier = Modifier.height(12.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("ds_resume_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Resume lesson", tint = Color(0xFF065F46), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF065F46)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE 50-TOPIC DATA SCIENCE & ML TRACK",
+        title = "Master Complete Data Science",
+        description = "${viewModel.allLessons.size} structured lessons from Statistics & Cleaning to Python, R, SQL, Deep Learning & NLP, ${viewModel.allPrograms.size} code programs, ${viewModel.miniProjects.size} portfolio projects, ${viewModel.allQuizQuestions.size} MCQs & live Python/R/SQL sandbox.",
+        primaryColor = Color(0xFF064E3B),
+        secondaryColor = Color(0xFF047857),
+        accentColor = Color(0xFF10B981),
+        badgeText = "DS",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("${viewModel.allPrograms.size} Code Labs"),
+          CourseHeroMetric("${viewModel.miniProjects.size} Projects"),
+          CourseHeroMetric("Done ${uiState.progress.completedLessonIds.size} • Rem $remainingLessons")
+        ),
+        ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
+        ctaTestTag = "ds_resume_button",
+        ctaContainerColor = Color.White,
+        ctaContentColor = Color(0xFF065F46),
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Workspace Tiles
     item {
-      Text(
-        text = "Data Science Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "Data Science Learning Workspace",
+        subtitle = "Open lessons, Python/R/SQL labs, portfolio projects, sandbox & quizzes"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          DsHomeTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "${viewModel.allLessons.size} Full Lessons",
             subtitle = "All 4 Modules Step-by-Step",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(DataScienceCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_lessons")
-          )
-          DsHomeTile(
+            testTag = "ds_tile_lessons",
+            onClick = { onOpenTab(DataScienceCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allPrograms.size} Code Labs",
             subtitle = "Python, R & SQL Programs",
             icon = Icons.Default.Code,
             accent = Color(0xFF0284C7),
-            onClick = { onOpenTab(DataScienceCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          DsHomeTile(
+            testTag = "ds_tile_programs",
+            onClick = { onOpenTab(DataScienceCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.miniProjects.size} End-to-End Projects",
             subtitle = "Churn, Fraud, EDA & NLP",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(DataScienceCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_projects")
-          )
-          DsHomeTile(
+            testTag = "ds_tile_projects",
+            onClick = { onOpenTab(DataScienceCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Live Code Runner",
             subtitle = "Run Python, R & SQL Queries",
             icon = Icons.Default.Terminal,
             accent = Color(0xFF0F172A),
-            onClick = { onOpenTab(DataScienceCourseTab.SANDBOX) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_sandbox")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          DsHomeTile(
+            testTag = "ds_tile_sandbox",
+            onClick = { onOpenTab(DataScienceCourseTab.SANDBOX) }
+          ),
+          CourseWorkspaceFeature(
             title = "Practice Drills",
             subtitle = "Hands-on Cleaning & ML",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF0D9488),
-            onClick = { onOpenTab(DataScienceCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_practice")
-          )
-          DsHomeTile(
+            testTag = "ds_tile_practice",
+            onClick = { onOpenTab(DataScienceCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allQuizQuestions.size} Quizzes",
             subtitle = "50 Beg • 50 Int • 50 Adv",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(DataScienceCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_quiz")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          DsHomeTile(
+            testTag = "ds_tile_quiz",
+            onClick = { onOpenTab(DataScienceCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
             subtitle = "Stats, SQL, ML & Cases",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFF1D4ED8),
-            onClick = { onOpenTab(DataScienceCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("ds_tile_interview")
-          )
-          DsHomeTile(
+            testTag = "ds_tile_interview",
+            onClick = { onOpenTab(DataScienceCourseTab.INTERVIEW) }
+          ),
+          CourseWorkspaceFeature(
             title = "Saved Bookmarks",
             subtitle = "${uiState.progress.bookmarkedLessonIds.size} Bookmarked Topics",
             icon = Icons.Default.Bookmark,
             accent = Color(0xFFBE123C),
+            testTag = "ds_tile_bookmarks",
             onClick = {
               if (!uiState.bookmarkedOnly) viewModel.toggleBookmarkedFilter()
               onOpenTab(DataScienceCourseTab.LESSONS)
-            },
-            modifier = Modifier.weight(1f).testTag("ds_tile_bookmarks")
+            }
           )
-        }
-      }
+        )
+      )
     }
 
     // Structured Syllabus Modules

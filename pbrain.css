@@ -2567,113 +2567,206 @@ body.dark .prac-diag-item.warn {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 2px 6px;
+  padding: 6px 2px 8px;
   border-bottom: 1px solid var(--border);
   scrollbar-width: none;
+  position: relative;
 }
 .course-hub-tabs::-webkit-scrollbar { display: none; }
 
-/* Course Home Banner (Android *HomeTab Hero Card) */
+/* Course Home Banner (Unified Course Dashboard Hero Card) */
 .course-hero-banner {
-  border-radius: 16px;
-  padding: 18px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 20px;
   color: #ffffff;
+  background: linear-gradient(135deg, var(--hero-bg, #1D4ED8) 0%, var(--hero-bg-end, #0f172a) 100%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+  gap: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
 }
-.course-hero-kicker {
+.course-hero-banner::before,
+.course-hero-banner::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+}
+.course-hero-banner::before {
+  width: 220px;
+  height: 220px;
+  top: -86px;
+  right: -64px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 72%);
+}
+.course-hero-banner::after {
+  width: 170px;
+  height: 170px;
+  bottom: -82px;
+  left: -48px;
+  border: 18px solid rgba(255, 255, 255, 0.08);
+}
+.course-hero-banner > * {
+  position: relative;
+  z-index: 1;
+}
+.course-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.course-hero-kicker,
+.course-hero-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.course-hero-emblem {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.88rem;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+  flex-shrink: 0;
 }
 .course-hero-title {
-  font-size: 1.18rem;
+  margin: 0;
+  font-size: 1.28rem;
   font-weight: 900;
-  line-height: 1.25;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
 }
 .course-hero-sub {
-  font-size: 0.82rem;
+  margin: 0;
+  font-size: 0.84rem;
   opacity: 0.94;
-  line-height: 1.45;
+  line-height: 1.48;
+  max-width: 68ch;
+}
+.course-hero-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.course-hero-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #ffffff;
 }
 .course-hero-cta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
   margin-top: 2px;
 }
 .course-continue-btn {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 11px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
   border: none;
-  background: #ffffff;
+  background: #f59e0b;
   color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.84rem;
+  font-weight: 900;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+  gap: 7px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24);
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
-.course-continue-btn:hover { filter: brightness(0.96); }
+.course-continue-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
 .course-hero-ghost-btn {
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  min-height: 46px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.81rem;
+  font-weight: 800;
   cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
 }
-.course-hero-ghost-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.course-hero-ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
 
-/* 2-Column Workspace Action Tiles */
+/* Responsive Learning Workspace Action Cards */
 .workspace-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 11px;
+}
+@media (max-width: 519px) {
+  .workspace-tiles-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .workspace-tile {
   background: var(--bg-surface);
+  color: var(--text-primary);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 13px;
-  min-height: 68px;
+  border-radius: 16px;
+  padding: 14px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .workspace-tile:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   border-color: var(--blue);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
 }
 .workspace-tile-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 800;
 }
 .workspace-tile-copy {
@@ -2684,19 +2777,21 @@ body.dark .prac-diag-item.warn {
   gap: 2px;
 }
 .workspace-tile-title {
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 800;
   color: var(--text-primary);
+  line-height: 1.25;
 }
 .workspace-tile-sub {
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   color: var(--text-secondary);
-  line-height: 1.35;
+  line-height: 1.38;
 }
 .workspace-tile-arrow {
   color: var(--text-muted);
   font-weight: 900;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
+  flex-shrink: 0;
 }
 
 /* Comparison Tables & Timeline Cards inside Course Overview */

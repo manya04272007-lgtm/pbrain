@@ -21,11 +21,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
@@ -58,6 +62,11 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CyberInformationZone
 import com.example.model.CyberLevel
 import com.example.model.CyberSecurityTab
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.CyberSecurityUiState
 import com.example.ui.viewmodel.CyberSecurityViewModel
 import kotlin.math.pow
@@ -89,136 +98,89 @@ fun CyberInfoZoneTab(
     contentPadding = PaddingValues(16.dp),
     verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
-    // Hero Banner matching PythonHomeTab / JavaHomeTab
+    // Hero Banner matching all other PBrain Course Dashboards
     item {
-      androidx.compose.material3.Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF0F766E)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFF0D9488)
-          ) {
-            Text(
-              text = "CYBER SECURITY MASTERY • BEGINNER TO ADVANCED",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.size(10.dp))
-          Text(
-            text = info.headline,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.size(6.dp))
-          Text(
-            text = info.introduction,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFCCFBF1)
-          )
-          Spacer(modifier = Modifier.size(14.dp))
-          Button(
-            onClick = { onJumpToTab(CyberSecurityTab.PRACTICE) },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .defaultMinSize(minHeight = 48.dp)
-              .testTag("cyber_info_open_practice_btn")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Start Coding Practice (23 Security Programs)",
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "CYBER SECURITY MASTERY • BEGINNER TO ADVANCED",
+        title = info.headline,
+        description = info.introduction,
+        primaryColor = Color(0xFF134E4A),
+        secondaryColor = Color(0xFF0D9488),
+        accentColor = Color(0xFF2DD4BF),
+        badgeText = "Sec",
+        metrics = listOf(
+          CourseHeroMetric("${info.topics.size} Core Topics"),
+          CourseHeroMetric("23 Programs"),
+          CourseHeroMetric("20 Python Labs"),
+          CourseHeroMetric("7 SOC Graphs")
+        ),
+        ctaLabel = "Start Coding Practice (23 Security Programs)",
+        ctaTestTag = "cyber_info_open_practice_btn",
+        onCtaClick = { onJumpToTab(CyberSecurityTab.PRACTICE) }
+      )
     }
 
-    // Quick Workspace Action Tiles matching PythonHomeTab
+    // Quick Workspace Action Tiles matching all other PBrain Course Dashboards
     item {
-      Text(
-        text = "Cyber Security Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "Cyber Security Learning Workspace",
+        subtitle = "Open practice labs, SOC dashboard, defensive concepts, quizzes & Q&As"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-          CyberWorkspaceTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Practice Zone",
             subtitle = "23 Programs (Py, C, Java, Bash)",
+            icon = Icons.Default.Code,
             accent = CyberAccentBlue,
-            onClick = { onJumpToTab(CyberSecurityTab.PRACTICE) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_tile_practice")
-          )
-          CyberWorkspaceTile(
+            testTag = "cyber_info_tile_practice",
+            onClick = { onJumpToTab(CyberSecurityTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "Analytics Dashboard",
             subtitle = "7 Interactive SOC Graphs",
+            icon = Icons.Default.Analytics,
             accent = CyberAccentPrimary,
-            onClick = { onJumpToTab(CyberSecurityTab.DASHBOARD) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_open_dashboard_btn")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-          CyberWorkspaceTile(
+            testTag = "cyber_info_open_dashboard_btn",
+            onClick = { onJumpToTab(CyberSecurityTab.DASHBOARD) }
+          ),
+          CourseWorkspaceFeature(
             title = "Concepts & Pillars",
             subtitle = "Defensive Security Core",
+            icon = Icons.Default.Security,
             accent = CyberAccentViolet,
-            onClick = { onJumpToTab(CyberSecurityTab.CONCEPTS) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_start_concepts_btn")
-          )
-          CyberWorkspaceTile(
+            testTag = "cyber_info_start_concepts_btn",
+            onClick = { onJumpToTab(CyberSecurityTab.CONCEPTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Python Visual Labs",
             subtitle = "20 Matplotlib Security Labs",
+            icon = Icons.Default.Terminal,
             accent = Color(0xFF0284C7),
-            onClick = { onJumpToTab(CyberSecurityTab.PYTHON_LABS) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_open_python_labs_btn")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-          CyberWorkspaceTile(
+            testTag = "cyber_info_open_python_labs_btn",
+            onClick = { onJumpToTab(CyberSecurityTab.PYTHON_LABS) }
+          ),
+          CourseWorkspaceFeature(
             title = "Quiz Zone",
             subtitle = "Topic-Wise Assessments",
+            icon = Icons.Default.Quiz,
             accent = CyberWarnAmber,
-            onClick = { onJumpToTab(CyberSecurityTab.QUIZ) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_open_quiz_btn")
-          )
-          CyberWorkspaceTile(
+            testTag = "cyber_info_open_quiz_btn",
+            onClick = { onJumpToTab(CyberSecurityTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "Interview Q&A",
             subtitle = "11 Security Domains",
+            icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onJumpToTab(CyberSecurityTab.INTERVIEW) },
-            modifier = Modifier
-              .weight(1f)
-              .testTag("cyber_info_open_interview_btn")
+            testTag = "cyber_info_open_interview_btn",
+            onClick = { onJumpToTab(CyberSecurityTab.INTERVIEW) }
           )
-        }
-      }
+        )
+      )
     }
 
     // Safety Charter & Foundations

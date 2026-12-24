@@ -54,6 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CCourseTab
 import com.example.model.CLevel
+import com.example.ui.components.CourseDashboardHeroCard
+import com.example.ui.components.CourseHeroMetric
+import com.example.ui.components.CourseWorkspaceFeature
+import com.example.ui.components.CourseWorkspaceGrid
+import com.example.ui.components.CourseWorkspaceSectionHeader
 import com.example.ui.viewmodel.CCourseUiState
 import com.example.ui.viewmodel.CCourseViewModel
 
@@ -77,133 +82,95 @@ fun CHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
-      Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E3A8A)),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-          Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF2563EB)) {
-            Text(
-              text = "COMPLETE C MASTERY • BEGINNER TO ADVANCED",
-              fontSize = 10.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Text(
-            text = "Master C Programming",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-          )
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = "${viewModel.allLessons.size} structured lessons, 100 practical programs, 10 C mini projects, live GCC C compiler, test-case practice grader, 45+ quizzes, 13 Kannada modules & 100 interview Q&As.",
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-            color = Color(0xFFDBEAFE)
-          )
-          Spacer(modifier = Modifier.height(14.dp))
-          Button(
-            onClick = { viewModel.resumeLastLesson() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("c_resume_lesson_button")
-          ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Continue lesson", tint = Color(0xFF0F172A), modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "Continue: ${resumeLesson.topicName}",
-              maxLines = 1,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color(0xFF0F172A)
-            )
-          }
-        }
-      }
+      CourseDashboardHeroCard(
+        kicker = "COMPLETE C MASTERY • BEGINNER TO ADVANCED",
+        title = "Master C Programming",
+        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allStructuredPrograms.size} practical programs, ${viewModel.miniProjects.size} C mini projects, live GCC compiler, graded practice, quizzes, Kannada explanations & 100 interview Q&As.",
+        primaryColor = Color(0xFF1E3A8A),
+        secondaryColor = Color(0xFF1D4ED8),
+        accentColor = Color(0xFF60A5FA),
+        badgeText = "C",
+        metrics = listOf(
+          CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
+          CourseHeroMetric("${viewModel.allStructuredPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.miniProjects.size} Projects"),
+          CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
+        ),
+        ctaLabel = "Continue: ${resumeLesson.topicName}",
+        ctaTestTag = "c_resume_lesson_button",
+        onCtaClick = { viewModel.resumeLastLesson() }
+      )
     }
 
     // Quick Hub Navigation Tiles
     item {
-      Text(
-        text = "C Learning Workspace",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF0F172A)
+      CourseWorkspaceSectionHeader(
+        title = "C Learning Workspace",
+        subtitle = "Jump directly into lessons, programs, projects, quizzes & compiler"
       )
     }
 
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          CHomeActionTile(
+      CourseWorkspaceGrid(
+        features = listOf(
+          CourseWorkspaceFeature(
             title = "Complete C Tutorial",
             subtitle = "${viewModel.allLessons.size} Lessons + Kannada",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF2563EB),
-            onClick = { onOpenTab(CCourseTab.LESSONS) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_lessons")
-          )
-          CHomeActionTile(
+            testTag = "c_home_tile_lessons",
+            onClick = { onOpenTab(CCourseTab.LESSONS) }
+          ),
+          CourseWorkspaceFeature(
             title = "100 Practical Programs",
             subtitle = "Basic to Pointers & DS",
             icon = Icons.Default.Code,
             accent = Color(0xFF0284C7),
-            onClick = { onOpenTab(CCourseTab.PROGRAMS) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_programs")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          CHomeActionTile(
+            testTag = "c_home_tile_programs",
+            onClick = { onOpenTab(CCourseTab.PROGRAMS) }
+          ),
+          CourseWorkspaceFeature(
             title = "10 C Mini Projects",
             subtitle = "Management & Utility Apps",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
-            onClick = { onOpenTab(CCourseTab.PROJECTS) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_projects")
-          )
-          CHomeActionTile(
+            testTag = "c_home_tile_projects",
+            onClick = { onOpenTab(CCourseTab.PROJECTS) }
+          ),
+          CourseWorkspaceFeature(
             title = "C Coding Practice",
             subtitle = "12 Problems + Live GCC",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
-            onClick = { onOpenTab(CCourseTab.PRACTICE) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_practice")
-          )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          CHomeActionTile(
+            testTag = "c_home_tile_practice",
+            onClick = { onOpenTab(CCourseTab.PRACTICE) }
+          ),
+          CourseWorkspaceFeature(
             title = "C Quizzes & Final Test",
             subtitle = "45 Topic MCQs + Test",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
-            onClick = { onOpenTab(CCourseTab.QUIZ) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_quiz")
-          )
-          CHomeActionTile(
+            testTag = "c_home_tile_quiz",
+            onClick = { onOpenTab(CCourseTab.QUIZ) }
+          ),
+          CourseWorkspaceFeature(
             title = "100 Interview Q&A",
             subtitle = "20 Core C Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
-            onClick = { onOpenTab(CCourseTab.INTERVIEW) },
-            modifier = Modifier.weight(1f).testTag("c_home_tile_interview")
+            testTag = "c_home_tile_interview",
+            onClick = { onOpenTab(CCourseTab.INTERVIEW) }
           )
-        }
-        CHomeActionTile(
+        ),
+        wideTrailingFeature = CourseWorkspaceFeature(
           title = "Real C Compiler & Multi-Language Studio",
           subtitle = "Syntax highlighting, line numbers, auto-indent, custom stdin & GCC C execution",
           icon = Icons.Default.Terminal,
           accent = Color(0xFF0F172A),
-          onClick = { onOpenTab(CCourseTab.COMPILER) },
-          modifier = Modifier.fillMaxWidth().testTag("c_home_tile_compiler")
+          testTag = "c_home_tile_compiler",
+          onClick = { onOpenTab(CCourseTab.COMPILER) }
         )
-      }
+      )
     }
 
     // Learning Levels Progress Cards
