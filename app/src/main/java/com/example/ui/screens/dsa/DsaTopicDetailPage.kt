@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.dsa.DsaLessonEnrichmentRepository
 import com.example.model.CompilerLanguage
 import com.example.model.DsaTopicContent
 import com.example.model.DsaTopicId
@@ -55,6 +56,7 @@ fun DsaTopicDetailPage(
   modifier: Modifier = Modifier
 ) {
   val accent = topic.id.accentColor
+  val enrichment = DsaLessonEnrichmentRepository.forTopic(topic.id)
 
   Column(
     modifier = modifier
@@ -130,6 +132,14 @@ fun DsaTopicDetailPage(
       }
     }
 
+    // Learning Objectives (Enriched)
+    if (enrichment != null) {
+      DsaObjectivesCard(
+        objectives = enrichment.learningObjectives,
+        accent = accent
+      )
+    }
+
     // 1. Introduction
     DsaDetailSectionCard(title = "1. Introduction", accent = accent, tag = "dsa_section_introduction") {
       Text(topic.introduction, fontSize = 13.5.sp, lineHeight = 20.sp, color = Color(0xFF1E293B))
@@ -138,6 +148,19 @@ fun DsaTopicDetailPage(
     // 2. Definition
     DsaDetailSectionCard(title = "2. Definition", accent = accent, tag = "dsa_section_definition") {
       Text(topic.definition, fontSize = 13.5.sp, lineHeight = 20.sp, color = Color(0xFF1E293B))
+    }
+
+    // Detailed Concept Explanation & Important Terminology (Enriched)
+    if (enrichment != null) {
+      DsaDetailedExplanationCard(
+        explanation = enrichment.detailedExplanation,
+        whyAndWhen = enrichment.whyAndWhenToUse,
+        accent = accent
+      )
+      DsaTerminologyCard(
+        terms = enrichment.terminology,
+        accent = accent
+      )
     }
 
     // 3. Features
@@ -168,6 +191,19 @@ fun DsaTopicDetailPage(
     // 8. Working Principle
     DsaDetailSectionCard(title = "8. Working Principle", accent = accent, tag = "dsa_section_working_principle") {
       Text(topic.workingPrinciple, fontSize = 13.5.sp, lineHeight = 20.sp, color = Color(0xFF1E293B))
+    }
+
+    // Step-by-Step Working & Visual Diagram / Flowchart (Enriched)
+    if (enrichment != null) {
+      DsaStepByStepWorkingCard(
+        steps = enrichment.stepByStepWorking,
+        accent = accent
+      )
+      DsaVisualDiagramCard(
+        asciiDiagram = enrichment.visualDiagramAscii,
+        caption = enrichment.visualFlowCaption,
+        accent = accent
+      )
     }
 
     // 9. Visual Demonstration (Interactive Animated Visualizer)
@@ -239,6 +275,14 @@ fun DsaTopicDetailPage(
       )
     }
 
+    // Best, Average & Worst Case Analysis Table (Enriched)
+    if (enrichment != null) {
+      DsaComplexityTableCard(
+        rows = enrichment.complexityRows,
+        accent = accent
+      )
+    }
+
     // 14. Programming Examples (C, C++, Java, Python)
     DsaDetailSectionCard(title = "14. Programming Examples", accent = accent, tag = "dsa_section_programming_examples") {
       Row(
@@ -268,6 +312,34 @@ fun DsaTopicDetailPage(
         ?: topic.programmingExamples.first()
       Spacer(modifier = Modifier.height(6.dp))
       CodeSnippetView(code = activeExample.code, language = activeExample.language)
+      if (enrichment != null) {
+        val activeLines = enrichment.lineByLineExplanations[activeExample.language].orEmpty()
+        if (activeLines.isNotEmpty()) {
+          Spacer(modifier = Modifier.height(8.dp))
+          DsaLineByLineCard(
+            languageName = activeExample.language.displayName,
+            lines = activeLines,
+            accent = accent
+          )
+        }
+      }
+    }
+
+    // Dry Run, Mistakes, Interview Q&A, Practice Exercises & Summary (Enriched)
+    if (enrichment != null) {
+      DsaDryRunTableCard(
+        title = enrichment.dryRunTitle,
+        rows = enrichment.dryRunRows,
+        accent = accent
+      )
+      DsaCommonMistakesCard(mistakes = enrichment.commonMistakes)
+      DsaInterviewQaCard(qas = enrichment.interviewQas, accent = accent)
+      DsaPracticeExercisesCard(exercises = enrichment.practiceExercises, accent = accent)
+      DsaKeyPointsAndSummaryCard(
+        keyPoints = enrichment.keyPoints,
+        summary = enrichment.lessonSummary,
+        accent = accent
+      )
     }
 
     Button(
