@@ -139,7 +139,7 @@ const PAGE_META = {
   "practice": { title: "Practice Zone", sub: "14-Course Dedicated Practice • Find the Bug • Guess the Output", tab: "practice" },
   "bug-hunter": { title: "Bug Hunter", sub: "4 Levels • Find & Fix the Bug • Live Test Grading (+20 XP)", tab: "practice" },
   "output-master": { title: "Output Master", sub: "4 Levels • 8 Topics • Predict First, Then Run (+15 XP)", tab: "practice" },
-  "dsa": { title: "DSA Hub", sub: "15 Visualizers • 37 Practice Problems • 13 Notes & Blind-75", tab: "practice" },
+  "dsa": { title: "DSA Course Hub", sub: "15 Visual Topics • 37 DSA Practice Problems • 13 Notes & 5 Graph Labs", tab: "learn" },
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
@@ -528,6 +528,21 @@ function deduplicateHistoryStack(stack, activePage) {
   return out.slice(-MAX_HISTORY_STACK);
 }
 
+function syncCourseFullscreenState(pageId) {
+  const activePage = pageId || (typeof appState !== "undefined" ? appState.currentPage : "");
+  const learnPage = typeof document !== "undefined" ? document.getElementById("page-learn") : null;
+  const isCourseHubOpen = !!(activePage === "learn" && learnPage && learnPage.classList.contains("course-hub-active"));
+  const isFullscreenCourse = activePage === "dsa" || activePage === "cyber-security" || isCourseHubOpen;
+  if (typeof document !== "undefined" && document.body) {
+    document.body.classList.toggle("course-fullscreen", isFullscreenCourse);
+  }
+  return isFullscreenCourse;
+}
+
+if (typeof window !== "undefined") {
+  window.syncPBrainCourseFullscreen = syncCourseFullscreenState;
+}
+
 function navigateTo(pageId, pushHistory = true, options = {}) {
   if (!isSessionAuthenticated() && pageId !== "login") {
     pageId = "login";
@@ -569,6 +584,7 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   if (typeof document !== "undefined" && document.body) {
     document.body.classList.toggle("auth-locked", pageId === "login");
   }
+  syncCourseFullscreenState(pageId);
 
   document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
   const target = document.getElementById(`page-${pageId}`);
@@ -604,16 +620,29 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   if (pageId === "practice") renderPracticePage();
   if (pageId === "bug-hunter" && typeof BugHunterModule !== "undefined") BugHunterModule.render();
   if (pageId === "output-master" && typeof OutputMasterModule !== "undefined") OutputMasterModule.render();
-  if (pageId === "dsa") PBrainDsaViz.initHub();
+  if (pageId === "dsa" && typeof PBrainDsaViz !== "undefined") {
+    if (options.preserveDsaTab !== true && typeof PBrainDsaViz.openCourseHome === "function") {
+      PBrainDsaViz.openCourseHome();
+    } else if (PBrainDsaViz.initHub) {
+      PBrainDsaViz.initHub();
+    }
+  }
   if (pageId === "progress" || pageId === "profile") renderProgressAndProfile();
   if (pageId === "ai-studio") AiStudioModule.render();
   if (pageId === "quiz-zone") QuizZoneModule.render();
   if (pageId === "three-d-lab") PBrain3D.init();
-  if (pageId === "cyber-security") CyberModule.render();
+  if (pageId === "cyber-security") {
+    if (options.preserveCyberTab !== true && typeof CyberModule !== "undefined" && CyberModule.setTab) {
+      CyberModule.setTab("info");
+    } else if (typeof CyberModule !== "undefined" && CyberModule.render) {
+      CyberModule.render();
+    }
+  }
   if (pageId === "linux-terminal") PBrainLinux.render();
   if (pageId === "interview-prep") InterviewModule.render();
   if (pageId === "mind-fresh") PBrainMindFresh.render();
   if (pageId === "roadmap") CareerRoadmapModule.render();
+  syncCourseFullscreenState(pageId);
 }
 
 function switchBottomTab(tabId) {
@@ -631,6 +660,10 @@ function switchBottomTab(tabId) {
   }
   if (viewport && appState.currentPage && appState.currentPage !== "login") {
     pageScrollPositions[appState.currentPage] = Math.max(0, Number(viewport.scrollTop) || 0);
+  }
+  if (tab !== "learn" && activeTrackId) {
+    activeTrackId = null;
+    if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
   }
   appState.historyStack = tab === "home" ? [] : ["home"];
   navigateTo(tab, false, { restoreScroll: true });
@@ -684,7 +717,7 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         return;
       }
       if (tab === "practice" && sub && /^\d+$/.test(sub)) selectedDsaNum = Number(sub);
-      navigateTo("dsa", pushHistory);
+      navigateTo("dsa", pushHistory, { preserveDsaTab: true });
       if (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.initHub) {
         PBrainDsaViz.initHub().then(() => {
           if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
@@ -711,7 +744,7 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       return;
     }
     if (head === "cyber-security") {
-      navigateTo("cyber-security", pushHistory);
+      navigateTo("cyber-security", pushHistory, { preserveCyberTab: !!parts[1] });
       if (parts[1] === "topic" && parts[2] && typeof CyberModule !== "undefined" && CyberModule.openInfoTopic) {
         CyberModule.openInfoTopic(parts[2]);
       } else if (parts[1] && typeof CyberModule !== "undefined" && CyberModule.setTab) {
@@ -856,14 +889,17 @@ function openLessonReader(trackId) {
   navigateTo("learn");
   return PBrainCourseHub.open(trackId);
 }
+function openDsaCourseHub() {
+  navigateTo("dsa", true, { preserveDsaTab: false, resetScroll: true });
+}
 function openDsaCat(cat) {
   activeDsaCat = cat || "All";
-  navigateTo("dsa");
+  navigateTo("dsa", true, { preserveDsaTab: true });
   PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice"));
 }
 function openDsaProblem(num) {
   selectedDsaNum = num;
-  navigateTo("dsa");
+  navigateTo("dsa", true, { preserveDsaTab: true });
   PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice"));
 }
 function openRoadmapPath(pathId) { navigateTo("roadmap"); CareerRoadmapModule.selectPath(pathId || "full_stack"); }

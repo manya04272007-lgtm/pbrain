@@ -684,7 +684,7 @@ const PBrainDsaViz = (() => {
           <h2 class="course-hero-title">Master DSA Visually &amp; Interactively</h2>
           <p class="course-hero-sub">Step through ${TOPIC_ORDER.length} core structures, inspect Big-O time &amp; space complexity, practice ${totalProblems} graded problems, and study ${totalSheetQs} Blind-75 patterns.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="PBrainDsaViz.setTab('practice')" type="button">▶ Open Coding Practice Zone (${totalProblems})</button>
+            <button class="btn" style="background:#F59E0B;color:#0F172A;font-weight:800;" onclick="PBrainDsaViz.setTab('practice')" type="button">▶ Open DSA Practice (${totalProblems})</button>
             <button class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);" onclick="PBrainDsaViz.setTab('graphlab')" type="button">Visual Graph Lab (5) →</button>
           </div>
         </div>
@@ -1336,7 +1336,7 @@ const PBrainDsaViz = (() => {
       tabsEl.innerHTML = [
         { id: "home", label: "Home" },
         { id: "visualizers", label: "15 Visualizers" },
-        { id: "practice", label: "37 Practice Problems" },
+        { id: "practice", label: "37 DSA Practice" },
         { id: "notes", label: "Notes (13) & Blind75 (123)" },
         { id: "graphlab", label: "Java Graph Lab (5)" }
       ].map(t => `<button class="chip ${activeDsaTab === t.id ? "active" : ""}" onclick="PBrainDsaViz.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
@@ -1357,6 +1357,14 @@ const PBrainDsaViz = (() => {
     buildSteps,
     initHub,
     renderHub,
+    async openCourseHome() {
+      stopPlay();
+      activeDsaTab = "home";
+      visualizerViewMode = "directory";
+      await ensureDataset();
+      renderHub();
+      notifyDsaRouteSync();
+    },
     getDataset: () => dsaDataset,
     getState: () => ({ activeDsaTab, visualizerViewMode, activeTopicId, activeMode, activeNoteTopicId }),
     setTab(t, showDirectory) {

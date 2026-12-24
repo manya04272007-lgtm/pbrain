@@ -383,7 +383,11 @@ class DsaNotesIntegrationTest {
 
     composeTestRule.setContent {
       MyApplicationTheme(darkTheme = false) {
-        DsaCourseHubScreen(onNavigateBack = {}, viewModel = vm)
+        DsaCourseHubScreen(
+          initialTab = DsaCourseTab.NOTES,
+          onNavigateBack = {},
+          viewModel = vm
+        )
       }
     }
     composeTestRule.waitForIdle()

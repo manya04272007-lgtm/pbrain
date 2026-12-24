@@ -802,7 +802,7 @@ private fun LearnInformationZoneCard(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-              text = "DSA Visuals",
+              text = "DSA Course Hub",
               style = MaterialTheme.typography.labelMedium,
               fontWeight = FontWeight.Bold,
               color = MaterialTheme.colorScheme.onPrimaryContainer

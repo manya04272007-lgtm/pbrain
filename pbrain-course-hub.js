@@ -4,6 +4,7 @@
 const PBrainCourseHub = (() => {
   let trackMeta = null;
   let courseData = null;
+  let openLoadToken = 0;
   let activeSubTab = "home";
   let topicViewOpen = false;
   let selectedLessonIdx = 0;
@@ -158,6 +159,9 @@ const PBrainCourseHub = (() => {
     } else if (typeof PAGE_META !== "undefined" && PAGE_META.learn && typeof appState !== "undefined" && appState.currentPage === "learn") {
       if (titleEl) titleEl.textContent = PAGE_META.learn.title;
       if (subEl) subEl.textContent = PAGE_META.learn.sub;
+    }
+    if (typeof window !== "undefined" && typeof window.syncPBrainCourseFullscreen === "function") {
+      window.syncPBrainCourseFullscreen(typeof appState !== "undefined" ? appState.currentPage : "learn");
     }
   }
 
@@ -2374,7 +2378,17 @@ const PBrainCourseHub = (() => {
     async open(trackId, targetLessonId, initialFilter, explicitTab, openTopicDirectly) {
       const t = TRACKS.find(x => x.id === trackId || x.dataFile === trackId);
       if (!t) return;
-      if (t.routeOverride) { navigateTo(t.routeOverride); return; }
+      if (t.routeOverride) {
+        openLoadToken += 1;
+        trackMeta = null;
+        courseData = null;
+        coursePracticeList = [];
+        if (typeof activeTrackId !== "undefined") activeTrackId = null;
+        syncLearnCatalogVisibility(false);
+        navigateTo(t.routeOverride);
+        return;
+      }
+      const myToken = ++openLoadToken;
       ensureHubState();
       trackMeta = t;
       courseData = null;
@@ -2415,6 +2429,7 @@ const PBrainCourseHub = (() => {
             PBrainDataLoader.loadCourse(t.id),
             PBrainDataLoader.loadCoursePractice ? PBrainDataLoader.loadCoursePractice().catch(() => null) : Promise.resolve(null)
           ]);
+          if (myToken !== openLoadToken) return;
           courseData = loadedCourse;
           if (loadedCp && loadedCp.courses && loadedCp.courses[t.id] && Array.isArray(loadedCp.courses[t.id].problems)) {
             coursePracticeList = loadedCp.courses[t.id].problems;
@@ -2436,9 +2451,11 @@ const PBrainCourseHub = (() => {
             }
           }
         } catch (err) {
+          if (myToken !== openLoadToken) return;
           document.getElementById("readerModules").innerHTML = `<div class="card">Error loading course JSON: ${escapeHtml(err.message)}</div>`;
           return;
         }
+        if (myToken !== openLoadToken) return;
         render();
         notifyRouteSync();
       }
@@ -3091,7 +3108,10 @@ const PBrainCourseHub = (() => {
       if (typeof renderHomeStats === "function") renderHomeStats();
     },
     close(skipSync) {
+      openLoadToken += 1;
       trackMeta = null;
+      courseData = null;
+      coursePracticeList = [];
       topicViewOpen = false;
       syncLearnCatalogVisibility(false);
       const host = document.getElementById("lessonReaderCard");

@@ -92,7 +92,7 @@ fun DsaCourseHubScreen(
           viewModel.selectPracticeProblem(initialPracticeId)
         }
         resolvedTopic != null -> viewModel.openTopic(resolvedTopic.id)
-        initialTab != DsaCourseTab.HOME -> viewModel.selectTab(initialTab)
+        else -> viewModel.selectTab(initialTab)
       }
       initialized = true
     }
@@ -101,7 +101,7 @@ fun DsaCourseHubScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val masteryPercent = viewModel.overallMasteryPercent()
 
-  BackHandler {
+  val handleBack: () -> Unit = {
     when (uiState.activeTab) {
       DsaCourseTab.TOPIC_DETAIL -> viewModel.selectTab(DsaCourseTab.HOME)
       DsaCourseTab.NOTES -> {
@@ -109,9 +109,18 @@ fun DsaCourseHubScreen(
           viewModel.selectTab(DsaCourseTab.HOME)
         }
       }
-      else -> onNavigateBack()
+      DsaCourseTab.PRACTICE -> {
+        if (initialTab == DsaCourseTab.HOME && initialPracticeId == null) {
+          viewModel.selectTab(DsaCourseTab.HOME)
+        } else {
+          onNavigateBack()
+        }
+      }
+      DsaCourseTab.HOME -> onNavigateBack()
     }
   }
+
+  BackHandler(onBack = handleBack)
 
   Scaffold(
     modifier = modifier
@@ -150,17 +159,7 @@ fun DsaCourseHubScreen(
         },
         navigationIcon = {
           IconButton(
-            onClick = {
-              when (uiState.activeTab) {
-                DsaCourseTab.TOPIC_DETAIL -> viewModel.selectTab(DsaCourseTab.HOME)
-                DsaCourseTab.NOTES -> {
-                  if (!viewModel.backWithinNotes()) {
-                    viewModel.selectTab(DsaCourseTab.HOME)
-                  }
-                }
-                else -> onNavigateBack()
-              }
-            },
+            onClick = handleBack,
             modifier = Modifier
               .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
               .testTag("dsa_back_button")
@@ -238,6 +237,7 @@ fun DsaCourseHubScreen(
         when (uiState.activeTab) {
           DsaCourseTab.HOME -> DsaVisualHomeTab(
             uiState = uiState,
+            totalProblems = viewModel.allProblems.size,
             onExploreTopic = { viewModel.openTopic(it) },
             onOpenNotes = { viewModel.openNotesCatalog() },
             onOpenPractice = { viewModel.selectTab(DsaCourseTab.PRACTICE) }
@@ -310,6 +310,7 @@ private fun DsaProgressSummaryStrip(
 @Composable
 private fun DsaVisualHomeTab(
   uiState: DsaUiState,
+  totalProblems: Int,
   onExploreTopic: (DsaTopicId) -> Unit,
   onOpenNotes: () -> Unit,
   onOpenPractice: () -> Unit
@@ -370,7 +371,7 @@ private fun DsaVisualHomeTab(
         ) {
           Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Open Coding Practice Zone (29 Problems)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+          Text("Open DSA Practice ($totalProblems Problems & 5 Graph Labs)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
         }
       }
     }

@@ -419,7 +419,7 @@ const CodingPracticeHubModule = (() => {
               </div>`}
         </div>
 
-        <button class="cph-dsa-banner" data-nav="dsa" onclick="navigateTo('dsa')" type="button">
+        <button class="cph-dsa-banner" onclick="if (typeof openDsaCat === 'function') openDsaCat('All'); else navigateTo('dsa');" type="button">
           <span style="font-size:1.2rem;" aria-hidden="true">🌳</span>
           <span class="cph-dsa-copy">
             <span class="cph-dsa-title">DSA Coding Practice Labs (37 Exercises)</span>

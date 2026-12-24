@@ -79,13 +79,19 @@ fun CyberSecurityCourseHubScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   LaunchedEffect(initialTab) {
-    if (initialTab != CyberSecurityTab.INFO) {
-      viewModel.selectTab(initialTab)
+    viewModel.selectTab(initialTab)
+  }
+
+  val handleBack = {
+    if (initialTab == CyberSecurityTab.INFO && uiState.activeTab != CyberSecurityTab.INFO) {
+      viewModel.selectTab(CyberSecurityTab.INFO)
+    } else {
+      onNavigateBack()
     }
   }
 
   BackHandler {
-    onNavigateBack()
+    handleBack()
   }
 
   val overallPercent = viewModel.overallCompletionPercent(uiState.progress)
@@ -127,7 +133,7 @@ fun CyberSecurityCourseHubScreen(
         },
         navigationIcon = {
           IconButton(
-            onClick = onNavigateBack,
+            onClick = handleBack,
             modifier = Modifier
               .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
               .testTag("cyber_back_button")

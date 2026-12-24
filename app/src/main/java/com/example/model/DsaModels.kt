@@ -3,10 +3,10 @@ package com.example.model
 import androidx.compose.ui.graphics.Color
 
 enum class DsaCourseTab(val label: String) {
-  HOME("Visual Home"),
+  HOME("Course Hub"),
   TOPIC_DETAIL("Topic Guide"),
   NOTES("Learning Notes"),
-  PRACTICE("Practice Zone")
+  PRACTICE("DSA Practice")
 }
 
 enum class DsaTopicId(

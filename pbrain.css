@@ -3399,6 +3399,23 @@ body.auth-locked .bottom-nav,
 body.auth-locked #appTopBar {
   display: none !important;
 }
+
+/* ============================================================================
+   Reusable Full-Screen Course Experience (ALL Courses)
+   ============================================================================ */
+body.course-fullscreen .desktop-rail,
+body.course-fullscreen .bottom-nav,
+body.course-fullscreen #learnHeaderCompilerBtn,
+body.course-fullscreen .non-learn-action {
+  display: none !important;
+}
+body.course-fullscreen #appTopBar {
+  display: flex !important;
+}
+body.course-fullscreen .page-inner {
+  max-width: 1320px;
+  width: 100%;
+}
 .login-shell {
   min-height: calc(100dvh - 36px);
   display: flex;

@@ -283,9 +283,9 @@ const PBrainLearn = (() => {
         </div>
         <p class="learn-info-body">1. Learn core theory inside the Information Zone -&gt; 2. Trace algorithms visually in DSA Studio -&gt; 3. Validate solutions in the live Compiler &amp; Practice Zone.</p>
         <div class="learn-info-actions">
-          <button class="learn-workflow-btn primary" type="button" onclick="navigateTo('dsa')">
+          <button class="learn-workflow-btn primary" type="button" onclick="openDsaCourseHub()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-            <span>DSA Visuals</span>
+            <span>DSA Course Hub</span>
           </button>
           <button class="learn-workflow-btn secondary" type="button" onclick="navigateTo('practice')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
