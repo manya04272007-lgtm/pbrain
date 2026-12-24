@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,7 +39,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.data.quizzone.QuizZoneBrowseCategory
 import com.example.data.quizzone.QuizZoneResultRecord
 import com.example.ui.components.PbrainLogoMark
 import com.example.ui.viewmodel.QuizZoneHubTab
@@ -83,7 +80,7 @@ fun QuizZoneScreen(
   }
 
   LaunchedEffect(initialCategoryId) {
-    quizZoneViewModel.openInitialCategoryIfProvided(initialCategoryId)
+    quizZoneViewModel.startInitialCategoryDirectlyIfProvided(initialCategoryId)
   }
 
   BackHandler {
@@ -94,18 +91,9 @@ fun QuizZoneScreen(
 
   val headerTitle = when (uiState.stage) {
     QuizZoneStage.HUB -> "PBrain Quiz Zone"
-    QuizZoneStage.CONFIG -> uiState.activeCategoryDisplayName
+    QuizZoneStage.CONFIG,
     QuizZoneStage.ACTIVE -> uiState.activeCategoryDisplayName
-    QuizZoneStage.RESULT -> "Quiz Results & Review"
-  }
-  val headerSubtitle = when (uiState.stage) {
-    QuizZoneStage.HUB -> "${QuizZoneBrowseCategory.SUBJECT_CATEGORIES.size} Categories • ${uiState.totalBankQuestionsCount} MCQs"
-    QuizZoneStage.CONFIG -> "Browse MCQs or start a timed quiz"
-    QuizZoneStage.ACTIVE -> {
-      val total = uiState.activeQuestions.size
-      if (total > 0) "${uiState.selectedTopic} • ${uiState.currentIndex + 1}/$total" else uiState.selectedTopic
-    }
-    QuizZoneStage.RESULT -> "${uiState.latestResult?.categoryName ?: ""} Score Summary"
+    QuizZoneStage.RESULT -> uiState.latestResult?.categoryName ?: "Quiz Complete"
   }
 
   Scaffold(
@@ -121,26 +109,17 @@ fun QuizZoneScreen(
               horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
               PbrainLogoMark(
-                size = 34.dp,
+                size = 32.dp,
                 modifier = Modifier.testTag("quiz_zone_header_logo")
               )
-              Column {
-                Text(
-                  text = headerTitle,
-                  fontSize = 17.sp,
-                  fontWeight = FontWeight.ExtraBold,
-                  color = QuizZonePalette.TextPrimary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                  text = headerSubtitle,
-                  fontSize = 11.5.sp,
-                  color = QuizZonePalette.TextSecondary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
+              Text(
+                text = headerTitle,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = QuizZonePalette.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
             }
           },
           navigationIcon = {
@@ -159,20 +138,6 @@ fun QuizZoneScreen(
               )
             }
           },
-          actions = {
-            if (uiState.stage == QuizZoneStage.HUB) {
-              IconButton(
-                onClick = { quizZoneViewModel.selectHubTab(QuizZoneHubTab.HISTORY) },
-                modifier = Modifier.testTag("quiz_zone_top_history_button")
-              ) {
-                Icon(
-                  imageVector = Icons.Default.History,
-                  contentDescription = "Score History",
-                  tint = QuizZonePalette.Purple
-                )
-              }
-            }
-          },
           colors = TopAppBarDefaults.topAppBarColors(
             containerColor = QuizZonePalette.CardSurface,
             titleContentColor = QuizZonePalette.TextPrimary
@@ -189,67 +154,46 @@ fun QuizZoneScreen(
         .padding(paddingValues),
       contentAlignment = Alignment.TopCenter
     ) {
-      val contentMaxWidth = if (uiState.stage == QuizZoneStage.HUB) 1080.dp else 760.dp
-      val contentModifier = Modifier
-        .fillMaxSize()
-        .widthIn(max = contentMaxWidth)
+      val contentMaxWidth = if (uiState.stage == QuizZoneStage.HUB) 960.dp else 700.dp
 
-      Box(modifier = contentModifier) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .widthIn(max = contentMaxWidth)
+      ) {
         when (uiState.stage) {
           QuizZoneStage.HUB -> {
-            QuizZoneHubContent(
+            QuizZoneCategorySelectionContent(
               uiState = uiState,
-              onSelectTab = quizZoneViewModel::selectHubTab,
-              onSearchQueryChanged = quizZoneViewModel::onSearchQueryChanged,
-              onOpenBrowseCategory = { cat -> quizZoneViewModel.openBrowseCategory(cat) },
-              onOpenAllQuestionsWithSearch = quizZoneViewModel::openAllQuestionsWithSearch,
-              onResumeSavedQuiz = quizZoneViewModel::resumeSavedQuiz,
-              onDiscardSavedQuiz = quizZoneViewModel::discardSavedQuiz,
-              onOpenHistoryReview = quizZoneViewModel::openHistoryResultReview,
-              onClearHistory = quizZoneViewModel::clearHistory
+              onSelectCategory = quizZoneViewModel::startCategoryQuiz
             )
           }
 
           QuizZoneStage.CONFIG -> {
-            val configKey = if (uiState.isBrowseMode) "browse_${uiState.selectedBrowseCategory.id}" else "legacy_${uiState.selectedCategory.id}"
-            androidx.compose.runtime.key(configKey) {
-              QuizZoneConfigContent(
-                uiState = uiState,
-                onQuestionSearchChanged = quizZoneViewModel::onQuestionSearchChanged,
-                onSelectTopic = quizZoneViewModel::selectTopicFilter,
-                onSelectDifficulty = quizZoneViewModel::selectDifficultyFilter,
-                onSelectCount = quizZoneViewModel::selectRequestedCount,
-                onToggleRandomize = quizZoneViewModel::setRandomizeQuestions,
-                onResetFilters = quizZoneViewModel::resetConfigFilters,
-                onToggleRevealQuestion = quizZoneViewModel::toggleRevealQuestion,
-                onToggleRevealAllAnswers = quizZoneViewModel::toggleRevealAllAnswers,
-                onShowMoreQuestions = quizZoneViewModel::showMoreBrowseQuestions,
-                onStartQuiz = quizZoneViewModel::startConfiguredQuiz
-              )
+            // Skip intermediate topic/config screen and go directly to the selected category's questions.
+            LaunchedEffect(uiState.isBrowseMode, uiState.selectedBrowseCategory, uiState.selectedCategory) {
+              if (uiState.isBrowseMode) {
+                quizZoneViewModel.startCategoryQuiz(uiState.selectedBrowseCategory)
+              } else {
+                quizZoneViewModel.startLegacyCategoryQuiz(uiState.selectedCategory)
+              }
             }
           }
 
           QuizZoneStage.ACTIVE -> {
-            QuizZoneActiveContent(
+            QuizZoneSimpleQuestionContent(
               uiState = uiState,
               onSelectOption = quizZoneViewModel::selectOption,
-              onPrevious = quizZoneViewModel::previousQuestion,
-              onNext = quizZoneViewModel::nextQuestion,
-              onJumpTo = quizZoneViewModel::jumpToQuestion,
-              onRequestSubmit = quizZoneViewModel::requestSubmitConfirmation,
-              onConfirmSubmit = { quizZoneViewModel.confirmSubmitQuiz(timedOut = false) },
-              onDismissSubmit = quizZoneViewModel::dismissSubmitConfirmation
+              onNextQuestion = quizZoneViewModel::nextOrFinishSimpleQuiz
             )
           }
 
           QuizZoneStage.RESULT -> {
             val result = uiState.latestResult
             if (result != null) {
-              QuizZoneResultContent(
+              QuizZoneSimpleResultContent(
                 result = result,
-                reviewFilter = uiState.reviewFilter,
-                onSelectReviewFilter = quizZoneViewModel::setReviewFilter,
-                onRetakeQuiz = quizZoneViewModel::retakeLastQuiz,
+                onRestart = quizZoneViewModel::restartSimpleQuiz,
                 onBackToCategories = { quizZoneViewModel.returnToHub(QuizZoneHubTab.CATEGORIES) }
               )
             } else {

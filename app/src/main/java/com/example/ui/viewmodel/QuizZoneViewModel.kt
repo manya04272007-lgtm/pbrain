@@ -51,6 +51,7 @@ data class QuizZoneUiState(
   val stage: QuizZoneStage = QuizZoneStage.HUB,
   val hubTab: QuizZoneHubTab = QuizZoneHubTab.CATEGORIES,
   val isBrowseMode: Boolean = true,
+  val isSimplePracticeMode: Boolean = false,
   val selectedBrowseCategory: QuizZoneBrowseCategory = QuizZoneBrowseCategory.ALL_QUESTIONS,
   val categorySearchQuery: String = "",
   val questionSearchQuery: String = "",
@@ -188,6 +189,103 @@ class QuizZoneViewModel(
       openBrowseCategory(browseCat)
     } else if (!isSameAsLast) {
       lastAppliedInitialCategoryId = browseCat.id
+    }
+  }
+
+  fun startInitialCategoryDirectlyIfProvided(categoryId: String?) {
+    if (categoryId.isNullOrBlank()) {
+      lastAppliedInitialCategoryId = null
+      return
+    }
+    val current = _uiState.value
+    if (current.stage == QuizZoneStage.ACTIVE) return
+
+    val legacyCat = QuizZoneCategory.fromId(categoryId)
+    if (legacyCat != null) {
+      val isSameAsLast = lastAppliedInitialCategoryId == legacyCat.id
+      if (current.stage == QuizZoneStage.HUB || !isSameAsLast) {
+        lastAppliedInitialCategoryId = legacyCat.id
+        startLegacyCategoryQuiz(legacyCat)
+      }
+      return
+    }
+
+    val browseCat = QuizZoneBrowseCategory.fromId(categoryId) ?: return
+    val isSameAsLast = lastAppliedInitialCategoryId == browseCat.id
+    if (current.stage == QuizZoneStage.HUB || !isSameAsLast) {
+      lastAppliedInitialCategoryId = browseCat.id
+      startCategoryQuiz(browseCat)
+    }
+  }
+
+  fun startCategoryQuiz(browseCategory: QuizZoneBrowseCategory) {
+    stopTimer()
+    val questions = repository.questionsForBrowseCategory(browseCategory)
+    _uiState.update { state ->
+      state.copy(
+        stage = QuizZoneStage.ACTIVE,
+        isBrowseMode = true,
+        isSimplePracticeMode = true,
+        selectedBrowseCategory = browseCategory,
+        selectedTopic = QuizZoneRepository.TOPIC_ALL,
+        selectedDifficulty = null,
+        activeQuestions = questions,
+        currentIndex = 0,
+        selectedAnswers = emptyMap(),
+        activeSessionId = UUID.randomUUID().toString(),
+        activeSessionStartedAtMillis = System.currentTimeMillis(),
+        totalDurationSeconds = 0,
+        remainingSeconds = 0,
+        showSubmitConfirmDialog = false,
+        latestResult = null,
+        statusMessage = null,
+        filterHintMessage = null
+      )
+    }
+  }
+
+  fun startLegacyCategoryQuiz(category: QuizZoneCategory) {
+    stopTimer()
+    val questions = repository.questionsForCategory(category)
+    _uiState.update { state ->
+      state.copy(
+        stage = QuizZoneStage.ACTIVE,
+        isBrowseMode = false,
+        isSimplePracticeMode = true,
+        selectedCategory = category,
+        selectedTopic = QuizZoneRepository.TOPIC_ALL,
+        selectedDifficulty = null,
+        activeQuestions = questions,
+        currentIndex = 0,
+        selectedAnswers = emptyMap(),
+        activeSessionId = UUID.randomUUID().toString(),
+        activeSessionStartedAtMillis = System.currentTimeMillis(),
+        totalDurationSeconds = 0,
+        remainingSeconds = 0,
+        showSubmitConfirmDialog = false,
+        latestResult = null,
+        statusMessage = null,
+        filterHintMessage = null
+      )
+    }
+  }
+
+  fun nextOrFinishSimpleQuiz() {
+    val state = _uiState.value
+    if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty()) return
+    if (state.currentIndex + 1 < state.activeQuestions.size) {
+      _uiState.update { it.copy(currentIndex = it.currentIndex + 1) }
+    } else {
+      confirmSubmitQuiz(timedOut = false)
+    }
+  }
+
+  fun restartSimpleQuiz() {
+    val state = _uiState.value
+    if (state.isBrowseMode) {
+      startCategoryQuiz(state.selectedBrowseCategory)
+    } else {
+      startLegacyCategoryQuiz(state.selectedCategory)
     }
   }
 
@@ -539,6 +637,7 @@ class QuizZoneViewModel(
     _uiState.update {
       it.copy(
         stage = QuizZoneStage.ACTIVE,
+        isSimplePracticeMode = false,
         activeQuestions = picked,
         currentIndex = 0,
         selectedAnswers = emptyMap(),
@@ -605,6 +704,7 @@ class QuizZoneViewModel(
       state.copy(
         stage = QuizZoneStage.ACTIVE,
         isBrowseMode = useBrowseMode,
+        isSimplePracticeMode = false,
         selectedBrowseCategory = browseCategory,
         selectedCategory = resolvedLegacyCat,
         questionSearchQuery = "",
@@ -864,13 +964,17 @@ class QuizZoneViewModel(
   fun handleBackAction(): Boolean {
     return when (_uiState.value.stage) {
       QuizZoneStage.ACTIVE -> {
-        persistActiveSessionSnapshot()
+        val wasSimple = _uiState.value.isSimplePracticeMode
+        if (!wasSimple) {
+          persistActiveSessionSnapshot()
+        }
         stopTimer()
         _uiState.update {
           it.copy(
             stage = QuizZoneStage.HUB,
+            isSimplePracticeMode = false,
             showSubmitConfirmDialog = false,
-            statusMessage = "Quiz progress saved — tap Resume Quiz anytime."
+            statusMessage = if (wasSimple) null else "Quiz progress saved — tap Resume Quiz anytime."
           )
         }
         true
@@ -935,7 +1039,12 @@ class QuizZoneViewModel(
 
   fun resumeCountdownForLifecycle() {
     val state = _uiState.value
-    if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty() || state.showSubmitConfirmDialog) {
+    if (
+      state.stage != QuizZoneStage.ACTIVE ||
+      state.isSimplePracticeMode ||
+      state.activeQuestions.isEmpty() ||
+      state.showSubmitConfirmDialog
+    ) {
       return
     }
     if (state.remainingSeconds <= 0) {
@@ -955,7 +1064,7 @@ class QuizZoneViewModel(
 
   private fun persistActiveSessionSnapshot() {
     val state = _uiState.value
-    if (state.stage != QuizZoneStage.ACTIVE || state.activeQuestions.isEmpty()) return
+    if (state.stage != QuizZoneStage.ACTIVE || state.isSimplePracticeMode || state.activeQuestions.isEmpty()) return
     val snapshot = InProgressQuizSession(
       sessionId = state.activeSessionId,
       categoryId = if (state.isBrowseMode) state.selectedBrowseCategory.id else state.selectedCategory.id,
