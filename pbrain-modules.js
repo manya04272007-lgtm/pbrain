@@ -1867,6 +1867,8 @@ const CyberModule = (() => {
   let infoExpandedIds = new Set();
   let selectedPyIdx = 0;
   let selectedPyLevel = "ALL"; // ALL | BEGINNER | INTERMEDIATE | ADVANCED
+  let codeSampleViewIdx = -1;
+  let codeSampleSearch = "";
   let selectedTopicIdx = 0;
   let selectedDrillIdx = 0;
   let cidrPrefix = 24;
@@ -2930,41 +2932,86 @@ const CyberModule = (() => {
             </button>
           </div>
 
-          <div class="card">
-            <div class="section-head" style="flex-wrap:wrap;gap:8px;">
-              <div>
-                <div class="section-title">Cyber Security Topic Directory (${topics.length} Topics)</div>
-                <div class="section-sub">Click any topic card to open its dedicated full-page learning screen with code lab &amp; quiz</div>
+          ${(typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderSectionHeroHtml && PBrainCLessonArt.renderLessonCardHtml) ? `
+            ${PBrainCLessonArt.renderSectionHeroHtml({
+              testId: "cyber_lessons_header",
+              badgeText: "Sec",
+              heading: `Cyber Security – ${topics.length} Lessons`,
+              subtitle: `${infoSearchQuery.trim() ? `Showing ${filteredTopics.length} of ${topics.length} topics • ` : ""}Defensive security, hardening & incident response (${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} studied)`,
+              searchId: "cyberInfoSearchInput",
+              searchName: "pbrain_cyber_topic_search",
+              searchValue: infoSearchQuery,
+              searchPlaceholder: `Search ${topics.length} Cyber Security topics...`,
+              onSearch: "CyberModule.setInfoSearch(this.value)",
+              hasFilter: !!infoSearchQuery.trim(),
+              onReset: "CyberModule.setInfoSearch('')"
+            })}
+            ${filteredTopics.length ? `
+              <div class="c-lesson-cards-grid" data-testid="cyber_topics_directory">
+                ${filteredTopics.map((t, i) => {
+                  const origIdx = topics.indexOf(t);
+                  const resolvedIdx = origIdx >= 0 ? origIdx : i;
+                  const tNum = Number(t.number || resolvedIdx + 1);
+                  const isDone = st.completedCyberTopicIds.includes(`topic_${tNum}`);
+                  return PBrainCLessonArt.renderLessonCardHtml({
+                    courseKey: "cyber_security",
+                    item: t,
+                    idx: resolvedIdx,
+                    accent: "#0F766E",
+                    badgeText: `CYBER • TOPIC #${tNum}`,
+                    title: t.title,
+                    isDone,
+                    dataTestId: `cyber_topic_card_${tNum}`,
+                    dataId: `topic_${tNum}`,
+                    onClick: `CyberModule.openInfoTopic(${tNum})`
+                  });
+                }).join("")}
               </div>
-              <span class="diff-badge done">${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} Studied</span>
+              <div class="c-lessons-footer-bar">
+                <span class="c-lessons-range-pill">${`1–${filteredTopics.length} of ${topics.length}`}</span>
+              </div>` : `
+              <div class="card">
+                <div class="section-title">No Matching Topics</div>
+                <p class="section-sub">Clear your search to view all ${topics.length} Cyber Security topics.</p>
+                <button class="btn btn-outline" style="align-self:flex-start;" onclick="CyberModule.setInfoSearch('')" type="button">Reset Filters</button>
+              </div>`}
+          ` : `
+            <div class="card">
+              <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div class="section-title">Cyber Security Topic Directory (${topics.length} Topics)</div>
+                  <div class="section-sub">Click any topic card to open its dedicated full-page learning screen with code lab &amp; quiz</div>
+                </div>
+                <span class="diff-badge done">${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} Studied</span>
+              </div>
+              <input class="search-input" id="cyberInfoSearchInput" value="${escapeHtml(infoSearchQuery)}" placeholder="Search any of the ${topics.length} Cyber Security topics..." oninput="CyberModule.setInfoSearch(this.value)" />
             </div>
-            <input class="search-input" id="cyberInfoSearchInput" value="${escapeHtml(infoSearchQuery)}" placeholder="Search any of the ${topics.length} Cyber Security topics..." oninput="CyberModule.setInfoSearch(this.value)" />
-          </div>
 
-          <div class="topics-directory-grid" data-testid="cyber_topics_directory">
-            ${filteredTopics.map((t, i) => {
-              const origIdx = topics.indexOf(t);
-              const tNum = Number(t.number || origIdx + 1);
-              const tKey = `topic_${tNum}`;
-              const isDone = st.completedCyberTopicIds.includes(tKey);
-              return `
-                <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="cyber_topic_card_${tNum}" onclick="CyberModule.openInfoTopic(${tNum})" type="button">
-                  <div class="topic-dir-card-top">
-                    <span class="topic-dir-num" style="background:${isDone ? "#059669" : "#0F766E"};">#${tNum}</span>
-                    <div class="topic-dir-badges">
-                      <span class="diff-badge">Topic ${tNum}/${topics.length}</span>
-                      <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Completed" : "Open →"}</span>
+            <div class="topics-directory-grid" data-testid="cyber_topics_directory">
+              ${filteredTopics.map((t, i) => {
+                const origIdx = topics.indexOf(t);
+                const tNum = Number(t.number || origIdx + 1);
+                const tKey = `topic_${tNum}`;
+                const isDone = st.completedCyberTopicIds.includes(tKey);
+                return `
+                  <button class="topic-directory-card ${isDone ? "is-done" : ""}" data-testid="cyber_topic_card_${tNum}" onclick="CyberModule.openInfoTopic(${tNum})" type="button">
+                    <div class="topic-dir-card-top">
+                      <span class="topic-dir-num" style="background:${isDone ? "#059669" : "#0F766E"};">#${tNum}</span>
+                      <div class="topic-dir-badges">
+                        <span class="diff-badge">Topic ${tNum}/${topics.length}</span>
+                        <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Completed" : "Open →"}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="topic-dir-title">${escapeHtml(t.title)}</div>
-                  ${t.definition ? `<div class="topic-dir-preview">${escapeHtml(t.definition)}</div>` : ""}
-                  <div class="topic-dir-meta-pills">
-                    ${Array.isArray(t.importantConcepts) && t.importantConcepts.length ? `<span class="topic-mini-pill">${t.importantConcepts.length} Concepts</span>` : ""}
-                    <span class="topic-mini-pill">Code Lab &amp; Quiz</span>
-                  </div>
-                </button>`;
-            }).join("")}
-          </div>
+                    <div class="topic-dir-title">${escapeHtml(t.title)}</div>
+                    ${t.definition ? `<div class="topic-dir-preview">${escapeHtml(t.definition)}</div>` : ""}
+                    <div class="topic-dir-meta-pills">
+                      ${Array.isArray(t.importantConcepts) && t.importantConcepts.length ? `<span class="topic-mini-pill">${t.importantConcepts.length} Concepts</span>` : ""}
+                      <span class="topic-mini-pill">Code Lab &amp; Quiz</span>
+                    </div>
+                  </button>`;
+              }).join("")}
+            </div>
+          `}
         `;
       }
     } else if (activeTab === "dashboard") {
@@ -3280,29 +3327,134 @@ const CyberModule = (() => {
         </div>
       `;
     } else if (activeTab === "code") {
-      body.innerHTML = `<div class="grid-2">${(data.codeSamples || []).map((cs, i) => {
+      const samples = data.codeSamples || [];
+      const qCs = String(codeSampleSearch || "").trim().toLowerCase();
+      const filteredSamples = samples.filter(cs => !qCs || `${cs.title || ""} ${cs.language || ""} ${cs.domainCategory || ""} ${cs.difficulty || ""} ${cs.problemDescription || ""} ${cs.explanation || ""}`.toLowerCase().includes(qCs));
+      const useArt = typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderProgramCardHtml && PBrainCLessonArt.renderSectionHeroHtml;
+      if (useArt && codeSampleViewIdx >= 0 && samples[codeSampleViewIdx]) {
+        const i = codeSampleViewIdx;
+        const cs = samples[i];
         const mappedLang = typeof PBrainPracticeEngine !== "undefined" ? PBrainPracticeEngine.mapCyberLanguage(cs.language) : (cs.language || "python").toLowerCase();
         const sState = sampleRunState[i] || null;
-        return `
-        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${escapeHtml(cs.title)}</div><span class="diff-badge">${escapeHtml(cs.language || "PYTHON")} • ${escapeHtml(cs.difficulty || "")}</span></div>
-          <div class="section-sub">${escapeHtml(cs.domainCategory || "")}</div>
-          ${cs.problemDescription ? `<p style="font-size:0.78rem;color:var(--text-primary);">${escapeHtml(cs.problemDescription)}</p>` : ""}
-          ${cs.learningObjective ? `<div class="explain-box" style="font-size:0.76rem;"><span>🎯</span><span>${escapeHtml(cs.learningObjective)}</span></div>` : ""}
-          <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(cs.explanation || cs.purpose || "")}</p>
-          <pre class="code-pre">${escapeHtml(cs.code || cs.sourceCode || "")}</pre>
-          ${cs.expectedOutput ? `<div class="sample-box" style="font-size:0.74rem;"><strong>Expected:</strong><pre>${escapeHtml(cs.expectedOutput)}</pre></div>` : ""}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="CyberModule.runCodeSampleInline(${i}, '${escapeHtml(mappedLang)}')" ${sState && sState.running ? "disabled" : ""} type="button">${sState && sState.running ? "⏳ Running..." : "▶ Run Inline"}</button>
-            <button class="btn btn-outline" onclick="openCoursePractice('cyber_security', 'cyber_sample_${i + 1}')" type="button">Practice Mode →</button>
-          </div>
-          ${sState && !sState.running && sState.out !== undefined ? `
-            <div class="practice-console-card ${sState.isErr ? "is-error" : "is-success"}">
-              <pre class="practice-console-text ${sState.isErr ? "is-error" : ""}">${escapeHtml(sState.out)}</pre>
+        const dLow = String(cs.difficulty || "").toLowerCase();
+        const diffCls = dLow === "beginner" || dLow === "easy" ? "is-easy" : (dLow === "intermediate" || dLow === "medium" ? "is-medium" : (dLow === "advanced" || dLow === "hard" ? "is-hard" : "is-core"));
+        body.innerHTML = `
+          <div class="c-prog-detail-shell" data-testid="cyber_program_detail_view">
+            <div class="c-prog-detail-topbar">
+              <button class="btn btn-outline c-prog-back-btn" onclick="CyberModule.backToCodeSamples()" type="button">← Back to Code Samples</button>
+              <div class="c-prog-detail-topbar-right">
+                <span class="c-prog-pos-pill">Sample ${i + 1} of ${samples.length}</span>
+              </div>
             </div>
-          ` : ""}
-        </div>`;
-      }).join("")}</div>`;
+            <article class="card c-prog-detail-hero">
+              <div class="c-prog-detail-badges">
+                <span class="c-prog-num-badge">#${i + 1}</span>
+                ${cs.difficulty ? `<span class="c-prog-diff-badge ${diffCls}">${escapeHtml(cs.difficulty)}</span>` : ""}
+                <span class="c-prog-cat-badge">${escapeHtml(cs.language || "PYTHON")}</span>
+                ${cs.domainCategory ? `<span class="c-prog-id-pill">${escapeHtml(cs.domainCategory)}</span>` : ""}
+              </div>
+              <h2 class="c-prog-detail-title">${escapeHtml(cs.title)}</h2>
+              <div class="c-prog-detail-actions">
+                <button class="btn btn-primary" onclick="CyberModule.runCodeSampleInline(${i}, '${escapeHtml(mappedLang)}')" ${sState && sState.running ? "disabled" : ""} type="button">${sState && sState.running ? "⏳ Running..." : "▶ Run Inline"}</button>
+                <button class="btn btn-outline" onclick="openCoursePractice('cyber_security', 'cyber_sample_${i + 1}')" type="button">Practice Mode →</button>
+              </div>
+            </article>
+            ${cs.problemDescription ? `<section class="card c-prog-detail-section"><div class="c-prog-sec-heading">Problem Statement</div><p class="c-prog-sec-body">${escapeHtml(cs.problemDescription)}</p></section>` : ""}
+            ${cs.learningObjective ? `<section class="card c-prog-detail-section"><div class="c-prog-sec-heading">Learning Objective</div><p class="c-prog-sec-body">${escapeHtml(cs.learningObjective)}</p></section>` : ""}
+            <section class="card c-prog-detail-section">
+              <div class="c-prog-code-header">
+                <div class="c-prog-sec-heading" style="margin:0;">${escapeHtml(cs.language || "PYTHON")} Source Code</div>
+              </div>
+              <pre class="code-pre c-prog-code-block">${escapeHtml(cs.code || cs.sourceCode || "")}</pre>
+            </section>
+            ${(cs.sampleInput || cs.expectedOutput) ? `
+              <div class="c-prog-io-grid">
+                <section class="card c-prog-detail-section c-prog-io-card"><div class="c-prog-sec-heading">Sample Input</div>${cs.sampleInput ? `<pre class="c-prog-io-pre">${escapeHtml(cs.sampleInput)}</pre>` : `<div class="c-prog-empty-note">No input required</div>`}</section>
+                <section class="card c-prog-detail-section c-prog-io-card"><div class="c-prog-sec-heading">Expected Output</div>${cs.expectedOutput ? `<pre class="c-prog-io-pre is-output">${escapeHtml(cs.expectedOutput)}</pre>` : `<div class="c-prog-empty-note">No expected output recorded</div>`}</section>
+              </div>` : ""}
+            ${(cs.explanation || cs.purpose) ? `<section class="card c-prog-detail-section"><div class="c-prog-sec-heading">Explanation</div><p class="c-prog-sec-body">${escapeHtml(cs.explanation || cs.purpose)}</p></section>` : ""}
+            ${sState && !sState.running && sState.out !== undefined ? `
+              <div class="practice-console-card ${sState.isErr ? "is-error" : "is-success"}">
+                <pre class="practice-console-text ${sState.isErr ? "is-error" : ""}">${escapeHtml(sState.out)}</pre>
+              </div>` : ""}
+            <div class="c-prog-detail-footer">
+              <button class="btn btn-outline" type="button" ${i <= 0 ? "disabled" : ""} onclick="CyberModule.openCodeSample(${i - 1})">← Previous Sample</button>
+              <button class="btn btn-outline" type="button" onclick="CyberModule.backToCodeSamples()">Back to Code Samples</button>
+              <button class="btn btn-outline" type="button" ${i >= samples.length - 1 ? "disabled" : ""} onclick="CyberModule.openCodeSample(${i + 1})">Next Sample →</button>
+            </div>
+          </div>`;
+      } else if (useArt) {
+        body.innerHTML = `
+          ${PBrainCLessonArt.renderSectionHeroHtml({
+            isPrograms: true,
+            testId: "cyber_programs_header",
+            badgeText: "Sec",
+            heading: `Cyber Security – ${samples.length} Code Samples`,
+            subtitle: `${qCs ? `Showing ${filteredSamples.length} of ${samples.length} samples • ` : ""}Practical defensive security scripts with inline execution & practice mode`,
+            searchId: "cyberCodeSearchInput",
+            searchName: "pbrain_cyber_code_search",
+            searchValue: codeSampleSearch,
+            searchPlaceholder: `Search ${samples.length} Cyber Security samples...`,
+            onSearch: "CyberModule.setCodeSampleSearch(this.value)",
+            hasFilter: !!qCs,
+            onReset: "CyberModule.setCodeSampleSearch('')"
+          })}
+          ${filteredSamples.length ? `
+            <div class="c-lesson-cards-grid" data-testid="cyber_programs_grid">
+              ${filteredSamples.map(cs => {
+                const origIdx = samples.indexOf(cs);
+                const dLow = String(cs.difficulty || "").toLowerCase();
+                const diffCls = dLow === "beginner" || dLow === "easy" ? "is-easy" : (dLow === "intermediate" || dLow === "medium" ? "is-medium" : (dLow === "advanced" || dLow === "hard" ? "is-hard" : "is-core"));
+                return PBrainCLessonArt.renderProgramCardHtml({
+                  courseKey: "cyber_security",
+                  item: cs,
+                  idx: origIdx,
+                  accent: "#0F766E",
+                  badgeText: `${String(cs.language || "PY").toUpperCase()} SAMPLE • #${origIdx + 1}`,
+                  diffLabel: cs.difficulty || "Core",
+                  diffClass: diffCls,
+                  title: cs.title,
+                  shortDesc: cs.problemDescription || cs.explanation || cs.purpose || "",
+                  actionLabel: "View Sample",
+                  dataTestId: `cyber_sample_card_${origIdx + 1}`,
+                  dataId: String(cs.id || `sample_${origIdx + 1}`),
+                  onClick: `CyberModule.openCodeSample(${origIdx})`
+                });
+              }).join("")}
+            </div>
+            <div class="c-lessons-footer-bar">
+              <span class="c-lessons-range-pill">${`1–${filteredSamples.length} of ${samples.length}`}</span>
+            </div>` : `
+            <div class="card">
+              <div class="section-title">No Matching Code Samples</div>
+              <p class="section-sub">Clear your search to view all ${samples.length} Cyber Security code samples.</p>
+              <button class="btn btn-outline" style="align-self:flex-start;" onclick="CyberModule.setCodeSampleSearch('')" type="button">Reset Filters</button>
+            </div>`}`;
+      } else {
+        body.innerHTML = `<div class="grid-2">${samples.map((cs, i) => {
+          const mappedLang = typeof PBrainPracticeEngine !== "undefined" ? PBrainPracticeEngine.mapCyberLanguage(cs.language) : (cs.language || "python").toLowerCase();
+          const sState = sampleRunState[i] || null;
+          return `
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="section-head"><div style="font-weight:800;font-size:0.88rem;">${escapeHtml(cs.title)}</div><span class="diff-badge">${escapeHtml(cs.language || "PYTHON")} • ${escapeHtml(cs.difficulty || "")}</span></div>
+            <div class="section-sub">${escapeHtml(cs.domainCategory || "")}</div>
+            ${cs.problemDescription ? `<p style="font-size:0.78rem;color:var(--text-primary);">${escapeHtml(cs.problemDescription)}</p>` : ""}
+            ${cs.learningObjective ? `<div class="explain-box" style="font-size:0.76rem;"><span>🎯</span><span>${escapeHtml(cs.learningObjective)}</span></div>` : ""}
+            <p style="font-size:0.78rem;color:var(--text-secondary);">${escapeHtml(cs.explanation || cs.purpose || "")}</p>
+            <pre class="code-pre">${escapeHtml(cs.code || cs.sourceCode || "")}</pre>
+            ${cs.expectedOutput ? `<div class="sample-box" style="font-size:0.74rem;"><strong>Expected:</strong><pre>${escapeHtml(cs.expectedOutput)}</pre></div>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="CyberModule.runCodeSampleInline(${i}, '${escapeHtml(mappedLang)}')" ${sState && sState.running ? "disabled" : ""} type="button">${sState && sState.running ? "⏳ Running..." : "▶ Run Inline"}</button>
+              <button class="btn btn-outline" onclick="openCoursePractice('cyber_security', 'cyber_sample_${i + 1}')" type="button">Practice Mode →</button>
+            </div>
+            ${sState && !sState.running && sState.out !== undefined ? `
+              <div class="practice-console-card ${sState.isErr ? "is-error" : "is-success"}">
+                <pre class="practice-console-text ${sState.isErr ? "is-error" : ""}">${escapeHtml(sState.out)}</pre>
+              </div>
+            ` : ""}
+          </div>`;
+        }).join("")}</div>`;
+      }
     } else if (activeTab === "drills") {
       const domains = data.practiceDomains || [];
       const curD = domains[selectedDrillIdx] || domains[0];
@@ -3798,6 +3950,17 @@ const CyberModule = (() => {
       }
     },
     setInfoSearch(q) { infoSearchQuery = q || ""; render(); },
+    setCodeSampleSearch(q) { codeSampleSearch = q || ""; render(); },
+    openCodeSample(idx) {
+      codeSampleViewIdx = Number(idx);
+      render();
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = 0;
+    },
+    backToCodeSamples() {
+      codeSampleViewIdx = -1;
+      render();
+    },
     toggleTopicExpand(key, idx) {
       selectedTopicIdx = idx;
       if (infoExpandedIds.has(key)) infoExpandedIds.delete(key);

@@ -1102,7 +1102,336 @@ const PBrainCLessonArt = (() => {
     };
   }
 
+  // =========================================================================
+  // GLOBAL REUSABLE CARD DESIGN SYSTEM (ALL PBRAIN COURSES & LANGUAGES)
+  // Master visual reference: C Programming Lessons & Programs (.c-lesson-art-card)
+  // =========================================================================
+  const COURSE_ACCENTS = {
+    lang_c: "#2563EB",
+    lang_cpp: "#7C3AED",
+    lang_java: "#D97706",
+    lang_python: "#059669",
+    lang_html: "#E11D48",
+    lang_css: "#0284C7",
+    lang_html_css: "#E11D48",
+    r_programming: "#0369A1",
+    cyber_security: "#0F766E",
+    linux: "#0284C7",
+    data_science: "#059669",
+    machine_learning: "#E11D48",
+    ai: "#D97706",
+    dsa: "#4F46E5",
+    campus_prep: "#EA580C"
+  };
+
+  function artEsc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function hexToRgbArr(hex) {
+    const clean = String(hex || "#2563EB").replace("#", "").trim();
+    const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+    const n = parseInt(full, 16);
+    if (!Number.isFinite(n)) return [37, 99, 235];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbArrToHex(arr) {
+    return "#" + arr.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  function mixRgb(a, b, t) {
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t)
+    ];
+  }
+
+  function buildCoursePalettes(accentHex) {
+    const base = hexToRgbArr(accentHex);
+    const white = [255, 255, 255];
+    const dark = [15, 23, 42];
+    const warmTint = mixRgb(base, [255, 245, 225], 0.16);
+    const coolTint = mixRgb(base, [220, 236, 255], 0.14);
+    const deepTint = mixRgb(base, dark, 0.14);
+    const brightTint = mixRgb(base, white, 0.12);
+    const anchors = [base, coolTint, warmTint, deepTint, brightTint];
+    const palettes = [];
+    for (let i = 0; i < 10; i++) {
+      const a = anchors[i % anchors.length];
+      const start = mixRgb(white, a, 0.05 + (i % 3) * 0.015);
+      const mid = mixRgb(white, a, 0.22 + (i % 4) * 0.03);
+      const endShift = (i % 2 === 0) ? 1 : -1;
+      const end = [
+        Math.max(0, Math.min(255, a[0] + endShift * ((i * 5) % 18))),
+        Math.max(0, Math.min(255, a[1] - endShift * ((i * 3) % 14))),
+        Math.max(0, Math.min(255, a[2] + endShift * ((i * 7) % 16)))
+      ];
+      palettes.push({ start, mid, end });
+    }
+    return palettes;
+  }
+
+  const _paletteCache = new Map();
+
+  function getCourseTheme(courseKey, idx, accentOverride) {
+    const accent = String(accentOverride || COURSE_ACCENTS[courseKey] || "#2563EB").toUpperCase();
+    if (!_paletteCache.has(accent)) {
+      _paletteCache.set(accent, buildCoursePalettes(accent));
+    }
+    const palettes = _paletteCache.get(accent);
+    const n = Math.max(0, Number(idx) || 0);
+    const p = palettes[n % palettes.length];
+    const band = Math.floor(n / palettes.length);
+    const angle = 112 + ((n * 7) % 34);
+    const midStop = 42 + ((n * 5) % 14);
+    const dR = ((band * 9 + n * 3) % 18) - 8;
+    const dG = ((band * 7 + n * 5) % 16) - 7;
+    const dB = ((band * 11 + n * 2) % 18) - 8;
+    const c0 = shiftRgb(p.start, Math.round(dR * 0.3), Math.round(dG * 0.3), Math.round(dB * 0.3));
+    const c1 = shiftRgb(p.mid, Math.round(dR * 0.6), Math.round(dG * 0.6), Math.round(dB * 0.6));
+    const c2 = shiftRgb(p.end, dR, dG, dB);
+    const baseRgb = hexToRgbArr(accent);
+    const badgeDark = rgbArrToHex(mixRgb(baseRgb, [15, 23, 42], 0.22));
+    return {
+      gradient: `linear-gradient(${angle}deg, ${c0} 0%, ${c1} ${midStop}%, ${c2} 100%)`,
+      badgeBg: `linear-gradient(90deg, ${accent}, ${badgeDark})`,
+      accent
+    };
+  }
+
+  function resolveUniversalSpec(courseKey, item, idx) {
+    const title = String((item && (item.topicName || item.title || item.name)) || "").toLowerCase();
+    const cat = String((item && (item.category || item.sectionTag || item.module || item.domainCategory || item.techFocus || item.tech)) || "").toLowerCase();
+    const shortLabels = {
+      lang_python: "Py",
+      lang_html: "HTML",
+      lang_css: "CSS",
+      lang_html_css: "Web",
+      r_programming: "R",
+      linux: "$ sh",
+      data_science: "DS",
+      machine_learning: "ML",
+      ai: "AI",
+      cyber_security: "Sec",
+      dsa: "DSA",
+      campus_prep: "Job"
+    };
+    const fallbackLabel = shortLabels[courseKey] || "Code";
+
+    // Web: HTML & CSS
+    if (courseKey === "lang_html" || courseKey === "lang_css" || courseKey === "lang_html_css") {
+      if (title.includes("grid")) return { kind: "array", label: "grid" };
+      if (title.includes("flex")) return { kind: "structure", label: "flex" };
+      if (title.includes("animation") || title.includes("keyframe") || title.includes("transition")) return { kind: "loop", label: "@kf" };
+      if (title.includes("form") || title.includes("input") || title.includes("button")) return { kind: "io", label: "<form>" };
+      if (title.includes("table")) return { kind: "array", label: "<table>" };
+      if (title.includes("image") || title.includes("video") || title.includes("audio") || title.includes("svg") || title.includes("canvas")) return { kind: "features", label: "<svg>" };
+      if (title.includes("nav") || title.includes("header") || title.includes("footer") || title.includes("semantic") || title.includes("layout")) return { kind: "structure", label: "<main>" };
+      if (title.includes("color") || title.includes("gradient") || title.includes("font") || title.includes("text") || title.includes("typography")) return { kind: "string", label: "CSS" };
+      if (title.includes("media") || title.includes("responsive") || title.includes("viewport")) return { kind: "laptop", label: "@med" };
+      if (title.includes("selector") || title.includes("box model") || title.includes("margin") || title.includes("padding") || title.includes("border") || cat.includes("css")) return { kind: "cubes", label: ".css" };
+      return { kind: (idx % 2 === 0 ? "laptop" : "structure"), label: cat.includes("css") ? "CSS" : "HTML" };
+    }
+
+    // Cyber Security
+    if (courseKey === "cyber_security") {
+      if (title.includes("crypto") || title.includes("encrypt") || title.includes("hash") || title.includes("aes") || title.includes("rsa") || title.includes("cipher")) return { kind: "storage", label: "SHA" };
+      if (title.includes("network") || title.includes("firewall") || title.includes("packet") || title.includes("tcp") || title.includes("dns") || title.includes("port")) return { kind: "io", label: "TCP" };
+      if (title.includes("malware") || title.includes("phish") || title.includes("inject") || title.includes("xss") || title.includes("sql")) return { kind: "stdlib", label: "ALERT" };
+      if (title.includes("linux") || title.includes("shell") || title.includes("log") || title.includes("audit") || title.includes("permission")) return { kind: "compiler", label: "sudo" };
+      if (title.includes("password") || title.includes("auth") || title.includes("access") || title.includes("rbac") || title.includes("zero trust")) return { kind: "struct", label: "AUTH" };
+      if (title.includes("incident") || title.includes("forensic") || title.includes("threat") || title.includes("vuln")) return { kind: "flowchart", label: "SOC" };
+      return { kind: (["storage", "io", "compiler", "features", "memory", "struct"][idx % 6]), label: "Sec" };
+    }
+
+    // Linux & Shell
+    if (courseKey === "linux") {
+      if (title.includes("git") || title.includes("branch") || title.includes("commit") || title.includes("merge")) return { kind: "struct", label: "git" };
+      if (title.includes("pipe") || title.includes("grep") || title.includes("awk") || title.includes("sed") || title.includes("regex")) return { kind: "io", label: "grep" };
+      if (title.includes("process") || title.includes("systemd") || title.includes("cron") || title.includes("daemon") || title.includes("signal")) return { kind: "loop", label: "ps" };
+      if (title.includes("permission") || title.includes("chmod") || title.includes("chown") || title.includes("user") || title.includes("sudo") || title.includes("ssh")) return { kind: "storage", label: "chmod" };
+      if (title.includes("network") || title.includes("curl") || title.includes("socket") || title.includes("ip ") || title.includes("dns")) return { kind: "io", label: "curl" };
+      if (title.includes("file") || title.includes("dir") || title.includes("mount") || title.includes("disk") || title.includes("tar")) return { kind: "file", label: "/etc" };
+      if (title.includes("script") || title.includes("bash") || title.includes("shell") || title.includes("variable") || title.includes("function")) return { kind: "compiler", label: "#!/sh" };
+      if (title.includes("docker") || title.includes("container") || title.includes("kernel") || title.includes("memory")) return { kind: "memory", label: "kern" };
+    }
+
+    // Data Science, ML, AI & R
+    if (["data_science", "machine_learning", "ai", "r_programming"].includes(courseKey)) {
+      if (title.includes("neural") || title.includes("deep") || title.includes("mlp") || title.includes("cnn") || title.includes("rnn") || title.includes("transformer") || title.includes("attention") || title.includes("llm") || title.includes("gpt")) return { kind: "features", label: "NN" };
+      if (title.includes("tree") || title.includes("forest") || title.includes("boost") || title.includes("decision")) return { kind: "flowchart", label: "Tree" };
+      if (title.includes("cluster") || title.includes("kmeans") || title.includes("pca") || title.includes("unsupervised")) return { kind: "cubes", label: "PCA" };
+      if (title.includes("regress") || title.includes("linear") || title.includes("logistic") || title.includes("gradient") || title.includes("loss")) return { kind: "operators", label: "y=mx" };
+      if (title.includes("plot") || title.includes("chart") || title.includes("visual") || title.includes("ggplot") || title.includes("matplotlib") || title.includes("graph") || title.includes("hist")) return { kind: "array", label: "plot" };
+      if (title.includes("pandas") || title.includes("data frame") || title.includes("dataframe") || title.includes("tibble") || title.includes("table") || title.includes("sql")) return { kind: "storage", label: "df[]" };
+      if (title.includes("matrix") || title.includes("numpy") || title.includes("tensor") || title.includes("vector") || title.includes("array")) return { kind: "array", label: "vec[]" };
+      if (title.includes("nlp") || title.includes("text") || title.includes("token") || title.includes("sentiment") || title.includes("string")) return { kind: "string", label: "NLP" };
+      if (title.includes("search") || title.includes("a*") || title.includes("bfs") || title.includes("dfs") || title.includes("heuristic")) return { kind: "algo", label: "A*" };
+      if (title.includes("probab") || title.includes("bayes") || title.includes("stat") || title.includes("mean") || title.includes("median") || title.includes("dist")) return { kind: "datatypes", label: "stat" };
+      if (title.includes("prompt") || title.includes("agent") || title.includes("rag") || title.includes("genai")) return { kind: "laptop", label: "GenAI" };
+    }
+
+    // DSA
+    if (courseKey === "dsa") {
+      if (title.includes("linked")) return { kind: "ds_linked", label: "node→" };
+      if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+      if (title.includes("queue") || title.includes("heap")) return { kind: "ds_queue", label: "FIFO" };
+      if (title.includes("tree") || title.includes("bst") || title.includes("avl") || title.includes("trie")) return { kind: "flowchart", label: "BST" };
+      if (title.includes("graph") || title.includes("dijkstra") || title.includes("bfs") || title.includes("dfs")) return { kind: "structure", label: "G(V,E)" };
+      if (title.includes("sort") || title.includes("search")) return { kind: "algo", label: "SORT" };
+      if (title.includes("hash")) return { kind: "struct", label: "Hash" };
+      if (title.includes("dynamic") || title.includes("dp") || title.includes("recursion") || title.includes("backtrack")) return { kind: "recursion", label: "DP[]" };
+      if (title.includes("array") || title.includes("matrix")) return { kind: "array", label: "arr[]" };
+      if (title.includes("string")) return { kind: "string", label: "str" };
+    }
+
+    // Universal Programming Topics (Python + cross-course fallback)
+    if (title.includes("linked list")) return { kind: "ds_linked", label: "node→" };
+    if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+    if (title.includes("queue")) return { kind: "ds_queue", label: "FIFO" };
+    if (title.includes("exception") || title.includes("try") || title.includes("catch") || title.includes("error")) return { kind: "stdlib", label: "try" };
+    if (title.includes("file") || title.includes("csv") || title.includes("json") || title.includes("io")) return { kind: "file", label: "I/O" };
+    if (title.includes("async") || title.includes("await") || title.includes("thread") || title.includes("concurren")) return { kind: "loop", label: "async" };
+    if (title.includes("decorator") || title.includes("lambda") || title.includes("generator") || title.includes("closure")) return { kind: "function", label: "def()" };
+    if (title.includes("class") || title.includes("object") || title.includes("inherit") || title.includes("oop") || title.includes("polymorph") || cat === "oop") return { kind: "struct", label: "class" };
+    if (title.includes("dict") || title.includes("map") || title.includes("set") || title.includes("tuple")) return { kind: "struct", label: "{k:v}" };
+    if (title.includes("list") || title.includes("array") || title.includes("matrix") || cat === "array") return { kind: "array", label: "list[]" };
+    if (title.includes("sort") || title.includes("search") || title.includes("prime") || title.includes("fibonacci") || title.includes("armstrong") || title.includes("palindrome")) return { kind: "algo", label: "ALGO" };
+    if (title.includes("string") || title.includes("regex") || title.includes("vowel") || title.includes("anagram") || cat === "string") return { kind: "string", label: "str" };
+    if (title.includes("recursion") || title.includes("recursive") || title.includes("hanoi")) return { kind: "recursion", label: "f(f(n))" };
+    if (title.includes("function") || title.includes("method") || title.includes("module") || cat === "function") return { kind: "function", label: "f(x)" };
+    if (title.includes("loop") || title.includes("for ") || title.includes("while") || title.includes("comprehension") || cat === "loop") return { kind: "loop", label: "for" };
+    if (title.includes("if") || title.includes("else") || title.includes("switch") || title.includes("match") || title.includes("condition") || cat === "conditional") return { kind: "flowchart", label: "if/el" };
+    if (title.includes("pattern") || title.includes("pyramid")) return { kind: "structure", label: "* * *" };
+    if (title.includes("variable") || title.includes("constant") || title.includes("swap") || title.includes("keyword")) return { kind: "cubes", label: "var" };
+    if (title.includes("data type") || title.includes("type") || title.includes("cast") || title.includes("number") || cat === "number") return { kind: "datatypes", label: "types" };
+    if (title.includes("operator") || title.includes("calculator") || title.includes("factorial") || title.includes("sum") || title.includes("add") || title.includes("area")) return { kind: "operators", label: "+ - *" };
+    if (title.includes("input") || title.includes("output") || title.includes("print") || cat === "basic") return { kind: "io", label: "print" };
+    if (title.includes("intro") || title.includes("hello") || title.includes("install") || title.includes("setup")) return { kind: "laptop", label: fallbackLabel };
+    if (title.includes("history")) return { kind: "history", label: fallbackLabel };
+    if (title.includes("feature")) return { kind: "features", label: fallbackLabel };
+
+    const fallbacks = ["laptop", "struct", "cubes", "datatypes", "operators", "flowchart", "loop", "function", "array", "string", "compiler", "memory"];
+    return { kind: fallbacks[idx % fallbacks.length], label: fallbackLabel };
+  }
+
+  function getCourseCardAssets(courseKey, item, idx, kindTag, accentOverride) {
+    const safeTag = String(kindTag || "l").replace(/[^a-z0-9]/gi, "");
+    const isProg = safeTag === "p" || safeTag === "prog";
+    if (courseKey === "lang_c") return isProg ? getProgramCardAssets(item, idx) : getCardAssets(item, idx);
+    if (courseKey === "lang_cpp") return isProg ? getCppProgramCardAssets(item, idx) : getCppLessonCardAssets(item, idx);
+    if (courseKey === "lang_java") return isProg ? getJavaProgramCardAssets(item, idx) : getJavaLessonCardAssets(item, idx);
+
+    const safeCourse = String(courseKey || "course").replace(/[^a-z0-9]/gi, "_");
+    const theme = getCourseTheme(courseKey, isProg ? idx + 3 : idx, accentOverride);
+    const spec = resolveUniversalSpec(courseKey, item, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `${safeCourse}_${safeTag}_${idx}`)
+    };
+  }
+
+  function renderLessonCardHtml(opts) {
+    const o = opts || {};
+    const art = o.art || getCourseCardAssets(o.courseKey, o.item, o.idx || 0, "l", o.accent);
+    const doneCls = o.isDone ? " is-done" : "";
+    const testIdAttr = o.dataTestId ? ` data-testid="${artEsc(o.dataTestId)}"` : "";
+    const idAttr = o.dataId !== undefined && o.dataId !== null ? ` data-lesson-id="${artEsc(String(o.dataId))}"` : "";
+    const onClickAttr = o.onClick ? ` onclick="${o.onClick}"` : "";
+    return `
+      <button class="c-lesson-art-card${doneCls}" style="background:${art.gradient};"${testIdAttr}${idAttr}${onClickAttr} type="button">
+        <span class="c-lesson-art-content">
+          <span class="c-lesson-art-badges">
+            <span class="c-lesson-pill" style="background:${art.badgeBg};">${artEsc(o.badgeText || `LESSON #${(o.idx || 0) + 1}`)}</span>
+            ${o.isDone ? `<span class="c-lesson-done-pill">✓ DONE</span>` : ""}
+          </span>
+          <span class="c-lesson-art-title">${artEsc(o.title || "")}</span>
+          <span class="c-lesson-art-arrow${doneCls}" aria-hidden="true">${o.isDone ? "✓" : "→"}</span>
+        </span>
+        <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+      </button>`;
+  }
+
+  function renderProgramCardHtml(opts) {
+    const o = opts || {};
+    const art = o.art || getCourseCardAssets(o.courseKey, o.item, o.idx || 0, "p", o.accent);
+    const testIdAttr = o.dataTestId ? ` data-testid="${artEsc(o.dataTestId)}"` : "";
+    const idAttr = o.dataId !== undefined && o.dataId !== null ? ` data-program-id="${artEsc(String(o.dataId))}"` : "";
+    const onClickAttr = o.onClick ? ` onclick="${o.onClick}"` : "";
+    return `
+      <button class="c-lesson-art-card c-prog-art-card" style="background:${art.gradient};"${testIdAttr}${idAttr}${onClickAttr} type="button">
+        <span class="c-lesson-art-content c-prog-art-content">
+          <span class="c-lesson-art-badges">
+            <span class="c-lesson-pill" style="background:${art.badgeBg};">${artEsc(o.badgeText || `PROGRAM • #${(o.idx || 0) + 1}`)}</span>
+            ${o.diffLabel ? `<span class="c-prog-art-diff ${artEsc(o.diffClass || "is-core")}">${artEsc(o.diffLabel)}</span>` : ""}
+          </span>
+          <span class="c-lesson-art-title">${artEsc(o.title || "")}</span>
+          ${o.shortDesc ? `<span class="c-prog-art-desc">${artEsc(o.shortDesc)}</span>` : ""}
+          <span class="c-prog-art-action">
+            <span class="c-prog-art-action-label">${artEsc(o.actionLabel || "View Program")}</span>
+            <span class="c-lesson-art-arrow" aria-hidden="true">→</span>
+          </span>
+        </span>
+        <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+      </button>`;
+  }
+
+  function renderSectionHeroHtml(opts) {
+    const o = opts || {};
+    const badgeLabel = String(o.badgeText || "C");
+    const sizeCls = o.badgeClass || (badgeLabel.length >= 4 ? "is-java" : (badgeLabel.length >= 3 ? "is-cpp" : ""));
+    const levelChips = Array.isArray(o.levelChips) ? o.levelChips : [];
+    const hasMeta = !!(o.moduleChipsHtml || o.hasFilter || o.resumeHtml);
+    return `
+      <section class="c-lessons-hero-bar${o.isPrograms ? " c-prog-hero-bar" : ""}" data-testid="${artEsc(o.testId || "course_lessons_header")}">
+        <div class="c-lessons-brand${o.isPrograms ? " c-prog-hero-brand" : ""}">
+          <div class="c-lessons-hex-badge${sizeCls ? " " + artEsc(sizeCls) : ""}" aria-hidden="true"><span>${artEsc(badgeLabel)}</span></div>
+          <div class="c-lessons-brand-copy">
+            <h2 class="c-lessons-heading">${artEsc(o.heading || "")}</h2>
+            <div class="c-lessons-sub">${artEsc(o.subtitle || "")}</div>
+          </div>
+        </div>
+
+        <div class="c-lessons-controls">
+          <div class="c-lessons-search-wrap">
+            <svg class="c-lessons-search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input class="c-lessons-search-input" id="${artEsc(o.searchId || "chLessonSearchInput")}" name="${artEsc(o.searchName || "pbrain_search")}" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${artEsc(o.searchValue || "")}" placeholder="${artEsc(o.searchPlaceholder || "Search...")}" oninput="${o.onSearch || ""}" />
+          </div>
+          ${levelChips.length ? `
+            <div class="c-lessons-level-pills" role="group" aria-label="${artEsc(o.levelAriaLabel || "Filter by difficulty")}">
+              ${levelChips.map(ch =>
+                `<button class="c-lvl-pill ${ch.active ? "active" : ""}" onclick="${ch.onClick}" type="button">${artEsc(ch.label)}</button>`
+              ).join("")}
+            </div>` : ""}
+        </div>
+
+        ${hasMeta ? `
+          <div class="c-lessons-meta-row">
+            ${o.moduleChipsHtml || ""}
+            ${(o.hasFilter || o.resumeHtml) ? `
+              <div class="c-lessons-meta-actions">
+                ${o.hasFilter && o.onReset ? `<button class="btn btn-outline c-lessons-reset-btn" onclick="${o.onReset}" type="button">Reset Filters</button>` : ""}
+                ${o.resumeHtml || ""}
+              </div>` : ""}
+          </div>` : ""}
+      </section>`;
+  }
+
   return {
+    COURSE_ACCENTS,
     getCardAssets,
     getTheme,
     resolveSpec,
@@ -1113,7 +1442,13 @@ const PBrainCLessonArt = (() => {
     resolveCppSpec,
     getJavaLessonCardAssets,
     getJavaProgramCardAssets,
-    resolveJavaSpec
+    resolveJavaSpec,
+    getCourseTheme,
+    resolveUniversalSpec,
+    getCourseCardAssets,
+    renderLessonCardHtml,
+    renderProgramCardHtml,
+    renderSectionHeroHtml
   };
 })();
 

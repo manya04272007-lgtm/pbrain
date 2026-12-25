@@ -8625,4 +8625,68 @@ body.dark #page-learn.course-hub-active .c-lessons-range-pill {
   }
 }
 
+/* Global theme variables for standalone illustrated hubs (Cyber Security & DSA) */
+#page-cyber-security {
+  --course-accent: #0F766E;
+  --course-accent-dark: #115E59;
+  --course-accent-deep: #134E4A;
+  --course-accent-rgb: 15, 118, 110;
+  --course-accent-dark-text: #5EEAD4;
+  --course-accent-soft: rgba(15, 118, 110, 0.08);
+  --course-accent-soft-2: rgba(15, 118, 110, 0.14);
+  --course-accent-border: rgba(15, 118, 110, 0.28);
+  --course-bar-grad: linear-gradient(90deg, #134E4A, #0F766E);
+}
+#page-dsa {
+  --course-accent: #4F46E5;
+  --course-accent-dark: #4338CA;
+  --course-accent-deep: #312E81;
+  --course-accent-rgb: 79, 70, 229;
+  --course-accent-dark-text: #A5B4FC;
+  --course-accent-soft: rgba(79, 70, 229, 0.08);
+  --course-accent-soft-2: rgba(79, 70, 229, 0.14);
+  --course-accent-border: rgba(79, 70, 229, 0.28);
+  --course-bar-grad: linear-gradient(90deg, #312E81, #4F46E5);
+}
+
+/* Apply course accent cleanly to hero bar, range pill, and active level chips inside standalone hubs */
+:is(#page-cyber-security, #page-dsa) .c-lessons-hex-badge {
+  background: linear-gradient(145deg, var(--course-accent), var(--course-accent-deep));
+  box-shadow: 0 8px 18px rgba(var(--course-accent-rgb), 0.30);
+}
+:is(#page-cyber-security, #page-dsa) .c-lvl-pill.active {
+  background: var(--course-accent);
+  border-color: var(--course-accent);
+  box-shadow: 0 6px 14px rgba(var(--course-accent-rgb), 0.28);
+  color: #ffffff;
+}
+:is(#page-cyber-security, #page-dsa) .c-lessons-range-pill {
+  color: var(--course-accent);
+  border-color: var(--course-accent-border);
+}
+:is(#page-cyber-security, #page-dsa) .c-lessons-hero-bar {
+  background: linear-gradient(135deg, #ffffff 0%, var(--course-accent-soft) 100%);
+  border-color: var(--course-accent-border);
+}
+body.dark :is(#page-cyber-security, #page-dsa) .c-lessons-hero-bar {
+  background: linear-gradient(135deg, var(--course-accent-deep) 0%, #1e293b 55%, #0f172a 100%);
+  border-color: var(--course-accent-border);
+}
+body.dark :is(#page-cyber-security, #page-dsa) .c-lessons-range-pill {
+  color: var(--course-accent-dark-text);
+  border-color: var(--course-accent-border);
+}
+
+/* Universal Web program live preview inside shared program detail view */
+.c-prog-html-preview {
+  width: 100%;
+  min-height: 220px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+body.dark .c-prog-detail-shell .c-prog-sec-body {
+  color: #cbd5e1;
+}
+
 

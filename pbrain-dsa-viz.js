@@ -881,44 +881,94 @@ const PBrainDsaViz = (() => {
         const doc = (dsaDataset?.topics || []).find(x => x.id === t.id);
         return `${t.label} ${doc?.definition || ""} ${doc?.introduction || ""}`.toLowerCase().includes(q);
       });
-      el.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          <div class="card">
-            <div class="section-head" style="flex-wrap:wrap;gap:8px;">
-              <div>
-                <div class="section-title">Data Structures &amp; Algorithms — All ${TOPIC_ORDER.length} Topics</div>
-                <div class="section-sub">Select any DSA topic to open its full-page learning guide, interactive visualizer &amp; multi-language code runner</div>
+      const doneCount = st.completedDsaTopicIds.length;
+      const useArt = typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderLessonCardHtml && PBrainCLessonArt.renderSectionHeroHtml;
+      if (useArt) {
+        el.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            ${PBrainCLessonArt.renderSectionHeroHtml({
+              testId: "dsa_lessons_header",
+              badgeText: "DSA",
+              heading: `Data Structures & Algorithms – ${TOPIC_ORDER.length} Topics`,
+              subtitle: `${q ? `Showing ${filtered.length} of ${TOPIC_ORDER.length} topics • ` : ""}Interactive visualizers, 14-section guides & multi-language code (${doneCount}/${TOPIC_ORDER.length} studied)`,
+              searchId: "dsaVizDirSearchInput",
+              searchName: "pbrain_dsa_topic_search",
+              searchValue: vizDirSearch,
+              searchPlaceholder: `Search ${TOPIC_ORDER.length} DSA topics...`,
+              onSearch: "PBrainDsaViz.setVizDirSearch(this.value)",
+              hasFilter: !!q,
+              onReset: "PBrainDsaViz.setVizDirSearch('')"
+            })}
+            ${filtered.length ? `
+              <div class="c-lesson-cards-grid" data-testid="dsa_topics_directory">
+                ${filtered.map((t, idx) => {
+                  const origIdx = TOPIC_ORDER.findIndex(x => x.id === t.id);
+                  const resolvedIdx = origIdx >= 0 ? origIdx : idx;
+                  const done = st.completedDsaTopicIds.includes(t.id);
+                  return PBrainCLessonArt.renderLessonCardHtml({
+                    courseKey: "dsa",
+                    item: { id: t.id, title: t.label, topicName: t.label },
+                    idx: resolvedIdx,
+                    accent: "#4F46E5",
+                    badgeText: `DSA • TOPIC #${resolvedIdx + 1}`,
+                    title: t.label,
+                    isDone: done,
+                    dataTestId: `dsa_topic_card_${t.id}`,
+                    dataId: t.id,
+                    onClick: `PBrainDsaViz.openTopicVisualizer('${escapeHtml(t.id)}')`
+                  });
+                }).join("")}
               </div>
-              <span class="diff-badge done">${st.completedDsaTopicIds.length} / ${TOPIC_ORDER.length} Studied</span>
+              <div class="c-lessons-footer-bar">
+                <span class="c-lessons-range-pill">${`1–${filtered.length} of ${TOPIC_ORDER.length}`}</span>
+              </div>` : `
+              <div class="card">
+                <div class="section-title">No Matching DSA Topics</div>
+                <p class="section-sub">Clear your search to view all ${TOPIC_ORDER.length} interactive DSA topics.</p>
+                <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainDsaViz.setVizDirSearch('')" type="button">Reset Filters</button>
+              </div>`}
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card">
+              <div class="section-head" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div class="section-title">Data Structures &amp; Algorithms — All ${TOPIC_ORDER.length} Topics</div>
+                  <div class="section-sub">Select any DSA topic to open its full-page learning guide, interactive visualizer &amp; multi-language code runner</div>
+                </div>
+                <span class="diff-badge done">${doneCount} / ${TOPIC_ORDER.length} Studied</span>
+              </div>
+              <input class="search-input" id="dsaVizDirSearchInput" style="margin-top:6px;" value="${escapeHtml(vizDirSearch)}" placeholder="Search ${TOPIC_ORDER.length} DSA topics..." oninput="PBrainDsaViz.setVizDirSearch(this.value)" />
             </div>
-            <input class="search-input" id="dsaVizDirSearchInput" style="margin-top:6px;" value="${escapeHtml(vizDirSearch)}" placeholder="Search ${TOPIC_ORDER.length} DSA topics..." oninput="PBrainDsaViz.setVizDirSearch(this.value)" />
-          </div>
-          <div class="topics-directory-grid" data-testid="dsa_topics_directory">
-            ${filtered.map((t, idx) => {
-              const doc = (dsaDataset?.topics || []).find(x => x.id === t.id);
-              const done = st.completedDsaTopicIds.includes(t.id);
-              const modes = modesFor(t.id);
-              return `
-                <button class="topic-directory-card ${done ? "is-done" : ""}" data-testid="dsa_topic_card_${escapeHtml(t.id)}" onclick="PBrainDsaViz.openTopicVisualizer('${escapeHtml(t.id)}')" type="button">
-                  <div class="topic-dir-card-top">
-                    <span class="topic-dir-num" style="background:${done ? "#059669" : "#4F46E5"};">#${idx + 1}</span>
-                    <div class="topic-dir-badges">
-                      <span class="diff-badge">${modes.length} Modes</span>
-                      <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Studied" : "Open →"}</span>
+            <div class="topics-directory-grid" data-testid="dsa_topics_directory">
+              ${filtered.map((t, idx) => {
+                const doc = (dsaDataset?.topics || []).find(x => x.id === t.id);
+                const done = st.completedDsaTopicIds.includes(t.id);
+                const modes = modesFor(t.id);
+                return `
+                  <button class="topic-directory-card ${done ? "is-done" : ""}" data-testid="dsa_topic_card_${escapeHtml(t.id)}" onclick="PBrainDsaViz.openTopicVisualizer('${escapeHtml(t.id)}')" type="button">
+                    <div class="topic-dir-card-top">
+                      <span class="topic-dir-num" style="background:${done ? "#059669" : "#4F46E5"};">#${idx + 1}</span>
+                      <div class="topic-dir-badges">
+                        <span class="diff-badge">${modes.length} Modes</span>
+                        <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Studied" : "Open →"}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="topic-dir-title">${escapeHtml(t.label)}</div>
-                  <div class="topic-dir-preview">${escapeHtml(doc?.definition || doc?.introduction || `${modes.join(" • ")}`)}</div>
-                  <div class="topic-dir-meta-pills">
-                    <span class="topic-mini-pill">14 Sections</span>
-                    <span class="topic-mini-pill plot">Live Animation</span>
-                    <span class="topic-mini-pill">C / C++ / Java / Py</span>
-                  </div>
-                </button>`;
-            }).join("")}
+                    <div class="topic-dir-title">${escapeHtml(t.label)}</div>
+                    <div class="topic-dir-preview">${escapeHtml(doc?.definition || doc?.introduction || `${modes.join(" • ")}`)}</div>
+                    <div class="topic-dir-meta-pills">
+                      <span class="topic-mini-pill">14 Sections</span>
+                      <span class="topic-mini-pill plot">Live Animation</span>
+                      <span class="topic-mini-pill">C / C++ / Java / Py</span>
+                    </div>
+                  </button>`;
+              }).join("")}
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      }
       if (focusId === "dsaVizDirSearchInput") {
         const inp = document.getElementById(focusId);
         if (inp) {
