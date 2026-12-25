@@ -914,7 +914,207 @@ const PBrainCLessonArt = (() => {
     };
   }
 
-  return { getCardAssets, getTheme, resolveSpec, getProgramCardAssets, resolveProgramSpec, getCppLessonCardAssets, getCppProgramCardAssets, resolveCppSpec };
+  // Java Orange-Anchored Pastel-Left -> Vibrant-Right Palettes (#D97706 theme).
+  // Left stays warm, bright & airy so dark navy (#0F172A) titles remain crisp & readable.
+  const JAVA_PALETTES = [
+    { start: [255, 248, 236], mid: [254, 224, 174], end: [217, 119, 6], badge: ["#D97706", "#B45309"], accent: "#D97706" },
+    { start: [255, 245, 232], mid: [253, 214, 162], end: [234, 88, 12], badge: ["#D97706", "#B45309"], accent: "#D97706" },
+    { start: [255, 250, 235], mid: [254, 232, 168], end: [245, 158, 11], badge: ["#B45309", "#92400E"], accent: "#D97706" },
+    { start: [254, 246, 232], mid: [252, 218, 166], end: [180, 83, 9], badge: ["#D97706", "#92400E"], accent: "#D97706" },
+    { start: [255, 244, 235], mid: [254, 212, 172], end: [224, 108, 24], badge: ["#D97706", "#B45309"], accent: "#D97706" },
+    { start: [255, 249, 230], mid: [253, 228, 160], end: [202, 138, 4], badge: ["#B45309", "#92400E"], accent: "#D97706" },
+    { start: [255, 243, 234], mid: [252, 206, 168], end: [230, 102, 18], badge: ["#D97706", "#B45309"], accent: "#D97706" },
+    { start: [254, 247, 236], mid: [251, 222, 176], end: [194, 96, 10], badge: ["#B45309", "#78350F"], accent: "#D97706" },
+    { start: [255, 246, 228], mid: [254, 220, 156], end: [232, 134, 8], badge: ["#D97706", "#B45309"], accent: "#D97706" },
+    { start: [255, 248, 238], mid: [253, 218, 174], end: [210, 114, 14], badge: ["#D97706", "#92400E"], accent: "#D97706" }
+  ];
+
+  function getJavaTheme(item, idx) {
+    const n = Math.max(0, Number(idx) || 0);
+    const p = JAVA_PALETTES[n % JAVA_PALETTES.length];
+    const band = Math.floor(n / JAVA_PALETTES.length);
+    const angle = 112 + ((n * 7) % 34);
+    const midStop = 42 + ((n * 5) % 14);
+    const dR = ((band * 9 + n * 3) % 18) - 8;
+    const dG = ((band * 7 + n * 5) % 16) - 7;
+    const dB = ((band * 11 + n * 2) % 18) - 8;
+    const c0 = shiftRgb(p.start, Math.round(dR * 0.35), Math.round(dG * 0.35), Math.round(dB * 0.35));
+    const c1 = shiftRgb(p.mid, Math.round(dR * 0.65), Math.round(dG * 0.65), Math.round(dB * 0.65));
+    const c2 = shiftRgb(p.end, dR, dG, dB);
+    return {
+      gradient: `linear-gradient(${angle}deg, ${c0} 0%, ${c1} ${midStop}%, ${c2} 100%)`,
+      badgeBg: "linear-gradient(90deg, #D97706, #B45309)",
+      accent: "#D97706"
+    };
+  }
+
+  function resolveJavaSpec(item, idx) {
+    const title = String((item && (item.topicName || item.title || item.name)) || "").toLowerCase();
+    const cat = String((item && (item.category || item.sectionTag)) || "").toLowerCase();
+
+    // JVM, Memory, Performance & Security
+    if (title.includes("garbage") || title.includes("gc ") || title.includes("jvm memory") || title.includes("heap") || title.includes("stack vs") || cat.includes("jvm memory")) {
+      return { kind: "memory", label: "JVM" };
+    }
+    if (title.includes("class load") || title.includes("bytecode") || title.includes("jdk") || title.includes("jre") || title.includes("jvm") || cat.includes("jvm internals") || cat.includes("environment")) {
+      return { kind: "compiler", label: "javac" };
+    }
+    if (title.includes("security") || title.includes("crypto") || title.includes("auth") || cat.includes("security")) {
+      return { kind: "storage", label: "SEC" };
+    }
+    if (title.includes("performance") || title.includes("tuning") || title.includes("profil") || title.includes("observ") || cat.includes("performance") || cat.includes("observability")) {
+      return { kind: "features", label: "PERF" };
+    }
+
+    // Modern Java, Build Tools, Testing, DB & Networking
+    if (title.includes("lambda") || title.includes("functional interface") || title.includes("method reference")) {
+      return { kind: "function", label: "-> {}" };
+    }
+    if (title.includes("stream") || title.includes("collector") || title.includes("optional")) {
+      return { kind: "ds_queue", label: "Stream" };
+    }
+    if (title.includes("record") || title.includes("sealed") || title.includes("pattern match")) {
+      return { kind: "struct", label: "record" };
+    }
+    if (title.includes("thread") || title.includes("concurren") || title.includes("executor") || title.includes("synchron") || title.includes("lock") || title.includes("atomic") || title.includes("virtual") || cat.includes("concurrency")) {
+      return { kind: "loop", label: "Thread" };
+    }
+    if (title.includes("jdbc") || title.includes("database") || title.includes("sql") || cat.includes("database")) {
+      return { kind: "storage", label: "JDBC" };
+    }
+    if (title.includes("socket") || title.includes("http") || title.includes("network") || title.includes("url") || cat.includes("networking")) {
+      return { kind: "io", label: "HTTP" };
+    }
+    if (title.includes("junit") || title.includes("mock") || title.includes("test") || cat.includes("testing")) {
+      return { kind: "features", label: "JUnit" };
+    }
+    if (title.includes("maven") || title.includes("gradle") || title.includes("build") || title.includes("jar") || cat.includes("build tools")) {
+      return { kind: "compiler", label: "build" };
+    }
+
+    // Exceptions, Generics, Collections & Data Structures
+    if (title.includes("exception") || title.includes("try") || title.includes("catch") || title.includes("throw") || title.includes("finally") || cat.includes("exception")) {
+      return { kind: "stdlib", label: "catch" };
+    }
+    if (title.includes("generic") || title.includes("wildcard") || cat.includes("generic")) {
+      return { kind: "cubes", label: "<T>" };
+    }
+    if (title.includes("linkedlist") || title.includes("linked list")) return { kind: "ds_linked", label: "List→" };
+    if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+    if (title.includes("queue") || title.includes("deque")) return { kind: "ds_queue", label: "FIFO" };
+    if (title.includes("hashmap") || title.includes("hashset") || title.includes("treemap") || title.includes("map") || title.includes("set")) {
+      return { kind: "struct", label: "Map<>" };
+    }
+    if (title.includes("arraylist") || title.includes("collection") || title.includes("iterator") || title.includes("comparator") || cat === "collection" || cat.includes("collections")) {
+      return { kind: "array", label: "List<T>" };
+    }
+
+    // File I/O, NIO, Serialization & Config
+    if (title.includes("file") || title.includes("nio") || title.includes("path") || title.includes("serializ") || title.includes("config") || title.includes("properties") || cat.includes("file") || cat.includes("nio") || cat.includes("serialization")) {
+      return { kind: "file", label: "NIO.2" };
+    }
+
+    // OOP Core
+    if (title.includes("polymorphism") || title.includes("override") || title.includes("dynamic dispatch")) return { kind: "features", label: "@Ovr" };
+    if (title.includes("inheritance") || title.includes("extends") || title.includes("super")) return { kind: "struct", label: "extends" };
+    if (title.includes("interface") || title.includes("implements") || title.includes("abstract") || title.includes("encapsulation")) {
+      return { kind: "storage", label: "OOP" };
+    }
+    if (title.includes("constructor") || title.includes("this keyword") || title.includes("this()")) return { kind: "compiler", label: "new()" };
+    if (title.includes("enum")) return { kind: "usertypes", label: "enum" };
+    if (title.includes("annotation") || title.includes("reflection") || title.includes("package") || title.includes("module") || title.includes("modifier") || title.includes("access")) {
+      return { kind: "preprocessor", label: "@Meta" };
+    }
+    if (title.includes("class") || title.includes("object") || cat === "oop" || cat.includes("oop")) return { kind: "struct", label: "class" };
+
+    // Strings & Text
+    if (title.includes("string") || title.includes("regex") || title.includes("char") || title.includes("vowel") || title.includes("anagram") || cat === "string" || cat.includes("text")) {
+      return { kind: "string", label: "String" };
+    }
+
+    // Arrays, Matrices & Algorithms
+    if (title.includes("matrix")) return { kind: "array", label: "[r][c]" };
+    if (title.includes("sort")) return { kind: "algo", label: "SORT" };
+    if (title.includes("search")) return { kind: "algo", label: "FIND" };
+    if (title.includes("array") || cat === "array" || cat.includes("arrays")) return { kind: "array", label: "arr[]" };
+
+    // Methods & Recursion
+    if (title.includes("recursion") || title.includes("recursive") || title.includes("hanoi")) return { kind: "recursion", label: "f(f(n))" };
+    if (title.includes("method") || title.includes("overload") || title.includes("varargs") || cat === "method" || cat.includes("methods")) {
+      return { kind: "function", label: "void()" };
+    }
+
+    // Fundamentals, I/O, Types, Operators, Control Flow & Loops
+    if (title.includes("introduction") || title.includes("hello world") || title.includes("first")) return { kind: "laptop", label: "Java" };
+    if (title.includes("history")) return { kind: "history", label: "1995" };
+    if (title.includes("feature") || title.includes("application")) return { kind: "features", label: "JVM" };
+    if (title.includes("scanner") || title.includes("println") || title.includes("print") || title.includes("input") || title.includes("output") || cat.includes("i/o")) {
+      return { kind: "io", label: "out.p" };
+    }
+    if (title.includes("variable") || title.includes("constant") || title.includes("final") || title.includes("static") || title.includes("keyword") || title.includes("comment") || title.includes("swap")) {
+      return { kind: "cubes", label: "final" };
+    }
+    if (title.includes("data type") || title.includes("primitive") || title.includes("wrapper") || title.includes("autobox") || title.includes("cast") || title.includes("ascii") || title.includes("unicode")) {
+      return { kind: "datatypes", label: "types" };
+    }
+    if (title.includes("pattern") || title.includes("pyramid")) return { kind: "structure", label: "* * *" };
+    if (title.includes("switch")) return { kind: "flowchart", label: "switch" };
+    if (title.includes("loop") || title.includes("for") || title.includes("while") || title.includes("break") || title.includes("continue") || cat === "loop" || cat.includes("loops")) {
+      return { kind: "loop", label: "for" };
+    }
+    if (title.includes("if") || title.includes("else") || title.includes("even") || title.includes("odd") || title.includes("leap") || title.includes("grade") || title.includes("conditional") || cat === "conditional" || cat.includes("control")) {
+      return { kind: "flowchart", label: "if/el" };
+    }
+    if (title.includes("prime") || title.includes("fibonacci") || title.includes("armstrong") || title.includes("palindrome") || title.includes("largest")) {
+      return { kind: "algo", label: "ALGO" };
+    }
+    if (title.includes("operator") || title.includes("calculator") || title.includes("factorial") || title.includes("sum") || title.includes("add") || title.includes("area") || title.includes("celsius") || title.includes("gcd") || title.includes("power")) {
+      return { kind: "operators", label: "+ - *" };
+    }
+    if (cat === "basic") return { kind: "io", label: "Java" };
+    if (cat === "number") return { kind: "datatypes", label: "int" };
+
+    const fallbacks = ["laptop", "struct", "cubes", "datatypes", "operators", "flowchart", "loop", "function", "array", "string", "compiler", "memory"];
+    return { kind: fallbacks[idx % fallbacks.length], label: "Java" };
+  }
+
+  function getJavaLessonCardAssets(lesson, idx) {
+    const theme = getJavaTheme(lesson, idx);
+    const spec = resolveJavaSpec(lesson, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `java_l_${idx}`)
+    };
+  }
+
+  function getJavaProgramCardAssets(program, idx) {
+    const theme = getJavaTheme(program, idx + 3);
+    const spec = resolveJavaSpec(program, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `java_p_${idx}`)
+    };
+  }
+
+  return {
+    getCardAssets,
+    getTheme,
+    resolveSpec,
+    getProgramCardAssets,
+    resolveProgramSpec,
+    getCppLessonCardAssets,
+    getCppProgramCardAssets,
+    resolveCppSpec,
+    getJavaLessonCardAssets,
+    getJavaProgramCardAssets,
+    resolveJavaSpec
+  };
 })();
 
 if (typeof module !== "undefined" && module.exports) {

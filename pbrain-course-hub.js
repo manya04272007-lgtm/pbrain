@@ -662,9 +662,11 @@ const PBrainCourseHub = (() => {
 
   function renderCProgramDetail(allPrograms, filteredPrograms) {
     const isCppDetail = !!(trackMeta && trackMeta.id === "lang_cpp");
-    const langDisplay = isCppDetail ? "C++" : "C";
-    const langClass = isCppDetail ? "language-cpp" : "language-c";
-    const kannadaOn = !isCppDetail && !!appState.cKannadaMode;
+    const isJavaDetail = !!(trackMeta && trackMeta.id === "lang_java");
+    const isCDetail = !isCppDetail && !isJavaDetail;
+    const langDisplay = isJavaDetail ? "Java" : (isCppDetail ? "C++" : "C");
+    const langClass = isJavaDetail ? "language-java" : (isCppDetail ? "language-cpp" : "language-c");
+    const kannadaOn = isCDetail && !!appState.cKannadaMode;
     const origIdx = allPrograms.findIndex(p => String(p.id || "") === String(cProgramSelectedId));
     const p = origIdx >= 0 ? allPrograms[origIdx] : null;
     if (!p) {
@@ -694,12 +696,12 @@ const PBrainCourseHub = (() => {
     const numDisplay = origIdx + 1;
 
     return `
-      <div class="c-prog-detail-shell" data-testid="${isCppDetail ? "cpp_program_detail_view" : "c_program_detail_view"}">
+      <div class="c-prog-detail-shell" data-testid="${isJavaDetail ? "java_program_detail_view" : (isCppDetail ? "cpp_program_detail_view" : "c_program_detail_view")}">
         <div class="c-prog-detail-topbar">
           <button class="btn btn-outline c-prog-back-btn" onclick="PBrainCourseHub.backToCPrograms()" type="button">← Back to Programs</button>
           <div class="c-prog-detail-topbar-right">
             <span class="c-prog-pos-pill">Program ${numDisplay} of ${allPrograms.length}</span>
-            ${!isCppDetail ? `<button class="c-kannada-pill ${kannadaOn ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${kannadaOn ? "ON ✓" : "OFF"}</button>` : ""}
+            ${isCDetail ? `<button class="c-kannada-pill ${kannadaOn ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${kannadaOn ? "ON ✓" : "OFF"}</button>` : ""}
           </div>
         </div>
 
@@ -708,7 +710,7 @@ const PBrainCourseHub = (() => {
             <span class="c-prog-num-badge">#${numDisplay}</span>
             <span class="c-prog-diff-badge ${diffCls}">${escapeHtml(diffLabel)}</span>
             <span class="c-prog-cat-badge">${escapeHtml(catLabel)}</span>
-            ${!isCppDetail && p.kannadaTitle ? `<span class="diff-badge done">ಕನ್ನಡ</span>` : ""}
+            ${isCDetail && p.kannadaTitle ? `<span class="diff-badge done">ಕನ್ನಡ</span>` : ""}
             <span class="c-prog-id-pill">ID: ${escapeHtml(String(p.id || ""))}</span>
           </div>
           <h2 class="c-prog-detail-title">${escapeHtml(p.title || p.name || `${langDisplay} Program`)}</h2>
@@ -2206,6 +2208,97 @@ const PBrainCourseHub = (() => {
       `;
     }
 
+    if (trackMeta && trackMeta.id === "lang_java") {
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const levelChips = [
+        { id: "ALL", label: "All" },
+        { id: "BEGINNER", label: "Beginner" },
+        { id: "INTERMEDIATE", label: "Intermediate" },
+        { id: "ADVANCED", label: "Advanced" }
+      ];
+      return `
+        <section class="c-lessons-hero-bar" data-testid="java_lessons_header">
+          <div class="c-lessons-brand">
+            <div class="c-lessons-hex-badge is-java" aria-hidden="true"><span>Java</span></div>
+            <div class="c-lessons-brand-copy">
+              <h2 class="c-lessons-heading">Java Programming – ${allLessons.length} Lessons</h2>
+              <div class="c-lessons-sub">${isFiltered ? `Showing ${filteredLessons.length} of ${allLessons.length} lessons • ` : ""}Master core Java, OOP, collections &amp; JVM internals (${doneCount}/${allLessons.length} completed)</div>
+            </div>
+          </div>
+
+          <div class="c-lessons-controls">
+            <div class="c-lessons-search-wrap">
+              <svg class="c-lessons-search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <input class="c-lessons-search-input" id="chLessonSearchInput" name="pbrain_java_lesson_search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(lessonSearch)}" placeholder="Search Java lessons..." oninput="PBrainCourseHub.setLessonSearch(this.value)" />
+            </div>
+            <div class="c-lessons-level-pills" role="group" aria-label="Filter Java lessons by difficulty">
+              ${levelChips.map(ch =>
+                `<button class="c-lvl-pill ${activeLvl === ch.id ? "active" : ""}" onclick="PBrainCourseHub.setLessonLevel('${ch.id}')" type="button">${ch.label}</button>`
+              ).join("")}
+            </div>
+          </div>
+
+          ${(modGroups.length > 1 || hasAnyFilter || (lastOpened && Number.isFinite(lastOpened.idx) && allLessons[lastOpened.idx])) ? `
+            <div class="c-lessons-meta-row">
+              ${modGroups.length > 1 ? `
+                <div class="h-scroll-chips c-lessons-mod-chips">
+                  <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+                  ${modGroups.map(g => {
+                    const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
+                    const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+                    return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+                  }).join("")}
+                </div>` : ""}
+              <div class="c-lessons-meta-actions">
+                ${hasAnyFilter ? `<button class="btn btn-outline c-lessons-reset-btn" onclick="PBrainCourseHub.resetTopicFilters()" type="button">Reset Filters</button>` : ""}
+                ${lastOpened && Number.isFinite(lastOpened.idx) && allLessons[lastOpened.idx] ? `
+                  <button class="btn btn-primary c-lessons-resume-btn" onclick="PBrainCourseHub.jumpToLessonIndex(${lastOpened.idx})" type="button">
+                    ▶ Resume #${escapeHtml(String(lastOpened.number))}
+                  </button>` : ""}
+              </div>
+            </div>` : ""}
+        </section>
+
+        ${filteredLessons.length ? `
+          <div class="c-lesson-cards-grid" data-testid="java_topics_directory">
+            ${filteredLessons.map((l, idx) => {
+              const origIdx = allLessons.indexOf(l);
+              const resolvedIdx = origIdx >= 0 ? origIdx : idx;
+              const rowDone = isLessonDone(trackMeta.id, l, resolvedIdx);
+              const title = l.topicName || l.title || `Topic ${l.number || idx + 1}`;
+              const safeId = escapeHtml(String(l.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+              const art = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.getJavaLessonCardAssets)
+                ? PBrainCLessonArt.getJavaLessonCardAssets(l, resolvedIdx)
+                : { gradient: "linear-gradient(135deg, #fffbeb 0%, #fde68a 50%, #d97706 100%)", badgeBg: "linear-gradient(90deg,#d97706,#b45309)", svg: "" };
+              return `
+                <button class="c-lesson-art-card ${rowDone ? "is-done" : ""}" style="background:${art.gradient};" data-testid="topic_card_${escapeHtml(String(l.id || idx))}" data-lesson-id="${escapeHtml(String(l.id || ""))}" onclick="PBrainCourseHub.selectLessonById('${safeId}')" type="button">
+                  <span class="c-lesson-art-content">
+                    <span class="c-lesson-art-badges">
+                      <span class="c-lesson-pill" style="background:${art.badgeBg};">JAVA • LESSON #${resolvedIdx + 1}</span>
+                      ${rowDone ? `<span class="c-lesson-done-pill">✓ DONE</span>` : ""}
+                    </span>
+                    <span class="c-lesson-art-title">${escapeHtml(title)}</span>
+                    <span class="c-lesson-art-arrow ${rowDone ? "is-done" : ""}" aria-hidden="true">${rowDone ? "✓" : "→"}</span>
+                  </span>
+                  <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+                </button>`;
+            }).join("")}
+          </div>
+          <div class="c-lessons-footer-bar">
+            <span class="c-lessons-range-pill">${filteredLessons.length ? `1–${filteredLessons.length} of ${allLessons.length}` : `0 of ${allLessons.length}`}</span>
+          </div>
+        ` : `
+          <div class="card">
+            <div class="section-title">No Matching Topics</div>
+            <p class="section-sub">Try clearing your search query or level filters to view all ${allLessons.length} topics in ${escapeHtml(trackMeta.title)}.</p>
+            <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetTopicFilters()" type="button">Reset Topic Filters</button>
+          </div>
+        `}`;
+    }
+
     return `
       <div class="card">
         <div class="section-head" style="flex-wrap:wrap;gap:10px;">
@@ -2679,7 +2772,8 @@ const PBrainCourseHub = (() => {
          ${interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
 
     const isCpp = trackMeta.id === "lang_cpp";
-    const hideChromeForCDetail = (isC || isCpp) && ((activeSubTab === "lessons" && topicViewOpen) || (activeSubTab === "programs" && cProgramViewOpen));
+    const isJava = trackMeta.id === "lang_java";
+    const hideChromeForCDetail = (isC || isCpp || isJava) && ((activeSubTab === "lessons" && topicViewOpen) || (activeSubTab === "programs" && cProgramViewOpen));
     let bodyHtml = hideChromeForCDetail ? "" : `
       <div class="learn-hub-progress-strip">
         <div class="learn-hub-progress-top">
@@ -2982,6 +3076,105 @@ const PBrainCourseHub = (() => {
             ` : `
               <div class="card">
                 <div class="section-title">No Matching C++ Programs</div>
+                <p class="section-sub">Try clearing your search or topic/difficulty filters to view all ${programs.length} programs.</p>
+                <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetCProgramFilters()" type="button">Reset Filters</button>
+              </div>`}`;
+        }
+      } else if (isJava) {
+        const diffVals = [...new Set(programs.map(p => String(p.difficulty || "").trim()).filter(Boolean))];
+        const catVals = [...new Set(programs.map(p => String(p.category || "").trim()).filter(Boolean))];
+        const filtered = filterCProgramsList(programs);
+        currentFilteredPrograms = filtered;
+
+        if (cProgramViewOpen && cProgramSelectedId) {
+          bodyHtml += renderCProgramDetail(programs, filtered);
+        } else {
+          cProgramViewOpen = false;
+          const totalFiltered = filtered.length;
+          const hasActiveFilter = !!(q || cProgramDiffFilter !== "ALL" || cProgramCatFilter !== "ALL");
+          const isFiltered = totalFiltered !== programs.length;
+          const orderedDiffs = ["Beginner", "Easy", "Intermediate", "Medium", "Advanced", "Hard"];
+          const sortedDiffVals = [...diffVals].sort((a, b) => {
+            const ia = orderedDiffs.indexOf(a);
+            const ib = orderedDiffs.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          });
+
+          bodyHtml += `
+            <section class="c-lessons-hero-bar c-prog-hero-bar" data-testid="java_programs_header">
+              <div class="c-lessons-brand c-prog-hero-brand">
+                <div class="c-lessons-hex-badge is-java" aria-hidden="true"><span>Java</span></div>
+                <div class="c-lessons-brand-copy">
+                  <h2 class="c-lessons-heading">Java Programming – ${programs.length} Programs</h2>
+                  <div class="c-lessons-sub">${isFiltered ? `Showing ${totalFiltered} of ${programs.length} programs • ` : ""}Practical Java coding programs with source code, output &amp; live compiler</div>
+                </div>
+              </div>
+
+              <div class="c-lessons-controls">
+                <div class="c-lessons-search-wrap">
+                  <svg class="c-lessons-search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+                    <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  <input class="c-lessons-search-input" id="chProgramSearchInput" name="pbrain_java_program_search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(programSearch)}" placeholder="Search Java programs..." oninput="PBrainCourseHub.setProgramSearch(this.value)" />
+                </div>
+                ${sortedDiffVals.length ? `
+                  <div class="c-lessons-level-pills" role="group" aria-label="Filter Java programs by difficulty">
+                    <button class="c-lvl-pill ${cProgramDiffFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('ALL')" type="button">All</button>
+                    ${sortedDiffVals.map(dv => `<button class="c-lvl-pill ${cProgramDiffFilter === dv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('${escapeHtml(dv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(dv)}</button>`).join("")}
+                  </div>` : ""}
+              </div>
+
+              <div class="c-lessons-meta-row">
+                <div class="h-scroll-chips c-lessons-mod-chips">
+                  <button class="chip ${cProgramCatFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('ALL')" type="button">All Topics (${programs.length})</button>
+                  ${catVals.map(cv => `<button class="chip ${cProgramCatFilter === cv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('${escapeHtml(cv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(cv.replace(/_/g, " "))} (${programs.filter(p => p.category === cv).length})</button>`).join("")}
+                </div>
+                ${hasActiveFilter ? `
+                  <div class="c-lessons-meta-actions">
+                    <button class="btn btn-outline c-lessons-reset-btn" onclick="PBrainCourseHub.resetCProgramFilters()" type="button">Reset Filters</button>
+                  </div>` : ""}
+              </div>
+            </section>
+
+            ${filtered.length ? `
+              <div class="c-lesson-cards-grid" data-testid="java_programs_grid">
+                ${filtered.map((p, i) => {
+                  const origIdx = programs.indexOf(p);
+                  const resolvedIdx = origIdx >= 0 ? origIdx : i;
+                  const numDisplay = resolvedIdx + 1;
+                  const title = p.title || p.name || `Program ${numDisplay}`;
+                  const shortDesc = p.problemDescription || p.description || p.aim || p.summary || p.explanation || "";
+                  const diffLabel = p.difficulty ? String(p.difficulty).trim() : "Foundational";
+                  const diffCls = getCProgramDifficultyClass(p.difficulty);
+                  const safeId = escapeHtml(String(p.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+                  const art = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.getJavaProgramCardAssets)
+                    ? PBrainCLessonArt.getJavaProgramCardAssets(p, resolvedIdx)
+                    : { gradient: "linear-gradient(135deg, #fffbeb 0%, #fde68a 50%, #d97706 100%)", badgeBg: "linear-gradient(90deg,#d97706,#b45309)", svg: "" };
+                  return `
+                    <button class="c-lesson-art-card c-prog-art-card" style="background:${art.gradient};" data-testid="java_program_card_${escapeHtml(String(p.id || numDisplay))}" data-program-id="${escapeHtml(String(p.id || ""))}" onclick="PBrainCourseHub.openCProgramById('${safeId}')" type="button">
+                      <span class="c-lesson-art-content c-prog-art-content">
+                        <span class="c-lesson-art-badges">
+                          <span class="c-lesson-pill" style="background:${art.badgeBg};">JAVA PROGRAM • #${numDisplay}</span>
+                          <span class="c-prog-art-diff ${diffCls}">${escapeHtml(diffLabel)}</span>
+                        </span>
+                        <span class="c-lesson-art-title">${escapeHtml(title)}</span>
+                        ${shortDesc ? `<span class="c-prog-art-desc">${escapeHtml(shortDesc)}</span>` : ""}
+                        <span class="c-prog-art-action">
+                          <span class="c-prog-art-action-label">View Program</span>
+                          <span class="c-lesson-art-arrow" aria-hidden="true">→</span>
+                        </span>
+                      </span>
+                      <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+                    </button>`;
+                }).join("")}
+              </div>
+              <div class="c-lessons-footer-bar">
+                <span class="c-lessons-range-pill">${filtered.length ? `1–${filtered.length} of ${programs.length}` : `0 of ${programs.length}`}</span>
+              </div>
+            ` : `
+              <div class="card">
+                <div class="section-title">No Matching Java Programs</div>
                 <p class="section-sub">Try clearing your search or topic/difficulty filters to view all ${programs.length} programs.</p>
                 <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetCProgramFilters()" type="button">Reset Filters</button>
               </div>`}`;
@@ -3858,7 +4051,9 @@ const PBrainCourseHub = (() => {
       const code = p.sourceCode || p.code || p.workingProgram || "";
       if (!code) return;
       const stdin = p.sampleInput || p.sampleStdin || "";
-      const compLang = (trackMeta && trackMeta.id === "lang_cpp") ? "cpp" : "c";
+      const compLang = (trackMeta && trackMeta.id === "lang_java")
+        ? "java"
+        : ((trackMeta && trackMeta.id === "lang_cpp") ? "cpp" : "c");
       openCompilerWithCode(compLang, code, stdin);
     },
     copyCProgramCode(progId) {
@@ -3866,7 +4061,9 @@ const PBrainCourseHub = (() => {
       const p = courseData.programs.find(x => String(x.id || "") === String(progId));
       const code = p ? (p.sourceCode || p.code || p.workingProgram || "") : "";
       if (!code) return;
-      const label = (trackMeta && trackMeta.id === "lang_cpp") ? "C++" : "C";
+      const label = (trackMeta && trackMeta.id === "lang_java")
+        ? "Java"
+        : ((trackMeta && trackMeta.id === "lang_cpp") ? "C++" : "C");
       if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         navigator.clipboard.writeText(code).then(() => {
           if (typeof showToast === "function") showToast(`${label} source code copied!`);

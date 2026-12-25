@@ -8608,13 +8608,20 @@ body.dark #page-learn.course-hub-active .c-lessons-range-pill {
   color: var(--course-accent-dark-text);
   border-color: var(--course-accent-border);
 }
-.c-lessons-hex-badge.is-cpp span {
+.c-lessons-hex-badge.is-cpp span,
+.c-lessons-hex-badge.is-java span {
   font-size: 1.24rem;
   letter-spacing: -0.04em;
+}
+.c-lessons-hex-badge.is-java span {
+  font-size: 1.08rem;
 }
 @media (max-width: 640px) {
   .c-lessons-hex-badge.is-cpp span {
     font-size: 1.02rem;
+  }
+  .c-lessons-hex-badge.is-java span {
+    font-size: 0.9rem;
   }
 }
 
