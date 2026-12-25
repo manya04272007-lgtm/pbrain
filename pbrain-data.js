@@ -6,7 +6,7 @@ const TRACKS = [
     id: "lang_c", title: "C Programming", short: "C", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "Systems",
     lessons: 138, color: "#2563EB", langKey: "c", dataFile: "c",
     subtitle: "Basics, Data Structures & System Programming",
-    summary: "138 verbatim lessons, 22 history briefs, 13 structured modules, 120 programs, 10 mini-projects, 25 tests, 45 quizzes & 100 interviews.",
+    summary: "138 structured lessons, 22 history briefs, 13 syllabus modules & 120 practical C programs.",
     sampleCode: '#include <stdio.h>\nint main() {\n    printf("Hello from C in PBrain!\\n");\n    return 0;\n}'
   },
   {
