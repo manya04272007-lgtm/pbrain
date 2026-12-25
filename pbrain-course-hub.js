@@ -2591,74 +2591,91 @@ const PBrainCourseHub = (() => {
         } else {
           cProgramViewOpen = false;
           const totalFiltered = filtered.length;
-          const totalPages = Math.max(1, Math.ceil(totalFiltered / C_PROGRAMS_PAGE_SIZE));
-          if (cProgramPage > totalPages) cProgramPage = totalPages;
-          if (cProgramPage < 1) cProgramPage = 1;
-          const startIdx = (cProgramPage - 1) * C_PROGRAMS_PAGE_SIZE;
-          const endIdx = Math.min(totalFiltered, startIdx + C_PROGRAMS_PAGE_SIZE);
-          const pageItems = filtered.slice(startIdx, endIdx);
           const hasActiveFilter = !!(q || cProgramDiffFilter !== "ALL" || cProgramCatFilter !== "ALL");
-          const paginationHtml = renderCProgramPagination(cProgramPage, totalPages, startIdx, endIdx, totalFiltered);
+          const isFiltered = totalFiltered !== programs.length;
+          const orderedDiffs = ["Easy", "Medium", "Intermediate", "Hard"];
+          const sortedDiffVals = [...diffVals].sort((a, b) => {
+            const ia = orderedDiffs.indexOf(a);
+            const ib = orderedDiffs.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          });
 
           bodyHtml += `
-            <div class="card c-prog-filter-card">
-              <div class="section-head" style="flex-wrap:wrap;gap:8px;align-items:flex-start;">
-                <div style="min-width:0;flex:1;">
-                  <div class="section-title">C Programming Practical Programs (${programs.length})</div>
-                  <div class="section-sub">Compact program cards with search, difficulty &amp; topic filters. Click <strong>View Program</strong> for full source code, explanation &amp; live compiler.</div>
+            <section class="c-lessons-hero-bar c-prog-hero-bar" data-testid="c_programs_header">
+              <div class="c-lessons-brand c-prog-hero-brand">
+                <div class="c-lessons-hex-badge" aria-hidden="true"><span>C</span></div>
+                <div class="c-lessons-brand-copy">
+                  <h2 class="c-lessons-heading">C Programming – ${programs.length} Programs</h2>
+                  <div class="c-lessons-sub">${isFiltered ? `Showing ${totalFiltered} of ${programs.length} programs • ` : ""}Practical coding programs with source code, output &amp; live compiler</div>
                 </div>
-                <button class="c-kannada-pill ${kannadaOn ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${kannadaOn ? "ON ✓" : "OFF"}</button>
+                <button class="c-kannada-pill c-prog-hero-kannada ${kannadaOn ? "active" : ""}" onclick="PBrainCourseHub.toggleCKannada()" type="button">ಕನ್ನಡ ${kannadaOn ? "ON ✓" : "OFF"}</button>
               </div>
-              <div class="c-prog-search-row">
-                <input class="search-input" id="chProgramSearchInput" name="pbrain_c_program_search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:180px;" value="${escapeHtml(programSearch)}" placeholder="Search all ${programs.length} C programs (pointers, arrays, loops, recursion...)" oninput="PBrainCourseHub.setProgramSearch(this.value)" />
-                ${hasActiveFilter ? `<button class="btn btn-outline c-prog-reset-btn" onclick="PBrainCourseHub.resetCProgramFilters()" type="button">Reset Filters</button>` : ""}
+
+              <div class="c-lessons-controls">
+                <div class="c-lessons-search-wrap">
+                  <svg class="c-lessons-search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+                    <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  <input class="c-lessons-search-input" id="chProgramSearchInput" name="pbrain_c_program_search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(programSearch)}" placeholder="Search programs..." oninput="PBrainCourseHub.setProgramSearch(this.value)" />
+                </div>
+                ${sortedDiffVals.length ? `
+                  <div class="c-lessons-level-pills" role="group" aria-label="Filter programs by difficulty">
+                    <button class="c-lvl-pill ${cProgramDiffFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('ALL')" type="button">All</button>
+                    ${sortedDiffVals.map(dv => `<button class="c-lvl-pill ${cProgramDiffFilter === dv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('${escapeHtml(dv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(dv)}</button>`).join("")}
+                  </div>` : ""}
               </div>
-              ${diffVals.length ? `<div class="chip-row c-prog-chips">
-                <button class="chip ${cProgramDiffFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('ALL')" type="button">All Difficulties (${programs.length})</button>
-                ${diffVals.map(dv => `<button class="chip ${cProgramDiffFilter === dv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramDiff('${escapeHtml(dv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(dv)} (${programs.filter(p => String(p.difficulty || "").trim() === dv).length})</button>`).join("")}
-              </div>` : ""}
-              <div class="h-scroll-chips c-prog-chips">
-                <button class="chip ${cProgramCatFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('ALL')" type="button">All Topics (${programs.length})</button>
-                ${hasBasicNoCat ? `<button class="chip ${cProgramCatFilter === "__FOUNDATIONAL__" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('__FOUNDATIONAL__')" type="button">Core Examples (${programs.filter(p => !p.category).length})</button>` : ""}
-                ${catVals.map(cv => `<button class="chip ${cProgramCatFilter === cv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('${escapeHtml(cv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(cv.replace(/_/g, " "))} (${programs.filter(p => p.category === cv).length})</button>`).join("")}
+
+              <div class="c-lessons-meta-row">
+                <div class="h-scroll-chips c-lessons-mod-chips">
+                  <button class="chip ${cProgramCatFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('ALL')" type="button">All Topics (${programs.length})</button>
+                  ${hasBasicNoCat ? `<button class="chip ${cProgramCatFilter === "__FOUNDATIONAL__" ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('__FOUNDATIONAL__')" type="button">Core Examples (${programs.filter(p => !p.category).length})</button>` : ""}
+                  ${catVals.map(cv => `<button class="chip ${cProgramCatFilter === cv ? "active" : ""}" onclick="PBrainCourseHub.setCProgramCat('${escapeHtml(cv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')" type="button">${escapeHtml(cv.replace(/_/g, " "))} (${programs.filter(p => p.category === cv).length})</button>`).join("")}
+                </div>
+                ${hasActiveFilter ? `
+                  <div class="c-lessons-meta-actions">
+                    <button class="btn btn-outline c-lessons-reset-btn" onclick="PBrainCourseHub.resetCProgramFilters()" type="button">Reset Filters</button>
+                  </div>` : ""}
               </div>
-              <div class="c-prog-summary-bar">
-                <span>${totalFiltered ? `Showing <strong>${startIdx + 1}–${endIdx}</strong> of <strong>${totalFiltered}</strong>${totalFiltered !== programs.length ? ` matching (${programs.length} total)` : ""}` : `Showing <strong>0</strong> of <strong>${programs.length}</strong> programs`}</span>
-                ${totalFiltered ? `<span class="c-prog-page-pill">Page ${cProgramPage} of ${totalPages}</span>` : ""}
-              </div>
-            </div>
-            ${pageItems.length ? `
-              <div class="c-programs-grid" data-testid="c_programs_grid">
-                ${pageItems.map((p, i) => {
+            </section>
+
+            ${filtered.length ? `
+              <div class="c-lesson-cards-grid" data-testid="c_programs_grid">
+                ${filtered.map((p, i) => {
                   const origIdx = programs.indexOf(p);
-                  const numDisplay = origIdx >= 0 ? origIdx + 1 : startIdx + i + 1;
+                  const resolvedIdx = origIdx >= 0 ? origIdx : i;
+                  const numDisplay = resolvedIdx + 1;
+                  const title = p.title || p.name || `Program ${numDisplay}`;
                   const shortDesc = p.problemDescription || p.description || p.aim || p.summary || (kannadaOn && p.kannadaMeaning ? p.kannadaMeaning : "") || p.explanation || "";
-                  const catLabel = getCProgramCategoryLabel(p);
                   const diffLabel = p.difficulty ? String(p.difficulty).trim() : "Foundational";
                   const diffCls = getCProgramDifficultyClass(p.difficulty);
-                  const hasInput = !!(p.sampleStdin || p.sampleInput);
                   const safeId = escapeHtml(String(p.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+                  const art = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.getProgramCardAssets)
+                    ? PBrainCLessonArt.getProgramCardAssets(p, resolvedIdx)
+                    : { gradient: "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #3b82f6 100%)", badgeBg: "linear-gradient(90deg,#2563eb,#1d4ed8)", svg: "" };
                   return `
-                    <article class="card c-program-card" data-testid="c_program_card_${escapeHtml(String(p.id || numDisplay))}">
-                      <div class="c-program-card-top">
-                        <span class="c-prog-num-badge">#${numDisplay}</span>
-                        <div class="c-program-card-badges">
-                          <span class="c-prog-diff-badge ${diffCls}">${escapeHtml(diffLabel)}</span>
-                          <span class="c-prog-cat-badge">${escapeHtml(catLabel)}</span>
-                          ${p.kannadaTitle ? `<span class="diff-badge done">ಕನ್ನಡ</span>` : ""}
-                        </div>
-                      </div>
-                      <h3 class="c-program-card-title">${escapeHtml(p.title || p.name || "Program")}</h3>
-                      ${kannadaOn && p.kannadaTitle ? `<div class="c-program-card-kannada">${escapeHtml(p.kannadaTitle)}</div>` : ""}
-                      ${shortDesc ? `<p class="c-program-card-desc">${escapeHtml(shortDesc)}</p>` : ""}
-                      <div class="c-program-card-footer">
-                        <span class="c-program-card-meta">${hasInput ? "Has Sample Input" : "No Input Needed"}</span>
-                        <button class="btn btn-primary c-view-program-btn" onclick="PBrainCourseHub.openCProgramById('${safeId}')" type="button">View Program →</button>
-                      </div>
-                    </article>`;
+                    <button class="c-lesson-art-card c-prog-art-card" style="background:${art.gradient};" data-testid="c_program_card_${escapeHtml(String(p.id || numDisplay))}" data-program-id="${escapeHtml(String(p.id || ""))}" onclick="PBrainCourseHub.openCProgramById('${safeId}')" type="button">
+                      <span class="c-lesson-art-content c-prog-art-content">
+                        <span class="c-lesson-art-badges">
+                          <span class="c-lesson-pill" style="background:${art.badgeBg};">C PROGRAM • #${numDisplay}</span>
+                          <span class="c-prog-art-diff ${diffCls}">${escapeHtml(diffLabel)}</span>
+                          ${p.kannadaTitle ? `<span class="c-prog-art-kn-pill">ಕನ್ನಡ</span>` : ""}
+                        </span>
+                        <span class="c-lesson-art-title">${escapeHtml(title)}</span>
+                        ${kannadaOn && p.kannadaTitle ? `<span class="c-prog-art-kannada">${escapeHtml(p.kannadaTitle)}</span>` : ""}
+                        ${shortDesc ? `<span class="c-prog-art-desc">${escapeHtml(shortDesc)}</span>` : ""}
+                        <span class="c-prog-art-action">
+                          <span class="c-prog-art-action-label">View Program</span>
+                          <span class="c-lesson-art-arrow" aria-hidden="true">→</span>
+                        </span>
+                      </span>
+                      <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+                    </button>`;
                 }).join("")}
               </div>
-              ${paginationHtml}
+              <div class="c-lessons-footer-bar">
+                <span class="c-lessons-range-pill">${filtered.length ? `1–${filtered.length} of ${programs.length}` : `0 of ${programs.length}`}</span>
+              </div>
             ` : `
               <div class="card">
                 <div class="section-title">No Matching C Programs</div>

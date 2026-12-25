@@ -626,7 +626,136 @@ const PBrainCLessonArt = (() => {
     };
   }
 
-  return { getCardAssets, getTheme, resolveSpec };
+  // Program-specific 3D illustration archetype + crisp micro-label for all 120 C programs.
+  // Reuses the exact same 24 isometric SVG illustration renderers and unique gradient generator.
+  function resolveProgramSpec(program, idx) {
+    const title = String((program && (program.title || program.name)) || "").toLowerCase();
+    const cat = String((program && program.category) || "").toLowerCase();
+
+    // Advanced Data Structures & Algorithms
+    if (title.includes("linked list")) return { kind: "ds_linked", label: "node→" };
+    if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+    if (title.includes("queue") || title.includes("circular buffer")) return { kind: "ds_queue", label: "FIFO" };
+    if (title.includes("binary search")) return { kind: "algo", label: "O(log)" };
+    if (title.includes("hanoi")) return { kind: "ds_stack", label: "3-DISK" };
+
+    // Files & Preprocessor
+    if (title.includes("file") || title.includes("fopen") || title.includes("fprintf") || title.includes("fgets")) {
+      return { kind: "file", label: "FILE*" };
+    }
+    if (title.includes("macro") || title.includes("preprocessor")) {
+      return { kind: "preprocessor", label: "#def" };
+    }
+
+    // Dynamic Memory & Pointers
+    if (title.includes("malloc")) return { kind: "memory", label: "malloc" };
+    if (title.includes("calloc")) return { kind: "memory", label: "calloc" };
+    if (title.includes("realloc")) return { kind: "memory", label: "realloc" };
+    if (title.includes("double pointer") || title.includes("pointer to pointer")) return { kind: "pointer", label: "**ptr" };
+    if (title.includes("void pointer")) return { kind: "pointer", label: "void*" };
+    if (title.includes("function pointer") && !title.includes("typedef")) return { kind: "pointer", label: "(*fp)" };
+    if (title.includes("pointer") || cat === "pointer") return { kind: "pointer", label: "*ptr" };
+
+    // Structs, Unions, Enums, Bit Fields, Typedef
+    if (title.includes("union")) return { kind: "usertypes", label: "union" };
+    if (title.includes("enum")) return { kind: "usertypes", label: "enum" };
+    if (title.includes("bit field")) return { kind: "usertypes", label: "bits" };
+    if (title.includes("typedef")) return { kind: "usertypes", label: "typedef" };
+    if (title.includes("struct") || cat === "struct_union") return { kind: "struct", label: "struct" };
+
+    // Strings
+    if (title.includes("strlen") || title.includes("string length")) return { kind: "string", label: "strlen" };
+    if (title.includes("strcmp") || title.includes("compare")) return { kind: "string", label: "strcmp" };
+    if (title.includes("concatenate") || title.includes("strcat")) return { kind: "string", label: "strcat" };
+    if (title.includes("palindrome string")) return { kind: "string", label: "\"aba\"" };
+    if (title.includes("anagram")) return { kind: "string", label: "\"abc\"" };
+    if (title.includes("uppercase")) return { kind: "string", label: "\"ABC\"" };
+    if (title.includes("string") || title.includes("vowel") || title.includes("word & line") || cat === "string") {
+      return { kind: "string", label: "\"Hello\"" };
+    }
+
+    // Matrices & Arrays
+    if (title.includes("matrix")) return { kind: "array", label: "[r][c]" };
+    if (title.includes("bubble sort") || title.includes("sort")) return { kind: "algo", label: "SORT" };
+    if (title.includes("linear search") || title.includes("search")) return { kind: "algo", label: "FIND" };
+    if (title.includes("array") || cat === "array") return { kind: "array", label: "arr[i]" };
+
+    // Recursion & Functions
+    if (title.includes("recursive") || title.includes("recursion")) return { kind: "recursion", label: "f(f(n))" };
+    if (title.includes("static variable")) return { kind: "storage", label: "static" };
+    if (title.includes("call by value")) return { kind: "function", label: "val" };
+    if (title.includes("prototype")) return { kind: "function", label: "fn()" };
+    if (title.includes("function") || cat === "function") return { kind: "function", label: "f(x)" };
+
+    // Mini Projects
+    if (title.includes("atm")) return { kind: "features", label: "PIN" };
+    if (title.includes("grade sheet")) return { kind: "history", label: "A+" };
+    if (title.includes("electricity")) return { kind: "operators", label: "kWh" };
+    if (cat === "mini_project") return { kind: "laptop", label: "APP" };
+
+    // Number Theory & Conversions
+    if (title.includes("binary") || title.includes("decimal")) return { kind: "datatypes", label: "0101" };
+    if (title.includes("prime") || title.includes("sieve")) return { kind: "algo", label: "PRIME" };
+    if (title.includes("gcd") || title.includes("lcm")) return { kind: "operators", label: "GCD" };
+    if (title.includes("armstrong") || title.includes("strong number") || title.includes("perfect number")) {
+      return { kind: "cubes", label: "153" };
+    }
+    if (title.includes("palindrome")) return { kind: "cubes", label: "121" };
+    if (title.includes("fibonacci")) return { kind: "algo", label: "FIB" };
+    if (title.includes("factorial")) return { kind: "operators", label: "n!" };
+    if (title.includes("reverse")) return { kind: "loop", label: "rev" };
+
+    // Loops & Patterns
+    if (title.includes("pattern") || title.includes("pyramid") || title.includes("triangle star")) {
+      return { kind: "structure", label: "* * *" };
+    }
+    if (title.includes("multiplication table")) return { kind: "loop", label: "n×i" };
+    if (title.includes("continue")) return { kind: "loop", label: "next" };
+    if (title.includes("power")) return { kind: "operators", label: "a^b" };
+    if (title.includes("loop") || cat === "loop") return { kind: "loop", label: "for" };
+
+    // Conditionals & Switch
+    if (title.includes("calculator")) return { kind: "operators", label: "+ - ×" };
+    if (title.includes("switch")) return { kind: "flowchart", label: "switch" };
+    if (title.includes("leap year")) return { kind: "history", label: "366" };
+    if (title.includes("quadratic")) return { kind: "function", label: "x²" };
+    if (title.includes("triangle")) return { kind: "flowchart", label: "Δ" };
+    if (title.includes("grade")) return { kind: "flowchart", label: "if/el" };
+    if (title.includes("even") || title.includes("odd")) return { kind: "flowchart", label: "% 2" };
+    if (title.includes("positive") || title.includes("negative")) return { kind: "flowchart", label: "> 0" };
+    if (title.includes("largest")) return { kind: "algo", label: "MAX" };
+    if (cat === "conditional") return { kind: "flowchart", label: "if()" };
+
+    // Basic I/O, Types, Math
+    if (title.includes("hello world")) return { kind: "laptop", label: "C" };
+    if (title.includes("ascii")) return { kind: "datatypes", label: "char" };
+    if (title.includes("size of")) return { kind: "datatypes", label: "sizeof" };
+    if (title.includes("swap")) return { kind: "cubes", label: "a⇄b" };
+    if (title.includes("circle") || title.includes("area")) return { kind: "operators", label: "πr²" };
+    if (title.includes("celsius") || title.includes("fahrenheit")) return { kind: "operators", label: "°C→°F" };
+    if (title.includes("interest")) return { kind: "operators", label: "SI" };
+    if (title.includes("quotient") || title.includes("remainder")) return { kind: "operators", label: "/ %" };
+    if (title.includes("add two") || title.includes("sum")) return { kind: "operators", label: "a+b" };
+    if (cat === "basic") return { kind: "io", label: "printf()" };
+    if (cat === "number") return { kind: "datatypes", label: "int" };
+
+    const fallbacks = ["laptop", "io", "cubes", "datatypes", "operators", "flowchart", "loop", "function", "array", "string", "pointer", "struct"];
+    return { kind: fallbacks[idx % fallbacks.length], label: `P${idx + 1}` };
+  }
+
+  function getProgramCardAssets(program, idx) {
+    const theme = getTheme(program, idx);
+    const spec = resolveProgramSpec(program, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `p_${idx}`)
+    };
+  }
+
+  return { getCardAssets, getTheme, resolveSpec, getProgramCardAssets, resolveProgramSpec };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
