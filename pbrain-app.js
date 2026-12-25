@@ -1902,6 +1902,10 @@ if (typeof window !== "undefined") {
             PBrainCourseHub.backToTopics();
             return;
           }
+          if (ch.activeSubTab === "programs" && ch.cProgramViewOpen && PBrainCourseHub.backToCPrograms) {
+            PBrainCourseHub.backToCPrograms();
+            return;
+          }
           activeTrackId = null;
           PBrainCourseHub.close(false);
           renderLearnPage();
