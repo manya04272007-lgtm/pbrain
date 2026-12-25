@@ -3,11 +3,11 @@ package com.example.model
 enum class HtmlCssCourseTab(val label: String) {
   HOME("Home"),
   LESSONS("Lessons"),
-  PROGRAMS("120+ Programs"),
+  PROGRAMS("Programs"),
   PROJECTS("Projects"),
   PRACTICE("Practice"),
-  QUIZ("200+ Quizzes"),
-  INTERVIEW("200+ Interview"),
+  QUIZ("Quizzes"),
+  INTERVIEW("Interview Q&A"),
   EDITOR("Live Editor")
 }
 

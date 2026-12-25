@@ -85,7 +85,7 @@ fun DataScienceHomeTab(
     // Hero Banner
     item {
       CourseDashboardHeroCard(
-        kicker = "COMPLETE 50-TOPIC DATA SCIENCE & ML TRACK",
+        kicker = "COMPLETE ${viewModel.allLessons.size}-TOPIC DATA SCIENCE & ML TRACK",
         title = "Master Complete Data Science",
         description = "${viewModel.allLessons.size} structured lessons from Statistics & Cleaning to Python, R, SQL, Deep Learning & NLP, ${viewModel.allPrograms.size} code programs, ${viewModel.miniProjects.size} portfolio projects, ${viewModel.allQuizQuestions.size} MCQs & live Python/R/SQL sandbox.",
         badgeText = "DS",
@@ -146,7 +146,7 @@ fun DataScienceHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Practice Drills",
-            subtitle = "Hands-on Cleaning & ML",
+            subtitle = "${viewModel.practiceExercises.size} Hands-on Exercises",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF0D9488),
             testTag = "ds_tile_practice",
@@ -154,7 +154,7 @@ fun DataScienceHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "${viewModel.allQuizQuestions.size} Quizzes",
-            subtitle = "50 Beg • 50 Int • 50 Adv",
+            subtitle = "${viewModel.allQuizQuestions.count { it.level == DsLevel.BEGINNER }} Beg • ${viewModel.allQuizQuestions.count { it.level == DsLevel.INTERMEDIATE }} Int • ${viewModel.allQuizQuestions.count { it.level == DsLevel.ADVANCED }} Adv",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "ds_tile_quiz",
@@ -186,7 +186,7 @@ fun DataScienceHomeTab(
     // Structured Syllabus Modules
     item {
       Text(
-        text = "4 Structured Syllabus Modules (Topics 1 -> 50)",
+        text = "${DsModule.entries.size} Structured Syllabus Modules (Topics 1 -> ${viewModel.allLessons.size})",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = Color(0xFF0F172A)

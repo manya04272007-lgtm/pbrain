@@ -8,7 +8,7 @@ import com.example.network.InteractiveSessionState
 enum class CCourseTab(val label: String) {
   HOME("Home"),
   LESSONS("Lessons"),
-  PROGRAMS("100+ Programs"),
+  PROGRAMS("Programs"),
   PROJECTS("Mini Projects"),
   PRACTICE("Practice"),
   QUIZ("Quizzes"),

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.dsa.DsaGraphAlgorithmsLabRepository
 import com.example.data.dsa.DsaRepository
 import com.example.model.DsaCourseTab
 import com.example.model.DsaTopicId
@@ -245,6 +246,9 @@ fun DsaCourseHubScreen(
           DsaCourseTab.HOME -> DsaVisualHomeTab(
             uiState = uiState,
             totalProblems = viewModel.allProblems.size,
+            totalNotesTopics = viewModel.allNotesTopics.size,
+            totalNotesQuestions = viewModel.allNotesQuestions.size,
+            totalGraphLabs = DsaGraphAlgorithmsLabRepository.algorithms.size,
             onExploreTopic = { viewModel.openTopic(it) },
             onOpenNotes = { viewModel.openNotesCatalog() },
             onOpenPractice = { viewModel.selectTab(DsaCourseTab.PRACTICE) }
@@ -318,6 +322,9 @@ private fun DsaProgressSummaryStrip(
 private fun DsaVisualHomeTab(
   uiState: DsaUiState,
   totalProblems: Int,
+  totalNotesTopics: Int,
+  totalNotesQuestions: Int,
+  totalGraphLabs: Int,
   onExploreTopic: (DsaTopicId) -> Unit,
   onOpenNotes: () -> Unit,
   onOpenPractice: () -> Unit
@@ -346,13 +353,13 @@ private fun DsaVisualHomeTab(
       metrics = listOf(
         CourseHeroMetric("${DsaTopicId.entries.size} Visual Topics"),
         CourseHeroMetric("$totalProblems Problems"),
-        CourseHeroMetric("13 Note Modules"),
-        CourseHeroMetric("123 Blind-75 Qs")
+        CourseHeroMetric("$totalNotesTopics Note Modules"),
+        CourseHeroMetric("$totalNotesQuestions Blind-75 Qs")
       ),
       ctaLabel = "Continue: ${nextTopic.title}",
       ctaTestTag = "dsa_resume_topic_button",
       onCtaClick = { onExploreTopic(nextTopic) },
-      secondaryCtaLabel = "Open DSA Practice ($totalProblems Problems & 5 Graph Labs)",
+      secondaryCtaLabel = "Open DSA Practice ($totalProblems Problems & $totalGraphLabs Graph Labs)",
       secondaryCtaIcon = Icons.Default.Code,
       secondaryCtaTestTag = "dsa_home_open_practice_btn",
       onSecondaryCtaClick = onOpenPractice
@@ -376,7 +383,7 @@ private fun DsaVisualHomeTab(
         ),
         CourseWorkspaceFeature(
           title = "DSA Practice Hub",
-          subtitle = "${uiState.solvedProblemIds.size}/$totalProblems Solved • 5 Graph Labs",
+          subtitle = "${uiState.solvedProblemIds.size}/$totalProblems Solved • $totalGraphLabs Graph Labs",
           icon = Icons.Default.LaptopMac,
           accent = Color(0xFF059669),
           testTag = "dsa_workspace_tile_practice",
@@ -384,7 +391,7 @@ private fun DsaVisualHomeTab(
         ),
         CourseWorkspaceFeature(
           title = "Notes & Blind-75",
-          subtitle = "${uiState.completedNotesQuestionIds.size}/123 Qs • 13 Modules",
+          subtitle = "${uiState.completedNotesQuestionIds.size}/$totalNotesQuestions Qs • $totalNotesTopics Modules",
           icon = Icons.AutoMirrored.Filled.MenuBook,
           accent = DsaAccentIndigo,
           testTag = "dsa_workspace_tile_notes",
@@ -430,14 +437,14 @@ private fun DsaVisualHomeTab(
             )
           }
           Text(
-            text = "${uiState.completedNotesQuestionIds.size}/123 Solved",
+            text = "${uiState.completedNotesQuestionIds.size}/$totalNotesQuestions Solved",
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF059669)
           )
         }
         Text(
-          text = "DSA Learning Notes (13 Topics • 123 Interview Questions)",
+          text = "DSA Learning Notes ($totalNotesTopics Topics • $totalNotesQuestions Interview Questions)",
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.ExtraBold,
           color = Color(0xFF0F172A)
@@ -458,7 +465,7 @@ private fun DsaVisualHomeTab(
         ) {
           Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Open DSA Learning Notes (13 Topics • 123 Qs)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+          Text("Open DSA Learning Notes ($totalNotesTopics Topics • $totalNotesQuestions Qs)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
         }
       }
     }

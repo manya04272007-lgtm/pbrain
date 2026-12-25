@@ -85,16 +85,17 @@ fun CppHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     item {
+      val miniProjectsCount = viewModel.allPrograms.count { it.number >= 96 }
       CourseDashboardHeroCard(
         kicker = "COMPLETE C++ MASTERY • ZERO TO ADVANCED",
         title = "Master C++ Programming",
-        description = "${viewModel.allLessons.size} step-by-step lessons, 100 practical programs & mini projects, live GCC 14.1.0 compiler, coding practice grader, quizzes & 100 interview Q&As.",
+        description = "${viewModel.allLessons.size} step-by-step lessons, ${viewModel.allPrograms.size} practical programs & mini projects, live GCC 14.1.0 compiler, coding practice grader, quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
         badgeText = "C++",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
-          CourseHeroMetric("100 Programs"),
-          CourseHeroMetric("5 Projects"),
-          CourseHeroMetric("45 Quizzes")
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("$miniProjectsCount Projects"),
+          CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
         ),
         ctaLabel = "Continue: $resumeLessonTitle",
         ctaTestTag = "cpp_resume_lesson_button",
@@ -117,18 +118,19 @@ fun CppHomeTab(
     }
 
     item {
+      val miniProjectsCount = viewModel.allPrograms.count { it.number >= 96 }
       CourseWorkspaceGrid(
         features = listOf(
           CourseWorkspaceFeature(
             title = "Complete C++ Tutorial",
-            subtitle = "82 Structured Lessons",
+            subtitle = "${viewModel.allLessons.size} Structured Lessons",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF2563EB),
             testTag = "cpp_home_tile_lessons",
             onClick = { onOpenTab(CppCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "100 Practical Programs",
+            title = "${viewModel.allPrograms.size} Practical Programs",
             subtitle = "Basic to OOP & STL",
             icon = Icons.Default.Code,
             accent = Color(0xFF7C3AED),
@@ -137,7 +139,7 @@ fun CppHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "C++ Coding Practice",
-            subtitle = "12 Problems + Judge0",
+            subtitle = "${viewModel.practiceProblems.size} Problems + Judge0",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF059669),
             testTag = "cpp_home_tile_practice",
@@ -145,15 +147,15 @@ fun CppHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "C++ Quiz Section",
-            subtitle = "45 Level-wise MCQs",
+            subtitle = "${viewModel.allQuizQuestions.size} Level-wise MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "cpp_home_tile_quiz",
             onClick = { onOpenTab(CppCourseTab.QUIZ) }
           ),
           CourseWorkspaceFeature(
-            title = "100+ Interview Q&A",
-            subtitle = "15 Core Categories",
+            title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
+            subtitle = "${(viewModel.interviewCategories.size - 1).coerceAtLeast(0)} Core Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
             testTag = "cpp_home_tile_interview",
@@ -161,7 +163,7 @@ fun CppHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "C++ Mini Projects",
-            subtitle = "5 Real Systems (#96-100)",
+            subtitle = "$miniProjectsCount Real Systems (#96-100)",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF0284C7),
             testTag = "cpp_home_tile_projects",

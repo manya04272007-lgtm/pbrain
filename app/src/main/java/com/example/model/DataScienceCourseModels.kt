@@ -11,7 +11,7 @@ enum class DataScienceCourseTab(val label: String) {
   PROGRAMS("Code Examples"),
   PROJECTS("Projects"),
   PRACTICE("Practice"),
-  QUIZ("150+ Quizzes"),
+  QUIZ("Quizzes"),
   INTERVIEW("Interview Q&A"),
   SANDBOX("Live Runner")
 }

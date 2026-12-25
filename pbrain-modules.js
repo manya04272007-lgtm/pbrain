@@ -2311,16 +2311,16 @@ const CyberModule = (() => {
   function computeCyberProgress(data) {
     const st = ensureCyberState();
     const solvedSet = new Set(Array.isArray(appState?.solvedPracticeIds) ? appState.solvedPracticeIds : []);
-    const totalTopics = (data?.infoTopics || []).length || 16;
-    const totalConcepts = (data?.concepts || []).length || 11;
-    const totalTools = (data?.tools || []).length || 8;
-    const totalLinux = (data?.linuxGuides || []).length || 10;
-    const totalNetwork = (data?.networkTopics || []).length || 8;
-    const totalCrypto = (data?.cryptoConcepts || []).length || 8;
-    const totalLabs = (data?.pythonLabs || []).length || 20;
-    const totalSamples = (data?.codeSamples || []).length || 23;
-    const totalQuizzes = (data?.quizzes || []).length || 24;
-    const totalQa = (data?.interviews || []).length || 33;
+    const totalTopics = (data?.infoTopics || []).length;
+    const totalConcepts = (data?.concepts || []).length;
+    const totalTools = (data?.tools || []).length;
+    const totalLinux = (data?.linuxGuides || []).length;
+    const totalNetwork = (data?.networkTopics || []).length;
+    const totalCrypto = (data?.cryptoConcepts || []).length;
+    const totalLabs = (data?.pythonLabs || []).length;
+    const totalSamples = (data?.codeSamples || []).length;
+    const totalQuizzes = (data?.quizzes || []).length;
+    const totalQa = (data?.interviews || []).length;
 
     const doneTopics = st.completedCyberTopicIds.filter(x => String(x).startsWith("topic_")).length;
     const doneConcepts = st.completedCyberTopicIds.filter(x => String(x).startsWith("concept_")).length;
@@ -2345,7 +2345,7 @@ const CyberModule = (() => {
 
     const totalItems = totalTopics + totalConcepts + totalTools + totalLinux + totalNetwork + totalCrypto + totalLabs + totalSamples + totalQuizzes + totalQa;
     const doneItems = doneTopics + doneConcepts + doneTools + doneLinux + doneNetwork + doneCrypto + doneLabs + doneSamples + doneQuizzes + doneQa;
-    const overallPct = Math.min(100, Math.round((doneItems / Math.max(1, totalItems)) * 100));
+    const overallPct = totalItems > 0 ? Math.min(100, Math.round((doneItems / totalItems) * 100)) : 0;
     return {
       overallPct,
       totalTopics, doneTopics,
@@ -2884,7 +2884,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-icon" style="background:#CCFBF1;color:#0F766E;">📊</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">SOC Dashboard</strong>
-                <span class="workspace-tile-sub">7 telemetry charts &amp; 6 simulations</span>
+                <span class="workspace-tile-sub">7 telemetry charts &amp; ${DASH_SCENARIOS.length} simulations</span>
               </span>
               <span class="workspace-tile-arrow">→</span>
             </button>

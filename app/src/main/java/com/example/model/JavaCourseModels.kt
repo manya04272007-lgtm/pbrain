@@ -5,7 +5,7 @@ import com.example.network.InteractiveSessionState
 enum class JavaCourseTab(val label: String) {
   HOME("Home"),
   LESSONS("Lessons"),
-  PROGRAMS("100 Programs"),
+  PROGRAMS("Programs"),
   PROJECTS("Projects"),
   FRAMEWORKS("Frameworks"),
   PRACTICE("Practice"),

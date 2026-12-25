@@ -5,7 +5,7 @@ import com.example.network.InteractiveSessionState
 enum class CppCourseTab(val label: String) {
   HOME("Home"),
   LESSONS("Lessons"),
-  PROGRAMS("100+ Programs"),
+  PROGRAMS("Programs"),
   PRACTICE("Practice"),
   QUIZ("Quizzes"),
   INTERVIEW("Interview Q&A"),

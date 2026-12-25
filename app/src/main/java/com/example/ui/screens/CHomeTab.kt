@@ -85,7 +85,7 @@ fun CHomeTab(
       CourseDashboardHeroCard(
         kicker = "COMPLETE C MASTERY • BEGINNER TO ADVANCED",
         title = "Master C Programming",
-        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allStructuredPrograms.size} practical programs, ${viewModel.miniProjects.size} C mini projects, live GCC compiler, graded practice, quizzes, Kannada explanations & 100 interview Q&As.",
+        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allStructuredPrograms.size} practical programs, ${viewModel.miniProjects.size} C mini projects, live GCC compiler, graded practice, quizzes, Kannada explanations & ${viewModel.allInterviewQuestions.size} interview Q&As.",
         badgeText = "C",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
@@ -119,7 +119,7 @@ fun CHomeTab(
             onClick = { onOpenTab(CCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "100 Practical Programs",
+            title = "${viewModel.allStructuredPrograms.size} Practical Programs",
             subtitle = "Basic to Pointers & DS",
             icon = Icons.Default.Code,
             accent = Color(0xFF0284C7),
@@ -127,7 +127,7 @@ fun CHomeTab(
             onClick = { onOpenTab(CCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "10 C Mini Projects",
+            title = "${viewModel.miniProjects.size} C Mini Projects",
             subtitle = "Management & Utility Apps",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
@@ -136,7 +136,7 @@ fun CHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "C Coding Practice",
-            subtitle = "12 Problems + Live GCC",
+            subtitle = "${viewModel.practiceProblems.size} Problems + Live GCC",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
             testTag = "c_home_tile_practice",
@@ -144,15 +144,15 @@ fun CHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "C Quizzes & Final Test",
-            subtitle = "45 Topic MCQs + Test",
+            subtitle = "${viewModel.allQuizQuestions.size} Topic MCQs + Test",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "c_home_tile_quiz",
             onClick = { onOpenTab(CCourseTab.QUIZ) }
           ),
           CourseWorkspaceFeature(
-            title = "100 Interview Q&A",
-            subtitle = "20 Core C Categories",
+            title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
+            subtitle = "${(viewModel.interviewCategories.size - 1).coerceAtLeast(0)} Core C Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
             testTag = "c_home_tile_interview",
@@ -184,7 +184,7 @@ fun CHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CLevelProgressCard(
           level = CLevel.BEGINNER,
-          description = "Foundations, GCC, Syntax, Data Types, Operators, Input/Output & Control Flow (52 Lessons)",
+          description = "Foundations, GCC, Syntax, Data Types, Operators, Input/Output & Control Flow (${viewModel.totalLessonsForLevel(CLevel.BEGINNER)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(CLevel.BEGINNER),
           total = viewModel.totalLessonsForLevel(CLevel.BEGINNER),
           accent = Color(0xFF2563EB),
@@ -192,7 +192,7 @@ fun CHomeTab(
         )
         CLevelProgressCard(
           level = CLevel.INTERMEDIATE,
-          description = "1D/2D Arrays, Searching & Sorting, Strings, Functions, Recursion, Storage Classes & Scope (32 Lessons)",
+          description = "1D/2D Arrays, Searching & Sorting, Strings, Functions, Recursion, Storage Classes & Scope (${viewModel.totalLessonsForLevel(CLevel.INTERMEDIATE)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(CLevel.INTERMEDIATE),
           total = viewModel.totalLessonsForLevel(CLevel.INTERMEDIATE),
           accent = Color(0xFF059669),
@@ -200,7 +200,7 @@ fun CHomeTab(
         )
         CLevelProgressCard(
           level = CLevel.ADVANCED,
-          description = "Pointers, Dynamic Memory, Structs, Unions, Enums, Preprocessor, File I/O, DS & Big-O (54 Lessons)",
+          description = "Pointers, Dynamic Memory, Structs, Unions, Enums, Preprocessor, File I/O, DS & Big-O (${viewModel.totalLessonsForLevel(CLevel.ADVANCED)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(CLevel.ADVANCED),
           total = viewModel.totalLessonsForLevel(CLevel.ADVANCED),
           accent = Color(0xFF7C3AED),
@@ -209,10 +209,10 @@ fun CHomeTab(
       }
     }
 
-    // Complete Introduction to C (All 22 Topics)
+    // Complete Introduction to C
     item {
       Text(
-        text = "Complete Introduction to C (22 Topics)",
+        text = "Complete Introduction to C (${info.introTopics.size} Topics)",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = Color(0xFF0F172A),

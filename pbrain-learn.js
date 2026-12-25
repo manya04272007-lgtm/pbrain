@@ -124,14 +124,14 @@ const PBrainLearn = (() => {
   function getTrackProgress(topic, state) {
     const completedTracks = Array.isArray(state.completedTrackIds) ? state.completedTrackIds : [];
     const completedLessons = Array.isArray(state.completedLessonIds) ? state.completedLessonIds : [];
-    const totalLessons = Math.max(1, Number(topic.lessons) || 1);
+    const totalLessons = Math.max(0, Number(topic.lessons) || 0);
     const isCompleted = completedTracks.includes(topic.id);
     if (isCompleted) {
       return { isCompleted: true, doneLessons: totalLessons, totalLessons, pct: 100 };
     }
     const prefix = `${topic.id}::`;
     const doneLessons = completedLessons.filter(k => String(k).startsWith(prefix)).length;
-    const pct = Math.min(100, Math.round((doneLessons / totalLessons) * 100));
+    const pct = totalLessons > 0 ? Math.min(100, Math.round((doneLessons / totalLessons) * 100)) : 0;
     return { isCompleted: false, doneLessons, totalLessons, pct };
   }
 

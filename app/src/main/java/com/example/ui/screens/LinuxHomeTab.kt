@@ -108,8 +108,8 @@ fun LinuxHomeTab(
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Topics"),
           CourseHeroMetric("${viewModel.allCommands.size} Commands"),
-          CourseHeroMetric("35 Programs"),
-          CourseHeroMetric("15 Projects")
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.allProjects.size} Projects")
         ),
         ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
         ctaTestTag = "linux_resume_lesson_button",
@@ -132,8 +132,8 @@ fun LinuxHomeTab(
       CourseWorkspaceGrid(
         features = listOf(
           CourseWorkspaceFeature(
-            title = "376 Topics",
-            subtitle = "16 Modules + Git • Beg–Exp",
+            title = "${viewModel.allLessons.size} Topics",
+            subtitle = "${coreModuleProgress.size} Core Modules + Git • Beg–Exp",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFF0284C7),
             testTag = "linux_home_tile_lessons",
@@ -148,7 +148,7 @@ fun LinuxHomeTab(
             onClick = { onOpenTab(LinuxCourseTab.COMMANDS) }
           ),
           CourseWorkspaceFeature(
-            title = "35 Programs",
+            title = "${viewModel.allPrograms.size} Programs",
             subtitle = "Bash & C POSIX Code",
             icon = Icons.Default.Code,
             accent = Color(0xFF4F46E5),
@@ -156,7 +156,7 @@ fun LinuxHomeTab(
             onClick = { onOpenTab(LinuxCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "15 Projects",
+            title = "${viewModel.allProjects.size} Projects",
             subtitle = "SRE, Security & IPC",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
@@ -165,7 +165,7 @@ fun LinuxHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Practice & Quizzes",
-            subtitle = "12 Graded • 30 MCQs",
+            subtitle = "${viewModel.practiceProblems.size} Graded • ${viewModel.allQuizQuestions.size} MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "linux_home_tile_practice",
@@ -173,7 +173,7 @@ fun LinuxHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Interview & Terminal",
-            subtitle = "30 Q&As • Bash + GCC",
+            subtitle = "${viewModel.allInterviewQuestions.size} Q&As • Bash + GCC",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
             testTag = "linux_home_tile_interview",

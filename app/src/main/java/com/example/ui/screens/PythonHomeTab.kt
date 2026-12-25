@@ -119,7 +119,7 @@ fun PythonHomeTab(
             onClick = { onOpenTab(PythonCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "100 Practical Programs",
+            title = "${viewModel.allPrograms.size} Practical Programs",
             subtitle = "Basic to OOP & Async",
             icon = Icons.Default.Code,
             accent = Color(0xFF2563EB),
@@ -127,7 +127,7 @@ fun PythonHomeTab(
             onClick = { onOpenTab(PythonCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "10 Mini Projects",
+            title = "${viewModel.miniProjects.size} Mini Projects",
             subtitle = "Step-by-Step + Full Code",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF0284C7),
@@ -136,7 +136,7 @@ fun PythonHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Python Coding Practice",
-            subtitle = "12 Challenges + Grader",
+            subtitle = "${viewModel.practiceProblems.size} Challenges + Grader",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
             testTag = "py_home_tile_practice",
@@ -144,15 +144,15 @@ fun PythonHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Python Quizzes",
-            subtitle = "45 Level-wise MCQs",
+            subtitle = "${viewModel.allQuizQuestions.size} Level-wise MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "py_home_tile_quiz",
             onClick = { onOpenTab(PythonCourseTab.QUIZ) }
           ),
           CourseWorkspaceFeature(
-            title = "100+ Interview Q&A",
-            subtitle = "23 Core Categories",
+            title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
+            subtitle = "${(viewModel.interviewCategories.size - 1).coerceAtLeast(0)} Core Categories",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
             testTag = "py_home_tile_interview",
@@ -184,7 +184,7 @@ fun PythonHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PythonLevelProgressCard(
           level = PythonLevel.BEGINNER,
-          description = "Intro, Setup, Variables, Data Types, Operators, Match-Case & Loops (36 Lessons)",
+          description = "Intro, Setup, Variables, Data Types, Operators, Match-Case & Loops (${viewModel.totalLessonsForLevel(PythonLevel.BEGINNER)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(PythonLevel.BEGINNER),
           total = viewModel.totalLessonsForLevel(PythonLevel.BEGINNER),
           accent = Color(0xFF059669),
@@ -192,7 +192,7 @@ fun PythonHomeTab(
         )
         PythonLevelProgressCard(
           level = PythonLevel.INTERMEDIATE,
-          description = "Strings, Collections, Functions, Lambda, Files, Exceptions, Comprehensions & Decorators (31 Lessons)",
+          description = "Strings, Collections, Functions, Lambda, Files, Exceptions, Comprehensions & Decorators (${viewModel.totalLessonsForLevel(PythonLevel.INTERMEDIATE)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(PythonLevel.INTERMEDIATE),
           total = viewModel.totalLessonsForLevel(PythonLevel.INTERMEDIATE),
           accent = Color(0xFF2563EB),
@@ -200,7 +200,7 @@ fun PythonHomeTab(
         )
         PythonLevelProgressCard(
           level = PythonLevel.ADVANCED,
-          description = "OOP Pillars, Polymorphism, Regex, SQLite, NumPy/Pandas Concepts, Threading, Asyncio & Testing (39 Lessons)",
+          description = "OOP Pillars, Polymorphism, Regex, SQLite, NumPy/Pandas Concepts, Threading, Asyncio & Testing (${viewModel.totalLessonsForLevel(PythonLevel.ADVANCED)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(PythonLevel.ADVANCED),
           total = viewModel.totalLessonsForLevel(PythonLevel.ADVANCED),
           accent = Color(0xFF7C3AED),

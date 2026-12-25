@@ -76,6 +76,10 @@ import kotlin.math.roundToInt
 fun CyberInfoZoneTab(
   info: CyberInformationZone,
   uiState: CyberSecurityUiState,
+  codeSampleCount: Int,
+  pythonLabCount: Int,
+  quizCount: Int,
+  qaCount: Int,
   onSearchChange: (String) -> Unit,
   onSelectTopic: (String) -> Unit,
   onJumpToTab: (CyberSecurityTab) -> Unit
@@ -107,11 +111,11 @@ fun CyberInfoZoneTab(
         badgeText = "Sec",
         metrics = listOf(
           CourseHeroMetric("${info.topics.size} Core Topics"),
-          CourseHeroMetric("23 Programs"),
-          CourseHeroMetric("20 Python Labs"),
+          CourseHeroMetric("$codeSampleCount Programs"),
+          CourseHeroMetric("$pythonLabCount Python Labs"),
           CourseHeroMetric("7 SOC Graphs")
         ),
-        ctaLabel = "Start Coding Practice (23 Security Programs)",
+        ctaLabel = "Start Coding Practice ($codeSampleCount Security Programs)",
         ctaTestTag = "cyber_info_open_practice_btn",
         onCtaClick = { onJumpToTab(CyberSecurityTab.PRACTICE) }
       )
@@ -130,7 +134,7 @@ fun CyberInfoZoneTab(
         features = listOf(
           CourseWorkspaceFeature(
             title = "Practice Zone",
-            subtitle = "23 Programs (Py, C, Java, Bash)",
+            subtitle = "$codeSampleCount Programs (Py, C, Java, Bash)",
             icon = Icons.Default.Code,
             accent = CyberAccentBlue,
             testTag = "cyber_info_tile_practice",
@@ -154,7 +158,7 @@ fun CyberInfoZoneTab(
           ),
           CourseWorkspaceFeature(
             title = "Python Visual Labs",
-            subtitle = "20 Matplotlib Security Labs",
+            subtitle = "$pythonLabCount Matplotlib Security Labs",
             icon = Icons.Default.Terminal,
             accent = Color(0xFF0284C7),
             testTag = "cyber_info_open_python_labs_btn",
@@ -162,7 +166,7 @@ fun CyberInfoZoneTab(
           ),
           CourseWorkspaceFeature(
             title = "Quiz Zone",
-            subtitle = "Topic-Wise Assessments",
+            subtitle = "$quizCount Topic-Wise MCQs",
             icon = Icons.Default.Quiz,
             accent = CyberWarnAmber,
             testTag = "cyber_info_open_quiz_btn",
@@ -170,7 +174,7 @@ fun CyberInfoZoneTab(
           ),
           CourseWorkspaceFeature(
             title = "Interview Q&A",
-            subtitle = "11 Security Domains",
+            subtitle = "$qaCount Viva & Interview Q&As",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFFE11D48),
             testTag = "cyber_info_open_interview_btn",
@@ -240,7 +244,7 @@ fun CyberInfoZoneTab(
         OutlinedTextField(
           value = uiState.infoSearchQuery,
           onValueChange = onSearchChange,
-          label = { Text("Search any of the 16 Cyber Security topics") },
+          label = { Text("Search any of the ${info.topics.size} Cyber Security topics") },
           leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
           singleLine = true,
           modifier = Modifier

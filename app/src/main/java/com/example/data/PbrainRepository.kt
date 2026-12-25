@@ -213,7 +213,7 @@ names.stream()
       shortDescription = "Defense, Crypto,\nLinux & Labs",
       category = TopicCategory.PROGRAMMING_LANGUAGES,
       tag = "Security",
-      totalLessons = 66,
+      totalLessons = 56,
       difficulty = "Beginner to Advanced",
       accentColor = Color(0xFF0F766E),
       pillBackgroundColor = Color(0xFFCCFBF1),
@@ -242,7 +242,7 @@ digest = hmac.new(b"secret-key", b"payload", hashlib.sha256).hexdigest()"""
     HomeTopicItem(
       id = "linux",
       title = "Linux",
-      subtitle = "Complete Linux, Bash Scripting, SysAdmin, Git & POSIX C Programming (16 Core Modules + Git)",
+      subtitle = "Complete Linux, Bash Scripting, SysAdmin, Git & POSIX C Programming (17 Modules)",
       category = TopicCategory.LINUX,
       tag = "System & OS",
       totalLessons = 376,
@@ -354,7 +354,7 @@ model = RidgeClassifier(alpha=1.0)"""
       subtitle = "Aptitude Formulas, Technical Round FAQs & HR STAR Method",
       category = TopicCategory.CAMPUS_INTERVIEW_PREP,
       tag = "Placement Ready",
-      totalLessons = 40,
+      totalLessons = 26,
       difficulty = "Career Essential",
       accentColor = PbrainRoseAccent,
       keyConcepts = listOf(
@@ -370,10 +370,10 @@ model = RidgeClassifier(alpha=1.0)"""
     HomeTopicItem(
       id = "dsa",
       title = "Data Structures & Algorithms",
-      subtitle = "15 Visual Topics, Interactive Animations & 29 Multi-Language Coding Exercises",
+      subtitle = "15 Visual Topics, Interactive Animations & 37 Multi-Language Coding Exercises",
       category = TopicCategory.DSA,
       tag = "Visual DSA",
-      totalLessons = 44,
+      totalLessons = 28,
       difficulty = "Beginner to Advanced",
       accentColor = PbrainIndigoPrimary,
       keyConcepts = listOf(

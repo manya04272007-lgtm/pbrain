@@ -90,15 +90,15 @@ fun AiHomeTab(
   ) {
     // Hero Banner + Continue Last Lesson CTA
     CourseDashboardHeroCard(
-      kicker = "COMPLETE ARTIFICIAL INTELLIGENCE • 15 MODULES",
+      kicker = "COMPLETE ARTIFICIAL INTELLIGENCE • ${AiModule.entries.size} MODULES",
       title = "Master Artificial Intelligence",
-      description = "${viewModel.allLessons.size} comprehensive lessons across 15 modules, 30 Python AI programs, 15 college-level projects, live-graded coding practice, 45 quizzes & 30 interview Q&As.",
+      description = "${viewModel.allLessons.size} comprehensive lessons across ${AiModule.entries.size} modules, ${viewModel.allPrograms.size} Python AI programs, ${viewModel.practicalProjects.size} college-level projects, live-graded coding practice, ${viewModel.allQuizQuestions.size} quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
       badgeText = "AI",
       metrics = listOf(
         CourseHeroMetric("${viewModel.allLessons.size} Topics"),
-        CourseHeroMetric("30 Programs"),
-        CourseHeroMetric("15 Projects"),
-        CourseHeroMetric("45 Quizzes")
+        CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+        CourseHeroMetric("${viewModel.practicalProjects.size} Projects"),
+        CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
       ),
       ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
       ctaTestTag = "ai_resume_lesson_button",
@@ -165,15 +165,15 @@ fun AiHomeTab(
     CourseWorkspaceGrid(
       features = listOf(
         CourseWorkspaceFeature(
-          title = "222 AI Topics",
-          subtitle = "15 Modules • Zero to Advanced",
+          title = "${viewModel.allLessons.size} AI Topics",
+          subtitle = "${AiModule.entries.size} Modules • Zero to Advanced",
           icon = Icons.AutoMirrored.Filled.MenuBook,
           accent = Color(0xFFD97706),
           testTag = "ai_home_tile_lessons",
           onClick = { onOpenTab(AiCourseTab.LESSONS) }
         ),
         CourseWorkspaceFeature(
-          title = "30 Python Programs",
+          title = "${viewModel.allPrograms.size} Python Programs",
           subtitle = "Search, ML, DL, RAG & Vision",
           icon = Icons.Default.Code,
           accent = Color(0xFF4F46E5),
@@ -181,7 +181,7 @@ fun AiHomeTab(
           onClick = { onOpenTab(AiCourseTab.PROGRAMS) }
         ),
         CourseWorkspaceFeature(
-          title = "15 AI Projects",
+          title = "${viewModel.practicalProjects.size} AI Projects",
           subtitle = "Chatbot, RAG, Vision & Agents",
           icon = Icons.Default.RocketLaunch,
           accent = Color(0xFF059669),
@@ -190,14 +190,14 @@ fun AiHomeTab(
         ),
         CourseWorkspaceFeature(
           title = "AI Coding Practice",
-          subtitle = "12 Problems + Live Grader",
+          subtitle = "${viewModel.practiceProblems.size} Problems + Live Grader",
           icon = Icons.Default.LaptopMac,
           accent = Color(0xFF7C3AED),
           testTag = "ai_home_tile_practice",
           onClick = { onOpenTab(AiCourseTab.PRACTICE) }
         ),
         CourseWorkspaceFeature(
-          title = "AI Quizzes (45 Qs)",
+          title = "AI Quizzes (${viewModel.allQuizQuestions.size} Qs)",
           subtitle = "Beginner, Int. & Advanced",
           icon = Icons.Default.Quiz,
           accent = Color(0xFFE11D48),
@@ -205,7 +205,7 @@ fun AiHomeTab(
           onClick = { onOpenTab(AiCourseTab.QUIZ) }
         ),
         CourseWorkspaceFeature(
-          title = "30 Interview & Career",
+          title = "${viewModel.allInterviewQuestions.size} Interview & Career",
           subtitle = "Q&As, Roles, Skills & Roadmap",
           icon = Icons.Default.QuestionAnswer,
           accent = Color(0xFF0284C7),

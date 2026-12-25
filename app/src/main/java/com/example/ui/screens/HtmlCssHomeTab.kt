@@ -110,11 +110,15 @@ fun HtmlCssHomeTab(
     }
 
     item {
+      val htmlQuizCount = viewModel.allQuizQuestions.count { it.tech == HtmlCssTech.HTML }
+      val cssQuizCount = viewModel.allQuizQuestions.count { it.tech == HtmlCssTech.CSS }
+      val htmlIvCount = viewModel.allInterviewQuestions.count { it.tech == HtmlCssTech.HTML }
+      val cssIvCount = viewModel.allInterviewQuestions.count { it.tech == HtmlCssTech.CSS }
       CourseWorkspaceGrid(
         features = listOf(
           CourseWorkspaceFeature(
-            title = "106 Full Lessons",
-            subtitle = "47 HTML5 + 59 CSS3 Topics",
+            title = "${viewModel.allLessons.size} Full Lessons",
+            subtitle = "${viewModel.htmlLessons.size} HTML5 + ${viewModel.cssLessons.size} CSS3 Topics",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFFE11D48),
             testTag = "hc_tile_lessons",
@@ -129,7 +133,7 @@ fun HtmlCssHomeTab(
             onClick = { onOpenTab(HtmlCssCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "10 Full Projects",
+            title = "${viewModel.miniProjects.size} Full Projects",
             subtitle = "Portfolio, College, Gallery...",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
@@ -146,7 +150,7 @@ fun HtmlCssHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Practice & Daily",
-            subtitle = "Topic Tasks + Assignments",
+            subtitle = "${viewModel.practiceExercises.size} Tasks + Assignments",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
             testTag = "hc_tile_practice",
@@ -154,7 +158,7 @@ fun HtmlCssHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "${viewModel.allQuizQuestions.size} Quizzes",
-            subtitle = "105 HTML + 105 CSS MCQs",
+            subtitle = "$htmlQuizCount HTML + $cssQuizCount CSS MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
             testTag = "hc_tile_quiz",
@@ -162,7 +166,7 @@ fun HtmlCssHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
-            subtitle = "100 HTML + 100 CSS Answers",
+            subtitle = "$htmlIvCount HTML + $cssIvCount CSS Answers",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFF0F172A),
             testTag = "hc_tile_interview",
@@ -197,7 +201,7 @@ fun HtmlCssHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RoadmapLevelCard(
           title = "HTML5 Track (${viewModel.htmlLessons.size} Lessons)",
-          subtitle = "14 Beginner • 19 Intermediate (Forms/Media/Semantic) • 14 Advanced (APIs/SVG/A11y/SEO)",
+          subtitle = "${viewModel.htmlLessons.count { it.level == HtmlCssLevel.BEGINNER }} Beginner • ${viewModel.htmlLessons.count { it.level == HtmlCssLevel.INTERMEDIATE }} Intermediate (Forms/Media/Semantic) • ${viewModel.htmlLessons.count { it.level == HtmlCssLevel.ADVANCED }} Advanced (APIs/SVG/A11y/SEO)",
           completed = viewModel.completedLessonsCount(HtmlCssTech.HTML),
           total = viewModel.htmlLessons.size,
           accent = Color(0xFFE11D48),
@@ -207,7 +211,7 @@ fun HtmlCssHomeTab(
         )
         RoadmapLevelCard(
           title = "CSS3 Track (${viewModel.cssLessons.size} Lessons)",
-          subtitle = "19 Beginner (Selectors/Box/Units) • 22 Intermediate (Flex/Grid/Media) • 18 Advanced (Variables/Clamp/Container)",
+          subtitle = "${viewModel.cssLessons.count { it.level == HtmlCssLevel.BEGINNER }} Beginner (Selectors/Box/Units) • ${viewModel.cssLessons.count { it.level == HtmlCssLevel.INTERMEDIATE }} Intermediate (Flex/Grid/Media) • ${viewModel.cssLessons.count { it.level == HtmlCssLevel.ADVANCED }} Advanced (Variables/Clamp/Container)",
           completed = viewModel.completedLessonsCount(HtmlCssTech.CSS),
           total = viewModel.cssLessons.size,
           accent = Color(0xFF2563EB),

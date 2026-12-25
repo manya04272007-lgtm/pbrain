@@ -447,7 +447,7 @@ const PBrainCourseHub = (() => {
           ${lessons.length ? `<button class="course-continue-btn" onclick="PBrainCourseHub.jumpToLessonIndex(${continueIdx})" type="button">▶ ${escapeHtml(continueLabel)}</button>` : ""}
           ${coursePracticeList.length ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('practice')" type="button">⚡ Practice Zone (${coursePracticeList.length})</button>` : ""}
           ${trackMeta.id === "lang_html_css" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('editor')" type="button">&lt;/&gt; Open Live Editor</button>` : ""}
-          ${trackMeta.id === "r_programming" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 12 R Graph Labs</button>` : ""}
+          ${trackMeta.id === "r_programming" && typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES) ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 ${PBrainVisuals.R_GRAPH_EXAMPLES.length} R Graph Labs</button>` : ""}
           ${trackMeta.id === "data_science" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('sandbox')" type="button">🧪 Analytics Sandbox</button>` : ""}
           ${trackMeta.id === "linux" ? `<button class="course-hero-ghost-btn" onclick="PBrainCourseHub.setTab('terminal')" type="button">🐚 Launch CLI Shell</button>` : ""}
         </div>
@@ -461,14 +461,15 @@ const PBrainCourseHub = (() => {
       tiles.push({ title: `${trackMeta.short} Practice Zone`, sub: `${coursePracticeList.length} interactive course exercises`, icon: "⚡", color: "#4f46e5", action: "PBrainCourseHub.setTab('practice')" });
     }
     if (trackMeta.id === "lang_java" && frameworks.length) {
+      const algoCount = (typeof ALGORITHMS !== "undefined" && Array.isArray(ALGORITHMS)) ? ALGORITHMS.length : 0;
       tiles.push({ title: `Java Frameworks (${frameworks.length})`, sub: "Spring Boot, Hibernate, JUnit 5, Maven & more", icon: "☕", color: "#d97706", action: "PBrainCourseHub.setTab('frameworks')" });
-      tiles.push({ title: "Java Graph Visual Lab", sub: "5 animated graph algorithms in Java/Python", icon: "🔗", color: "#2563eb", action: "navigateTo('java-algorithms')" });
+      if (algoCount > 0) tiles.push({ title: "Java Graph Visual Lab", sub: `${algoCount} animated graph algorithms in Java/Python`, icon: "🔗", color: "#2563eb", action: "navigateTo('java-algorithms')" });
     }
     if (trackMeta.id === "lang_html_css") {
       tiles.push({ title: "HTML & CSS Live Editor", sub: "Mobile / Tablet / Desktop preview & validator", icon: "</>", color: "#e11d48", action: "PBrainCourseHub.setTab('editor')" });
     }
-    if (trackMeta.id === "r_programming") {
-      tiles.push({ title: "R Statistical Graph Labs", sub: "12 base R & ggplot2 interactive plots", icon: "📊", color: "#0284c7", action: "PBrainCourseHub.setTab('visuals')" });
+    if (trackMeta.id === "r_programming" && typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)) {
+      tiles.push({ title: "R Statistical Graph Labs", sub: `${PBrainVisuals.R_GRAPH_EXAMPLES.length} base R & ggplot2 interactive plots`, icon: "📊", color: "#0284c7", action: "PBrainCourseHub.setTab('visuals')" });
     }
     if (trackMeta.id === "data_science") {
       tiles.push({ title: "Analytics Sandbox", sub: "Run Python, R & SQL queries + inline plots", icon: "🧪", color: "#059669", action: "PBrainCourseHub.setTab('sandbox')" });
@@ -490,11 +491,18 @@ const PBrainCourseHub = (() => {
       tiles.push({ title: `Course Quizzes (${quizzes.length})`, sub: "Track quiz mastery & save score history", icon: "❓", color: "#d97706", action: "PBrainCourseHub.setTab('quizzes')" });
     }
     const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
+    const mappedIvTotal = mappedIvCats.reduce((sum, catId) => {
+      if (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary) {
+        return sum + (Number(PBrainInterview.getCategorySummary(catId)?.total) || 0);
+      }
+      return sum;
+    }, 0);
     if (interviews.length || mappedIvCats.length) {
-      const ivSub = mappedIvCats.length
-        ? `${mappedIvCats.length * 50} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
-        : "Role-specific Q&A with code takeaways";
-      tiles.push({ title: `Interview Prep (${mappedIvCats.length ? `${mappedIvCats.length * 50} MCQs` : interviews.length})`, sub: ivSub, icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
+      const ivCountLabel = mappedIvTotal > 0 ? `${mappedIvTotal} MCQs` : (interviews.length ? `${interviews.length}` : "Practice");
+      const ivSub = mappedIvTotal > 0
+        ? `${mappedIvTotal} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
+        : (mappedIvCats.length ? `${mappedIvCats.length} Interview MCQ sets${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}` : "Role-specific Q&A with code takeaways");
+      tiles.push({ title: `Interview Prep (${ivCountLabel})`, sub: ivSub, icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
     }
 
     const tilesHtml = `
@@ -2048,8 +2056,17 @@ const PBrainCourseHub = (() => {
     if (projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
     if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice (${coursePracticeList.length})` });
     const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
+    const mappedIvTotal = mappedIvCats.reduce((sum, catId) => {
+      if (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary) {
+        return sum + (Number(PBrainInterview.getCategorySummary(catId)?.total) || 0);
+      }
+      return sum;
+    }, 0);
     if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
-    if (interviews.length || mappedIvCats.length) tabs.push({ id: "interviews", label: `Interview Q&A (${mappedIvCats.length ? `${mappedIvCats.length * 50}` : interviews.length})` });
+    if (interviews.length || mappedIvCats.length) {
+      const ivTabCount = mappedIvTotal > 0 ? `${mappedIvTotal}` : (interviews.length ? `${interviews.length}` : "");
+      tabs.push({ id: "interviews", label: ivTabCount ? `Interview Q&A (${ivTabCount})` : "Interview Q&A" });
+    }
     if (trackMeta.id === "lang_java" && frameworks.length) tabs.push({ id: "frameworks", label: `Frameworks (${frameworks.length})` });
     if (trackMeta.id === "lang_html_css") tabs.push({ id: "editor", label: "Live Editor" });
     if (trackMeta.id === "data_science") tabs.push({ id: "sandbox", label: "Analytics Sandbox" });
@@ -2061,9 +2078,9 @@ const PBrainCourseHub = (() => {
 
     if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
 
-    const totalLessonsCount = lessons.length || trackMeta.lessons || 1;
+    const totalLessonsCount = lessons.length;
     const doneLessonsCount = getCourseDoneLessonCount(trackMeta.id, lessons);
-    const coursePct = Math.min(100, Math.round((doneLessonsCount / Math.max(1, totalLessonsCount)) * 100));
+    const coursePct = totalLessonsCount > 0 ? Math.min(100, Math.round((doneLessonsCount / totalLessonsCount) * 100)) : 0;
 
     let bodyHtml = `
       <div class="learn-hub-progress-strip">
@@ -2286,7 +2303,7 @@ const PBrainCourseHub = (() => {
             <div>
               <div class="iv-course-kicker">CAMPUS INTERVIEW ZONE • UPDATED MCQ SETS</div>
               <div class="section-title">${escapeHtml(trackMeta.title)} Interactive Interview MCQs</div>
-              <div class="section-sub">Each section includes 50 verified MCQs, 4 options (A–D), instant evaluation, topic &amp; difficulty filters, explanations, and saved mastery.</div>
+              <div class="section-sub">Verified interview MCQs with 4 options (A–D), instant evaluation, topic &amp; difficulty filters, explanations, and saved mastery.</div>
             </div>
           </div>
           <div class="iv-course-mcq-grid">
@@ -2294,7 +2311,7 @@ const PBrainCourseHub = (() => {
               const cm = ivMetaList.find(x => x.id === catId) || { id: catId, title: catId, icon: "🎯", accent: trackMeta.color || "#2563EB" };
               const sum = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary)
                 ? PBrainInterview.getCategorySummary(catId)
-                : { total: 50, solved: 0, pct: 0, accuracy: 0 };
+                : { total: 0, solved: 0, pct: 0, accuracy: 0 };
               return `
                 <div class="iv-course-mcq-card" style="--iv-accent:${escapeHtml(cm.accent || "#2563EB")};">
                   <div class="iv-cat-head">

@@ -88,12 +88,12 @@ fun JavaHomeTab(
       CourseDashboardHeroCard(
         kicker = "COMPLETE JAVA MASTERY • ${info.defaultTargetVersion.uppercase()}",
         title = "Master Modern Java Programming",
-        description = "${viewModel.allLessons.size} structured lessons (Java 25 LTS default & Java 27 updates), 100 practical programs, 10 mini projects, 12 frameworks, live Java compiler, graded practice, 45 quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
+        description = "${viewModel.allLessons.size} structured lessons (Java 25 LTS default & Java 27 updates), ${viewModel.allPrograms.size} practical programs, ${viewModel.miniProjects.size} mini projects, ${viewModel.frameworks.size} frameworks, live Java compiler, graded practice, ${viewModel.allQuizQuestions.size} quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
         badgeText = "Java",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
-          CourseHeroMetric("100 Programs"),
-          CourseHeroMetric("12 Frameworks"),
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.frameworks.size} Frameworks"),
           CourseHeroMetric("${viewModel.allInterviewQuestions.size} Q&As")
         ),
         ctaLabel = "Continue: ${resumeLesson.topicName}",
@@ -122,7 +122,7 @@ fun JavaHomeTab(
             onClick = { onOpenTab(JavaCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "100 Practical Programs",
+            title = "${viewModel.allPrograms.size} Practical Programs",
             subtitle = "Basic to Collections & NIO",
             icon = Icons.Default.Code,
             accent = Color(0xFFEA580C),
@@ -130,7 +130,7 @@ fun JavaHomeTab(
             onClick = { onOpenTab(JavaCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "10 Mini Projects",
+            title = "${viewModel.miniProjects.size} Mini Projects",
             subtitle = "Banking, Chat, Library Apps",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
@@ -138,7 +138,7 @@ fun JavaHomeTab(
             onClick = { onOpenTab(JavaCourseTab.PROJECTS) }
           ),
           CourseWorkspaceFeature(
-            title = "12 Java Frameworks",
+            title = "${viewModel.frameworks.size} Java Frameworks",
             subtitle = "Spring Boot, Hibernate, JUnit",
             icon = Icons.Default.Hub,
             accent = Color(0xFF2563EB),
@@ -147,14 +147,14 @@ fun JavaHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "Coding Practice",
-            subtitle = "12 Graded Challenges",
+            subtitle = "${viewModel.practiceProblems.size} Graded Challenges",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
             testTag = "java_home_tile_practice",
             onClick = { onOpenTab(JavaCourseTab.PRACTICE) }
           ),
           CourseWorkspaceFeature(
-            title = "45 Java Quizzes",
+            title = "${viewModel.allQuizQuestions.size} Java Quizzes",
             subtitle = "Beginner to Advanced MCQs",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFB45309),
@@ -195,7 +195,7 @@ fun JavaHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         JavaLevelCard(
           level = JavaLevel.BEGINNER,
-          description = "Java History, JVM/JDK, Syntax, Data Types, Operators, Scanner & Control Flow (48 Lessons)",
+          description = "Java History, JVM/JDK, Syntax, Data Types, Operators, Scanner & Control Flow (${viewModel.totalLessonsForLevel(JavaLevel.BEGINNER)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(JavaLevel.BEGINNER),
           total = viewModel.totalLessonsForLevel(JavaLevel.BEGINNER),
           accent = Color(0xFFD97706),
@@ -203,7 +203,7 @@ fun JavaHomeTab(
         )
         JavaLevelCard(
           level = JavaLevel.INTERMEDIATE,
-          description = "Arrays, Strings, Methods, Recursion, OOP Pillars, Inheritance, Polymorphism & Interfaces (40 Lessons)",
+          description = "Arrays, Strings, Methods, Recursion, OOP Pillars, Inheritance, Polymorphism & Interfaces (${viewModel.totalLessonsForLevel(JavaLevel.INTERMEDIATE)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(JavaLevel.INTERMEDIATE),
           total = viewModel.totalLessonsForLevel(JavaLevel.INTERMEDIATE),
           accent = Color(0xFF059669),
@@ -211,7 +211,7 @@ fun JavaHomeTab(
         )
         JavaLevelCard(
           level = JavaLevel.ADVANCED,
-          description = "Exceptions, Collections, Generics, Streams, Virtual Threads, NIO, JDBC, Security & Java 25/27 (100 Lessons)",
+          description = "Exceptions, Collections, Generics, Streams, Virtual Threads, NIO, JDBC, Security & Java 25/27 (${viewModel.totalLessonsForLevel(JavaLevel.ADVANCED)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(JavaLevel.ADVANCED),
           total = viewModel.totalLessonsForLevel(JavaLevel.ADVANCED),
           accent = Color(0xFF7C3AED),

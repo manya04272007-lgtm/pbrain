@@ -34,7 +34,7 @@ const TRACKS = [
     id: "lang_html_css", title: "HTML & CSS", short: "Web", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "Frontend",
     lessons: 106, color: "#E11D48", langKey: "html", dataFile: "html_css",
     subtitle: "Semantic Web Pages, Flexbox, Grid & Responsive Design",
-    summary: "106 HTML5 & CSS3 lessons with live browser previews, 125 programs, 10 projects, 211 quizzes & 201 interviews.",
+    summary: "106 HTML5 & CSS3 lessons with live browser previews, 125 programs, 10 projects, 210 quizzes & 200 interviews.",
     sampleCode: '<div style="padding:16px;border-radius:14px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;font-family:sans-serif;">\n  <h2 style="margin:0 0 6px;">Welcome to PBrain!</h2>\n  <p style="margin:0;">Edit HTML/CSS in the Compiler for live rendering.</p>\n</div>'
   },
   {
@@ -46,7 +46,7 @@ const TRACKS = [
   },
   {
     id: "dsa", title: "Data Structures & Algorithms", short: "DSA", category: "DSA", androidCategory: "DSA", level: "Intermediate", tag: "Visual DSA",
-    lessons: 44, color: "#4F46E5", langKey: "java", dataFile: "dsa", routeOverride: "dsa",
+    lessons: 28, color: "#4F46E5", langKey: "java", dataFile: "dsa", routeOverride: "dsa",
     subtitle: "15 Visual Topics, Interactive Animations & 37 Multi-Language Coding Exercises",
     summary: "15 animated DSA topic visualizers, 13 deep DSA notes + Blind-75 sheet (123 Qs), 37 coding problems & 5 Graph Labs.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("DSA 37 Problems Ready!");\n    }\n}'
@@ -54,7 +54,7 @@ const TRACKS = [
   {
     id: "linux", title: "Linux & Shell Commands", short: "CLI", category: "Systems & Career", androidCategory: "Systems & Career", level: "Basic", tag: "System & OS",
     lessons: 376, color: "#0284C7", langKey: "bash", dataFile: "linux",
-    subtitle: "15 Modules, Bash Scripting, Git Workflow, SysAdmin & POSIX C (Beginner–Expert)",
+    subtitle: "17 Modules, Bash Scripting, Git Workflow, SysAdmin & POSIX C (Beginner–Expert)",
     summary: "376 Linux lessons (M1–M17, Beginner–Expert), 70 commands, 35 shell scripts, 21 projects (6 guided CLI tools), 24 missions, 40 quizzes & 40 interviews.",
     sampleCode: 'echo "Shell script running on $(uname -s)"\nfor i in 1 2 3; do echo "Step $i"; done'
   },
@@ -62,7 +62,7 @@ const TRACKS = [
     id: "data_science", title: "Data Science", short: "DS", category: "Data & AI", androidCategory: "Data & AI", level: "Intermediate", tag: "Analytics",
     lessons: 50, color: "#059669", langKey: "python", dataFile: "ds",
     subtitle: "EDA, Data Wrangling, Pandas, NumPy & Storytelling",
-    summary: "50 dual-code (Python/R/SQL) lessons, 12 DS programs, 4 projects, 6 practice drills, 150 quizzes & 24 interviews.",
+    summary: "50 dual-code (Python/R/SQL) lessons, 12 DS programs, 4 projects, 8 practice drills, 150 quizzes & 24 interviews.",
     sampleCode: 'data = [12, 18, 25, 31, 44]\nprint("Mean:", sum(data)/len(data))'
   },
   {
@@ -81,16 +81,16 @@ const TRACKS = [
   },
   {
     id: "cyber_security", title: "Cyber Security", short: "Sec", category: "Languages", androidCategory: "Languages", level: "Advanced", tag: "Security",
-    lessons: 66, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
+    lessons: 56, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
     subtitle: "Defensive Security, Linux Hardening, Cryptography, Python Labs & Incident Drills",
-    summary: "16 info topics, 11 security concepts, 20 Python security labs, 23 code samples, 15 domains, 24 quizzes & 33 interviews.",
+    summary: "16 info topics, 11 security concepts, 9 tools, 7 Linux guides, 7 network topics, 6 crypto concepts, 20 Python labs, 23 code samples, 24 quizzes & 33 Q&As.",
     sampleCode: 'import hashlib\nprint(hashlib.sha256(b"pbrain").hexdigest())'
   },
   {
     id: "campus_prep", title: "Campus Interview Prep", short: "Job", category: "Systems & Career", androidCategory: "Systems & Career", level: "Intermediate", tag: "Placement Ready",
-    lessons: 40, color: "#EA580C", langKey: "java", routeOverride: "interview-prep",
+    lessons: 30, color: "#EA580C", langKey: "java", routeOverride: "interview-prep",
     subtitle: "Aptitude Formulas, Technical Round FAQs & HR STAR Method",
-    summary: "Technical CS FAQs, HR Behavioral, Timed Aptitude Speed Drills & Multi-Language Coding Challenges.",
+    summary: "14 Technical & HR Q&As, 9 Aptitude Speed Drills, 3 Coding Challenges & 4 Roadmaps.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Campus Prep Ready!");\n    }\n}'
   }
 ];

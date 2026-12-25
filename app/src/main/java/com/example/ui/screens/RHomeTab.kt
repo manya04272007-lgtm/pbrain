@@ -191,7 +191,7 @@ fun RHomeTab(
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RLevelProgressCard(
           level = RLevel.BEGINNER,
-          description = "Intro, Setup, Variables, Data Types, Operators, Input/Output & Built-in Math (25 Lessons)",
+          description = "Intro, Setup, Variables, Data Types, Operators, Input/Output & Built-in Math (${viewModel.totalLessonsForLevel(RLevel.BEGINNER)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(RLevel.BEGINNER),
           total = viewModel.totalLessonsForLevel(RLevel.BEGINNER),
           accent = Color(0xFF059669),
@@ -199,7 +199,7 @@ fun RHomeTab(
         )
         RLevelProgressCard(
           level = RLevel.INTERMEDIATE,
-          description = "Conditionals, Loops, Functions, Recursion, Vectors, Matrices, Lists, Factors & Data Frames (35 Lessons)",
+          description = "Conditionals, Loops, Functions, Recursion, Vectors, Matrices, Lists, Factors & Data Frames (${viewModel.totalLessonsForLevel(RLevel.INTERMEDIATE)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(RLevel.INTERMEDIATE),
           total = viewModel.totalLessonsForLevel(RLevel.INTERMEDIATE),
           accent = Color(0xFF2563EB),
@@ -207,7 +207,7 @@ fun RHomeTab(
         )
         RLevelProgressCard(
           level = RLevel.ADVANCED,
-          description = "Apply Family, Lexical Scoping, tryCatch, Regex, File/CSV/Excel I/O, OOP, ggplot2 & Statistical Modeling (34 Lessons)",
+          description = "Apply Family, Lexical Scoping, tryCatch, Regex, File/CSV/Excel I/O, OOP, ggplot2 & Statistical Modeling (${viewModel.totalLessonsForLevel(RLevel.ADVANCED)} Lessons)",
           completed = viewModel.completedLessonsCountForLevel(RLevel.ADVANCED),
           total = viewModel.totalLessonsForLevel(RLevel.ADVANCED),
           accent = Color(0xFF7C3AED),

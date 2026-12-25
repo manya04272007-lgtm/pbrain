@@ -122,7 +122,7 @@ fun CyberSecurityCourseHubScreen(
                 overflow = TextOverflow.Ellipsis
               )
               Text(
-                text = "16 Core Topics • 23 Programs • 7 Analytics Graphs",
+                text = "${viewModel.informationZone.topics.size} Core Topics • ${viewModel.codeSamples.size} Programs • ${viewModel.pythonLabs.size} Python Labs",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF64748B),
                 maxLines = 1,
@@ -219,6 +219,10 @@ fun CyberSecurityCourseHubScreen(
           CyberSecurityTab.INFO -> CyberInfoZoneTab(
             info = viewModel.informationZone,
             uiState = uiState,
+            codeSampleCount = viewModel.codeSamples.size,
+            pythonLabCount = viewModel.pythonLabs.size,
+            quizCount = viewModel.quizQuestions.size,
+            qaCount = viewModel.vivaQuestions.size + viewModel.interviewQuestions.size,
             onSearchChange = viewModel::updateInfoSearch,
             onSelectTopic = viewModel::selectInfoTopic,
             onJumpToTab = viewModel::selectTab

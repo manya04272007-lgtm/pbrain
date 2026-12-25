@@ -84,15 +84,15 @@ fun MLHomeTab(
     // Hero Banner + Continue Last Lesson CTA
     item {
       CourseDashboardHeroCard(
-        kicker = "COMPLETE MACHINE LEARNING • 11 MODULES",
+        kicker = "COMPLETE MACHINE LEARNING • ${MLModule.entries.size} MODULES",
         title = "Master Machine Learning",
-        description = "${viewModel.allLessons.size} comprehensive lessons across 11 modules, 30 Python ML programs, 10 end-to-end projects, live-graded practice problems, 45 quizzes & 26 interview Q&As.",
+        description = "${viewModel.allLessons.size} comprehensive lessons across ${MLModule.entries.size} modules, ${viewModel.allPrograms.size} Python ML programs, ${viewModel.practicalProjects.size} end-to-end projects, live-graded practice problems, ${viewModel.allQuizQuestions.size} quizzes & ${viewModel.allInterviewQuestions.size} interview Q&As.",
         badgeText = "ML",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
-          CourseHeroMetric("30 Programs"),
-          CourseHeroMetric("10 Projects"),
-          CourseHeroMetric("45 Quizzes")
+          CourseHeroMetric("${viewModel.allPrograms.size} Programs"),
+          CourseHeroMetric("${viewModel.practicalProjects.size} Projects"),
+          CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
         ),
         ctaLabel = "Continue #${resumeLesson.number}: ${resumeLesson.topicName}",
         ctaTestTag = "ml_resume_lesson_button",
@@ -112,15 +112,15 @@ fun MLHomeTab(
       CourseWorkspaceGrid(
         features = listOf(
           CourseWorkspaceFeature(
-            title = "100 ML Lessons",
-            subtitle = "11 Modules • Beginner to Adv.",
+            title = "${viewModel.allLessons.size} ML Lessons",
+            subtitle = "${MLModule.entries.size} Modules • Beginner to Adv.",
             icon = Icons.AutoMirrored.Filled.MenuBook,
             accent = Color(0xFFE11D48),
             testTag = "ml_home_tile_lessons",
             onClick = { onOpenTab(MLCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "30 Python Programs",
+            title = "${viewModel.allPrograms.size} Python Programs",
             subtitle = "Math, Scaling, ML Algorithms",
             icon = Icons.Default.Code,
             accent = Color(0xFF2563EB),
@@ -128,7 +128,7 @@ fun MLHomeTab(
             onClick = { onOpenTab(MLCourseTab.PROGRAMS) }
           ),
           CourseWorkspaceFeature(
-            title = "10 Practical Projects",
+            title = "${viewModel.practicalProjects.size} Practical Projects",
             subtitle = "House Price, Spam, Churn...",
             icon = Icons.Default.RocketLaunch,
             accent = Color(0xFF059669),
@@ -137,14 +137,14 @@ fun MLHomeTab(
           ),
           CourseWorkspaceFeature(
             title = "ML Coding Practice",
-            subtitle = "12 Problems + Python Grader",
+            subtitle = "${viewModel.practiceProblems.size} Problems + Python Grader",
             icon = Icons.Default.LaptopMac,
             accent = Color(0xFF7C3AED),
             testTag = "ml_home_tile_practice",
             onClick = { onOpenTab(MLCourseTab.PRACTICE) }
           ),
           CourseWorkspaceFeature(
-            title = "ML Quizzes (45 Qs)",
+            title = "ML Quizzes (${viewModel.allQuizQuestions.size} Qs)",
             subtitle = "Beginner, Int. & Advanced",
             icon = Icons.Default.Quiz,
             accent = Color(0xFFD97706),
@@ -152,8 +152,8 @@ fun MLHomeTab(
             onClick = { onOpenTab(MLCourseTab.QUIZ) }
           ),
           CourseWorkspaceFeature(
-            title = "26 Interview Q&A",
-            subtitle = "8 Key ML Interview Areas",
+            title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
+            subtitle = "${(viewModel.interviewCategories.size - 1).coerceAtLeast(0)} Key ML Interview Areas",
             icon = Icons.Default.QuestionAnswer,
             accent = Color(0xFF0284C7),
             testTag = "ml_home_tile_interview",
@@ -213,7 +213,7 @@ fun MLHomeTab(
     // 11-Module Complete Curriculum Index
     item {
       Text(
-        text = "All 11 Course Modules (Topics 1–100)",
+        text = "All ${MLModule.entries.size} Course Modules (Topics 1–${viewModel.allLessons.size})",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = Color(0xFF0F172A),

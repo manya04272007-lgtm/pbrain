@@ -6,7 +6,7 @@ import com.example.model.LinuxOverviewSection
 
 object LinuxOverviewData {
   val overviewInfo = LinuxOverviewInfo(
-    courseSubtitle = "A complete 16-module, 358-topic mastery track from Linux foundations and command pipelines to Bash automation, system administration, networking, security, and POSIX C systems programming.",
+    courseSubtitle = "A complete 17-module, 376-topic mastery track (16 core Linux modules + Git workflow) from Linux foundations and command pipelines to Bash automation, system administration, networking, security, and POSIX C systems programming.",
     sections = listOf(
       LinuxOverviewSection(
         title = "1. Introduction to Linux",
