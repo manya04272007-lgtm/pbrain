@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.CCourseTab
+import com.example.model.CLevel
 import com.example.ui.viewmodel.CCourseViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,12 +65,23 @@ fun CCourseHubScreen(
   modifier: Modifier = Modifier
 ) {
   var initialTabApplied by rememberSaveable(initialTab, initialLessonId) { mutableStateOf(false) }
+  var isLessonDetailOpen by rememberSaveable { mutableStateOf(initialLessonId != null) }
+  var activeLessonDetailId by rememberSaveable { mutableStateOf(initialLessonId) }
+  var selectedTopicLevelName by rememberSaveable { mutableStateOf<String?>(null) }
+  val selectedTopicLevelFilter = selectedTopicLevelName?.let { name ->
+    CLevel.entries.find { it.name == name }
+  }
+  val topicListState = rememberLazyListState()
+
   LaunchedEffect(initialTab, initialLessonId) {
     if (!initialTabApplied) {
       if (initialLessonId != null) {
         cCourseViewModel.openLesson(initialLessonId)
+        activeLessonDetailId = initialLessonId
+        isLessonDetailOpen = true
       } else {
         cCourseViewModel.selectTab(initialTab.toPrimaryNavigationTab())
+        isLessonDetailOpen = false
       }
       initialTabApplied = true
     }
@@ -76,6 +90,7 @@ fun CCourseHubScreen(
   val uiState by cCourseViewModel.uiState.collectAsStateWithLifecycle()
   val navTabs = CCourseTab.navigationTabs
   val visibleTab = uiState.activeTab.toPrimaryNavigationTab()
+  val showingLessonDetail = visibleTab == CCourseTab.LESSONS && isLessonDetailOpen
   val totalLessonsCount = cCourseViewModel.allLessons.size
   val completedLessonsCount = uiState.extendedProgress.completedLessonIds.size
   val totalProgramsCount = cCourseViewModel.allStructuredPrograms.size + cCourseViewModel.programs.size
@@ -88,6 +103,17 @@ fun CCourseHubScreen(
     0
   }
 
+  val activeDetailIndex = if (showingLessonDetail && activeLessonDetailId != null) {
+    cCourseViewModel.allLessons.indexOfFirst { it.id == activeLessonDetailId }
+  } else {
+    -1
+  }
+  val activeDetailLesson = if (activeDetailIndex >= 0) cCourseViewModel.allLessons[activeDetailIndex] else null
+
+  BackHandler(enabled = showingLessonDetail) {
+    isLessonDetailOpen = false
+  }
+
   Scaffold(
     modifier = modifier.fillMaxSize(),
     containerColor = Color(0xFFF6F8FC),
@@ -95,27 +121,48 @@ fun CCourseHubScreen(
       TopAppBar(
         title = {
           Column {
-            Text(
-              text = "Pbrain • Complete C Course",
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.ExtraBold,
-              color = Color(0xFF0F172A)
-            )
-            Text(
-              text = "$totalLessonsCount Lessons • $totalProgramsCount Programs • GCC",
-              style = MaterialTheme.typography.labelSmall,
-              color = Color(0xFF64748B)
-            )
+            if (showingLessonDetail && activeDetailLesson != null) {
+              Text(
+                text = activeDetailLesson.topicName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF0F172A),
+                maxLines = 1
+              )
+              Text(
+                text = "Lesson ${activeDetailIndex + 1} of $totalLessonsCount • ${activeDetailLesson.level.label}",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF64748B)
+              )
+            } else {
+              Text(
+                text = "Pbrain • Complete C Course",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF0F172A)
+              )
+              Text(
+                text = "$totalLessonsCount Lessons • $totalProgramsCount Programs • GCC",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF64748B)
+              )
+            }
           }
         },
         navigationIcon = {
           IconButton(
-            onClick = onNavigateBack,
-            modifier = Modifier.testTag("c_course_back_button")
+            onClick = {
+              if (showingLessonDetail) {
+                isLessonDetailOpen = false
+              } else {
+                onNavigateBack()
+              }
+            },
+            modifier = Modifier.testTag(if (showingLessonDetail) "c_lesson_top_back_button" else "c_course_back_button")
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back to Home"
+              contentDescription = if (showingLessonDetail) "Back to Lesson Topics" else "Back to Home"
             )
           }
         },
@@ -162,41 +209,49 @@ fun CCourseHubScreen(
         .fillMaxSize()
         .padding(paddingValues)
     ) {
-      CourseProgressSummaryStrip(
-        completionPercent = completionPercent,
-        completedLessons = completedLessonsCount,
-        totalLessons = totalLessonsCount,
-        completedPrograms = completedProgramsCount,
-        totalPrograms = totalProgramsCount
-      )
+      if (!showingLessonDetail) {
+        CourseProgressSummaryStrip(
+          completionPercent = completionPercent,
+          completedLessons = completedLessonsCount,
+          totalLessons = totalLessonsCount,
+          completedPrograms = completedProgramsCount,
+          totalPrograms = totalProgramsCount
+        )
 
-      ScrollableTabRow(
-        selectedTabIndex = navTabs.indexOf(visibleTab).coerceAtLeast(0),
-        containerColor = Color.White,
-        contentColor = Color(0xFF2563EB),
-        edgePadding = 12.dp,
-        modifier = Modifier.fillMaxWidth().testTag("c_course_tabs")
-      ) {
-        navTabs.forEach { tab ->
-          val selected = visibleTab == tab
-          val tabLabel = when (tab) {
-            CCourseTab.HOME -> "Home"
-            CCourseTab.LESSONS -> "Lessons ($totalLessonsCount)"
-            CCourseTab.PROGRAMS -> "Programs ($totalProgramsCount)"
-            else -> tab.label
+        ScrollableTabRow(
+          selectedTabIndex = navTabs.indexOf(visibleTab).coerceAtLeast(0),
+          containerColor = Color.White,
+          contentColor = Color(0xFF2563EB),
+          edgePadding = 12.dp,
+          modifier = Modifier.fillMaxWidth().testTag("c_course_tabs")
+        ) {
+          navTabs.forEach { tab ->
+            val selected = visibleTab == tab
+            val tabLabel = when (tab) {
+              CCourseTab.HOME -> "Home"
+              CCourseTab.LESSONS -> "Lessons ($totalLessonsCount)"
+              CCourseTab.PROGRAMS -> "Programs ($totalProgramsCount)"
+              else -> tab.label
+            }
+            Tab(
+              selected = selected,
+              onClick = {
+                if (tab == CCourseTab.LESSONS) {
+                  isLessonDetailOpen = false
+                  selectedTopicLevelName = null
+                }
+                cCourseViewModel.selectTab(tab)
+              },
+              text = {
+                Text(
+                  text = tabLabel,
+                  fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                  fontSize = 13.5.sp
+                )
+              },
+              modifier = Modifier.testTag("c_tab_${tab.name.lowercase()}")
+            )
           }
-          Tab(
-            selected = selected,
-            onClick = { cCourseViewModel.selectTab(tab) },
-            text = {
-              Text(
-                text = tabLabel,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 13.5.sp
-              )
-            },
-            modifier = Modifier.testTag("c_tab_${tab.name.lowercase()}")
-          )
         }
       }
 
@@ -216,14 +271,36 @@ fun CCourseHubScreen(
               CHomeTab(
                 viewModel = cCourseViewModel,
                 uiState = uiState,
-                onOpenTab = { cCourseViewModel.selectTab(it.toPrimaryNavigationTab()) }
+                onOpenTab = { target ->
+                  val primary = target.toPrimaryNavigationTab()
+                  if (primary == CCourseTab.LESSONS) {
+                    isLessonDetailOpen = false
+                    selectedTopicLevelName = null
+                  }
+                  cCourseViewModel.selectTab(primary)
+                }
               )
             }
 
             CCourseTab.LESSONS -> {
               CLessonsTab(
                 viewModel = cCourseViewModel,
-                uiState = uiState
+                uiState = uiState,
+                isDetailOpen = isLessonDetailOpen,
+                activeDetailLessonId = activeLessonDetailId,
+                selectedLevelFilter = selectedTopicLevelFilter,
+                topicListState = topicListState,
+                onLevelFilterChange = { level ->
+                  selectedTopicLevelName = level?.name
+                },
+                onOpenLessonDetail = { lessonId ->
+                  activeLessonDetailId = lessonId
+                  isLessonDetailOpen = true
+                  cCourseViewModel.openLesson(lessonId)
+                },
+                onBackToTopicList = {
+                  isLessonDetailOpen = false
+                }
               )
             }
 
@@ -238,7 +315,14 @@ fun CCourseHubScreen(
               CHomeTab(
                 viewModel = cCourseViewModel,
                 uiState = uiState,
-                onOpenTab = { cCourseViewModel.selectTab(it.toPrimaryNavigationTab()) }
+                onOpenTab = { target ->
+                  val primary = target.toPrimaryNavigationTab()
+                  if (primary == CCourseTab.LESSONS) {
+                    isLessonDetailOpen = false
+                    selectedTopicLevelName = null
+                  }
+                  cCourseViewModel.selectTab(primary)
+                }
               )
             }
           }

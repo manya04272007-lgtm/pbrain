@@ -17,6 +17,7 @@ const PBrainCourseHub = (() => {
   let programSearch = "";
   let cProgramDiffFilter = "ALL";
   let cProgramCatFilter = "ALL";
+  let cLessonsListScrollTop = 0;
   let quizFeedback = {};
   let lessonMcqFeedback = {};
   let testFillFeedback = {};
@@ -1695,13 +1696,26 @@ const PBrainCourseHub = (() => {
             const rowDone = isLessonDone(trackMeta.id, l, resolvedIdx);
             const title = l.topicName || l.title || `Topic ${l.number || idx + 1}`;
             const lvl = normalizeLevel(l.level);
+            const isC = trackMeta && trackMeta.id === "lang_c";
+            if (isC) {
+              return `
+                <button class="topic-directory-card ${rowDone ? "is-done" : ""}" data-testid="topic_card_${escapeHtml(String(l.id || idx))}" onclick="PBrainCourseHub.selectLessonById('${escapeHtml(String(l.id || ""))}')" type="button">
+                  <div class="topic-dir-card-top">
+                    <span class="topic-dir-num" style="background:${rowDone ? "#059669" : accent};">#${resolvedIdx + 1}</span>
+                    <div class="topic-dir-badges">
+                      <span class="diff-badge">${escapeHtml(lvl)}</span>
+                      <span class="diff-badge ${rowDone ? "done" : ""}">${rowDone ? "✓ Completed" : "Open →"}</span>
+                    </div>
+                  </div>
+                  <div class="topic-dir-title">${escapeHtml(title)}</div>
+                </button>`;
+            }
             const modTag = [l.tech, l.sectionTag || l.module].filter(Boolean).join(" • ");
             const preview = l.introduction || l.definition || l.summary || "";
             const info = getLessonCodeAndLang(l);
             const hasCode = !!(l.workingProgram || l.primaryCode || l.htmlCode);
             const hasPlot = codeSupportsPlots(info.lang, info.code);
             const hasQuiz = collectLessonMcqs(l).length > 0;
-            const isC = trackMeta && trackMeta.id === "lang_c";
             return `
               <button class="topic-directory-card ${rowDone ? "is-done" : ""}" data-testid="topic_card_${escapeHtml(String(l.id || idx))}" onclick="PBrainCourseHub.selectLesson(${idx})" type="button">
                 <div class="topic-dir-card-top">
@@ -1717,7 +1731,7 @@ const PBrainCourseHub = (() => {
                 <div class="topic-dir-meta-pills">
                   ${hasCode ? `<span class="topic-mini-pill">${l.htmlCode ? "Live HTML/CSS" : `${escapeHtml(info.lang.toUpperCase())} Code`}</span>` : ""}
                   ${hasPlot ? `<span class="topic-mini-pill plot">📊 Graph Output</span>` : ""}
-                  ${!isC && hasQuiz ? `<span class="topic-mini-pill">Quiz Check</span>` : ""}
+                  ${hasQuiz ? `<span class="topic-mini-pill">Quiz Check</span>` : ""}
                 </div>
               </button>`;
           }).join("")}
@@ -1908,7 +1922,7 @@ const PBrainCourseHub = (() => {
           <div class="section-head" style="flex-wrap:wrap;gap:8px;">
             <div>
               <span class="diff-badge">${escapeHtml(level)}${sec ? " • " + escapeHtml(sec) : ""}</span>
-              <h2 class="topic-page-title">#${l.number || selectedLessonIdx + 1} ${escapeHtml(title)}</h2>
+              <h2 class="topic-page-title">#${trackMeta && trackMeta.id === "lang_c" ? (resolvedIdx + 1) : (l.number || selectedLessonIdx + 1)} ${escapeHtml(title)}</h2>
             </div>
             <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Completed" : "In Study"}</span>
           </div>
@@ -1977,7 +1991,7 @@ const PBrainCourseHub = (() => {
             ${renderBullets("Avoid These Pitfalls", l.commonErrors || l.troubleshooting)}
           </div>` : ""}
 
-        ${(trackMeta && trackMeta.id !== "lang_c" && Array.isArray(l.practiceQuestions) && l.practiceQuestions.length) ? `
+        ${(Array.isArray(l.practiceQuestions) && l.practiceQuestions.length) ? `
           <div class="topic-section-card">
             <div class="topic-section-heading"><span>Practice Questions (${l.practiceQuestions.length})</span></div>
             ${renderBullets("Self-Practice Prompts", l.practiceQuestions)}
@@ -2125,7 +2139,8 @@ const PBrainCourseHub = (() => {
          ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
          ${interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
 
-    let bodyHtml = `
+    const hideChromeForCLessonDetail = isC && activeSubTab === "lessons" && topicViewOpen;
+    let bodyHtml = hideChromeForCLessonDetail ? "" : `
       <div class="learn-hub-progress-strip">
         <div class="learn-hub-progress-top">
           <span><strong>Course Progress:</strong> ${doneLessonsCount} / ${totalLessonsCount} Lessons Completed</span>
@@ -2562,6 +2577,7 @@ const PBrainCourseHub = (() => {
       programSearch = "";
       cProgramDiffFilter = "ALL";
       cProgramCatFilter = "ALL";
+      cLessonsListScrollTop = 0;
       interviewSearch = "";
       quizFeedback = {};
       lessonMcqFeedback = {};
@@ -3110,14 +3126,44 @@ const PBrainCourseHub = (() => {
     setProgramSearch(v) { programSearch = v; render(); },
     setCProgramDiff(df) { cProgramDiffFilter = df || "ALL"; render(); },
     setCProgramCat(cat) { cProgramCatFilter = cat || "ALL"; render(); },
+    selectLessonById(lessonId) {
+      if (!trackMeta || !courseData || !Array.isArray(courseData.lessons)) return;
+      const vp = document.getElementById("mainViewport");
+      if (trackMeta.id === "lang_c" && !topicViewOpen && vp) {
+        cLessonsListScrollTop = vp.scrollTop || 0;
+      }
+      const list = currentFilteredLessons.length ? currentFilteredLessons : courseData.lessons;
+      let idx = list.findIndex(l => String(l.id || "") === String(lessonId));
+      if (idx < 0) {
+        const allIdx = courseData.lessons.findIndex(l => String(l.id || "") === String(lessonId));
+        if (allIdx < 0) return;
+        lessonSearch = "";
+        lessonLevelFilter = "ALL";
+        lessonModuleFilter = "";
+        currentFilteredLessons = courseData.lessons;
+        idx = allIdx;
+      }
+      selectedLessonIdx = idx;
+      topicViewOpen = true;
+      selectedDsLang = "primary";
+      if (currentFilteredLessons[selectedLessonIdx]) {
+        rememberLastOpenedLesson(currentFilteredLessons[selectedLessonIdx], selectedLessonIdx);
+      }
+      if (vp) vp.scrollTop = 0;
+      render();
+      notifyRouteSync();
+    },
     selectLesson(idx) {
+      const vp = document.getElementById("mainViewport");
+      if (trackMeta && trackMeta.id === "lang_c" && !topicViewOpen && vp) {
+        cLessonsListScrollTop = vp.scrollTop || 0;
+      }
       selectedLessonIdx = Math.max(0, Math.min(Math.max(0, currentFilteredLessons.length - 1), Number(idx) || 0));
       topicViewOpen = true;
       selectedDsLang = "primary";
       if (currentFilteredLessons[selectedLessonIdx]) {
         rememberLastOpenedLesson(currentFilteredLessons[selectedLessonIdx], selectedLessonIdx);
       }
-      const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
       notifyRouteSync();
@@ -3125,9 +3171,11 @@ const PBrainCourseHub = (() => {
     backToTopics() {
       topicViewOpen = false;
       activeSubTab = "lessons";
-      const vp = document.getElementById("mainViewport");
-      if (vp) vp.scrollTop = 0;
       render();
+      const vp = document.getElementById("mainViewport");
+      if (vp) {
+        vp.scrollTop = (trackMeta && trackMeta.id === "lang_c") ? cLessonsListScrollTop : 0;
+      }
       notifyRouteSync();
     },
     stepLesson(delta) {

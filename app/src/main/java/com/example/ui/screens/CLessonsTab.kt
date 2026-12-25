@@ -14,17 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,6 +41,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,226 +58,419 @@ import com.example.ui.components.PbrainSearchBar
 import com.example.ui.viewmodel.CCourseUiState
 import com.example.ui.viewmodel.CCourseViewModel
 
+private data class IndexedCLesson(
+  val globalNumber: Int,
+  val lesson: CLesson
+)
+
+/**
+ * Two-level C Programming Lessons experience:
+ *  - Page 1 (`!isDetailOpen`): Clean, searchable list of all 138 existing C lesson topics only.
+ *  - Page 2 (`isDetailOpen`): Full-screen individual lesson detail page loaded strictly by lesson ID.
+ */
 @Composable
 fun CLessonsTab(
   viewModel: CCourseViewModel,
   uiState: CCourseUiState,
+  isDetailOpen: Boolean = false,
+  activeDetailLessonId: String? = null,
+  selectedLevelFilter: CLevel? = null,
+  topicListState: LazyListState = rememberLazyListState(),
+  onLevelFilterChange: (CLevel?) -> Unit = {},
+  onOpenLessonDetail: (String) -> Unit = { viewModel.openLesson(it) },
+  onBackToTopicList: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
-  Column(modifier = modifier.fillMaxSize()) {
-    // Curriculum View Toggle: 138 Structured Syllabus vs 13 Kannada Modules
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 8.dp),
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-      FilterChip(
-        selected = !uiState.useKannadaModulesMode,
-        onClick = { viewModel.setKannadaModulesMode(false) },
-        label = { Text("138 Syllabus Lessons", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-        colors = FilterChipDefaults.filterChipColors(
-          selectedContainerColor = Color(0xFFDBEAFE),
-          selectedLabelColor = Color(0xFF1E40AF)
-        ),
-        modifier = Modifier.testTag("c_mode_full_lessons")
-      )
-      FilterChip(
-        selected = uiState.useKannadaModulesMode,
-        onClick = { viewModel.setKannadaModulesMode(true) },
-        leadingIcon = {
-          Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(15.dp))
-        },
-        label = { Text("13 Kannada Modules", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-        colors = FilterChipDefaults.filterChipColors(
-          selectedContainerColor = Color(0xFFFEF3C7),
-          selectedLabelColor = Color(0xFF92400E)
-        ),
-        modifier = Modifier.testTag("c_mode_kannada_modules")
-      )
-    }
-
-    if (uiState.useKannadaModulesMode) {
-      ClassicKannadaModulesContent(
-        modules = viewModel.modules,
-        uiState = uiState,
-        onSearchQueryChanged = { viewModel.onLessonSearchChanged(it) },
-        onSelectModule = { viewModel.selectModule(it) },
-        onToggleLessonCompleted = { viewModel.toggleLessonCompleted(it) },
-        onTryInCompiler = { title, code, stdin -> viewModel.openCodeInCompiler(title, code, stdin) }
-      )
-    } else {
-      StructuredCLessonsView(viewModel = viewModel, uiState = uiState)
-    }
+  if (isDetailOpen) {
+    val targetId = activeDetailLessonId ?: uiState.selectedLessonId
+    CLessonDetailPage(
+      viewModel = viewModel,
+      uiState = uiState,
+      lessonId = targetId,
+      onBackToTopicList = onBackToTopicList,
+      onOpenLesson = onOpenLessonDetail,
+      modifier = modifier
+    )
+  } else {
+    CLessonTopicListPage(
+      viewModel = viewModel,
+      uiState = uiState,
+      selectedLevelFilter = selectedLevelFilter,
+      listState = topicListState,
+      onLevelFilterChange = onLevelFilterChange,
+      onSelectLesson = onOpenLessonDetail,
+      modifier = modifier
+    )
   }
 }
 
 @Composable
-private fun StructuredCLessonsView(
+private fun CLessonTopicListPage(
   viewModel: CCourseViewModel,
-  uiState: CCourseUiState
+  uiState: CCourseUiState,
+  selectedLevelFilter: CLevel?,
+  listState: LazyListState,
+  onLevelFilterChange: (CLevel?) -> Unit,
+  onSelectLesson: (String) -> Unit,
+  modifier: Modifier = Modifier
 ) {
+  val indexedAll = remember(viewModel.allLessons) {
+    viewModel.allLessons.mapIndexed { idx, lesson ->
+      IndexedCLesson(globalNumber = idx + 1, lesson = lesson)
+    }
+  }
   val query = uiState.lessonSearchQuery.trim().lowercase()
-  val filteredLessons = remember(query, uiState.selectedLessonLevel, viewModel.allLessons) {
-    if (query.isNotEmpty()) {
-      viewModel.allLessons.filter { lesson ->
-        lesson.topicName.lowercase().contains(query) ||
-          lesson.introduction.lowercase().contains(query) ||
-          lesson.definition.lowercase().contains(query) ||
-          lesson.detailedExplanation.lowercase().contains(query) ||
-          lesson.sectionTag.lowercase().contains(query)
-      }
-    } else {
-      viewModel.allLessons.filter { it.level == uiState.selectedLessonLevel }
+  val filteredLessons = remember(query, selectedLevelFilter, indexedAll) {
+    indexedAll.filter { entry ->
+      val levelOk = selectedLevelFilter == null || entry.lesson.level == selectedLevelFilter
+      val queryOk = query.isEmpty() ||
+        entry.lesson.topicName.lowercase().contains(query) ||
+        entry.lesson.sectionTag.lowercase().contains(query) ||
+        entry.lesson.level.label.lowercase().contains(query) ||
+        entry.globalNumber.toString() == query ||
+        entry.lesson.id.lowercase().contains(query)
+      levelOk && queryOk
     }
   }
 
-  val activeLesson: CLesson = filteredLessons.find { it.id == uiState.selectedLessonId }
-    ?: filteredLessons.firstOrNull()
-    ?: viewModel.allLessons.first()
-
-  val isCompleted = uiState.extendedProgress.completedLessonIds.contains(activeLesson.id)
-  val selectedOption = uiState.lessonMcqSelections[activeLesson.id]
-  val isMcqSubmitted = uiState.lessonMcqSubmittedIds.contains(activeLesson.id)
-
-  Column(
-    modifier = Modifier
+  LazyColumn(
+    state = listState,
+    modifier = modifier
       .fillMaxSize()
-      .verticalScroll(rememberScrollState())
-      .padding(horizontal = 16.dp, vertical = 4.dp)
-      .testTag("c_lessons_scroll"),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+      .testTag("c_lessons_topic_list"),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp)
   ) {
-    PbrainSearchBar(
-      query = uiState.lessonSearchQuery,
-      onQueryChange = { viewModel.onLessonSearchChanged(it) },
-      placeholderText = "Search ${viewModel.allLessons.size} C lessons (e.g. pointers, malloc, files)...",
-      modifier = Modifier.testTag("c_lessons_search")
-    )
+    item(key = "c_lessons_search_header") {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PbrainSearchBar(
+          query = uiState.lessonSearchQuery,
+          onQueryChange = { viewModel.onLessonSearchChanged(it) },
+          placeholderText = "Search ${viewModel.allLessons.size} C lesson topics...",
+          modifier = Modifier.testTag("c_lessons_search")
+        )
 
-    // Level Selector Chips
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState())
-        .testTag("c_lesson_level_chips"),
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-      CLevel.entries.forEach { level ->
-        val selected = uiState.selectedLessonLevel == level && query.isEmpty()
-        val done = viewModel.completedLessonsCountForLevel(level)
-        val total = viewModel.totalLessonsForLevel(level)
-        FilterChip(
-          selected = selected,
-          onClick = {
-            viewModel.onLessonSearchChanged("")
-            viewModel.selectLessonLevel(level)
-          },
-          label = { Text("${level.label} ($done/$total)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-          colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFFDBEAFE),
-            selectedLabelColor = Color(0xFF1E40AF)
-          ),
-          modifier = Modifier.testTag("c_level_${level.name.lowercase()}")
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("c_lesson_level_chips"),
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          val allSelected = selectedLevelFilter == null
+          FilterChip(
+            selected = allSelected,
+            onClick = { onLevelFilterChange(null) },
+            label = {
+              Text(
+                text = "All (${viewModel.allLessons.size})",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+              )
+            },
+            colors = FilterChipDefaults.filterChipColors(
+              selectedContainerColor = Color(0xFF2563EB),
+              selectedLabelColor = Color.White
+            ),
+            modifier = Modifier.testTag("c_level_all")
+          )
+          CLevel.entries.forEach { level ->
+            val selected = selectedLevelFilter == level
+            val done = viewModel.completedLessonsCountForLevel(level)
+            val total = viewModel.totalLessonsForLevel(level)
+            FilterChip(
+              selected = selected,
+              onClick = { onLevelFilterChange(level) },
+              label = {
+                Text(
+                  text = "${level.label} ($done/$total)",
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.SemiBold
+                )
+              },
+              colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = Color(0xFFDBEAFE),
+                selectedLabelColor = Color(0xFF1E40AF)
+              ),
+              modifier = Modifier.testTag("c_level_${level.name.lowercase()}")
+            )
+          }
+        }
+
+        Text(
+          text = "Showing ${filteredLessons.size} of ${viewModel.allLessons.size} C Lessons",
+          fontSize = 12.sp,
+          fontWeight = FontWeight.SemiBold,
+          color = Color(0xFF64748B),
+          modifier = Modifier.padding(horizontal = 2.dp)
         )
       }
     }
 
     if (filteredLessons.isEmpty()) {
-      Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Text(
-          text = "No C lessons matched \"${uiState.lessonSearchQuery}\". Clear search to browse all ${viewModel.allLessons.size} topics.",
-          fontSize = 13.5.sp,
-          color = Color(0xFF64748B),
-          modifier = Modifier.padding(16.dp)
-        )
-      }
-    } else {
-      // Topic Selector Chips
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState())
-          .testTag("c_lesson_topic_chips"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        filteredLessons.forEach { lesson ->
-          val selected = lesson.id == activeLesson.id
-          val done = uiState.extendedProgress.completedLessonIds.contains(lesson.id)
-          FilterChip(
-            selected = selected,
-            onClick = { viewModel.selectStructuredLesson(lesson.id) },
-            leadingIcon = if (done) {
-              {
-                Icon(Icons.Default.CheckCircle, contentDescription = "Completed", tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
-              }
-            } else null,
-            label = { Text("${lesson.number}. ${lesson.topicName}", fontSize = 12.sp) },
-            colors = FilterChipDefaults.filterChipColors(
-              selectedContainerColor = Color(0xFF2563EB),
-              selectedLabelColor = Color.White
-            ),
-            modifier = Modifier.testTag("c_topic_${lesson.id}")
-          )
+      item(key = "c_lessons_empty") {
+        Card(
+          shape = RoundedCornerShape(14.dp),
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Text(
+              text = "No C lessons matched \"${uiState.lessonSearchQuery}\".",
+              fontSize = 13.5.sp,
+              color = Color(0xFF475569)
+            )
+            OutlinedButton(
+              onClick = {
+                viewModel.onLessonSearchChanged("")
+                onLevelFilterChange(null)
+              },
+              modifier = Modifier.testTag("c_lessons_reset_filters")
+            ) {
+              Text("Show All ${viewModel.allLessons.size} Topics")
+            }
+          }
         }
       }
+    } else {
+      items(
+        items = filteredLessons,
+        key = { it.lesson.id }
+      ) { entry ->
+        val isDone = uiState.extendedProgress.completedLessonIds.contains(entry.lesson.id)
+        CLessonTopicRow(
+          globalNumber = entry.globalNumber,
+          lesson = entry.lesson,
+          isCompleted = isDone,
+          onClick = { onSelectLesson(entry.lesson.id) }
+        )
+      }
+    }
 
-      // Full 15-Section Structured Lesson Card
+    item(key = "c_lessons_bottom_spacer") {
+      Spacer(modifier = Modifier.height(16.dp))
+    }
+  }
+}
+
+@Composable
+private fun CLessonTopicRow(
+  globalNumber: Int,
+  lesson: CLesson,
+  isCompleted: Boolean,
+  onClick: () -> Unit
+) {
+  Card(
+    shape = RoundedCornerShape(14.dp),
+    colors = CardDefaults.cardColors(
+      containerColor = if (isCompleted) Color(0xFFF0FDF4) else Color.White
+    ),
+    border = BorderStroke(
+      1.dp,
+      if (isCompleted) Color(0xFFBBF7D0) else Color(0xFFE2E8F0)
+    ),
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .testTag("c_topic_${lesson.id}")
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = if (isCompleted) Color(0xFF059669) else Color(0xFF2563EB)
+      ) {
+        Text(
+          text = "#$globalNumber",
+          fontSize = 12.sp,
+          fontWeight = FontWeight.ExtraBold,
+          color = Color.White,
+          modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+        )
+      }
+
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          text = lesson.topicName,
+          fontSize = 14.5.sp,
+          fontWeight = FontWeight.Bold,
+          color = Color(0xFF0F172A)
+        )
+        Text(
+          text = lesson.level.label,
+          fontSize = 11.5.sp,
+          fontWeight = FontWeight.Medium,
+          color = Color(0xFF64748B)
+        )
+      }
+
+      if (isCompleted) {
+        Icon(
+          imageVector = Icons.Default.CheckCircle,
+          contentDescription = "Lesson Completed",
+          tint = Color(0xFF059669),
+          modifier = Modifier.size(20.dp)
+        )
+      }
+
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = "Open ${lesson.topicName}",
+        tint = Color(0xFF94A3B8),
+        modifier = Modifier.size(22.dp)
+      )
+    }
+  }
+}
+
+@Composable
+private fun CLessonDetailPage(
+  viewModel: CCourseViewModel,
+  uiState: CCourseUiState,
+  lessonId: String,
+  onBackToTopicList: () -> Unit,
+  onOpenLesson: (String) -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val allLessons = viewModel.allLessons
+  val lessonIndex = allLessons.indexOfFirst { it.id == lessonId }
+  val scrollState = rememberScrollState()
+
+  LaunchedEffect(lessonId) {
+    scrollState.scrollTo(0)
+  }
+
+  if (lessonIndex < 0) {
+    Column(
+      modifier = modifier
+        .fillMaxSize()
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
       Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
       ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+        Column(
+          modifier = Modifier.padding(16.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          Text(
+            text = "Lesson Not Found",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF0F172A)
+          )
+          Text(
+            text = "The requested lesson could not be found. Return to the C lessons topic list to select a topic.",
+            fontSize = 13.sp,
+            color = Color(0xFF64748B)
+          )
+          OutlinedButton(
+            onClick = onBackToTopicList,
+            modifier = Modifier.testTag("c_lesson_back_to_list")
           ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDBEAFE)) {
-                Text(
-                  text = "${activeLesson.level.label} • ${activeLesson.sectionTag} #${activeLesson.number}",
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = Color(0xFF1E40AF),
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-              }
-              Spacer(modifier = Modifier.height(6.dp))
-              Text(
-                text = activeLesson.topicName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF0F172A),
-                modifier = Modifier.testTag("c_active_lesson_title")
-              )
-            }
-            OutlinedButton(
-              onClick = { viewModel.toggleStructuredLessonCompleted(activeLesson.id) },
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-              modifier = Modifier.testTag("c_lesson_complete_btn")
-            ) {
-              Icon(
-                imageVector = if (isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = "Mark Lesson Complete",
-                tint = if (isCompleted) Color(0xFF059669) else Color(0xFF64748B),
-                modifier = Modifier.size(16.dp)
-              )
-              Spacer(modifier = Modifier.width(4.dp))
-              Text(if (isCompleted) "Done" else "Mark Done", fontSize = 11.5.sp)
-            }
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Back to Topics")
           }
+        }
+      }
+    }
+    return
+  }
 
-          HorizontalDivider(color = Color(0xFFF1F5F9))
+  val activeLesson = allLessons[lessonIndex]
+  val globalNumber = lessonIndex + 1
+  val prevLesson = if (lessonIndex > 0) allLessons[lessonIndex - 1] else null
+  val nextLesson = if (lessonIndex + 1 < allLessons.size) allLessons[lessonIndex + 1] else null
+  val isCompleted = uiState.extendedProgress.completedLessonIds.contains(activeLesson.id)
 
-          CLessonTextBlock(title = "1. Introduction", body = activeLesson.introduction)
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .verticalScroll(scrollState)
+      .padding(horizontal = 16.dp, vertical = 12.dp)
+      .testTag("c_lesson_detail_page"),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    // Dedicated detail navigation header
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      OutlinedButton(
+        onClick = onBackToTopicList,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.testTag("c_lesson_back_to_list")
+      ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text("All Topics", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+      }
 
+      OutlinedButton(
+        onClick = { viewModel.toggleStructuredLessonCompleted(activeLesson.id) },
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.testTag("c_lesson_complete_btn")
+      ) {
+        Icon(
+          imageVector = if (isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+          contentDescription = "Mark Lesson Complete",
+          tint = if (isCompleted) Color(0xFF059669) else Color(0xFF64748B),
+          modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(if (isCompleted) "Completed" else "Mark Done", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+      }
+    }
+
+    Card(
+      shape = RoundedCornerShape(16.dp),
+      colors = CardDefaults.cardColors(containerColor = Color.White),
+      border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+      modifier = Modifier.fillMaxWidth()
+    ) {
+      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Header Badge + Title
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFDBEAFE)) {
+            Text(
+              text = "Lesson $globalNumber of ${allLessons.size} • ${activeLesson.level.label} • ${activeLesson.sectionTag}",
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Bold,
+              color = Color(0xFF1E40AF),
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+          }
+          Text(
+            text = activeLesson.topicName,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF0F172A),
+            modifier = Modifier.testTag("c_active_lesson_title")
+          )
+        }
+
+        HorizontalDivider(color = Color(0xFFF1F5F9))
+
+        if (activeLesson.introduction.isNotBlank()) {
+          CLessonTextBlock(title = "Introduction", body = activeLesson.introduction)
+        }
+
+        if (activeLesson.definition.isNotBlank()) {
           Surface(
             shape = RoundedCornerShape(10.dp),
             color = Color(0xFFEFF6FF),
@@ -281,23 +478,29 @@ private fun StructuredCLessonsView(
             modifier = Modifier.fillMaxWidth()
           ) {
             Column(modifier = Modifier.padding(12.dp)) {
-              Text("2. Definition", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF1E40AF))
+              Text("Core Definition", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF1E40AF))
               Spacer(modifier = Modifier.height(4.dp))
               Text(activeLesson.definition, fontSize = 13.5.sp, lineHeight = 19.sp, color = Color(0xFF0F172A))
             }
           }
+        }
 
-          CLessonTextBlock(title = "3. Detailed Explanation", body = activeLesson.detailedExplanation)
+        if (activeLesson.detailedExplanation.isNotBlank()) {
+          CLessonTextBlock(title = "Detailed Explanation", body = activeLesson.detailedExplanation)
+        }
 
+        if (activeLesson.importantPoints.isNotEmpty()) {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("4. Important Points", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            Text("Important Concepts", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
             activeLesson.importantPoints.forEach { pt ->
               Text("• $pt", fontSize = 13.sp, lineHeight = 19.sp, color = Color(0xFF334155))
             }
           }
+        }
 
+        if (activeLesson.syntax.isNotBlank()) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("5. Syntax", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            Text("Syntax", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
             Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFF0F172A), modifier = Modifier.fillMaxWidth()) {
               Text(
                 text = activeLesson.syntax,
@@ -309,29 +512,21 @@ private fun StructuredCLessonsView(
               )
             }
           }
+        }
 
+        if (activeLesson.exampleSummary.isNotBlank() || activeLesson.workingProgram.isNotBlank()) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("6. Example & Complete Working C Program", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
-            Text(activeLesson.exampleSummary, fontSize = 13.sp, color = Color(0xFF475569))
-            CodeSnippetView(code = activeLesson.workingProgram)
-            Button(
-              onClick = {
-                viewModel.openCodeInCompiler(
-                  title = activeLesson.topicName,
-                  code = activeLesson.workingProgram,
-                  stdin = activeLesson.sampleStdin
-                )
-              },
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-              shape = RoundedCornerShape(10.dp),
-              modifier = Modifier.testTag("c_lesson_try_compiler_btn")
-            ) {
-              Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(6.dp))
-              Text("Try in C Compiler", fontWeight = FontWeight.Bold)
+            Text("Example & C Program", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            if (activeLesson.exampleSummary.isNotBlank()) {
+              Text(activeLesson.exampleSummary, fontSize = 13.sp, color = Color(0xFF475569))
+            }
+            if (activeLesson.workingProgram.isNotBlank()) {
+              CodeSnippetView(code = activeLesson.workingProgram)
             }
           }
+        }
 
+        if (activeLesson.expectedOutput.isNotBlank()) {
           Surface(
             shape = RoundedCornerShape(10.dp),
             color = Color(0xFFECFDF5),
@@ -339,7 +534,7 @@ private fun StructuredCLessonsView(
             modifier = Modifier.fillMaxWidth()
           ) {
             Column(modifier = Modifier.padding(12.dp)) {
-              Text("7. Expected Output", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Color(0xFF065F46))
+              Text("Expected Output", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Color(0xFF065F46))
               if (activeLesson.sampleStdin.isNotBlank()) {
                 Text(
                   text = "Sample Stdin: ${activeLesson.sampleStdin.replace("\n", " | ")}",
@@ -352,9 +547,11 @@ private fun StructuredCLessonsView(
               Text(activeLesson.expectedOutput, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, color = Color(0xFF064E3B))
             }
           }
+        }
 
+        if (activeLesson.lineByLineExplanation.isNotEmpty()) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("8. Line-by-Line Explanation", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            Text("Step-by-Step Explanation", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
             activeLesson.lineByLineExplanation.forEach { item ->
               Surface(
                 shape = RoundedCornerShape(8.dp),
@@ -370,14 +567,18 @@ private fun StructuredCLessonsView(
               }
             }
           }
+        }
 
+        if (activeLesson.realWorldApplications.isNotEmpty()) {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("9. Real-World Applications", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            Text("Real-World Applications", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
             activeLesson.realWorldApplications.forEach { app ->
               Text("• $app", fontSize = 13.sp, color = Color(0xFF334155))
             }
           }
+        }
 
+        if (activeLesson.commonErrors.isNotEmpty()) {
           Surface(
             shape = RoundedCornerShape(10.dp),
             color = Color(0xFFFEF2F2),
@@ -388,124 +589,62 @@ private fun StructuredCLessonsView(
               Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("10. Common Errors to Avoid", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF991B1B))
+                Text("Common Mistakes", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF991B1B))
               }
               activeLesson.commonErrors.forEach { err ->
                 Text("• $err", fontSize = 12.5.sp, color = Color(0xFF7F1D1D))
               }
             }
           }
+        }
 
+        if (activeLesson.practiceQuestions.isNotEmpty()) {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("11. Practice Questions", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+            Text("Practice Questions", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
             activeLesson.practiceQuestions.forEachIndexed { idx, pq ->
               Text("${idx + 1}. $pq", fontSize = 13.sp, color = Color(0xFF334155))
             }
           }
-
-          // Quick Lesson Check MCQ (Hidden Explanation Until Submit)
-          Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFF8FAFC),
-            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-            modifier = Modifier.fillMaxWidth()
-          ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Text("12. Mini Quiz Check (MCQ)", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Color(0xFF1E40AF))
-              Text(activeLesson.mcq.question, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A))
-
-              activeLesson.mcq.options.forEachIndexed { idx, opt ->
-                val picked = selectedOption == idx
-                val isCorrectOpt = idx == activeLesson.mcq.correctIndex
-                val bgColor = when {
-                  isMcqSubmitted && isCorrectOpt -> Color(0xFFECFDF5)
-                  isMcqSubmitted && picked && !isCorrectOpt -> Color(0xFFFEF2F2)
-                  picked -> Color(0xFFDBEAFE)
-                  else -> Color.White
-                }
-                val borderColor = when {
-                  isMcqSubmitted && isCorrectOpt -> Color(0xFF10B981)
-                  isMcqSubmitted && picked && !isCorrectOpt -> Color(0xFFEF4444)
-                  picked -> Color(0xFF2563EB)
-                  else -> Color(0xFFE2E8F0)
-                }
-
-                Surface(
-                  shape = RoundedCornerShape(10.dp),
-                  color = bgColor,
-                  border = BorderStroke(1.dp, borderColor),
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !isMcqSubmitted) {
-                      viewModel.selectLessonMcqOption(activeLesson.id, idx)
-                    }
-                    .testTag("c_lesson_mcq_opt_$idx")
-                ) {
-                  Text(
-                    text = "${'A' + idx}. $opt",
-                    fontSize = 13.sp,
-                    color = Color(0xFF0F172A),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                  )
-                }
-              }
-
-              if (!isMcqSubmitted) {
-                Button(
-                  onClick = { viewModel.submitLessonMcq(activeLesson) },
-                  enabled = selectedOption != null,
-                  colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                  modifier = Modifier.testTag("c_lesson_mcq_submit")
-                ) {
-                  Text("Check Answer", fontWeight = FontWeight.Bold)
-                }
-              } else {
-                val correct = selectedOption == activeLesson.mcq.correctIndex
-                Surface(
-                  shape = RoundedCornerShape(8.dp),
-                  color = if (correct) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
-                  modifier = Modifier.fillMaxWidth().testTag("c_lesson_mcq_feedback")
-                ) {
-                  Text(
-                    text = (if (correct) "Correct! " else "Incorrect. ") + activeLesson.mcq.explanation,
-                    fontSize = 12.5.sp,
-                    color = if (correct) Color(0xFF166534) else Color(0xFF991B1B),
-                    modifier = Modifier.padding(10.dp)
-                  )
-                }
-              }
-            }
-          }
-
-          // Previous / Next Lesson Navigation Buttons
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            OutlinedButton(
-              onClick = { viewModel.openPreviousLesson() },
-              enabled = viewModel.hasPreviousLesson(activeLesson.id),
-              shape = RoundedCornerShape(10.dp),
-              modifier = Modifier.weight(1f).testTag("c_prev_lesson_button")
-            ) {
-              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
-              Spacer(modifier = Modifier.width(4.dp))
-              Text("Previous Lesson", fontSize = 12.5.sp)
-            }
-            Button(
-              onClick = { viewModel.openNextLesson() },
-              enabled = viewModel.hasNextLesson(activeLesson.id),
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-              shape = RoundedCornerShape(10.dp),
-              modifier = Modifier.weight(1f).testTag("c_next_lesson_button")
-            ) {
-              Text("Next Lesson", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-              Spacer(modifier = Modifier.width(4.dp))
-              Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
-            }
-          }
         }
       }
+    }
+
+    // Adjacent Lesson Navigation
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      OutlinedButton(
+        onClick = { prevLesson?.let { onOpenLesson(it.id) } },
+        enabled = prevLesson != null,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.weight(1f).testTag("c_prev_lesson_button")
+      ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        Text("Previous Lesson", fontSize = 12.5.sp)
+      }
+      Button(
+        onClick = { nextLesson?.let { onOpenLesson(it.id) } },
+        enabled = nextLesson != null,
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.weight(1f).testTag("c_next_lesson_button")
+      ) {
+        Text("Next Lesson", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+      }
+    }
+
+    OutlinedButton(
+      onClick = onBackToTopicList,
+      shape = RoundedCornerShape(10.dp),
+      modifier = Modifier.fillMaxWidth().testTag("c_lesson_footer_back_btn")
+    ) {
+      Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+      Spacer(modifier = Modifier.width(6.dp))
+      Text("Back to Lesson Topics", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 
     Spacer(modifier = Modifier.height(16.dp))
