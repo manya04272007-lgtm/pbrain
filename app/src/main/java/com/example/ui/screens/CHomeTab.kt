@@ -70,6 +70,7 @@ fun CHomeTab(
   modifier: Modifier = Modifier
 ) {
   val info = viewModel.historyInfo
+  val totalProgramsCount = viewModel.allStructuredPrograms.size + viewModel.programs.size
   val resumeLesson = viewModel.allLessons.find { it.id == uiState.extendedProgress.lastOpenedLessonId }
     ?: viewModel.allLessons.first()
 
@@ -85,13 +86,11 @@ fun CHomeTab(
       CourseDashboardHeroCard(
         kicker = "COMPLETE C MASTERY • BEGINNER TO ADVANCED",
         title = "Master C Programming",
-        description = "${viewModel.allLessons.size} structured lessons, ${viewModel.allStructuredPrograms.size} practical programs, ${viewModel.miniProjects.size} C mini projects, live GCC compiler, graded practice, quizzes, Kannada explanations & ${viewModel.allInterviewQuestions.size} interview Q&As.",
+        description = "${viewModel.allLessons.size} structured lessons & $totalProgramsCount practical C programs with step-by-step explanations, Kannada support & expected outputs.",
         badgeText = "C",
         metrics = listOf(
           CourseHeroMetric("${viewModel.allLessons.size} Lessons"),
-          CourseHeroMetric("${viewModel.allStructuredPrograms.size} Programs"),
-          CourseHeroMetric("${viewModel.miniProjects.size} Projects"),
-          CourseHeroMetric("${viewModel.allQuizQuestions.size} Quizzes")
+          CourseHeroMetric("$totalProgramsCount Programs")
         ),
         ctaLabel = "Continue: ${resumeLesson.topicName}",
         ctaTestTag = "c_resume_lesson_button",
@@ -103,7 +102,7 @@ fun CHomeTab(
     item {
       CourseWorkspaceSectionHeader(
         title = "C Learning Workspace",
-        subtitle = "Jump directly into lessons, programs, projects, quizzes & compiler"
+        subtitle = "Open C lessons or practical C programs"
       )
     }
 
@@ -119,53 +118,13 @@ fun CHomeTab(
             onClick = { onOpenTab(CCourseTab.LESSONS) }
           ),
           CourseWorkspaceFeature(
-            title = "${viewModel.allStructuredPrograms.size} Practical Programs",
-            subtitle = "Basic to Pointers & DS",
+            title = "$totalProgramsCount Practical Programs",
+            subtitle = "Coding Questions & Source Code",
             icon = Icons.Default.Code,
             accent = Color(0xFF0284C7),
             testTag = "c_home_tile_programs",
             onClick = { onOpenTab(CCourseTab.PROGRAMS) }
-          ),
-          CourseWorkspaceFeature(
-            title = "${viewModel.miniProjects.size} C Mini Projects",
-            subtitle = "Management & Utility Apps",
-            icon = Icons.Default.RocketLaunch,
-            accent = Color(0xFF059669),
-            testTag = "c_home_tile_projects",
-            onClick = { onOpenTab(CCourseTab.PROJECTS) }
-          ),
-          CourseWorkspaceFeature(
-            title = "C Coding Practice",
-            subtitle = "${viewModel.practiceProblems.size} Problems + Live GCC",
-            icon = Icons.Default.LaptopMac,
-            accent = Color(0xFF7C3AED),
-            testTag = "c_home_tile_practice",
-            onClick = { onOpenTab(CCourseTab.PRACTICE) }
-          ),
-          CourseWorkspaceFeature(
-            title = "C Quizzes & Final Test",
-            subtitle = "${viewModel.allQuizQuestions.size} Topic MCQs + Test",
-            icon = Icons.Default.Quiz,
-            accent = Color(0xFFD97706),
-            testTag = "c_home_tile_quiz",
-            onClick = { onOpenTab(CCourseTab.QUIZ) }
-          ),
-          CourseWorkspaceFeature(
-            title = "${viewModel.allInterviewQuestions.size} Interview Q&A",
-            subtitle = "${(viewModel.interviewCategories.size - 1).coerceAtLeast(0)} Core C Categories",
-            icon = Icons.Default.QuestionAnswer,
-            accent = Color(0xFFE11D48),
-            testTag = "c_home_tile_interview",
-            onClick = { onOpenTab(CCourseTab.INTERVIEW) }
           )
-        ),
-        wideTrailingFeature = CourseWorkspaceFeature(
-          title = "Real C Compiler & Multi-Language Studio",
-          subtitle = "Syntax highlighting, line numbers, auto-indent, custom stdin & GCC C execution",
-          icon = Icons.Default.Terminal,
-          accent = Color(0xFF0F172A),
-          testTag = "c_home_tile_compiler",
-          onClick = { onOpenTab(CCourseTab.COMPILER) }
         )
       )
     }

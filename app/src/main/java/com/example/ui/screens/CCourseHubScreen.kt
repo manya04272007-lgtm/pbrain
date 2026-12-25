@@ -67,14 +67,26 @@ fun CCourseHubScreen(
       if (initialLessonId != null) {
         cCourseViewModel.openLesson(initialLessonId)
       } else {
-        cCourseViewModel.selectTab(initialTab)
+        cCourseViewModel.selectTab(initialTab.toPrimaryNavigationTab())
       }
       initialTabApplied = true
     }
   }
 
   val uiState by cCourseViewModel.uiState.collectAsStateWithLifecycle()
-  val completionPercent = cCourseViewModel.overallCompletionPercent()
+  val navTabs = CCourseTab.navigationTabs
+  val visibleTab = uiState.activeTab.toPrimaryNavigationTab()
+  val totalLessonsCount = cCourseViewModel.allLessons.size
+  val completedLessonsCount = uiState.extendedProgress.completedLessonIds.size
+  val totalProgramsCount = cCourseViewModel.allStructuredPrograms.size + cCourseViewModel.programs.size
+  val completedProgramsCount = (uiState.extendedProgress.completedProgramIds + uiState.progress.completedProgramIds).size
+  val totalProgressItems = totalLessonsCount + totalProgramsCount
+  val completedProgressItems = completedLessonsCount + completedProgramsCount
+  val completionPercent = if (totalProgressItems > 0) {
+    ((completedProgressItems * 100) / totalProgressItems).coerceIn(0, 100)
+  } else {
+    0
+  }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -90,7 +102,7 @@ fun CCourseHubScreen(
               color = Color(0xFF0F172A)
             )
             Text(
-              text = "${cCourseViewModel.allLessons.size} Lessons • ${cCourseViewModel.allStructuredPrograms.size} Programs • ${cCourseViewModel.miniProjects.size} Projects • GCC",
+              text = "$totalLessonsCount Lessons • $totalProgramsCount Programs • GCC",
               style = MaterialTheme.typography.labelSmall,
               color = Color(0xFF64748B)
             )
@@ -152,31 +164,33 @@ fun CCourseHubScreen(
     ) {
       CourseProgressSummaryStrip(
         completionPercent = completionPercent,
-        completedLessons = uiState.extendedProgress.completedLessonIds.size,
-        totalLessons = cCourseViewModel.allLessons.size,
-        completedPrograms = uiState.extendedProgress.completedProgramIds.size,
-        totalPrograms = cCourseViewModel.allStructuredPrograms.size,
-        completedProjects = uiState.extendedProgress.completedProjectIds.size,
-        totalProjects = cCourseViewModel.miniProjects.size,
-        solvedQuiz = uiState.extendedProgress.correctQuizIds.size,
-        totalQuiz = cCourseViewModel.allQuizQuestions.size
+        completedLessons = completedLessonsCount,
+        totalLessons = totalLessonsCount,
+        completedPrograms = completedProgramsCount,
+        totalPrograms = totalProgramsCount
       )
 
       ScrollableTabRow(
-        selectedTabIndex = CCourseTab.entries.indexOf(uiState.activeTab),
+        selectedTabIndex = navTabs.indexOf(visibleTab).coerceAtLeast(0),
         containerColor = Color.White,
         contentColor = Color(0xFF2563EB),
         edgePadding = 12.dp,
         modifier = Modifier.fillMaxWidth().testTag("c_course_tabs")
       ) {
-        CCourseTab.entries.forEach { tab ->
-          val selected = uiState.activeTab == tab
+        navTabs.forEach { tab ->
+          val selected = visibleTab == tab
+          val tabLabel = when (tab) {
+            CCourseTab.HOME -> "Home"
+            CCourseTab.LESSONS -> "Lessons ($totalLessonsCount)"
+            CCourseTab.PROGRAMS -> "Programs ($totalProgramsCount)"
+            else -> tab.label
+          }
           Tab(
             selected = selected,
             onClick = { cCourseViewModel.selectTab(tab) },
             text = {
               Text(
-                text = tab.label,
+                text = tabLabel,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 13.5.sp
               )
@@ -197,84 +211,36 @@ fun CCourseHubScreen(
             .widthIn(max = 1280.dp)
             .fillMaxSize()
         ) {
-          when (uiState.activeTab) {
-        CCourseTab.HOME -> {
-          CHomeTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState,
-            onOpenTab = { cCourseViewModel.selectTab(it) }
-          )
-        }
-
-        CCourseTab.LESSONS -> {
-          CLessonsTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.PROGRAMS -> {
-          CProgramsTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.PROJECTS -> {
-          CMiniProjectsTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.PRACTICE -> {
-          CCodingPracticeTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.QUIZ -> {
-          CQuizTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.INTERVIEW -> {
-          CInterviewTab(
-            viewModel = cCourseViewModel,
-            uiState = uiState
-          )
-        }
-
-        CCourseTab.COMPILER -> {
-          CCompilerTab(
-            compilerState = uiState.compilerState,
-            samplePrograms = cCourseViewModel.programs,
-            savedPrograms = uiState.progress.savedPrograms,
-            onSelectLanguage = { cCourseViewModel.selectCompilerLanguage(it) },
-            onCodeChange = { cCourseViewModel.updateCompilerCode(it) },
-            onClearCodeClick = { cCourseViewModel.clearCompilerCode() },
-            onStdinChange = { cCourseViewModel.updateCompilerStdin(it) },
-            onRunClick = { cCourseViewModel.runCompilerCode() },
-            onResetClick = { cCourseViewModel.resetCompilerCode() },
-            onClearOutputClick = { cCourseViewModel.clearCompilerOutput() },
-            onSelectSample = { title, code, stdin ->
-              cCourseViewModel.openCodeInCompiler(
-                title = title,
-                code = code,
-                stdin = stdin,
-                language = uiState.compilerState.selectedLanguage
+          when (visibleTab) {
+            CCourseTab.HOME -> {
+              CHomeTab(
+                viewModel = cCourseViewModel,
+                uiState = uiState,
+                onOpenTab = { cCourseViewModel.selectTab(it.toPrimaryNavigationTab()) }
               )
-            },
-            onSaveProgram = { title -> cCourseViewModel.saveCurrentProgram(title) },
-            onLoadSavedProgram = { saved -> cCourseViewModel.loadSavedProgram(saved) },
-            onDeleteSavedProgram = { id -> cCourseViewModel.deleteSavedProgram(id) },
-            onSubmitInteractiveInput = { value -> cCourseViewModel.submitInteractiveInput(value) },
-            onSendEof = { cCourseViewModel.sendInteractiveEof() }
-          )
-        }
+            }
+
+            CCourseTab.LESSONS -> {
+              CLessonsTab(
+                viewModel = cCourseViewModel,
+                uiState = uiState
+              )
+            }
+
+            CCourseTab.PROGRAMS -> {
+              CProgramsTab(
+                viewModel = cCourseViewModel,
+                uiState = uiState
+              )
+            }
+
+            else -> {
+              CHomeTab(
+                viewModel = cCourseViewModel,
+                uiState = uiState,
+                onOpenTab = { cCourseViewModel.selectTab(it.toPrimaryNavigationTab()) }
+              )
+            }
           }
         }
       }
@@ -288,11 +254,7 @@ private fun CourseProgressSummaryStrip(
   completedLessons: Int,
   totalLessons: Int,
   completedPrograms: Int,
-  totalPrograms: Int,
-  completedProjects: Int,
-  totalProjects: Int,
-  solvedQuiz: Int,
-  totalQuiz: Int
+  totalPrograms: Int
 ) {
   Card(
     shape = RoundedCornerShape(0.dp),
@@ -315,7 +277,7 @@ private fun CourseProgressSummaryStrip(
           color = Color(0xFF0F172A)
         )
         Text(
-          text = "Lessons $completedLessons/$totalLessons • Progs $completedPrograms/$totalPrograms • Proj $completedProjects/$totalProjects • Quiz $solvedQuiz/$totalQuiz",
+          text = "Lessons $completedLessons/$totalLessons • Programs $completedPrograms/$totalPrograms",
           fontSize = 11.sp,
           color = Color(0xFF64748B)
         )

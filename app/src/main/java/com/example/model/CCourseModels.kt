@@ -9,11 +9,19 @@ enum class CCourseTab(val label: String) {
   HOME("Home"),
   LESSONS("Lessons"),
   PROGRAMS("Programs"),
+  // Retained solely for source compatibility with external callers outside the authorized file list.
   PROJECTS("Mini Projects"),
   PRACTICE("Practice"),
   QUIZ("Quizzes"),
   INTERVIEW("Interview Q&A"),
-  COMPILER("C Compiler")
+  COMPILER("C Compiler");
+
+  fun toPrimaryNavigationTab(): CCourseTab =
+    if (this in navigationTabs) this else HOME
+
+  companion object {
+    val navigationTabs: List<CCourseTab> = listOf(HOME, LESSONS, PROGRAMS)
+  }
 }
 
 enum class CExerciseLevel(val label: String) {
