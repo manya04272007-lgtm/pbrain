@@ -8608,5 +8608,14 @@ body.dark #page-learn.course-hub-active .c-lessons-range-pill {
   color: var(--course-accent-dark-text);
   border-color: var(--course-accent-border);
 }
+.c-lessons-hex-badge.is-cpp span {
+  font-size: 1.24rem;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 640px) {
+  .c-lessons-hex-badge.is-cpp span {
+    font-size: 1.02rem;
+  }
+}
 
 

@@ -755,7 +755,166 @@ const PBrainCLessonArt = (() => {
     };
   }
 
-  return { getCardAssets, getTheme, resolveSpec, getProgramCardAssets, resolveProgramSpec };
+  // C++ Purple-Anchored Pastel-Left -> Vibrant-Right Palettes (#7C3AED theme).
+  // Left stays bright & airy so dark navy (#0F172A) titles remain crisp & readable.
+  const CPP_PALETTES = [
+    { start: [244, 240, 255], mid: [218, 206, 255], end: [124, 58, 237], badge: ["#7C3AED", "#6D28D9"], accent: "#7C3AED" },
+    { start: [240, 242, 255], mid: [212, 210, 254], end: [109, 40, 217], badge: ["#6D28D9", "#5B21B6"], accent: "#7C3AED" },
+    { start: [250, 242, 255], mid: [232, 208, 255], end: [147, 51, 234], badge: ["#7C3AED", "#6D28D9"], accent: "#7C3AED" },
+    { start: [238, 242, 255], mid: [206, 212, 254], end: [99, 102, 241], badge: ["#6D28D9", "#4F46E5"], accent: "#7C3AED" },
+    { start: [248, 240, 255], mid: [228, 204, 252], end: [168, 85, 247], badge: ["#7C3AED", "#6D28D9"], accent: "#7C3AED" },
+    { start: [242, 238, 255], mid: [214, 198, 255], end: [139, 92, 246], badge: ["#7C3AED", "#5B21B6"], accent: "#7C3AED" },
+    { start: [252, 240, 252], mid: [238, 204, 248], end: [162, 62, 224], badge: ["#7C3AED", "#6D28D9"], accent: "#7C3AED" },
+    { start: [236, 242, 255], mid: [202, 208, 255], end: [112, 72, 232], badge: ["#6D28D9", "#5B21B6"], accent: "#7C3AED" },
+    { start: [245, 242, 255], mid: [220, 212, 254], end: [130, 68, 240], badge: ["#7C3AED", "#6D28D9"], accent: "#7C3AED" },
+    { start: [248, 244, 255], mid: [224, 210, 255], end: [152, 78, 238], badge: ["#7C3AED", "#5B21B6"], accent: "#7C3AED" }
+  ];
+
+  function getCppTheme(item, idx) {
+    const n = Math.max(0, Number(idx) || 0);
+    const p = CPP_PALETTES[n % CPP_PALETTES.length];
+    const band = Math.floor(n / CPP_PALETTES.length);
+    const angle = 112 + ((n * 7) % 34);
+    const midStop = 42 + ((n * 5) % 14);
+    const dR = ((band * 9 + n * 3) % 18) - 8;
+    const dG = ((band * 7 + n * 5) % 16) - 7;
+    const dB = ((band * 11 + n * 2) % 18) - 8;
+    const c0 = shiftRgb(p.start, Math.round(dR * 0.35), Math.round(dG * 0.35), Math.round(dB * 0.35));
+    const c1 = shiftRgb(p.mid, Math.round(dR * 0.65), Math.round(dG * 0.65), Math.round(dB * 0.65));
+    const c2 = shiftRgb(p.end, dR, dG, dB);
+    return {
+      gradient: `linear-gradient(${angle}deg, ${c0} 0%, ${c1} ${midStop}%, ${c2} 100%)`,
+      badgeBg: "linear-gradient(90deg, #7C3AED, #6D28D9)",
+      accent: "#7C3AED"
+    };
+  }
+
+  function resolveCppSpec(item, idx) {
+    const title = String((item && (item.topicName || item.title || item.name)) || "").toLowerCase();
+    const cat = String((item && item.category) || "").toLowerCase();
+
+    // C++ OOP & Modern Features
+    if (title.includes("smart pointer") || title.includes("unique_ptr") || title.includes("shared_ptr") || title.includes("weak_ptr")) {
+      return { kind: "memory", label: "uniq*" };
+    }
+    if (title.includes("move semantics") || title.includes("rvalue")) return { kind: "pointer", label: "&&" };
+    if (title.includes("lambda")) return { kind: "function", label: "[]()" };
+    if (title.includes("exception") || title.includes("try") || title.includes("catch")) return { kind: "stdlib", label: "catch" };
+    if (title.includes("template") || title.includes("generic")) return { kind: "cubes", label: "<T>" };
+    if (title.includes("namespace")) return { kind: "structure", label: "std::" };
+    if (title.includes("stl") || title.includes("vector")) return { kind: "array", label: "vec<T>" };
+    if (title.includes("map") || title.includes("set") || title.includes("pair")) return { kind: "struct", label: "map<>" };
+    if (title.includes("linked list")) return { kind: "ds_linked", label: "node→" };
+    if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+    if (title.includes("queue")) return { kind: "ds_queue", label: "FIFO" };
+    if (title.includes("polymorphism") || title.includes("virtual")) return { kind: "features", label: "virt" };
+    if (title.includes("inheritance")) return { kind: "struct", label: "A → B" };
+    if (title.includes("encapsulation") || title.includes("abstraction") || title.includes("abstract")) return { kind: "storage", label: "OOP" };
+    if (title.includes("constructor") || title.includes("destructor")) return { kind: "compiler", label: "ctor()" };
+    if (title.includes("operator overload")) return { kind: "operators", label: "op+" };
+    if (title.includes("friend")) return { kind: "struct", label: "friend" };
+    if (title.includes("class") || title.includes("object") || cat === "oop") return { kind: "struct", label: "class" };
+
+    // Files & Preprocessor
+    if (title.includes("file") || title.includes("fstream") || title.includes("ifstream") || title.includes("ofstream")) {
+      return { kind: "file", label: "fstream" };
+    }
+    if (title.includes("preprocessor") || title.includes("macro") || title.includes("header")) {
+      return { kind: "preprocessor", label: "#incl" };
+    }
+
+    // Memory, Pointers & References
+    if (title.includes("dynamic") || title.includes("new") || title.includes("delete") || title.includes("heap")) {
+      return { kind: "memory", label: "new[]" };
+    }
+    if (title.includes("reference")) return { kind: "pointer", label: "&ref" };
+    if (title.includes("pointer") || title.includes("this")) return { kind: "pointer", label: "*ptr" };
+
+    // Struct, Union, Enum
+    if (title.includes("enum")) return { kind: "usertypes", label: "enum" };
+    if (title.includes("union")) return { kind: "usertypes", label: "union" };
+    if (title.includes("struct")) return { kind: "struct", label: "struct" };
+
+    // Strings
+    if (title.includes("string") || title.includes("palindrome") && title.includes("str") || title.includes("vowel") || title.includes("anagram") || cat === "string") {
+      return { kind: "string", label: "std::str" };
+    }
+
+    // Arrays, Matrices & Algorithms
+    if (title.includes("matrix")) return { kind: "array", label: "[r][c]" };
+    if (title.includes("sort")) return { kind: "algo", label: "SORT" };
+    if (title.includes("search")) return { kind: "algo", label: "FIND" };
+    if (title.includes("array") || cat === "array") return { kind: "array", label: "arr[i]" };
+
+    // Recursion & Functions
+    if (title.includes("recursion") || title.includes("recursive") || title.includes("hanoi")) return { kind: "recursion", label: "f(f(n))" };
+    if (title.includes("inline")) return { kind: "function", label: "inline" };
+    if (title.includes("overload")) return { kind: "function", label: "fn(T)" };
+    if (title.includes("function") || cat === "function") return { kind: "function", label: "f(x)" };
+
+    // Intro, History, Features, I/O
+    if (title.includes("introduction") || title.includes("hello world") || title.includes("first")) return { kind: "laptop", label: "C++" };
+    if (title.includes("history")) return { kind: "history", label: "1985" };
+    if (title.includes("feature")) return { kind: "features", label: "OOP" };
+    if (title.includes("cin") || title.includes("cout") || title.includes("iostream") || title.includes("input") || title.includes("output") || title.includes("manipulator")) {
+      return { kind: "io", label: "cout<<" };
+    }
+    if (title.includes("comment") || title.includes("keyword") || title.includes("identifier") || title.includes("token")) {
+      return { kind: "cubes", label: "auto" };
+    }
+    if (title.includes("variable") || title.includes("constant") || title.includes("swap")) return { kind: "cubes", label: "const" };
+    if (title.includes("data type") || title.includes("type cast") || title.includes("ascii") || title.includes("sizeof") || title.includes("binary") || title.includes("decimal")) {
+      return { kind: "datatypes", label: "types" };
+    }
+
+    // Operators, Loops, Conditionals, Numbers
+    if (title.includes("pattern") || title.includes("pyramid")) return { kind: "structure", label: "* * *" };
+    if (title.includes("switch")) return { kind: "flowchart", label: "switch" };
+    if (title.includes("loop") || title.includes("for") || title.includes("while") || title.includes("break") || title.includes("continue") || cat === "loop") {
+      return { kind: "loop", label: "for" };
+    }
+    if (title.includes("if") || title.includes("else") || title.includes("even") || title.includes("odd") || title.includes("leap") || title.includes("grade") || title.includes("conditional") || cat === "conditional") {
+      return { kind: "flowchart", label: "if/el" };
+    }
+    if (title.includes("prime") || title.includes("fibonacci") || title.includes("armstrong") || title.includes("palindrome") || title.includes("largest")) {
+      return { kind: "algo", label: "ALGO" };
+    }
+    if (title.includes("operator") || title.includes("calculator") || title.includes("factorial") || title.includes("sum") || title.includes("add") || title.includes("area") || title.includes("gcd") || title.includes("power")) {
+      return { kind: "operators", label: "+ - *" };
+    }
+    if (cat === "mini_project") return { kind: "laptop", label: "APP" };
+    if (cat === "basic") return { kind: "io", label: "cout<<" };
+    if (cat === "number") return { kind: "datatypes", label: "int" };
+
+    const fallbacks = ["laptop", "struct", "cubes", "datatypes", "operators", "flowchart", "loop", "function", "array", "string", "pointer", "memory"];
+    return { kind: fallbacks[idx % fallbacks.length], label: "C++" };
+  }
+
+  function getCppLessonCardAssets(lesson, idx) {
+    const theme = getCppTheme(lesson, idx);
+    const spec = resolveCppSpec(lesson, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `cpp_l_${idx}`)
+    };
+  }
+
+  function getCppProgramCardAssets(program, idx) {
+    const theme = getCppTheme(program, idx + 3);
+    const spec = resolveCppSpec(program, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `cpp_p_${idx}`)
+    };
+  }
+
+  return { getCardAssets, getTheme, resolveSpec, getProgramCardAssets, resolveProgramSpec, getCppLessonCardAssets, getCppProgramCardAssets, resolveCppSpec };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
