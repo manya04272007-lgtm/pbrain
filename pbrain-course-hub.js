@@ -152,9 +152,114 @@ const PBrainCourseHub = (() => {
     if (typeof appState.cKannadaMode !== "boolean") appState.cKannadaMode = false;
   }
 
+  const COURSE_THEMES = {
+    lang_c: { id: "c", accent: "#2563EB", dark: "#1D4ED8", deep: "#1E3A8A", rgb: "37, 99, 235", darkText: "#93C5FD" },
+    lang_cpp: { id: "cpp", accent: "#7C3AED", dark: "#6D28D9", deep: "#4C1D95", rgb: "124, 58, 237", darkText: "#C4B5FD" },
+    lang_java: { id: "java", accent: "#D97706", dark: "#B45309", deep: "#78350F", rgb: "217, 119, 6", darkText: "#FCD34D" },
+    lang_python: { id: "python", accent: "#059669", dark: "#047857", deep: "#064E3B", rgb: "5, 150, 105", darkText: "#6EE7B7" },
+    lang_html: { id: "html", accent: "#E11D48", dark: "#BE123C", deep: "#881337", rgb: "225, 29, 72", darkText: "#FDA4AF" },
+    lang_css: { id: "css", accent: "#0284C7", dark: "#0369A1", deep: "#0C4A6E", rgb: "2, 132, 199", darkText: "#7DD3FC" },
+    lang_html_css: { id: "html", accent: "#E11D48", dark: "#BE123C", deep: "#881337", rgb: "225, 29, 72", darkText: "#FDA4AF" },
+    r_programming: { id: "r", accent: "#0369A1", dark: "#075985", deep: "#0C4A6E", rgb: "3, 105, 161", darkText: "#7DD3FC" },
+    cyber_security: { id: "cyber", accent: "#0F766E", dark: "#115E59", deep: "#134E4A", rgb: "15, 118, 110", darkText: "#5EEAD4" }
+  };
+
+  function hexToRgbTuple(hex) {
+    const clean = String(hex || "#2563EB").replace("#", "").trim();
+    const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+    const n = parseInt(full, 16);
+    if (!Number.isFinite(n)) return [37, 99, 235];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function shadeHex(hex, factor) {
+    const [r, g, b] = hexToRgbTuple(hex);
+    const rr = Math.max(0, Math.min(255, Math.round(r * factor)));
+    const gg = Math.max(0, Math.min(255, Math.round(g * factor)));
+    const bb = Math.max(0, Math.min(255, Math.round(b * factor)));
+    return `#${[rr, gg, bb].map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  }
+
+  function getActiveCourseTheme() {
+    if (!trackMeta) return null;
+    if (trackMeta.id === "lang_html_css") {
+      const modStr = String(lessonModuleFilter || "").toLowerCase();
+      const searchStr = String(lessonSearch || "").trim().toLowerCase();
+      const activeLesson = (topicViewOpen && Array.isArray(currentFilteredLessons))
+        ? currentFilteredLessons[selectedLessonIdx]
+        : null;
+      const isCssLesson = activeLesson && String(activeLesson.tech || "").toUpperCase() === "CSS";
+      const isCssFilter = activeSubTab === "lessons" && (
+        modStr.startsWith("css") ||
+        (lessonModuleKeywordFilter && String(lessonModuleKeywordFilter).toLowerCase() === "css") ||
+        (searchStr === "css" && !modStr.startsWith("html"))
+      );
+      if (isCssLesson || isCssFilter) return COURSE_THEMES.lang_css;
+      return COURSE_THEMES.lang_html;
+    }
+    if (COURSE_THEMES[trackMeta.id]) return COURSE_THEMES[trackMeta.id];
+    const base = trackMeta.color || "#2563EB";
+    const [r, g, b] = hexToRgbTuple(base);
+    return {
+      id: String(trackMeta.id || "course").replace(/[^a-z0-9_-]/gi, "_"),
+      accent: base,
+      dark: shadeHex(base, 0.84),
+      deep: shadeHex(base, 0.62),
+      rgb: `${r}, ${g}, ${b}`,
+      darkText: base
+    };
+  }
+
+  function setCourseThemeVarsOnEl(el, theme) {
+    if (!el || !el.style || typeof el.style.setProperty !== "function") return;
+    if (!theme) {
+      ["--course-accent", "--course-accent-dark", "--course-accent-deep", "--course-accent-rgb",
+       "--course-accent-soft", "--course-accent-soft-2", "--course-accent-border",
+       "--course-accent-glow", "--course-accent-dark-text", "--course-hero-bg",
+       "--course-hero-bg-end", "--course-bar-grad", "--course-pill-bg"].forEach(k => {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty(k);
+      });
+      if (typeof el.removeAttribute === "function") el.removeAttribute("data-course-theme");
+      return;
+    }
+    el.style.setProperty("--course-accent", theme.accent);
+    el.style.setProperty("--course-accent-dark", theme.dark);
+    el.style.setProperty("--course-accent-deep", theme.deep);
+    el.style.setProperty("--course-accent-rgb", theme.rgb);
+    el.style.setProperty("--course-accent-soft", `rgba(${theme.rgb}, 0.10)`);
+    el.style.setProperty("--course-accent-soft-2", `rgba(${theme.rgb}, 0.16)`);
+    el.style.setProperty("--course-accent-border", `rgba(${theme.rgb}, 0.28)`);
+    el.style.setProperty("--course-accent-glow", `rgba(${theme.rgb}, 0.24)`);
+    el.style.setProperty("--course-accent-dark-text", theme.darkText || theme.accent);
+    el.style.setProperty("--course-hero-bg", theme.deep);
+    el.style.setProperty("--course-hero-bg-end", theme.accent);
+    el.style.setProperty("--course-bar-grad", `linear-gradient(90deg, ${theme.dark}, ${theme.accent})`);
+    el.style.setProperty("--course-pill-bg", `linear-gradient(135deg, ${theme.accent} 0%, ${theme.dark} 100%)`);
+    if (typeof el.setAttribute === "function") el.setAttribute("data-course-theme", theme.id);
+  }
+
+  function applyActiveCourseTheme(isOpen) {
+    const theme = isOpen ? getActiveCourseTheme() : null;
+    const learnPage = document.getElementById("page-learn");
+    const readerCard = document.getElementById("lessonReaderCard");
+    setCourseThemeVarsOnEl(learnPage, theme);
+    setCourseThemeVarsOnEl(readerCard, theme);
+    if (document.body) {
+      if (theme) {
+        setCourseThemeVarsOnEl(document.body, theme);
+        document.body.classList.add("course-themed");
+      } else if (typeof appState === "undefined" || appState.currentPage !== "cyber-security") {
+        setCourseThemeVarsOnEl(document.body, null);
+        document.body.classList.remove("course-themed");
+      }
+    }
+    return theme;
+  }
+
   function syncLearnCatalogVisibility(isOpen) {
     const learnPage = document.getElementById("page-learn");
     if (learnPage) learnPage.classList.toggle("course-hub-active", !!isOpen);
+    applyActiveCourseTheme(!!isOpen);
     const titleEl = document.getElementById("topBarTitle");
     const subEl = document.getElementById("topBarSubtitle");
     const topBar = document.getElementById("appTopBar");
@@ -675,7 +780,8 @@ const PBrainCourseHub = (() => {
     const commands = courseData.commands || [];
     const quizzes = normalizeQuizzes(courseData.quizzes);
     const interviews = normalizeInterviews(courseData.interviews);
-    const accent = trackMeta.color || "#2563EB";
+    const activeTheme = getActiveCourseTheme() || COURSE_THEMES.lang_c;
+    const accent = activeTheme.accent;
     const lastOpened = appState.lastOpenedLessonByTrack[trackMeta.id];
     const firstLesson = lessons[0];
     const continueLabel = lastOpened
@@ -698,7 +804,7 @@ const PBrainCourseHub = (() => {
           coursePracticeList.length ? `${coursePracticeList.length} Practice` : ""
         ].filter(Boolean);
     const heroHtml = `
-      <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
+      <div class="course-hero-banner" style="--hero-bg:${escapeHtml(activeTheme.deep)};--hero-bg-end:${escapeHtml(activeTheme.accent)};">
         <div class="course-hero-top">
           <span class="course-hero-kicker">${escapeHtml(trackMeta.category)} • ${escapeHtml(trackMeta.level)}</span>
           <span class="course-hero-emblem" aria-hidden="true">${escapeHtml(trackMeta.short || trackMeta.title.slice(0, 3))}</span>
@@ -717,49 +823,49 @@ const PBrainCourseHub = (() => {
         </div>
       </div>`;
 
-    // 2. Workspace Action Tiles (2-Column Grid)
+    // 2. Workspace Action Tiles (2-Column Grid — strictly themed to the active course accent)
     const tiles = [];
     if (isC) {
       if (lessons.length) {
         tiles.push({ title: `All Lessons (${lessons.length})`, sub: `${lessons.length} structured C lessons with explanations`, icon: "📘", color: accent, action: "PBrainCourseHub.setTab('lessons')" });
       }
       if (programs.length) {
-        tiles.push({ title: `C Programs (${programs.length})`, sub: "Coding questions, C source code, outputs & test cases", icon: "💻", color: "#0284c7", action: "PBrainCourseHub.setTab('programs')" });
+        tiles.push({ title: `C Programs (${programs.length})`, sub: "Coding questions, C source code, outputs & test cases", icon: "💻", color: accent, action: "PBrainCourseHub.setTab('programs')" });
       }
     } else {
       tiles.push({ title: "All Lessons & Theory", sub: `${lessons.length} structured lessons with examples`, icon: "📘", color: accent, action: "PBrainCourseHub.setTab('lessons')" });
       if (coursePracticeList.length) {
-        tiles.push({ title: `${trackMeta.short} Practice Zone`, sub: `${coursePracticeList.length} interactive course exercises`, icon: "⚡", color: "#4f46e5", action: "PBrainCourseHub.setTab('practice')" });
+        tiles.push({ title: `${trackMeta.short} Practice Zone`, sub: `${coursePracticeList.length} interactive course exercises`, icon: "⚡", color: accent, action: "PBrainCourseHub.setTab('practice')" });
       }
       if (trackMeta.id === "lang_java" && frameworks.length) {
         const algoCount = (typeof ALGORITHMS !== "undefined" && Array.isArray(ALGORITHMS)) ? ALGORITHMS.length : 0;
-        tiles.push({ title: `Java Frameworks (${frameworks.length})`, sub: "Spring Boot, Hibernate, JUnit 5, Maven & more", icon: "☕", color: "#d97706", action: "PBrainCourseHub.setTab('frameworks')" });
-        if (algoCount > 0) tiles.push({ title: "Java Graph Visual Lab", sub: `${algoCount} animated graph algorithms in Java/Python`, icon: "🔗", color: "#2563eb", action: "navigateTo('java-algorithms')" });
+        tiles.push({ title: `Java Frameworks (${frameworks.length})`, sub: "Spring Boot, Hibernate, JUnit 5, Maven & more", icon: "☕", color: accent, action: "PBrainCourseHub.setTab('frameworks')" });
+        if (algoCount > 0) tiles.push({ title: "Java Graph Visual Lab", sub: `${algoCount} animated graph algorithms in Java/Python`, icon: "🔗", color: accent, action: "navigateTo('java-algorithms')" });
       }
       if (trackMeta.id === "lang_html_css") {
-        tiles.push({ title: "HTML & CSS Live Editor", sub: "Mobile / Tablet / Desktop preview & validator", icon: "</>", color: "#e11d48", action: "PBrainCourseHub.setTab('editor')" });
+        tiles.push({ title: "HTML & CSS Live Editor", sub: "Mobile / Tablet / Desktop preview & validator", icon: "</>", color: accent, action: "PBrainCourseHub.setTab('editor')" });
       }
       if (trackMeta.id === "r_programming" && typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES)) {
-        tiles.push({ title: "R Statistical Graph Labs", sub: `${PBrainVisuals.R_GRAPH_EXAMPLES.length} base R & ggplot2 interactive plots`, icon: "📊", color: "#0284c7", action: "PBrainCourseHub.setTab('visuals')" });
+        tiles.push({ title: "R Statistical Graph Labs", sub: `${PBrainVisuals.R_GRAPH_EXAMPLES.length} base R & ggplot2 interactive plots`, icon: "📊", color: accent, action: "PBrainCourseHub.setTab('visuals')" });
       }
       if (trackMeta.id === "data_science") {
-        tiles.push({ title: "Analytics Sandbox", sub: "Run Python, R & SQL queries + inline plots", icon: "🧪", color: "#059669", action: "PBrainCourseHub.setTab('sandbox')" });
+        tiles.push({ title: "Analytics Sandbox", sub: "Run Python, R & SQL queries + inline plots", icon: "🧪", color: accent, action: "PBrainCourseHub.setTab('sandbox')" });
       }
       if (trackMeta.id === "linux" && commands.length) {
-        tiles.push({ title: `Commands Guide (${commands.length})`, sub: "Searchable flags, syntax & quick Bash", icon: "⌘", color: "#0284c7", action: "PBrainCourseHub.setTab('commands')" });
-        tiles.push({ title: "Bash & C Terminal", sub: "Sandbox shell + remote Judge0 compiler", icon: ">_", color: "#0f766e", action: "PBrainCourseHub.setTab('terminal')" });
+        tiles.push({ title: `Commands Guide (${commands.length})`, sub: "Searchable flags, syntax & quick Bash", icon: "⌘", color: accent, action: "PBrainCourseHub.setTab('commands')" });
+        tiles.push({ title: "Bash & C Terminal", sub: "Sandbox shell + remote Judge0 compiler", icon: ">_", color: accent, action: "PBrainCourseHub.setTab('terminal')" });
       }
       if (programs.length) {
-        tiles.push({ title: `Runnable Programs (${programs.length})`, sub: "Copy, run and inspect output step-by-step", icon: "💻", color: "#2563eb", action: "PBrainCourseHub.setTab('programs')" });
+        tiles.push({ title: `Runnable Programs (${programs.length})`, sub: "Copy, run and inspect output step-by-step", icon: "💻", color: accent, action: "PBrainCourseHub.setTab('programs')" });
       }
       if (tests.length) {
-        tiles.push({ title: `Module Tests (${tests.length})`, sub: "MCQs, fill-in-blank & coding drills", icon: "📝", color: "#7c3aed", action: "PBrainCourseHub.setTab('tests')" });
+        tiles.push({ title: `Module Tests (${tests.length})`, sub: "MCQs, fill-in-blank & coding drills", icon: "📝", color: accent, action: "PBrainCourseHub.setTab('tests')" });
       }
       if (projects.length) {
-        tiles.push({ title: `Mini-Projects (${projects.length})`, sub: "Guided end-to-end builds & checklists", icon: "🚀", color: "#059669", action: "PBrainCourseHub.setTab('projects')" });
+        tiles.push({ title: `Mini-Projects (${projects.length})`, sub: "Guided end-to-end builds & checklists", icon: "🚀", color: accent, action: "PBrainCourseHub.setTab('projects')" });
       }
       if (quizzes.length) {
-        tiles.push({ title: `Course Quizzes (${quizzes.length})`, sub: "Track quiz mastery & save score history", icon: "❓", color: "#d97706", action: "PBrainCourseHub.setTab('quizzes')" });
+        tiles.push({ title: `Course Quizzes (${quizzes.length})`, sub: "Track quiz mastery & save score history", icon: "❓", color: accent, action: "PBrainCourseHub.setTab('quizzes')" });
       }
       const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
       const mappedIvTotal = mappedIvCats.reduce((sum, catId) => {
@@ -773,7 +879,7 @@ const PBrainCourseHub = (() => {
         const ivSub = mappedIvTotal > 0
           ? `${mappedIvTotal} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
           : (mappedIvCats.length ? `${mappedIvCats.length} Interview MCQ sets${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}` : "Role-specific Q&A with code takeaways");
-        tiles.push({ title: `Interview Prep (${ivCountLabel})`, sub: ivSub, icon: "🎯", color: "#dc2626", action: "PBrainCourseHub.setTab('interviews')" });
+        tiles.push({ title: `Interview Prep (${ivCountLabel})`, sub: ivSub, icon: "🎯", color: accent, action: "PBrainCourseHub.setTab('interviews')" });
       }
     }
 
@@ -889,7 +995,7 @@ const PBrainCourseHub = (() => {
         ${Array.isArray(ov.editions) && ov.editions.length ? `
           <div class="course-section-heading">Java Platform Editions</div>
           <div class="grid-3">${ov.editions.map(ed => `<div class="sample-box">
-            <div style="font-weight:800;color:#d97706;">${escapeHtml(ed.edition || "")}</div>
+            <div style="font-weight:800;color:var(--course-accent, #d97706);">${escapeHtml(ed.edition || "")}</div>
             <div style="font-size:0.78rem;font-weight:700;margin:2px 0;">${escapeHtml(ed.fullName || "")}</div>
             <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:4px;">${escapeHtml(ed.primaryUse || "")}</div>
             ${renderBullets("Key Technologies", ed.keyTechnologies)}
@@ -921,7 +1027,7 @@ const PBrainCourseHub = (() => {
         ${Array.isArray(ov.cssTypes) && ov.cssTypes.length ? `
           <div class="course-section-heading">3 Ways to Apply CSS (Inline, Internal, External)</div>
           <div class="grid-3">${ov.cssTypes.map(ct => `<div class="card">
-            <div style="font-weight:800;font-size:0.86rem;color:#e11d48;">${escapeHtml(ct.title || "")}</div>
+            <div style="font-weight:800;font-size:0.86rem;color:var(--course-accent, #e11d48);">${escapeHtml(ct.title || "")}</div>
             <p style="font-size:0.77rem;color:var(--text-secondary);">${escapeHtml(ct.summary || "")}</p>
             ${ct.codeExample ? `<pre class="code-pre">${escapeHtml(ct.codeExample)}</pre>` : ""}
             ${renderBullets("Pros", ct.pros)}
@@ -973,12 +1079,12 @@ const PBrainCourseHub = (() => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
             return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
               <div class="section-head"><strong style="font-size:0.82rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#059669;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #059669);"></div></div>
             </button>`;
           }).join("")}
         </div>
         ${ov.samplePipelinePython ? `
-          <div class="card" style="border-color:rgba(5,150,105,0.35);">
+          <div class="card" style="border-color:var(--course-accent-border, rgba(5,150,105,0.35));">
             <div class="section-head">
               <div><div class="section-title">End-to-End Analytics Mini-Pipeline (Python)</div><div class="section-sub">Test interactive Python/R/SQL analytics inside the Sandbox</div></div>
               <button class="btn btn-primary" onclick="PBrainCourseHub.runDsPipelineInSandbox()" type="button">▶ Run Pipeline in Sandbox →</button>
@@ -1000,7 +1106,7 @@ const PBrainCourseHub = (() => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
             return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
               <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#e11d48;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #e11d48);"></div></div>
             </button>`;
           }).join("")}
         </div>
@@ -1026,7 +1132,7 @@ const PBrainCourseHub = (() => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
             return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
               <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
-              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#d97706;"></div></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #d97706);"></div></div>
             </button>`;
           }).join("")}
         </div>
@@ -1128,7 +1234,7 @@ const PBrainCourseHub = (() => {
               const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
               return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeHtml(g.key)}')" type="button">
                 <div class="section-head"><strong style="font-size:0.8rem;">${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
-                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#0284c7;"></div></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #0284c7);"></div></div>
               </button>`;
             }).join("")}
           </div>`}
@@ -2376,9 +2482,11 @@ const PBrainCourseHub = (() => {
     document.getElementById("readerCategory").textContent = `${trackMeta.category} • ${trackMeta.level} • ${trackMeta.lessons} Lessons`;
     document.getElementById("readerBody").textContent = trackMeta.summary;
     const emblemEl = document.getElementById("readerEmblem");
+    const activeCourseTheme = applyActiveCourseTheme(true);
     if (emblemEl) {
       emblemEl.textContent = trackMeta.short || "PB";
-      emblemEl.style.background = trackMeta.color || "#2563EB";
+      emblemEl.style.background = (activeCourseTheme && activeCourseTheme.accent) || trackMeta.color || "#2563EB";
+      emblemEl.style.boxShadow = activeCourseTheme ? `0 4px 14px rgba(${activeCourseTheme.rgb}, 0.30)` : "";
     }
 
     const done = (appState.completedTrackIds || []).includes(trackMeta.id);
@@ -2482,7 +2590,7 @@ const PBrainCourseHub = (() => {
           <span><strong>Course Progress:</strong> ${doneLessonsCount} / ${totalLessonsCount} Lessons Completed</span>
           <span class="learn-hub-pct">${coursePct}%</span>
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:linear-gradient(90deg,#1E3A8A,#1D4ED8);"></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${coursePct}%;background:var(--course-bar-grad, linear-gradient(90deg,${escapeHtml((activeCourseTheme && activeCourseTheme.deep) || "#1E3A8A")},${escapeHtml((activeCourseTheme && activeCourseTheme.accent) || "#1D4ED8")}));"></div></div>
         <div class="learn-hub-stats-row">
           ${statsRowHtml}
         </div>
@@ -2728,7 +2836,7 @@ const PBrainCourseHub = (() => {
             </div>
             <span class="diff-badge ${doneProjCount === projects.length && projects.length ? "done" : ""}">${doneProjCount} / ${projects.length} Completed (${projPct}%)</span>
           </div>
-          <div class="progress-track"><div class="progress-fill" style="width:${projPct}%;background:#059669;"></div></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${projPct}%;background:var(--course-bar-grad, #059669);"></div></div>
           <div class="chip-row">
             <button class="chip ${projectFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setProjectFilter('ALL')" type="button">All (${projects.length})</button>
             ${hasFeatured ? `<button class="chip ${projectFilter === "FEATURED" ? "active" : ""}" onclick="PBrainCourseHub.setProjectFilter('FEATURED')" type="button">⭐ Featured Guided Tools (${projects.filter(x => x.featuredGuide).length})</button>` : ""}
@@ -2779,7 +2887,7 @@ const PBrainCourseHub = (() => {
         ? PBrainInterview.getCategoryMetaList()
         : [];
       const mappedCardsHtml = mappedCats.length ? `
-        <div class="card iv-course-mcq-banner" style="--iv-accent:${escapeHtml(trackMeta.color || "#2563EB")};">
+        <div class="card iv-course-mcq-banner" style="--iv-accent:${escapeHtml((activeCourseTheme && activeCourseTheme.accent) || trackMeta.color || "#2563EB")};">
           <div class="section-head" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
               <div class="iv-course-kicker">CAMPUS INTERVIEW ZONE • UPDATED MCQ SETS</div>
@@ -2789,12 +2897,12 @@ const PBrainCourseHub = (() => {
           </div>
           <div class="iv-course-mcq-grid">
             ${mappedCats.map(catId => {
-              const cm = ivMetaList.find(x => x.id === catId) || { id: catId, title: catId, icon: "🎯", accent: trackMeta.color || "#2563EB" };
+              const cm = ivMetaList.find(x => x.id === catId) || { id: catId, title: catId, icon: "🎯", accent: (activeCourseTheme && activeCourseTheme.accent) || trackMeta.color || "#2563EB" };
               const sum = (typeof PBrainInterview !== "undefined" && PBrainInterview.getCategorySummary)
                 ? PBrainInterview.getCategorySummary(catId)
                 : { total: 0, solved: 0, pct: 0, accuracy: 0 };
               return `
-                <div class="iv-course-mcq-card" style="--iv-accent:${escapeHtml(cm.accent || "#2563EB")};">
+                <div class="iv-course-mcq-card" style="--iv-accent:${escapeHtml((activeCourseTheme && activeCourseTheme.accent) || cm.accent || "#2563EB")};">
                   <div class="iv-cat-head">
                     <div class="iv-cat-icon-wrap">${escapeHtml(cm.icon || "🎯")}</div>
                     <div class="iv-cat-badges">

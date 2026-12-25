@@ -8334,4 +8334,279 @@ body.dark .c-lesson-art-card {
   }
 }
 
+/* ===== Course-Wide Accent Theme System (Popular Languages Colors) =====
+   Scoped strictly to open courses (#page-learn.course-hub-active, #lessonReaderCard,
+   #page-cyber-security, body.course-themed). Home page Popular Languages colors untouched. */
+#page-cyber-security {
+  --course-accent: #0F766E;
+  --course-accent-dark: #115E59;
+  --course-accent-deep: #134E4A;
+  --course-accent-rgb: 15, 118, 110;
+  --course-accent-soft: rgba(15, 118, 110, 0.10);
+  --course-accent-soft-2: rgba(15, 118, 110, 0.16);
+  --course-accent-border: rgba(15, 118, 110, 0.28);
+  --course-accent-glow: rgba(15, 118, 110, 0.24);
+  --course-accent-dark-text: #5EEAD4;
+  --course-hero-bg: #134E4A;
+  --course-hero-bg-end: #0F766E;
+  --course-bar-grad: linear-gradient(90deg, #115E59, #0F766E);
+  --course-pill-bg: linear-gradient(135deg, #0F766E 0%, #115E59 100%);
+}
+
+/* Fullscreen Top Bar & Navigation Accent */
+body.course-themed #appTopBar {
+  border-bottom: 1.5px solid var(--course-accent-border, var(--border));
+}
+body.course-themed #appTopBar .brand-titles h1,
+body.course-themed #appTopBar #topBarTitle {
+  color: var(--course-accent-deep, var(--text-primary));
+}
+body.course-themed #appTopBar .top-pill-btn.accent,
+body.course-themed .top-pill-btn.accent {
+  background: var(--course-accent-soft);
+  border-color: var(--course-accent-border);
+  color: var(--course-accent-dark);
+}
+body.course-themed .icon-nav-btn:hover {
+  background: var(--course-accent-soft);
+  color: var(--course-accent-dark);
+}
+body.course-themed .rail-btn.active,
+body.course-themed .nav-btn.active {
+  color: var(--course-accent);
+}
+body.course-themed .rail-btn.active .nav-pill {
+  background: var(--course-accent-soft-2);
+}
+
+/* Course Shell Header & Emblem */
+body.course-themed #lessonReaderCard {
+  border-top: 3px solid var(--course-accent);
+}
+body.course-themed #lessonReaderCard .course-hub-emblem {
+  background: var(--course-accent);
+  box-shadow: 0 4px 14px var(--course-accent-glow);
+}
+body.course-themed #lessonReaderCard #readerTitle,
+body.course-themed #page-cyber-security > .page-inner > .card:first-child .section-title {
+  color: var(--course-accent-deep);
+}
+body.course-themed #lessonReaderCard #closeReaderBtn {
+  border-color: var(--course-accent-border);
+  color: var(--course-accent-dark);
+  background: var(--course-accent-soft);
+}
+body.course-themed #lessonReaderCard #closeReaderBtn:hover {
+  background: var(--course-accent-soft-2);
+}
+
+/* Buttons, Active Tabs, Chips & Focus Rings Inside Every Course */
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-primary,
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-indigo,
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-emerald {
+  background: var(--course-pill-bg);
+  border-color: var(--course-accent-dark);
+  color: #ffffff;
+  box-shadow: 0 4px 14px var(--course-accent-glow);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-primary:hover,
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-indigo:hover,
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-emerald:hover {
+  filter: brightness(1.06);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .btn-outline:hover {
+  border-color: var(--course-accent);
+  color: var(--course-accent-dark);
+  background: var(--course-accent-soft);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .chip:hover,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-lvl-pill:hover {
+  border-color: var(--course-accent-border);
+  color: var(--course-accent-dark);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .chip.active,
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-hub-tabs .chip.active,
+:is(#page-learn.course-hub-active, #page-cyber-security) #cyberSubTabs .chip.active,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-lvl-pill.active {
+  background: var(--course-pill-bg);
+  border-color: var(--course-accent-dark);
+  color: #ffffff;
+  box-shadow: 0 6px 16px var(--course-accent-glow);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-hub-tabs,
+:is(#page-learn.course-hub-active, #page-cyber-security) #cyberSubTabs {
+  border-bottom-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .search-input:focus,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-lessons-search-input:focus {
+  border-color: var(--course-accent);
+  box-shadow: 0 0 0 3px var(--course-accent-soft-2);
+}
+
+/* Course Hero Banner, Progress Strip, Workspace Tiles & Level Jump Cards */
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-hero-banner {
+  background: linear-gradient(135deg, var(--course-hero-bg, var(--hero-bg)) 0%, var(--course-hero-bg-end, var(--hero-bg-end)) 100%);
+  box-shadow: 0 12px 28px var(--course-accent-glow);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-continue-btn {
+  background: #ffffff;
+  color: var(--course-accent-deep);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .learn-hub-progress-strip,
+:is(#page-learn.course-hub-active, #page-cyber-security) .cyber-progress-strip {
+  background: linear-gradient(135deg, var(--course-accent-soft) 0%, var(--bg-muted) 100%);
+  border-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .learn-hub-pct {
+  color: var(--course-accent-dark);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .progress-fill {
+  background: var(--course-bar-grad);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .workspace-tile:hover,
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-level-jump-card:hover {
+  border-color: var(--course-accent);
+  box-shadow: 0 10px 24px var(--course-accent-soft-2);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .workspace-tile-icon {
+  background: var(--course-accent-soft) !important;
+  color: var(--course-accent) !important;
+  border: 1px solid var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .workspace-tile:hover .workspace-tile-arrow {
+  color: var(--course-accent);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .course-section-heading > span:first-child {
+  color: var(--course-accent-deep);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .explain-box {
+  border-left-color: var(--course-accent);
+  background: var(--course-accent-soft);
+}
+
+/* Lesson Directory Cards & Program Cards Across All Courses */
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-directory-card:hover {
+  border-color: var(--course-accent);
+  box-shadow: 0 10px 24px var(--course-accent-soft-2);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-directory-card.is-done {
+  border-left-color: var(--course-accent);
+  background: linear-gradient(135deg, var(--course-accent-soft), transparent 55%), var(--bg-surface);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-dir-num {
+  background: var(--course-accent);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-dir-mod {
+  color: var(--course-accent-dark);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .diff-badge.done {
+  background: var(--course-accent-soft-2);
+  color: var(--course-accent-dark);
+  border-color: var(--course-accent-border);
+}
+
+/* Individual Lesson & Program Detail Screens */
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-nav-bar,
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-footer-nav {
+  border-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-hero-card,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-detail-hero {
+  border-top: 3px solid var(--course-accent);
+  background: linear-gradient(135deg, var(--course-accent-soft) 0%, var(--bg-surface) 58%);
+  border-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-objectives-card,
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-inline-runner,
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-revision-card {
+  background: linear-gradient(135deg, var(--course-accent-soft), transparent 65%), var(--bg-surface);
+  border-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-step-num,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-num-badge {
+  background: var(--course-accent);
+  color: #ffffff;
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-step-code,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-sec-heading,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-cat-badge,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-page-pill,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-kannada-title {
+  color: var(--course-accent-dark);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-cat-badge,
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-page-pill {
+  background: var(--course-accent-soft);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .topic-section-heading {
+  color: var(--course-accent-deep);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-detail-section {
+  border-color: var(--course-accent-border);
+}
+:is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-back-btn {
+  border-color: var(--course-accent-border);
+  color: var(--course-accent-dark);
+  background: var(--course-accent-soft);
+}
+
+/* C Lessons (138) & C Programs (120) Hero/Card Theme Variable Binding */
+#page-learn.course-hub-active .c-lessons-hero-bar {
+  background: linear-gradient(135deg, var(--course-accent-soft) 0%, #f8faff 55%, var(--course-accent-soft-2) 100%);
+  border-color: var(--course-accent-border);
+}
+#page-learn.course-hub-active .c-lessons-hex-badge {
+  background: linear-gradient(145deg, var(--course-accent) 0%, var(--course-accent-dark) 60%, var(--course-accent-deep) 100%);
+  box-shadow: 0 10px 20px var(--course-accent-glow);
+}
+#page-learn.course-hub-active .c-lesson-art-card:focus-visible {
+  outline-color: var(--course-accent);
+}
+#page-learn.course-hub-active .c-lessons-range-pill {
+  border-color: var(--course-accent-border);
+  color: var(--course-accent-deep);
+}
+#page-learn.course-hub-active .c-kannada-pill.active {
+  background: var(--course-pill-bg);
+  border-color: var(--course-accent-dark);
+  color: #ffffff;
+}
+
+/* Dark Theme Contrast Harmony Inside Any Themed Course */
+body.dark.course-themed #appTopBar #topBarTitle,
+body.dark.course-themed #lessonReaderCard #readerTitle,
+body.dark.course-themed #page-cyber-security > .page-inner > .card:first-child .section-title,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .course-section-heading > span:first-child,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .topic-section-heading,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .learn-hub-pct,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .topic-dir-mod,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .topic-step-code,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-sec-heading,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-cat-badge,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-page-pill,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-kannada-title,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .c-prog-back-btn,
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .diff-badge.done,
+body.dark.course-themed #lessonReaderCard #closeReaderBtn,
+body.dark.course-themed .top-pill-btn.accent {
+  color: var(--course-accent-dark-text);
+}
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .workspace-tile-icon {
+  background: var(--course-accent-soft-2) !important;
+  color: var(--course-accent-dark-text) !important;
+}
+body.dark :is(#page-learn.course-hub-active, #page-cyber-security) .course-continue-btn {
+  background: #ffffff;
+  color: var(--course-accent-deep);
+}
+body.dark #page-learn.course-hub-active .c-lessons-hero-bar {
+  background: linear-gradient(135deg, var(--course-accent-deep) 0%, #1e293b 55%, #0f172a 100%);
+  border-color: var(--course-accent-border);
+}
+body.dark #page-learn.course-hub-active .c-lessons-range-pill {
+  color: var(--course-accent-dark-text);
+  border-color: var(--course-accent-border);
+}
+
 

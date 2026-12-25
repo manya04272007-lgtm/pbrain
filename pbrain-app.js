@@ -532,9 +532,42 @@ function syncCourseFullscreenState(pageId) {
   const activePage = pageId || (typeof appState !== "undefined" ? appState.currentPage : "");
   const learnPage = typeof document !== "undefined" ? document.getElementById("page-learn") : null;
   const isCourseHubOpen = !!(activePage === "learn" && learnPage && learnPage.classList.contains("course-hub-active"));
-  const isFullscreenCourse = activePage === "dsa" || activePage === "cyber-security" || isCourseHubOpen;
+  const isCyberOpen = activePage === "cyber-security";
+  const isFullscreenCourse = activePage === "dsa" || isCyberOpen || isCourseHubOpen;
   if (typeof document !== "undefined" && document.body) {
     document.body.classList.toggle("course-fullscreen", isFullscreenCourse);
+    const bodyStyle = document.body.style;
+    if (isCyberOpen) {
+      const cyberVars = {
+        "--course-accent": "#0F766E",
+        "--course-accent-dark": "#115E59",
+        "--course-accent-deep": "#134E4A",
+        "--course-accent-rgb": "15, 118, 110",
+        "--course-accent-soft": "rgba(15, 118, 110, 0.10)",
+        "--course-accent-soft-2": "rgba(15, 118, 110, 0.16)",
+        "--course-accent-border": "rgba(15, 118, 110, 0.28)",
+        "--course-accent-glow": "rgba(15, 118, 110, 0.24)",
+        "--course-accent-dark-text": "#5EEAD4",
+        "--course-hero-bg": "#134E4A",
+        "--course-hero-bg-end": "#0F766E",
+        "--course-bar-grad": "linear-gradient(90deg, #115E59, #0F766E)",
+        "--course-pill-bg": "linear-gradient(135deg, #0F766E 0%, #115E59 100%)"
+      };
+      if (bodyStyle && typeof bodyStyle.setProperty === "function") {
+        Object.entries(cyberVars).forEach(([k, v]) => bodyStyle.setProperty(k, v));
+      }
+      document.body.setAttribute("data-course-theme", "cyber");
+      document.body.classList.add("course-themed");
+    } else if (!isCourseHubOpen) {
+      if (bodyStyle && typeof bodyStyle.removeProperty === "function") {
+        ["--course-accent", "--course-accent-dark", "--course-accent-deep", "--course-accent-rgb",
+         "--course-accent-soft", "--course-accent-soft-2", "--course-accent-border",
+         "--course-accent-glow", "--course-accent-dark-text", "--course-hero-bg",
+         "--course-hero-bg-end", "--course-bar-grad", "--course-pill-bg"].forEach(k => bodyStyle.removeProperty(k));
+      }
+      document.body.removeAttribute("data-course-theme");
+      document.body.classList.remove("course-themed");
+    }
   }
   return isFullscreenCourse;
 }

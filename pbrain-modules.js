@@ -2859,7 +2859,7 @@ const CyberModule = (() => {
       } else {
         activeInfoTopicNumber = null;
         body.innerHTML = `
-          <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
+          <div class="course-hero-banner" style="--hero-bg:#134E4A;--hero-bg-end:#0F766E;">
             <div class="course-hero-top">
               <span class="course-hero-pill">Cyber Security Mastery • Beginner to Advanced</span>
               <span class="course-hero-emblem" aria-hidden="true">Sec</span>
@@ -2881,7 +2881,7 @@ const CyberModule = (() => {
           <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Defensive labs, telemetry, and drills</span></div>
           <div class="workspace-tiles-grid">
             <button class="workspace-tile" onclick="CyberModule.setTab('dashboard')" type="button">
-              <span class="workspace-tile-icon" style="background:#CCFBF1;color:#0F766E;">📊</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📊</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">SOC Dashboard</strong>
                 <span class="workspace-tile-sub">7 telemetry charts &amp; ${DASH_SCENARIOS.length} simulations</span>
@@ -2889,7 +2889,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('code')" type="button">
-              <span class="workspace-tile-icon" style="background:#EFF6FF;color:#2563EB;">🛡</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🛡</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Code Samples Lab</strong>
                 <span class="workspace-tile-sub">${(data.codeSamples || []).length} runnable programs (Py, C, Java, Bash)</span>
@@ -2897,7 +2897,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('networking')" type="button">
-              <span class="workspace-tile-icon" style="background:#ECFEFF;color:#0891B2;">🔐</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🔐</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
                 <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
@@ -2905,7 +2905,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('python')" type="button">
-              <span class="workspace-tile-icon" style="background:#E0F2FE;color:#0284C7;">🐍</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🐍</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Python Visual Labs</strong>
                 <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib security labs</span>
@@ -2913,7 +2913,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('notes')" type="button">
-              <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">📝</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📝</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Study Notes</strong>
                 <span class="workspace-tile-sub">${st.cyberStudyNotes.length} saved pinned checklists</span>
@@ -2921,7 +2921,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('progress')" type="button">
-              <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📈</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📈</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Progress Tracker</strong>
                 <span class="workspace-tile-sub">Domain mastery &amp; quiz best</span>
