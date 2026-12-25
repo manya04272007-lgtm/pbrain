@@ -7817,4 +7817,418 @@ body.dark .c-program-card-kannada,
 body.dark .c-prog-kannada-title,
 body.dark .c-prog-kannada-meaning { color: #a5b4fc; }
 
+/* ===== C Programming Lessons (138) — Demo-Matched 3-Column Illustrated Card Grid ===== */
+.c-lessons-hero-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #f0f5ff 0%, #f8faff 55%, #eef4ff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.c-lessons-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.c-lessons-hex-badge {
+  width: 54px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(50% 0%, 96% 24%, 96% 76%, 50% 100%, 4% 76%, 4% 24%);
+  background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 60%, #1e3a8a 100%);
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.28);
+}
+.c-lessons-hex-badge span {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1;
+}
+.c-lessons-brand-copy {
+  min-width: 0;
+  flex: 1;
+}
+.c-lessons-heading {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  color: #0f172a;
+}
+.c-lessons-sub {
+  margin-top: 3px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #475569;
+}
+.c-lessons-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.c-lessons-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.c-lessons-search-ico {
+  position: absolute;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: #64748b;
+  pointer-events: none;
+}
+.c-lessons-search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 42px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f3;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.c-lessons-search-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.c-lessons-level-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.c-lvl-pill {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f3;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.c-lvl-pill:hover {
+  transform: translateY(-1px);
+  border-color: #93c5fd;
+}
+.c-lvl-pill.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+.c-lessons-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.c-lessons-mod-chips {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin-top: 0;
+}
+.c-lessons-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.c-lessons-reset-btn,
+.c-lessons-resume-btn {
+  min-height: 36px;
+  padding: 5px 14px;
+  font-size: 0.78rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 3-Column Landscape Illustrated Cards Grid */
+.c-lesson-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+.c-lesson-art-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  min-height: 162px;
+  padding: 16px 10px 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 20px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-lesson-art-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 58%);
+  pointer-events: none;
+}
+.c-lesson-art-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  filter: saturate(1.06);
+}
+.c-lesson-art-card:active {
+  transform: translateY(-1px) scale(0.992);
+}
+.c-lesson-art-card:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.c-lesson-art-card.is-done {
+  box-shadow: 0 10px 26px rgba(5, 150, 105, 0.16), inset 0 0 0 2px rgba(16, 185, 129, 0.5);
+}
+.c-lesson-art-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  width: 58%;
+  min-width: 0;
+  padding-right: 4px;
+}
+.c-lesson-art-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.c-lesson-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+}
+.c-lesson-done-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+.c-lesson-art-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 1.08rem;
+  font-weight: 850;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.c-lesson-art-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.56);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.c-lesson-art-card:hover .c-lesson-art-arrow {
+  background: #0f172a;
+  transform: translateX(3px);
+}
+.c-lesson-art-arrow.is-done {
+  background: #059669;
+}
+.c-lesson-art-visual {
+  position: relative;
+  z-index: 1;
+  width: 44%;
+  max-width: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-right: -4px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.16));
+  transition: transform 0.22s ease;
+}
+.c-lesson-art-card:hover .c-lesson-art-visual {
+  transform: scale(1.06) translateY(-2px);
+}
+.c-lesson-art-visual svg {
+  width: 100%;
+  height: auto;
+  max-height: 128px;
+  display: block;
+}
+.c-lessons-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  margin-bottom: 6px;
+}
+.c-lessons-range-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #dbe4f3;
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+/* Tablet (2 columns) */
+@media (max-width: 1120px) {
+  .c-lesson-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Mobile (1 column) */
+@media (max-width: 640px) {
+  .c-lessons-hero-bar {
+    padding: 15px 14px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+  .c-lessons-hex-badge {
+    width: 44px;
+    height: 48px;
+  }
+  .c-lessons-hex-badge span {
+    font-size: 1.55rem;
+  }
+  .c-lessons-heading {
+    font-size: 1.18rem;
+  }
+  .c-lessons-sub {
+    font-size: 0.78rem;
+  }
+  .c-lessons-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .c-lessons-search-wrap {
+    flex: none;
+    width: 100%;
+  }
+  .c-lessons-level-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+  }
+  .c-lvl-pill {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+  .c-lesson-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .c-lesson-art-card {
+    min-height: 144px;
+    padding: 14px 8px 14px 15px;
+    border-radius: 18px;
+  }
+  .c-lesson-art-content {
+    width: 60%;
+  }
+  .c-lesson-art-title {
+    font-size: 1.02rem;
+  }
+  .c-lesson-art-visual {
+    width: 40%;
+    max-width: 132px;
+  }
+}
+
+/* Dark theme adjustments — keep dark navy text legible inside pastel-left cards */
+body.dark .c-lessons-hero-bar {
+  background: linear-gradient(135deg, #172554 0%, #1e293b 55%, #0f172a 100%);
+  border-color: #334155;
+}
+body.dark .c-lessons-heading {
+  color: #f8fafc;
+}
+body.dark .c-lessons-sub {
+  color: #cbd5e1;
+}
+body.dark .c-lessons-search-input,
+body.dark .c-lvl-pill,
+body.dark .c-lessons-range-pill {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+body.dark .c-lvl-pill.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+body.dark .c-lesson-art-card {
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+}
+
 

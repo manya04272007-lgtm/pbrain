@@ -1,0 +1,634 @@
+// PBrain C Programming Lessons — 3D-Style Isometric Illustrations & Unique Gradients
+// Pure SVG artwork generator keyed by lesson ID/title/module; zero lesson data modification.
+const PBrainCLessonArt = (() => {
+  // Base vibrant pastel-left -> saturated-right palettes matching the PBrain demo cards.
+  // Left side stays airy & bright so dark navy (#0F172A) titles always remain crisp & readable.
+  const PALETTES = [
+    { start: [224, 244, 255], mid: [173, 224, 255], end: [56, 152, 255], badge: ["#2563EB", "#1D4ED8"], accent: "#2563EB" },
+    { start: [228, 252, 240], mid: [204, 228, 255], end: [148, 92, 245], badge: ["#0EA5A4", "#0284C7"], accent: "#7C3AED" },
+    { start: [255, 248, 220], mid: [255, 214, 158], end: [232, 92, 168], badge: ["#3B82F6", "#2563EB"], accent: "#DB2777" },
+    { start: [240, 253, 228], mid: [176, 238, 210], end: [24, 178, 198], badge: ["#059669", "#0891B2"], accent: "#0D9488" },
+    { start: [238, 242, 255], mid: [199, 210, 254], end: [56, 189, 248], badge: ["#4F46E5", "#2563EB"], accent: "#4F46E5" },
+    { start: [230, 250, 246], mid: [174, 232, 235], end: [40, 160, 220], badge: ["#0284C7", "#0E7490"], accent: "#0284C7" },
+    { start: [255, 244, 214], mid: [255, 196, 150], end: [244, 92, 128], badge: ["#EA580C", "#E11D48"], accent: "#E11D48" },
+    { start: [228, 244, 255], mid: [190, 220, 255], end: [66, 133, 244], badge: ["#2563EB", "#4F46E5"], accent: "#1D4ED8" },
+    { start: [255, 249, 224], mid: [255, 226, 168], end: [96, 165, 250], badge: ["#D97706", "#2563EB"], accent: "#D97706" },
+    { start: [232, 248, 255], mid: [186, 230, 253], end: [34, 197, 220], badge: ["#0284C7", "#0891B2"], accent: "#0891B2" },
+    { start: [234, 252, 238], mid: [196, 236, 250], end: [16, 168, 226], badge: ["#059669", "#0284C7"], accent: "#0284C7" },
+    { start: [242, 238, 255], mid: [212, 200, 255], end: [99, 102, 241], badge: ["#7C3AED", "#4F46E5"], accent: "#6D28D9" },
+    { start: [255, 240, 245], mid: [248, 204, 232], end: [139, 92, 246], badge: ["#DB2777", "#7C3AED"], accent: "#C026D3" },
+    { start: [224, 252, 244], mid: [167, 243, 208], end: [59, 130, 246], badge: ["#059669", "#2563EB"], accent: "#059669" },
+    { start: [255, 246, 230], mid: [254, 215, 170], end: [249, 115, 22], badge: ["#EA580C", "#D97706"], accent: "#EA580C" },
+    { start: [232, 244, 255], mid: [204, 216, 255], end: [79, 70, 229], badge: ["#2563EB", "#4338CA"], accent: "#4338CA" },
+    { start: [228, 252, 255], mid: [176, 236, 255], end: [14, 165, 233], badge: ["#0891B2", "#0284C7"], accent: "#0284C7" },
+    { start: [245, 240, 255], mid: [220, 208, 255], end: [236, 72, 153], badge: ["#7C3AED", "#DB2777"], accent: "#7C3AED" }
+  ];
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, Math.round(v)));
+  }
+
+  function shiftRgb(rgb, dR, dG, dB) {
+    return `rgb(${clamp(rgb[0] + dR, 0, 255)}, ${clamp(rgb[1] + dG, 0, 255)}, ${clamp(rgb[2] + dB, 0, 255)})`;
+  }
+
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // Deterministic unique gradient for every single lesson index (0..137).
+  function getTheme(lesson, idx) {
+    const n = Math.max(0, Number(idx) || 0);
+    const p = PALETTES[n % PALETTES.length];
+    const band = Math.floor(n / PALETTES.length);
+    const angle = 112 + ((n * 7) % 34); // 112deg..145deg
+    const midStop = 42 + ((n * 5) % 14); // 42%..55%
+    const dR = ((band * 9 + n * 3) % 18) - 8;
+    const dG = ((band * 7 + n * 5) % 16) - 7;
+    const dB = ((band * 11 + n * 2) % 18) - 8;
+    const c0 = shiftRgb(p.start, Math.round(dR * 0.4), Math.round(dG * 0.4), Math.round(dB * 0.4));
+    const c1 = shiftRgb(p.mid, Math.round(dR * 0.7), Math.round(dG * 0.7), Math.round(dB * 0.7));
+    const c2 = shiftRgb(p.end, dR, dG, dB);
+    return {
+      gradient: `linear-gradient(${angle}deg, ${c0} 0%, ${c1} ${midStop}%, ${c2} 100%)`,
+      badgeBg: `linear-gradient(90deg, ${p.badge[0]}, ${p.badge[1]})`,
+      accent: p.accent
+    };
+  }
+
+  // Determine the exact 3D illustration archetype + crisp micro-label for each lesson.
+  function resolveSpec(lesson, idx) {
+    const id = String((lesson && lesson.id) || "");
+    const title = String((lesson && (lesson.topicName || lesson.title)) || "").toLowerCase();
+    const mod = String((lesson && (lesson.sectionTag || lesson.module)) || "").toLowerCase();
+
+    // Direct exact lesson-level matches first for maximum relevance
+    if (title.includes("introduction") || title.includes("first c program") || title.includes("c ide")) {
+      return { kind: "laptop", label: "C" };
+    }
+    if (title.includes("history")) return { kind: "history", label: "1972" };
+    if (title.includes("features")) return { kind: "features", label: "FAST" };
+    if (title.includes("applications")) return { kind: "laptop", label: "APP" };
+    if (title.includes("gcc") || title.includes("installing") || title.includes("environment")) {
+      return { kind: "compiler", label: "gcc" };
+    }
+    if (title.includes("structure of c") || title.includes("c syntax")) return { kind: "structure", label: "{ }" };
+    if (title.includes("header files")) return { kind: "preprocessor", label: ".h" };
+    if (title.includes("main()")) return { kind: "structure", label: "main()" };
+    if (title.includes("printf")) return { kind: "io", label: "printf()" };
+    if (title.includes("scanf")) return { kind: "io", label: "scanf()" };
+    if (title.includes("format specifiers")) return { kind: "io", label: "%d %f" };
+    if (title.includes("escape sequences")) return { kind: "io", label: "\\n \\t" };
+    if (title.includes("input and output") && !mod.includes("string")) return { kind: "io", label: "I/O" };
+    if (title.includes("comments")) return { kind: "cubes", label: "// /*" };
+    if (title.includes("keywords")) return { kind: "cubes", label: "if for" };
+    if (title.includes("identifiers")) return { kind: "cubes", label: "name" };
+    if (title.includes("variables")) return { kind: "cubes", label: "var" };
+    if (title.includes("constants")) return { kind: "cubes", label: "const" };
+    if (title.includes("integer data")) return { kind: "datatypes", label: "int" };
+    if (title.includes("float data")) return { kind: "datatypes", label: "float" };
+    if (title.includes("character data")) return { kind: "datatypes", label: "char" };
+    if (title.includes("double data")) return { kind: "datatypes", label: "double" };
+    if (title.includes("type conversion") || title.includes("type casting")) return { kind: "datatypes", label: "(int)" };
+    if (title.includes("data type")) return { kind: "datatypes", label: "types" };
+
+    // Operators
+    if (title.includes("arithmetic")) return { kind: "operators", label: "+ - *" };
+    if (title.includes("relational")) return { kind: "operators", label: "== < >" };
+    if (title.includes("logical")) return { kind: "operators", label: "&& ||" };
+    if (title.includes("assignment")) return { kind: "operators", label: "= +=" };
+    if (title.includes("increment") || title.includes("decrement")) return { kind: "operators", label: "++ --" };
+    if (title.includes("conditional operator")) return { kind: "operators", label: "? :" };
+    if (title.includes("bitwise")) return { kind: "operators", label: "& | ^" };
+    if (title.includes("precedence")) return { kind: "operators", label: "( ) *" };
+    if (mod.includes("operator")) return { kind: "operators", label: "+ - ×" };
+
+    // Control Statements & Loops
+    if (title.includes("nested loops")) return { kind: "loop", label: "for×2" };
+    if (title.includes("for loop")) return { kind: "loop", label: "for" };
+    if (title.includes("do-while")) return { kind: "loop", label: "do{}" };
+    if (title.includes("while loop")) return { kind: "loop", label: "while" };
+    if (title.includes("break")) return { kind: "loop", label: "break" };
+    if (title.includes("continue")) return { kind: "loop", label: "next" };
+    if (title.includes("goto")) return { kind: "flowchart", label: "goto" };
+    if (title.includes("switch")) return { kind: "flowchart", label: "switch" };
+    if (title.includes("else-if")) return { kind: "flowchart", label: "else if" };
+    if (title.includes("nested if")) return { kind: "flowchart", label: "if(if)" };
+    if (title.includes("if-else")) return { kind: "flowchart", label: "if/else" };
+    if (title.includes("if statement") || mod.includes("control")) return { kind: "flowchart", label: "if()" };
+
+    // Arrays
+    if (title.includes("two-dimensional") || title.includes("2d")) return { kind: "array", label: "[r][c]" };
+    if (title.includes("multidimensional")) return { kind: "array", label: "[][][]" };
+    if (title.includes("sorting array")) return { kind: "algo", label: "sort" };
+    if (title.includes("searching in array")) return { kind: "algo", label: "find" };
+    if (mod.includes("array")) return { kind: "array", label: "arr[i]" };
+
+    // Strings
+    if (title.includes("strlen")) return { kind: "string", label: "strlen" };
+    if (title.includes("strcpy")) return { kind: "string", label: "strcpy" };
+    if (title.includes("strcat")) return { kind: "string", label: "strcat" };
+    if (title.includes("strcmp")) return { kind: "string", label: "strcmp" };
+    if (mod.includes("string")) return { kind: "string", label: "\"Hello\"" };
+
+    // Functions & Recursion
+    if (title.includes("recursion")) return { kind: "recursion", label: "f(f(n))" };
+    if (title.includes("call by value")) return { kind: "function", label: "val" };
+    if (title.includes("return")) return { kind: "function", label: "return" };
+    if (title.includes("argument")) return { kind: "function", label: "(a,b)" };
+    if (mod.includes("function")) return { kind: "function", label: "f(x)" };
+
+    // Storage Classes & Scope
+    if (title.includes("automatic")) return { kind: "storage", label: "auto" };
+    if (title.includes("static")) return { kind: "storage", label: "static" };
+    if (title.includes("external")) return { kind: "storage", label: "extern" };
+    if (title.includes("register")) return { kind: "storage", label: "reg" };
+    if (title.includes("scope")) return { kind: "storage", label: "{ }" };
+    if (title.includes("lifetime")) return { kind: "storage", label: "life" };
+    if (mod.includes("storage") || mod.includes("scope")) return { kind: "storage", label: "class" };
+
+    // Pointers
+    if (title.includes("pointer to pointer")) return { kind: "pointer", label: "**ptr" };
+    if (title.includes("null pointer")) return { kind: "pointer", label: "NULL" };
+    if (title.includes("void pointer")) return { kind: "pointer", label: "void*" };
+    if (title.includes("function pointer")) return { kind: "pointer", label: "(*fp)" };
+    if (title.includes("arithmetic")) return { kind: "pointer", label: "p++" };
+    if (mod.includes("pointer")) return { kind: "pointer", label: "*ptr" };
+
+    // Dynamic Memory
+    if (title.includes("malloc")) return { kind: "memory", label: "malloc" };
+    if (title.includes("calloc")) return { kind: "memory", label: "calloc" };
+    if (title.includes("realloc")) return { kind: "memory", label: "realloc" };
+    if (title.includes("free")) return { kind: "memory", label: "free()" };
+    if (mod.includes("memory")) return { kind: "memory", label: "HEAP" };
+
+    // Structures & User Types
+    if (title.includes("union")) return { kind: "usertypes", label: "union" };
+    if (title.includes("enum")) return { kind: "usertypes", label: "enum" };
+    if (title.includes("typedef")) return { kind: "usertypes", label: "typedef" };
+    if (title.includes("bit field")) return { kind: "usertypes", label: "bits" };
+    if (mod.includes("struct")) return { kind: "struct", label: "struct" };
+    if (mod.includes("user")) return { kind: "usertypes", label: "type" };
+
+    // Preprocessor
+    if (title.includes("#include")) return { kind: "preprocessor", label: "#incl" };
+    if (title.includes("#define")) return { kind: "preprocessor", label: "#def" };
+    if (title.includes("conditional")) return { kind: "preprocessor", label: "#ifdef" };
+    if (mod.includes("preprocessor")) return { kind: "preprocessor", label: "#MAC" };
+
+    // File Handling
+    if (title.includes("fprintf")) return { kind: "file", label: "fprintf" };
+    if (title.includes("fscanf")) return { kind: "file", label: "fscanf" };
+    if (title.includes("fgetc")) return { kind: "file", label: "fgetc" };
+    if (title.includes("fputc")) return { kind: "file", label: "fputc" };
+    if (title.includes("fgets")) return { kind: "file", label: "fgets" };
+    if (title.includes("fputs")) return { kind: "file", label: "fputs" };
+    if (title.includes("binary")) return { kind: "file", label: ".bin" };
+    if (title.includes("opening")) return { kind: "file", label: "fopen" };
+    if (title.includes("closing")) return { kind: "file", label: "fclose" };
+    if (title.includes("reading")) return { kind: "file", label: "READ" };
+    if (title.includes("writing")) return { kind: "file", label: "WRITE" };
+    if (title.includes("appending")) return { kind: "file", label: "APPEND" };
+    if (mod.includes("file")) return { kind: "file", label: "FILE*" };
+
+    // System & Stdlib
+    if (title.includes("command line")) return { kind: "stdlib", label: "argv[]" };
+    if (title.includes("error")) return { kind: "stdlib", label: "errno" };
+    if (mod.includes("system") || mod.includes("stdlib")) return { kind: "stdlib", label: "stdlib" };
+
+    // Data Structures & Algorithms
+    if (title.includes("linked list")) return { kind: "ds_linked", label: "node→" };
+    if (title.includes("stack")) return { kind: "ds_stack", label: "LIFO" };
+    if (title.includes("queue")) return { kind: "ds_queue", label: "FIFO" };
+    if (mod.includes("data structure")) return { kind: "ds_linked", label: "DS" };
+    if (title.includes("complexity")) return { kind: "algo", label: "O(n)" };
+    if (title.includes("sorting")) return { kind: "algo", label: "SORT" };
+    if (title.includes("searching")) return { kind: "algo", label: "FIND" };
+    if (mod.includes("algo")) return { kind: "algo", label: "ALGO" };
+
+    const fallbacks = ["laptop", "cubes", "datatypes", "operators", "flowchart", "loop", "function", "array", "string", "pointer", "struct"];
+    return { kind: fallbacks[idx % fallbacks.length], label: id ? id.toUpperCase() : "C" };
+  }
+
+  // Reusable isometric 3D cube helper
+  function isoCube(cx, cy, w, h, d, topCol, leftCol, rightCol, label, fontSize) {
+    const hw = w / 2;
+    const hh = h / 2;
+    const txt = label
+      ? `<text x="${cx}" y="${cy + d * 0.56}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${fontSize || 10}" fill="#ffffff" style="text-shadow:0 1px 2px rgba(15,23,42,.35)">${esc(label)}</text>`
+      : "";
+    return `
+      <g>
+        <polygon points="${cx},${cy - hh} ${cx + hw},${cy} ${cx},${cy + hh} ${cx - hw},${cy}" fill="${topCol}"/>
+        <polygon points="${cx - hw},${cy} ${cx},${cy + hh} ${cx},${cy + hh + d} ${cx - hw},${cy + d}" fill="${leftCol}"/>
+        <polygon points="${cx + hw},${cy} ${cx},${cy + hh} ${cx},${cy + hh + d} ${cx + hw},${cy + d}" fill="${rightCol}"/>
+        <polygon points="${cx},${cy - hh + 2} ${cx + hw - 3},${cy} ${cx},${cy + hh - 2} ${cx - hw + 3},${cy}" fill="rgba(255,255,255,0.22)"/>
+        ${txt}
+      </g>`;
+  }
+
+  function renderIllustration(kind, label, uid) {
+    const p = `cl_art_${uid}_`;
+    const shadow = `<ellipse cx="82" cy="112" rx="52" ry="9" fill="rgba(15,23,42,0.16)"/>`;
+    switch (kind) {
+      case "laptop":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient>
+            <linearGradient id="${p}body" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F1F5F9"/><stop offset="100%" stop-color="#94A3B8"/></linearGradient>
+            <linearGradient id="${p}gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+          </defs>
+          ${shadow}
+          <g transform="translate(8,-2)">
+            <rect x="34" y="16" width="84" height="58" rx="9" fill="#0F172A" transform="skewY(-6) translate(0,12)"/>
+            <rect x="39" y="21" width="74" height="48" rx="6" fill="url(#${p}scr)" transform="skewY(-6) translate(0,12)"/>
+            <circle cx="76" cy="40" r="17" fill="rgba(255,255,255,0.2)"/>
+            <text x="76" y="47" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="${label.length > 1 ? 14 : 24}" fill="#ffffff">${esc(label)}</text>
+            <polygon points="18,86 106,77 132,96 42,108" fill="url(#${p}body)"/>
+            <polygon points="18,86 42,108 42,113 18,91" fill="#64748B"/>
+            <polygon points="42,108 132,96 132,101 42,113" fill="#475569"/>
+            <polygon points="34,88 99,81 112,92 47,100" fill="rgba(15,23,42,0.18)"/>
+            <polygon points="10,96 34,93 48,105 24,108" fill="url(#${p}gold)"/>
+            ${isoCube(120, 42, 22, 12, 16, "#93C5FD", "#3B82F6", "#1D4ED8")}
+            ${isoCube(22, 48, 16, 9, 12, "#BAE6FD", "#38BDF8", "#0284C7")}
+          </g>
+        </svg>`;
+
+      case "history":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}cal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DBEAFE"/></linearGradient>
+            <linearGradient id="${p}top" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="36" y="24" width="84" height="72" rx="14" fill="#1E3A8A" transform="translate(5,5)"/>
+          <rect x="36" y="24" width="84" height="72" rx="14" fill="url(#${p}cal)"/>
+          <path d="M36 38C36 30.268 42.268 24 50 24H106C113.732 24 120 30.268 120 38V44H36V38Z" fill="url(#${p}top)"/>
+          <circle cx="56" cy="24" r="5" fill="#FDE047"/>
+          <circle cx="100" cy="24" r="5" fill="#FDE047"/>
+          <text x="78" y="74" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="22" fill="#1E3A8A">${esc(label)}</text>
+          <rect x="52" y="81" width="52" height="5" rx="2.5" fill="#93C5FD"/>
+          ${isoCube(26, 78, 22, 12, 14, "#FDE68A", "#F59E0B", "#D97706")}
+        </svg>`;
+
+      case "features":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient>
+            <linearGradient id="${p}st" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F97316"/></linearGradient>
+          </defs>
+          ${shadow}
+          <path d="M82 16L122 32V62C122 86 104 102 82 110C60 102 42 86 42 62V32L82 16Z" fill="#1E3A8A" transform="translate(5,5)"/>
+          <path d="M82 16L122 32V62C122 86 104 102 82 110C60 102 42 86 42 62V32L82 16Z" fill="url(#${p}sh)"/>
+          <polygon points="86,32 66,64 81,64 76,88 99,56 84,56" fill="url(#${p}st)"/>
+          ${isoCube(32, 46, 20, 11, 14, "#6EE7B7", "#10B981", "#047857")}
+          ${isoCube(130, 82, 20, 11, 14, "#FBCFE8", "#EC4899", "#BE185D")}
+        </svg>`;
+
+      case "compiler":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E293B"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
+            <linearGradient id="${p}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="26" y="24" width="96" height="66" rx="12" fill="url(#${p}g)" transform="translate(0,4)"/>
+          <circle cx="42" cy="39" r="3.5" fill="#F87171"/>
+          <circle cx="53" cy="39" r="3.5" fill="#FBBF24"/>
+          <circle cx="64" cy="39" r="3.5" fill="#4ADE80"/>
+          <text x="38" y="69" font-family="ui-monospace,monospace" font-weight="800" font-size="16" fill="#6EE7B7">&gt; ${esc(label)}</text>
+          <rect x="38" y="76" width="52" height="5" rx="2.5" fill="rgba(148,163,184,0.45)"/>
+          <circle cx="118" cy="78" r="21" fill="#1D4ED8" transform="translate(3,3)"/>
+          <circle cx="118" cy="78" r="21" fill="url(#${p}b)"/>
+          <circle cx="118" cy="78" r="8" fill="#E0F2FE"/>
+          <circle cx="118" cy="57" r="4" fill="#38BDF8"/>
+          <circle cx="118" cy="99" r="4" fill="#2563EB"/>
+          <circle cx="97" cy="78" r="4" fill="#38BDF8"/>
+          <circle cx="139" cy="78" r="4" fill="#2563EB"/>
+        </svg>`;
+
+      case "structure":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#4338CA"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="26" y="20" width="94" height="74" rx="14" fill="#1E3A8A" transform="translate(6,6)"/>
+          <rect x="26" y="20" width="94" height="74" rx="14" fill="url(#${p}w)"/>
+          <rect x="38" y="34" width="44" height="7" rx="3.5" fill="#93C5FD"/>
+          <rect x="46" y="47" width="54" height="7" rx="3.5" fill="#86EFAC"/>
+          <rect x="46" y="60" width="38" height="7" rx="3.5" fill="#FDE68A"/>
+          <rect x="38" y="73" width="30" height="7" rx="3.5" fill="#C4B5FD"/>
+          <rect x="86" y="66" width="48" height="28" rx="9" fill="#0F172A"/>
+          <text x="110" y="85" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="11" fill="#FDE68A">${esc(label)}</text>
+        </svg>`;
+
+      case "io":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E3A8A"/><stop offset="100%" stop-color="#0F172A"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="46" y="14" width="84" height="62" rx="10" fill="#0B1120" transform="skewY(-5) translate(4,10)"/>
+          <rect x="46" y="14" width="84" height="62" rx="10" fill="url(#${p}m)" transform="skewY(-5) translate(0,7)"/>
+          <rect x="52" y="20" width="72" height="48" rx="6" fill="#0F766E" transform="skewY(-5) translate(0,7)"/>
+          <text x="88" y="40" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="12" fill="#A7F3D0">scanf()</text>
+          <text x="88" y="57" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="12" fill="#FFFFFF">${esc(label === "scanf()" ? "printf()" : label)}</text>
+          <rect x="82" y="76" width="12" height="14" rx="2" fill="#64748B"/>
+          <polygon points="34,92 104,84 128,99 58,109" fill="#F8FAFC"/>
+          <polygon points="34,92 58,109 58,113 34,96" fill="#94A3B8"/>
+          <polygon points="58,109 128,99 128,103 58,113" fill="#64748B"/>
+          ${isoCube(26, 74, 22, 12, 16, "#86EFAC", "#22C55E", "#15803D")}
+        </svg>`;
+
+      case "cubes":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          ${isoCube(108, 28, 42, 22, 28, "#C4B5FD", "#9333EA", "#6D28D9", "float", 10)}
+          ${isoCube(56, 48, 42, 22, 28, "#86EFAC", "#22C55E", "#15803D", "int", 12)}
+          ${isoCube(104, 68, 42, 22, 28, "#FDE68A", "#F97316", "#C2410C", label.length <= 5 ? label : "char", 10)}
+        </svg>`;
+
+      case "datatypes":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          ${isoCube(86, 22, 34, 18, 22, "#93C5FD", "#3B82F6", "#1D4ED8", "float", 9)}
+          ${isoCube(118, 42, 34, 18, 22, "#F9A8D4", "#EC4899", "#BE185D", "char", 9)}
+          ${isoCube(56, 48, 38, 20, 26, "#FDE047", "#F59E0B", "#B45309", "int", 11)}
+          ${isoCube(96, 68, 42, 22, 24, "#A5B4FC", "#4F46E5", "#312E81", label.length <= 6 ? label : "double", 9)}
+        </svg>`;
+
+      case "operators":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F0ABFC"/><stop offset="100%" stop-color="#A855F7"/></linearGradient>
+            <linearGradient id="${p}mn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+            <linearGradient id="${p}mu" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F97316"/></linearGradient>
+            <linearGradient id="${p}dv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#0284C7"/></linearGradient>
+          </defs>
+          ${shadow}
+          <g transform="rotate(-14 48 48)">
+            <rect x="42" y="28" width="12" height="40" rx="5" fill="#7E22CE" transform="translate(3,3)"/>
+            <rect x="28" y="42" width="40" height="12" rx="5" fill="#7E22CE" transform="translate(3,3)"/>
+            <rect x="42" y="28" width="12" height="40" rx="5" fill="url(#${p}pl)"/>
+            <rect x="28" y="42" width="40" height="12" rx="5" fill="url(#${p}pl)"/>
+          </g>
+          <g transform="rotate(14 108 38)">
+            <rect x="103" y="20" width="10" height="32" rx="4" fill="#1D4ED8" transform="translate(3,3)"/>
+            <rect x="92" y="31" width="32" height="10" rx="4" fill="#1D4ED8" transform="translate(3,3)"/>
+            <rect x="103" y="20" width="10" height="32" rx="4" fill="url(#${p}mn)"/>
+            <rect x="92" y="31" width="32" height="10" rx="4" fill="url(#${p}mn)"/>
+          </g>
+          <g transform="rotate(34 62 84)">
+            <rect x="56" y="66" width="12" height="36" rx="5" fill="#C2410C" transform="translate(3,3)"/>
+            <rect x="44" y="78" width="36" height="12" rx="5" fill="#C2410C" transform="translate(3,3)"/>
+            <rect x="56" y="66" width="12" height="36" rx="5" fill="url(#${p}mu)"/>
+            <rect x="44" y="78" width="36" height="12" rx="5" fill="url(#${p}mu)"/>
+          </g>
+          <g>
+            <rect x="96" y="74" width="38" height="11" rx="5" fill="#0369A1" transform="translate(2,3)"/>
+            <rect x="96" y="74" width="38" height="11" rx="5" fill="url(#${p}dv)"/>
+            <circle cx="115" cy="64" r="6" fill="url(#${p}dv)"/>
+            <circle cx="115" cy="94" r="6" fill="url(#${p}dv)"/>
+          </g>
+        </svg>`;
+
+      case "flowchart":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M84 44V58M62 66H40V84H56M106 66H122V88H100" stroke="#0E7490" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="84,12 108,28 84,44 60,28" fill="#D97706" transform="translate(0,4)"/>
+          <polygon points="84,12 108,28 84,44 60,28" fill="#FACC15"/>
+          <polygon points="84,50 112,64 84,78 56,64" fill="#0284C7" transform="translate(0,4)"/>
+          <polygon points="84,50 112,64 84,78 56,64" fill="#38BDF8"/>
+          <text x="84" y="68" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="9" fill="#0F172A">${esc(label.slice(0, 6))}</text>
+          ${isoCube(58, 92, 34, 14, 10, "#FEF08A", "#EAB308", "#CA8A04")}
+          ${isoCube(106, 92, 34, 14, 10, "#A7F3D0", "#10B981", "#047857")}
+        </svg>`;
+
+      case "loop":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F97316"/></linearGradient>
+            <linearGradient id="${p}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+            <linearGradient id="${p}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FB7185"/><stop offset="100%" stop-color="#E11D48"/></linearGradient>
+          </defs>
+          ${shadow}
+          <g transform="translate(82,60)">
+            <circle r="39" stroke="rgba(15,23,42,0.12)" stroke-width="14" transform="translate(3,4)"/>
+            <path d="M-26 -28 A38 38 0 0 1 32 -20" stroke="url(#${p}a)" stroke-width="13" stroke-linecap="round" fill="none"/>
+            <polygon points="39,-16 20,-18 32,-34" fill="#F97316"/>
+            <path d="M32 18 A38 38 0 0 1 -20 32" stroke="url(#${p}b)" stroke-width="13" stroke-linecap="round" fill="none"/>
+            <polygon points="-28,28 -10,20 -16,40" fill="#2563EB"/>
+            <path d="M-34 10 A38 38 0 0 1 -28 -26" stroke="url(#${p}c)" stroke-width="13" stroke-linecap="round" fill="none"/>
+            <text y="6" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="13" fill="#0F172A">${esc(label)}</text>
+          </g>
+        </svg>`;
+
+      case "array":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M126 52C126 24 94 18 76 34" stroke="#EA580C" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M126 52C126 24 94 18 76 34" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <polygon points="71,40 72,22 86,34" fill="#F59E0B"/>
+          ${isoCube(28, 70, 26, 15, 22, "#93C5FD", "#3B82F6", "#1D4ED8", "1", 11)}
+          ${isoCube(52, 66, 26, 15, 22, "#93C5FD", "#2563EB", "#1E40AF", "2", 11)}
+          ${isoCube(76, 62, 26, 15, 22, "#93C5FD", "#3B82F6", "#1D4ED8", "3", 11)}
+          ${isoCube(100, 58, 26, 15, 22, "#93C5FD", "#2563EB", "#1E40AF", "4", 11)}
+          ${isoCube(124, 54, 26, 15, 22, "#FDE68A", "#F59E0B", "#B45309", "5", 11)}
+        </svg>`;
+
+      case "string":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}sb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient>
+          </defs>
+          ${shadow}
+          <path d="M28 32C28 24 34 18 42 18H126C134 18 140 24 140 32V74C140 82 134 88 126 88H68L42 104V88H42C34 88 28 82 28 74V32Z" fill="#1E3A8A" transform="translate(5,5)"/>
+          <path d="M28 32C28 24 34 18 42 18H126C134 18 140 24 140 32V74C140 82 134 88 126 88H68L42 104V88H42C34 88 28 82 28 74V32Z" fill="url(#${p}sb)"/>
+          <text x="84" y="61" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="${label.length > 6 ? 19 : 22}" fill="#FFFFFF">${esc(label)}</text>
+          <text x="24" y="42" font-family="Georgia,serif" font-weight="900" font-size="34" fill="#93C5FD">“</text>
+          <text x="128" y="34" font-family="Georgia,serif" font-weight="900" font-size="28" fill="#BAE6FD">”</text>
+        </svg>`;
+
+      case "function":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}fx" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="44" y="20" width="84" height="72" rx="16" fill="#1E3A8A" transform="skewY(-5) translate(6,10)"/>
+          <rect x="44" y="20" width="84" height="72" rx="16" fill="url(#${p}fx)" transform="skewY(-5) translate(0,6)"/>
+          <text x="86" y="62" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="800" font-size="${label.length > 4 ? 21 : 30}" fill="#FFFFFF">${esc(label)}</text>
+          <circle cx="38" cy="72" r="20" fill="#0284C7" transform="translate(2,3)"/>
+          <circle cx="38" cy="72" r="20" fill="#38BDF8"/>
+          <circle cx="38" cy="72" r="8" fill="#E0F2FE"/>
+          <circle cx="38" cy="52" r="3.5" fill="#7DD3FC"/><circle cx="38" cy="92" r="3.5" fill="#0284C7"/>
+          <circle cx="18" cy="72" r="3.5" fill="#7DD3FC"/><circle cx="58" cy="72" r="3.5" fill="#0284C7"/>
+        </svg>`;
+
+      case "recursion":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <rect x="26" y="16" width="96" height="80" rx="14" fill="#6366F1" fill-opacity="0.28" stroke="#4F46E5" stroke-width="3"/>
+          <rect x="40" y="28" width="76" height="62" rx="12" fill="#3B82F6" fill-opacity="0.42" stroke="#2563EB" stroke-width="3"/>
+          <rect x="54" y="40" width="56" height="44" rx="10" fill="#1D4ED8"/>
+          <text x="82" y="67" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="11" fill="#FDE047">${esc(label)}</text>
+        </svg>`;
+
+      case "storage":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          ${isoCube(78, 30, 84, 24, 18, "#C4B5FD", "#7C3AED", "#5B21B6", label.toUpperCase(), 10)}
+          ${isoCube(78, 56, 84, 24, 18, "#93C5FD", "#2563EB", "#1E40AF", "RAM", 9)}
+          ${isoCube(78, 82, 84, 24, 16, "#86EFAC", "#10B981", "#047857")}
+        </svg>`;
+
+      case "pointer":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}pt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="50" y="18" width="84" height="72" rx="16" fill="#1D4ED8" transform="skewY(-5) translate(5,9)"/>
+          <rect x="50" y="18" width="84" height="72" rx="16" fill="url(#${p}pt)" transform="skewY(-5) translate(0,6)"/>
+          <polygon points="74,30 116,52 96,60 88,80" fill="#FFFFFF" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+          ${isoCube(34, 68, 30, 16, 18, "#A7F3D0", "#14B8A6", "#0F766E", label, 8)}
+        </svg>`;
+
+      case "memory":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <rect x="24" y="34" width="112" height="54" rx="12" fill="#065F46" transform="skewY(-6) translate(4,10)"/>
+          <rect x="24" y="34" width="112" height="54" rx="12" fill="#10B981" transform="skewY(-6) translate(0,6)"/>
+          <rect x="34" y="46" width="20" height="28" rx="4" fill="#0F172A" transform="skewY(-6) translate(0,6)"/>
+          <rect x="60" y="46" width="20" height="28" rx="4" fill="#0F172A" transform="skewY(-6) translate(0,6)"/>
+          <rect x="86" y="46" width="20" height="28" rx="4" fill="#0F172A" transform="skewY(-6) translate(0,6)"/>
+          <rect x="112" y="46" width="16" height="28" rx="4" fill="#FDE047" transform="skewY(-6) translate(0,6)"/>
+          <text x="80" y="96" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="12" fill="#0F172A">${esc(label)}</text>
+        </svg>`;
+
+      case "struct":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          ${isoCube(82, 24, 34, 18, 22, "#93C5FD", "#3B82F6", "#1D4ED8")}
+          ${isoCube(58, 44, 32, 17, 22, "#60A5FA", "#2563EB", "#1E40AF")}
+          ${isoCube(106, 44, 32, 17, 22, "#60A5FA", "#2563EB", "#1E40AF")}
+          ${isoCube(40, 68, 28, 15, 18, "#FDE68A", "#F59E0B", "#B45309")}
+          ${isoCube(82, 66, 36, 19, 24, "#93C5FD", "#1D4ED8", "#1E3A8A", "struct", 8)}
+          ${isoCube(120, 68, 28, 15, 18, "#BAE6FD", "#0EA5E9", "#0369A1")}
+        </svg>`;
+
+      case "usertypes":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          ${isoCube(62, 40, 44, 24, 24, "#FBCFE8", "#EC4899", "#BE185D")}
+          ${isoCube(102, 50, 44, 24, 24, "#C4B5FD", "#7C3AED", "#5B21B6", label, 10)}
+          ${isoCube(78, 72, 46, 22, 18, "#93C5FD", "#2563EB", "#1D4ED8")}
+        </svg>`;
+
+      case "preprocessor":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}pr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#6D28D9"/></linearGradient>
+          </defs>
+          ${shadow}
+          <rect x="34" y="18" width="90" height="78" rx="20" fill="#4C1D95" transform="translate(5,5)"/>
+          <rect x="34" y="18" width="90" height="78" rx="20" fill="url(#${p}pr)"/>
+          <text x="79" y="64" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="34" fill="#FFFFFF">#</text>
+          <rect x="46" y="72" width="66" height="18" rx="9" fill="#0F172A"/>
+          <text x="79" y="85" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="10" fill="#FDE68A">${esc(label)}</text>
+        </svg>`;
+
+      case "file":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${p}fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+          </defs>
+          ${shadow}
+          <path d="M26 30C26 24 31 19 37 19H62L72 30H122C128 30 133 35 133 41V88C133 94 128 99 122 99H37C31 99 26 94 26 88V30Z" fill="#B45309" transform="translate(5,5)"/>
+          <path d="M26 30C26 24 31 19 37 19H62L72 30H122C128 30 133 35 133 41V88C133 94 128 99 122 99H37C31 99 26 94 26 88V30Z" fill="url(#${p}fl)"/>
+          <rect x="44" y="14" width="62" height="54" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+          <rect x="54" y="25" width="40" height="5" rx="2.5" fill="#93C5FD"/>
+          <rect x="54" y="35" width="32" height="5" rx="2.5" fill="#CBD5E1"/>
+          <rect x="42" y="56" width="76" height="30" rx="8" fill="#1E3A8A"/>
+          <text x="80" y="76" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="800" font-size="12" fill="#FFFFFF">${esc(label)}</text>
+        </svg>`;
+
+      case "stdlib":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <rect x="28" y="24" width="98" height="70" rx="16" fill="#0F172A" transform="translate(4,5)"/>
+          <rect x="28" y="24" width="98" height="70" rx="16" fill="#1E293B" stroke="#38BDF8" stroke-width="2.5"/>
+          <circle cx="46" cy="40" r="4" fill="#F87171"/><circle cx="59" cy="40" r="4" fill="#FBBF24"/><circle cx="72" cy="40" r="4" fill="#4ADE80"/>
+          <text x="77" y="72" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="16" fill="#38BDF8">${esc(label)}</text>
+        </svg>`;
+
+      case "ds_linked":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M52 60H74M104 60H124" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/>
+          <polygon points="62,53 72,60 62,67" fill="#FDE047"/>
+          <polygon points="114,53 124,60 114,67" fill="#FDE047"/>
+          ${isoCube(32, 52, 34, 20, 26, "#93C5FD", "#3B82F6", "#1D4ED8", "N1", 10)}
+          ${isoCube(84, 52, 34, 20, 26, "#A7F3D0", "#10B981", "#047857", "N2", 10)}
+          ${isoCube(132, 52, 30, 20, 26, "#FBCFE8", "#EC4899", "#BE185D", "ø", 12)}
+        </svg>`;
+
+      case "ds_stack":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M126 24V58" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="118,50 134,50 126,64" fill="#F97316"/>
+          ${isoCube(74, 28, 66, 20, 14, "#FDE68A", "#F59E0B", "#B45309", "TOP", 9)}
+          ${isoCube(74, 54, 66, 20, 14, "#93C5FD", "#3B82F6", "#1D4ED8", "ITEM", 9)}
+          ${isoCube(74, 80, 66, 20, 14, "#C4B5FD", "#7C3AED", "#5B21B6", label, 9)}
+        </svg>`;
+
+      case "ds_queue":
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M22 34H132" stroke="#0284C7" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="124,26 140,34 124,42" fill="#0EA5E9"/>
+          ${isoCube(38, 60, 32, 18, 22, "#FBCFE8", "#EC4899", "#BE185D", "1", 10)}
+          ${isoCube(78, 60, 32, 18, 22, "#93C5FD", "#3B82F6", "#1D4ED8", "2", 10)}
+          ${isoCube(118, 60, 32, 18, 22, "#86EFAC", "#22C55E", "#15803D", "3", 10)}
+        </svg>`;
+
+      case "algo":
+      default:
+        return `<svg viewBox="0 0 156 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          ${shadow}
+          <path d="M28 84C54 78 86 58 122 22" stroke="#F97316" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <polygon points="114,20 128,16 126,32" fill="#EA580C"/>
+          ${isoCube(36, 76, 26, 12, 22, "#93C5FD", "#3B82F6", "#1D4ED8")}
+          ${isoCube(66, 62, 26, 12, 36, "#A7F3D0", "#10B981", "#047857")}
+          ${isoCube(96, 48, 26, 12, 50, "#FDE68A", "#F59E0B", "#B45309")}
+          ${isoCube(126, 36, 26, 12, 62, "#C4B5FD", "#7C3AED", "#5B21B6", label.slice(0, 4), 8)}
+        </svg>`;
+    }
+  }
+
+  function getCardAssets(lesson, idx) {
+    const theme = getTheme(lesson, idx);
+    const spec = resolveSpec(lesson, idx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, idx)
+    };
+  }
+
+  return { getCardAssets, getTheme, resolveSpec };
+})();
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { PBrainCLessonArt };
+}

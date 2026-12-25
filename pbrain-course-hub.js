@@ -1912,6 +1912,99 @@ const PBrainCourseHub = (() => {
     const activeLvl = normalizeLevelFilter(lessonLevelFilter);
     const activeMod = normalizeModuleFilter(lessonModuleFilter);
     const isFiltered = filteredLessons.length !== allLessons.length;
+    const isC = trackMeta && trackMeta.id === "lang_c";
+
+    if (isC) {
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const levelChips = [
+        { id: "ALL", label: "All" },
+        { id: "BEGINNER", label: "Beginner" },
+        { id: "INTERMEDIATE", label: "Intermediate" },
+        { id: "ADVANCED", label: "Advanced" }
+      ];
+      return `
+        <section class="c-lessons-hero-bar" data-testid="c_lessons_header">
+          <div class="c-lessons-brand">
+            <div class="c-lessons-hex-badge" aria-hidden="true"><span>C</span></div>
+            <div class="c-lessons-brand-copy">
+              <h2 class="c-lessons-heading">C Programming – ${allLessons.length} Lessons</h2>
+              <div class="c-lessons-sub">${isFiltered ? `Showing ${filteredLessons.length} of ${allLessons.length} lessons • ` : ""}Build strong concepts with interactive lessons (${doneCount}/${allLessons.length} completed)</div>
+            </div>
+          </div>
+
+          <div class="c-lessons-controls">
+            <div class="c-lessons-search-wrap">
+              <svg class="c-lessons-search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <input class="c-lessons-search-input" id="chLessonSearchInput" name="pbrain_lesson_topic_search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(lessonSearch)}" placeholder="Search lessons..." oninput="PBrainCourseHub.setLessonSearch(this.value)" />
+            </div>
+            <div class="c-lessons-level-pills" role="group" aria-label="Filter by difficulty">
+              ${levelChips.map(ch =>
+                `<button class="c-lvl-pill ${activeLvl === ch.id ? "active" : ""}" onclick="PBrainCourseHub.setLessonLevel('${ch.id}')" type="button">${ch.label}</button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="c-lessons-meta-row">
+            ${modGroups.length > 1 ? `
+              <div class="h-scroll-chips c-lessons-mod-chips">
+                <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+                ${modGroups.map(g => {
+                  const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
+                  const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+                  return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+                }).join("")}
+              </div>` : ""}
+            <div class="c-lessons-meta-actions">
+              ${hasAnyFilter ? `<button class="btn btn-outline c-lessons-reset-btn" onclick="PBrainCourseHub.resetTopicFilters()" type="button">Reset Filters</button>` : ""}
+              ${lastOpened && Number.isFinite(lastOpened.idx) && allLessons[lastOpened.idx] ? `
+                <button class="btn btn-primary c-lessons-resume-btn" onclick="PBrainCourseHub.jumpToLessonIndex(${lastOpened.idx})" type="button">
+                  ▶ Resume #${escapeHtml(String(lastOpened.number))}
+                </button>` : ""}
+            </div>
+          </div>
+        </section>
+
+        ${filteredLessons.length ? `
+          <div class="c-lesson-cards-grid" data-testid="course_topics_directory">
+            ${filteredLessons.map((l, idx) => {
+              const origIdx = allLessons.indexOf(l);
+              const resolvedIdx = origIdx >= 0 ? origIdx : idx;
+              const rowDone = isLessonDone(trackMeta.id, l, resolvedIdx);
+              const title = l.topicName || l.title || `Topic ${l.number || idx + 1}`;
+              const safeId = escapeHtml(String(l.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+              const art = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.getCardAssets)
+                ? PBrainCLessonArt.getCardAssets(l, resolvedIdx)
+                : { gradient: "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #3b82f6 100%)", badgeBg: "linear-gradient(90deg,#2563eb,#1d4ed8)", svg: "" };
+              return `
+                <button class="c-lesson-art-card ${rowDone ? "is-done" : ""}" style="background:${art.gradient};" data-testid="topic_card_${escapeHtml(String(l.id || idx))}" data-lesson-id="${escapeHtml(String(l.id || ""))}" onclick="PBrainCourseHub.selectLessonById('${safeId}')" type="button">
+                  <span class="c-lesson-art-content">
+                    <span class="c-lesson-art-badges">
+                      <span class="c-lesson-pill" style="background:${art.badgeBg};">C PROGRAMMING • LESSON #${resolvedIdx + 1}</span>
+                      ${rowDone ? `<span class="c-lesson-done-pill">✓ DONE</span>` : ""}
+                    </span>
+                    <span class="c-lesson-art-title">${escapeHtml(title)}</span>
+                    <span class="c-lesson-art-arrow ${rowDone ? "is-done" : ""}" aria-hidden="true">${rowDone ? "✓" : "→"}</span>
+                  </span>
+                  <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
+                </button>`;
+            }).join("")}
+          </div>
+          <div class="c-lessons-footer-bar">
+            <span class="c-lessons-range-pill">${filteredLessons.length ? `1–${filteredLessons.length} of ${allLessons.length}` : `0 of ${allLessons.length}`}</span>
+          </div>
+        ` : `
+          <div class="card">
+            <div class="section-title">No Matching Topics</div>
+            <p class="section-sub">Try clearing your search query or level/module filters to view all ${allLessons.length} topics in ${escapeHtml(trackMeta.title)}.</p>
+            <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetTopicFilters()" type="button">Reset Topic Filters</button>
+          </div>
+        `}
+      `;
+    }
+
     return `
       <div class="card">
         <div class="section-head" style="flex-wrap:wrap;gap:10px;">
@@ -1953,20 +2046,6 @@ const PBrainCourseHub = (() => {
             const rowDone = isLessonDone(trackMeta.id, l, resolvedIdx);
             const title = l.topicName || l.title || `Topic ${l.number || idx + 1}`;
             const lvl = normalizeLevel(l.level);
-            const isC = trackMeta && trackMeta.id === "lang_c";
-            if (isC) {
-              return `
-                <button class="topic-directory-card ${rowDone ? "is-done" : ""}" data-testid="topic_card_${escapeHtml(String(l.id || idx))}" onclick="PBrainCourseHub.selectLessonById('${escapeHtml(String(l.id || ""))}')" type="button">
-                  <div class="topic-dir-card-top">
-                    <span class="topic-dir-num" style="background:${rowDone ? "#059669" : accent};">#${resolvedIdx + 1}</span>
-                    <div class="topic-dir-badges">
-                      <span class="diff-badge">${escapeHtml(lvl)}</span>
-                      <span class="diff-badge ${rowDone ? "done" : ""}">${rowDone ? "✓ Completed" : "Open →"}</span>
-                    </div>
-                  </div>
-                  <div class="topic-dir-title">${escapeHtml(title)}</div>
-                </button>`;
-            }
             const modTag = [l.tech, l.sectionTag || l.module].filter(Boolean).join(" • ");
             const preview = l.introduction || l.definition || l.summary || "";
             const info = getLessonCodeAndLang(l);
