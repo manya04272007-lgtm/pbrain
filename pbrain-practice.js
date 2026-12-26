@@ -1482,7 +1482,7 @@ const PBrainPractice = (() => {
               <span class="practice-dsa-banner-title">Bug Hunter – Find &amp; Fix the Bug</span>
               <span class="practice-dsa-banner-sub">4 levels • Hints, Fix-the-Code editor &amp; live test grading (+20 XP)</span>
             </span>
-            <span class="practice-dsa-banner-arrow" style="color:#d97706;" aria-hidden="true">→</span>
+            <span class="practice-dsa-banner-arrow" style="color:var(--accent-amber-text);" aria-hidden="true">→</span>
           </button>
         `;
       } else if (state.activeCourseId === "cyber_security") {
@@ -1501,7 +1501,7 @@ const PBrainPractice = (() => {
               <span class="practice-dsa-banner-title">Output Master – Predict &amp; Run</span>
               <span class="practice-dsa-banner-sub">4 levels • 8 topics • Predict first, then run live (+15 XP)</span>
             </span>
-            <span class="practice-dsa-banner-arrow" style="color:#7c3aed;" aria-hidden="true">→</span>
+            <span class="practice-dsa-banner-arrow" style="color:var(--accent-purple-text);" aria-hidden="true">→</span>
           </button>
         `;
       } else if (state.activeCourseId === "cyber_security") {
@@ -1687,9 +1687,9 @@ const PBrainPractice = (() => {
               ` : ""}
               <div class="prac-token-chips">
                 ${evalRes.matchedHtmlTokens.map(t => `<span class="diff-badge done">✓ HTML: ${escapeHtml(t)}</span>`).join("")}
-                ${evalRes.missingHtmlTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ HTML: ${escapeHtml(t)}</span>`).join("")}
+                ${evalRes.missingHtmlTokens.map(t => `<span class="diff-badge" style="color:var(--accent-rose-text);">✕ HTML: ${escapeHtml(t)}</span>`).join("")}
                 ${evalRes.matchedCssTokens.map(t => `<span class="diff-badge done">✓ CSS: ${escapeHtml(t)}</span>`).join("")}
-                ${evalRes.missingCssTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
+                ${evalRes.missingCssTokens.map(t => `<span class="diff-badge" style="color:var(--accent-rose-text);">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
               </div>
             </div>
           ` : ""}

@@ -748,7 +748,7 @@ const PBrainDsaViz = (() => {
             <span class="workspace-tile-arrow">→</span>
           </button>
           <button class="workspace-tile" onclick="PBrainDsaViz.setTab('notes')" type="button">
-            <span class="workspace-tile-icon" style="background:#ECFDF5;color:#059669;">📚</span>
+            <span class="workspace-tile-icon" style="background:#ECFDF5;color:#047857;">📚</span>
             <span class="workspace-tile-copy">
               <strong class="workspace-tile-title">${totalNotesTopics} Notes &amp; Blind-75</strong>
               <span class="workspace-tile-sub">${totalSheetQs} interview patterns &amp; code</span>
@@ -756,7 +756,7 @@ const PBrainDsaViz = (() => {
             <span class="workspace-tile-arrow">→</span>
           </button>
           <button class="workspace-tile" onclick="PBrainDsaViz.setTab('graphlab')" type="button">
-            <span class="workspace-tile-icon" style="background:#FEF3C7;color:#D97706;">🔗</span>
+            <span class="workspace-tile-icon" style="background:#FEF3C7;color:#92400E;">🔗</span>
             <span class="workspace-tile-copy">
               <strong class="workspace-tile-title">5 Graph Visual Labs</strong>
               <span class="workspace-tile-sub">BFS, DFS, Dijkstra, Prim &amp; Kruskal</span>
@@ -1395,11 +1395,11 @@ const PBrainDsaViz = (() => {
         ${renderBullets(topicDoc.types)}
       </div>
       <div class="dsa-detail-section-card" data-testid="dsa_section_advantages">
-        <div class="dsa-detail-section-title" style="color:#059669;">5. Advantages</div>
+        <div class="dsa-detail-section-title" style="color:var(--accent-emerald-text);">5. Advantages</div>
         ${renderBullets(topicDoc.advantages)}
       </div>
       <div class="dsa-detail-section-card" data-testid="dsa_section_disadvantages">
-        <div class="dsa-detail-section-title" style="color:#D97706;">6. Disadvantages</div>
+        <div class="dsa-detail-section-title" style="color:var(--accent-amber-text);">6. Disadvantages</div>
         ${renderBullets(topicDoc.disadvantages)}
       </div>
       <div class="dsa-detail-section-card" data-testid="dsa_section_applications">
@@ -1421,11 +1421,11 @@ const PBrainDsaViz = (() => {
       </div>
       <div class="grid-2">
         <div class="dsa-detail-section-card" data-testid="dsa_section_time_complexity">
-          <div class="dsa-detail-section-title" style="color:#0284C7;">12. Time Complexity</div>
+          <div class="dsa-detail-section-title" style="color:var(--accent-cyan-text);">12. Time Complexity</div>
           <p class="dsa-complexity-mono">${escapeHtml(topicDoc.timeComplexity || "-")}</p>
         </div>
         <div class="dsa-detail-section-card" data-testid="dsa_section_space_complexity">
-          <div class="dsa-detail-section-title" style="color:#0F766E;">13. Space Complexity</div>
+          <div class="dsa-detail-section-title" style="color:var(--accent-teal-text);">13. Space Complexity</div>
           <p class="dsa-complexity-mono">${escapeHtml(topicDoc.spaceComplexity || "-")}</p>
         </div>
       </div>
@@ -1689,7 +1689,7 @@ const PBrainDsaViz = (() => {
             ${topic.detailedExplanation ? `<p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${escapeHtml(topic.detailedExplanation)}</p>` : ""}
             ${topic.importantConcepts?.length ? `<div class="sample-box" style="margin-top:6px;"><strong>Important Concepts:</strong>${renderBullets(topic.importantConcepts)}</div>` : ""}
             <div class="grid-2" style="margin-top:6px;">
-              ${topic.advantages?.length ? `<div class="sample-box"><strong style="color:#059669;">Advantages</strong>${renderBullets(topic.advantages)}</div>` : ""}
+              ${topic.advantages?.length ? `<div class="sample-box"><strong style="color:var(--accent-emerald-text);">Advantages</strong>${renderBullets(topic.advantages)}</div>` : ""}
               ${topic.applications?.length ? `<div class="sample-box"><strong>Applications</strong>${renderBullets(topic.applications)}</div>` : ""}
             </div>
             ${topic.syntaxSummary ? `<div style="margin-top:6px;"><strong style="font-size:0.78rem;">Syntax Summary</strong><pre class="code-pre">${escapeHtml(topic.syntaxSummary)}</pre></div>` : ""}

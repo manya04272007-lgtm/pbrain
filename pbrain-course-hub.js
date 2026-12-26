@@ -235,10 +235,13 @@ const PBrainCourseHub = (() => {
     el.style.setProperty("--course-accent-border", `rgba(${theme.rgb}, 0.28)`);
     el.style.setProperty("--course-accent-glow", `rgba(${theme.rgb}, 0.24)`);
     el.style.setProperty("--course-accent-dark-text", theme.darkText || theme.accent);
+    const needsDarkerBg = theme.id === "java" || theme.id === "python" || theme.id === "css";
     el.style.setProperty("--course-hero-bg", theme.deep);
-    el.style.setProperty("--course-hero-bg-end", theme.accent);
+    el.style.setProperty("--course-hero-bg-end", needsDarkerBg ? theme.dark : theme.accent);
     el.style.setProperty("--course-bar-grad", `linear-gradient(90deg, ${theme.dark}, ${theme.accent})`);
-    el.style.setProperty("--course-pill-bg", `linear-gradient(135deg, ${theme.accent} 0%, ${theme.dark} 100%)`);
+    el.style.setProperty("--course-pill-bg", needsDarkerBg
+      ? `linear-gradient(135deg, ${theme.dark} 0%, ${theme.deep} 100%)`
+      : `linear-gradient(135deg, ${theme.accent} 0%, ${theme.dark} 100%)`);
     if (typeof el.setAttribute === "function") el.setAttribute("data-course-theme", theme.id);
   }
 
@@ -1089,7 +1092,7 @@ const PBrainCourseHub = (() => {
         ${Array.isArray(ov.editions) && ov.editions.length ? `
           <div class="course-section-heading">Java Platform Editions</div>
           <div class="grid-3">${ov.editions.map(ed => `<div class="sample-box">
-            <div style="font-weight:800;color:var(--course-accent, #d97706);">${escapeHtml(ed.edition || "")}</div>
+            <div style="font-weight:800;color:var(--accent-amber-text);">${escapeHtml(ed.edition || "")}</div>
             <div style="font-size:0.78rem;font-weight:700;margin:2px 0;">${escapeHtml(ed.fullName || "")}</div>
             <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:4px;">${escapeHtml(ed.primaryUse || "")}</div>
             ${renderBullets("Key Technologies", ed.keyTechnologies)}
@@ -1121,7 +1124,7 @@ const PBrainCourseHub = (() => {
         ${Array.isArray(ov.cssTypes) && ov.cssTypes.length ? `
           <div class="course-section-heading">3 Ways to Apply CSS (Inline, Internal, External)</div>
           <div class="grid-3">${ov.cssTypes.map(ct => `<div class="card">
-            <div style="font-weight:800;font-size:0.86rem;color:var(--course-accent, #e11d48);">${escapeHtml(ct.title || "")}</div>
+            <div style="font-weight:800;font-size:0.86rem;color:var(--accent-rose-text);">${escapeHtml(ct.title || "")}</div>
             <p style="font-size:0.77rem;color:var(--text-secondary);">${escapeHtml(ct.summary || "")}</p>
             ${ct.codeExample ? `<pre class="code-pre">${escapeHtml(ct.codeExample)}</pre>` : ""}
             ${renderBullets("Pros", ct.pros)}
@@ -1656,7 +1659,7 @@ const PBrainCourseHub = (() => {
                    <input class="search-input" id="ct-fill-${i}" style="flex:1;min-width:140px;min-height:38px;" placeholder="Type exact answer..." />
                    <button class="btn btn-primary" style="min-height:38px;" onclick="PBrainCourseHub.checkFillTest(${i})" type="button">Check Answer</button>
                  </div>
-                 ${fillMsg ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${fillMsg.ok ? "#059669" : "#d97706"};">${escapeHtml(fillMsg.text)}</div>` : ""}`
+                 ${fillMsg ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${fillMsg.ok ? "var(--accent-emerald-text)" : "var(--accent-amber-text)"};">${escapeHtml(fillMsg.text)}</div>` : ""}`
               : isCoding
                 ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
                      ${t.starterCode ? `<button class="btn btn-primary" style="min-height:36px;" onclick="PBrainCourseHub.runTestStarter(${i})" type="button">▶ Solve in Compiler</button>` : ""}
@@ -1952,9 +1955,9 @@ const PBrainCourseHub = (() => {
             <div style="font-size:0.8rem;font-weight:700;padding:4px 0;">${escapeHtml(ev.summaryMessage)}</div>
             <div class="prac-token-chips">
               ${ev.matchedHtmlTokens.map(t => `<span class="diff-badge done">✓ HTML: ${escapeHtml(t)}</span>`).join("")}
-              ${ev.missingHtmlTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ HTML: ${escapeHtml(t)}</span>`).join("")}
+              ${ev.missingHtmlTokens.map(t => `<span class="diff-badge" style="color:var(--accent-rose-text);">✕ HTML: ${escapeHtml(t)}</span>`).join("")}
               ${ev.matchedCssTokens.map(t => `<span class="diff-badge done">✓ CSS: ${escapeHtml(t)}</span>`).join("")}
-              ${ev.missingCssTokens.map(t => `<span class="diff-badge" style="color:#e11d48;">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
+              ${ev.missingCssTokens.map(t => `<span class="diff-badge" style="color:var(--accent-rose-text);">✕ CSS: ${escapeHtml(t)}</span>`).join("")}
             </div>
           </div>` : ""}`;
     } else {
@@ -3721,7 +3724,7 @@ const PBrainCourseHub = (() => {
         return `<div class="sample-box"><div style="font-weight:700;font-size:0.84rem;">${qi + 1}. ${escapeHtml(q.question)}</div>
           ${q.codeSnippet ? `<pre class="code-pre" style="margin:6px 0;">${escapeHtml(q.codeSnippet)}</pre>` : ""}
           <div class="chip-row" style="margin-top:6px;">${q.options.map((o, oi) => `<button class="btn ${picked === oi && oi === q.correctIndex ? "btn-emerald" : "btn-outline"}" onclick="PBrainCourseHub.answerQuiz('${escapeHtml(q.id)}',${oi},${q.correctIndex})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
-          ${picked !== undefined ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${picked === q.correctIndex ? "#059669" : "#e11d48"};">${picked === q.correctIndex ? "✓ Correct! " : "Incorrect — "}${escapeHtml(q.explanation)}</div>` : ""}
+          ${picked !== undefined ? `<div class="section-sub" style="margin-top:4px;font-weight:700;color:${picked === q.correctIndex ? "var(--accent-emerald-text)" : "var(--accent-rose-text)"};">${picked === q.correctIndex ? "✓ Correct! " : "Incorrect — "}${escapeHtml(q.explanation)}</div>` : ""}
         </div>`;
       }).join("")}</div>`;
     } else if (activeSubTab === "interviews") {
@@ -4859,7 +4862,7 @@ const PBrainCourseHub = (() => {
       const msg = document.getElementById(`ct-msg-${idx}`);
       if (!msg) return;
       if (picked === correctIdx) {
-        msg.style.color = "#059669";
+        msg.style.color = "var(--accent-emerald-text)";
         msg.textContent = "✓ Correct!";
         recordActivity("Passed course test question");
         if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
@@ -4870,7 +4873,7 @@ const PBrainCourseHub = (() => {
           );
         }
       } else {
-        msg.style.color = "#e11d48";
+        msg.style.color = "var(--accent-rose-text)";
         msg.textContent = "Incorrect — try another option.";
       }
     },

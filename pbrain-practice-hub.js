@@ -326,7 +326,7 @@ const CodingPracticeHubModule = (() => {
               <div class="cph-daily-title">${esc(daily.title)}</div>
               <div class="cph-daily-sub">${esc(daily.topic)} • ${esc(daily.lang)} • +25 XP</div>
             </div>
-            <span class="cph-arrow" style="color:#2563EB;" aria-hidden="true">→</span>
+            <span class="cph-arrow" style="color:var(--accent-blue-text);" aria-hidden="true">→</span>
           </button>
         ` : ""}
 

@@ -2438,14 +2438,14 @@ const CyberModule = (() => {
       <div class="cyber-chart-card">
         <div class="section-head"><strong>Network Traffic (MB)</strong><span class="diff-badge">Incoming vs Outgoing</span></div>
         <svg class="cyber-chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Network Traffic Chart">
-          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="${padL}" y1="${padT + ph}" x2="${w - padR}" y2="${padT + ph}" stroke="#cbd5e1" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="var(--border-strong)" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT + ph}" x2="${w - padR}" y2="${padT + ph}" stroke="var(--border-strong)" stroke-width="1"/>
           <polygon points="${inArea}" fill="rgba(8,145,178,0.14)"/>
           <polyline fill="none" stroke="#0891B2" stroke-width="2.6" points="${inPts}"/>
           <polyline fill="none" stroke="#0D9488" stroke-width="2.2" stroke-dasharray="4 3" points="${outPts}"/>
-          ${points.map((p, i) => `<circle cx="${xs[i].toFixed(1)}" cy="${yOf(p.incomingMb).toFixed(1)}" r="3.4" fill="#0891B2"/><text x="${xs[i].toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(p.label)}</text>`).join("")}
+          ${points.map((p, i) => `<circle cx="${xs[i].toFixed(1)}" cy="${yOf(p.incomingMb).toFixed(1)}" r="3.4" fill="#0891B2"/><text x="${xs[i].toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${escapeHtml(p.label)}</text>`).join("")}
         </svg>
-        <div class="cyber-chart-legend"><span style="color:#0891B2;">● Incoming MB</span><span style="color:#0D9488;">● Outgoing MB</span></div>
+        <div class="cyber-chart-legend"><span style="color:var(--accent-cyan-text);">● Incoming MB</span><span style="color:var(--accent-teal-text);">● Outgoing MB</span></div>
       </div>
     `;
   }
@@ -2462,13 +2462,13 @@ const CyberModule = (() => {
             const y = padT + i * rowH;
             const barW = Math.max(2, (m.detectedCount / maxV) * bw);
             const hiW = Math.max(0, (m.highSeverityCount / maxV) * bw);
-            return `<text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="10.5" font-weight="700" fill="#475569">${escapeHtml(m.category)}</text>
+            return `<text x="${padL - 8}" y="${y + 16}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--text-secondary)">${escapeHtml(m.category)}</text>
               <rect x="${padL}" y="${y + 5}" width="${barW.toFixed(1)}" height="16" rx="4" fill="#F59E0B"/>
               <rect x="${padL}" y="${y + 5}" width="${hiW.toFixed(1)}" height="16" rx="4" fill="#E11D48"/>
-              <text x="${padL + barW + 6}" y="${y + 17}" font-size="10.5" font-weight="700" fill="#334155">${m.detectedCount}</text>`;
+              <text x="${padL + barW + 6}" y="${y + 17}" font-size="10.5" font-weight="700" fill="var(--text-primary)">${m.detectedCount}</text>`;
           }).join("")}
         </svg>
-        <div class="cyber-chart-legend"><span style="color:#F59E0B;">■ Total Detected</span><span style="color:#E11D48;">■ High Severity</span></div>
+        <div class="cyber-chart-legend"><span style="color:var(--accent-amber-text);">■ Total Detected</span><span style="color:var(--accent-rose-text);">■ High Severity</span></div>
       </div>
     `;
   }
@@ -2486,13 +2486,13 @@ const CyberModule = (() => {
             const cx = padL + i * slotW + slotW / 2;
             const bh = Math.max(2, (s.frequency / maxV) * ph);
             const y = padT + ph - bh;
-            const deltaColor = s.trendDeltaPercent >= 0 ? "#E11D48" : "#059669";
+            const deltaColor = s.trendDeltaPercent >= 0 ? "var(--accent-rose-text)" : "var(--accent-emerald-text)";
             const deltaStr = `${s.trendDeltaPercent >= 0 ? "+" : ""}${s.trendDeltaPercent}%`;
             const shortLbl = s.eventType.split(" ")[0];
             return `<rect x="${(cx - 18).toFixed(1)}" y="${y.toFixed(1)}" width="36" height="${bh.toFixed(1)}" rx="6" fill="#6366F1"/>
               <text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="${deltaColor}">${deltaStr}</text>
-              <text x="${cx.toFixed(1)}" y="${h - 16}" text-anchor="middle" font-size="9.5" fill="#475569">${escapeHtml(shortLbl)}</text>
-              <text x="${cx.toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${s.frequency}</text>`;
+              <text x="${cx.toFixed(1)}" y="${h - 16}" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)">${escapeHtml(shortLbl)}</text>
+              <text x="${cx.toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-primary)">${s.frequency}</text>`;
           }).join("")}
         </svg>
       </div>
@@ -2516,10 +2516,10 @@ const CyberModule = (() => {
             const yBlk = yAllow - blkH;
             return `<rect x="${(cx - 15).toFixed(1)}" y="${yAllow.toFixed(1)}" width="30" height="${allowH.toFixed(1)}" rx="3" fill="#10B981"/>
               <rect x="${(cx - 15).toFixed(1)}" y="${yBlk.toFixed(1)}" width="30" height="${blkH.toFixed(1)}" rx="3" fill="#E11D48"/>
-              <text x="${cx.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(p.label)}</text>`;
+              <text x="${cx.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${escapeHtml(p.label)}</text>`;
           }).join("")}
         </svg>
-        <div class="cyber-chart-legend"><span style="color:#10B981;">■ Allowed</span><span style="color:#E11D48;">■ Blocked</span></div>
+        <div class="cyber-chart-legend"><span style="color:var(--accent-emerald-text);">■ Allowed</span><span style="color:var(--accent-rose-text);">■ Blocked</span></div>
       </div>
     `;
   }
@@ -2541,7 +2541,7 @@ const CyberModule = (() => {
         <div class="cyber-donut-wrap">
           <svg width="148" height="148" viewBox="0 0 148 148" role="img" aria-label="Malware Distribution Donut">
             ${rings}
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">${total}</text>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text-primary)">${total}</text>
           </svg>
           <div style="display:flex;flex-direction:column;gap:5px;flex:1;font-size:0.76rem;">
             ${slices.map((s, idx) => `<div style="display:flex;justify-content:space-between;gap:8px;"><span><span style="color:${colors[idx % colors.length]};font-weight:900;">●</span> ${escapeHtml(s.label)}</span><strong>${s.count}</strong></div>`).join("")}
@@ -2565,9 +2565,9 @@ const CyberModule = (() => {
           <polyline fill="none" stroke="#10B981" stroke-width="2.4" points="${poly(p => p.successCount)}"/>
           <polyline fill="none" stroke="#F59E0B" stroke-width="2.2" points="${poly(p => p.failedCount)}"/>
           <polyline fill="none" stroke="#E11D48" stroke-width="2.4" points="${poly(p => p.suspiciousCount)}"/>
-          ${points.map((p, i) => `<text x="${xs[i].toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(p.label)}</text>`).join("")}
+          ${points.map((p, i) => `<text x="${xs[i].toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${escapeHtml(p.label)}</text>`).join("")}
         </svg>
-        <div class="cyber-chart-legend"><span style="color:#10B981;">● Success</span><span style="color:#F59E0B;">● Failed</span><span style="color:#E11D48;">● Suspicious</span></div>
+        <div class="cyber-chart-legend"><span style="color:var(--accent-emerald-text);">● Success</span><span style="color:var(--accent-amber-text);">● Failed</span><span style="color:var(--accent-rose-text);">● Suspicious</span></div>
       </div>
     `;
   }
@@ -2589,8 +2589,8 @@ const CyberModule = (() => {
         <div class="cyber-donut-wrap">
           <svg width="148" height="148" viewBox="0 0 148 148" role="img" aria-label="Security Risk Donut">
             ${rings}
-            <text x="${cx}" y="${cy}" text-anchor="middle" font-size="16" font-weight="900" fill="#0f172a">${riskScore}</text>
-            <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">/ 100</text>
+            <text x="${cx}" y="${cy}" text-anchor="middle" font-size="16" font-weight="900" fill="var(--text-primary)">${riskScore}</text>
+            <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-muted)">/ 100</text>
           </svg>
           <div style="display:flex;flex-direction:column;gap:5px;flex:1;font-size:0.76rem;">
             ${slices.map(s => `<div style="display:flex;justify-content:space-between;gap:8px;"><span><span style="color:${colors[s.level] || "#64748b"};font-weight:900;">●</span> ${escapeHtml(s.level)}</span><strong>${s.count}</strong></div>`).join("")}
@@ -2904,7 +2904,7 @@ const CyberModule = (() => {
           <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Defensive labs, telemetry, and drills</span></div>
           <div class="workspace-tiles-grid">
             <button class="workspace-tile" onclick="CyberModule.setTab('dashboard')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📊</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.14);color:var(--accent-teal-text);">📊</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">SOC Dashboard</strong>
                 <span class="workspace-tile-sub">7 telemetry charts &amp; ${DASH_SCENARIOS.length} simulations</span>
@@ -2912,7 +2912,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('code')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🛡</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.14);color:var(--accent-teal-text);">🛡</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Code Samples Lab</strong>
                 <span class="workspace-tile-sub">${(data.codeSamples || []).length} runnable programs (Py, C, Java, Bash)</span>
@@ -2920,7 +2920,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('networking')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🔐</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.14);color:var(--accent-teal-text);">🔐</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">CIDR &amp; Crypto Lab</strong>
                 <span class="workspace-tile-sub">Subnetting, SHA-256/512, Base64, Caesar</span>
@@ -2928,7 +2928,7 @@ const CyberModule = (() => {
               <span class="workspace-tile-arrow">→</span>
             </button>
             <button class="workspace-tile" onclick="CyberModule.setTab('python')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">🐍</span>
+              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.14);color:var(--accent-teal-text);">🐍</span>
               <span class="workspace-tile-copy">
                 <strong class="workspace-tile-title">Python Visual Labs</strong>
                 <span class="workspace-tile-sub">${(data.pythonLabs || []).length} Matplotlib security labs</span>
@@ -3025,13 +3025,13 @@ const CyberModule = (() => {
     } else if (activeTab === "dashboard") {
       const stats = computeDashboardStats(dashSnapshot);
       const scenObj = DASH_SCENARIOS.find(s => s.id === dashScenario) || DASH_SCENARIOS[0];
-      const riskAccent = stats.overallRiskLabel === "Critical" ? "#E11D48" : stats.overallRiskLabel === "High" ? "#EA580C" : stats.overallRiskLabel === "Medium" ? "#D97706" : stats.overallRiskLabel === "Idle (Cleared)" ? "#64748B" : "#059669";
+      const riskAccent = stats.overallRiskLabel === "Critical" ? "var(--accent-rose-text)" : stats.overallRiskLabel === "High" ? "var(--accent-amber-text)" : stats.overallRiskLabel === "Medium" ? "var(--accent-amber-text)" : stats.overallRiskLabel === "Idle (Cleared)" ? "var(--text-muted)" : "var(--accent-emerald-text)";
       const kpis = [
-        ["Total Network Events", `${stats.totalNetworkEvents} MB`, "#0891B2"],
-        ["Detected Threats", `${stats.detectedThreats}`, "#D97706"],
-        ["Blocked Connections", `${stats.blockedConnections}`, "#059669"],
-        ["Suspicious Login Events", `${stats.suspiciousLoginEvents}`, "#E11D48"],
-        ["Malware Samples Analyzed", `${stats.malwareSamplesAnalyzed}`, "#7C3AED"],
+        ["Total Network Events", `${stats.totalNetworkEvents} MB`, "var(--accent-cyan-text)"],
+        ["Detected Threats", `${stats.detectedThreats}`, "var(--accent-amber-text)"],
+        ["Blocked Connections", `${stats.blockedConnections}`, "var(--accent-emerald-text)"],
+        ["Suspicious Login Events", `${stats.suspiciousLoginEvents}`, "var(--accent-rose-text)"],
+        ["Malware Samples Analyzed", `${stats.malwareSamplesAnalyzed}`, "var(--accent-purple-text)"],
         ["Overall Security Risk", `${stats.overallRiskLabel} (${stats.overallRiskScore}/100)`, riskAccent]
       ];
       const charts = [];
@@ -3047,7 +3047,7 @@ const CyberModule = (() => {
         <div class="card" data-testid="cyber_sim_disclaimer">
           <div class="section-head" style="flex-wrap:wrap;gap:8px;">
             <div>
-              <div class="section-title" style="color:#0F766E;">Security Analytics Dashboard</div>
+              <div class="section-title" style="color:var(--accent-teal-text);">Security Analytics Dashboard</div>
               <div class="section-sub">DEMO DATA: Educational SOC telemetry generated from local defensive simulation datasets for safe learning and practice.</div>
             </div>
             <span class="cyber-sim-badge">SIMULATED DATA</span>
@@ -3085,16 +3085,16 @@ const CyberModule = (() => {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${!dashSimActive
               ? `<button class="btn btn-emerald" onclick="CyberModule.startDashSim()" type="button">▶ Start Simulation</button>`
-              : `<button class="btn" style="background:#E11D48;color:#fff;" onclick="CyberModule.stopDashSim()" type="button">⏹ Stop</button>`}
+              : `<button class="btn" style="background:#BE123C;color:#fff;" onclick="CyberModule.stopDashSim()" type="button">⏹ Stop</button>`}
             <button class="btn btn-primary" onclick="CyberModule.stepDashSim()" type="button">⏭ Step</button>
             <button class="btn btn-outline" onclick="CyberModule.resetDashSim()" type="button">↺ Reset</button>
-            <button class="btn btn-outline" style="color:#E11D48;border-color:#FDA4AF;" onclick="CyberModule.clearDashSim()" type="button">🗑 Clear</button>
+            <button class="btn btn-outline" style="color:var(--accent-rose-text);border-color:var(--rose-border);" onclick="CyberModule.clearDashSim()" type="button">🗑 Clear</button>
           </div>
           <div class="sample-box" style="margin-top:8px;">
-            <div style="font-weight:800;font-size:0.76rem;color:#0F766E;margin-bottom:6px;">Simulated Event Stream (DEMO DATA)</div>
+            <div style="font-weight:800;font-size:0.76rem;color:var(--accent-teal-text);margin-bottom:6px;">Simulated Event Stream (DEMO DATA)</div>
             ${(dashSnapshot.simulationEvents || []).slice(0, 5).map(ev => `
               <div style="margin-bottom:5px;font-size:0.76rem;">
-                <strong style="color:${ev.severity === "HIGH" ? "#E11D48" : ev.severity === "MEDIUM" ? "#D97706" : "#059669"};">[${escapeHtml(ev.timestamp)}] ${escapeHtml(ev.category)} • ${escapeHtml(ev.severity)}</strong>
+                <strong style="color:${ev.severity === "HIGH" ? "var(--accent-rose-text)" : ev.severity === "MEDIUM" ? "var(--accent-amber-text)" : "var(--accent-emerald-text)"};">[${escapeHtml(ev.timestamp)}] ${escapeHtml(ev.category)} • ${escapeHtml(ev.severity)}</strong>
                 <div style="color:var(--text-secondary);">${escapeHtml(ev.summary)}</div>
               </div>
             `).join("")}
@@ -3109,7 +3109,7 @@ const CyberModule = (() => {
       const roles = (data.roles || []).map(r => Array.isArray(r._pos) ? { title: r._pos[0], sub: r._pos[1], desc: r._pos[2] } : r);
       body.innerHTML = `
         <div class="grid-2">${(data.pillars || []).map(p => `
-          <div class="sample-box"><div style="font-weight:800;color:#0f766e;">${escapeHtml(p.title)}</div>
+          <div class="sample-box"><div style="font-weight:800;color:var(--accent-teal-text);">${escapeHtml(p.title)}</div>
           <div class="section-sub" style="margin-bottom:4px;">${escapeHtml(p.subtitle || "")}</div>
           <div style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(p.description || "")}</div></div>`).join("")}
         </div>
@@ -3261,8 +3261,8 @@ const CyberModule = (() => {
             return `<div class="sample-box" style="display:flex;flex-direction:column;gap:6px;">
               <div class="section-head"><div style="font-weight:700;">${escapeHtml(c.title)}</div><span class="diff-badge">${escapeHtml(c.category || c.level || "")}</span></div>
               <p style="font-size:0.76rem;color:var(--text-secondary);">${escapeHtml(c.summary || c.description || "")}</p>
-              ${Array.isArray(c.strengths) && c.strengths.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:#059669;">${c.strengths.map(x => `<li>✓ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
-              ${Array.isArray(c.pitfallsToAvoid) && c.pitfallsToAvoid.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:#D97706;">${c.pitfallsToAvoid.map(x => `<li>⚠ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+              ${Array.isArray(c.strengths) && c.strengths.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:var(--accent-emerald-text);">${c.strengths.map(x => `<li>✓ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+              ${Array.isArray(c.pitfallsToAvoid) && c.pitfallsToAvoid.length ? `<ul style="padding-left:16px;font-size:0.74rem;color:var(--accent-amber-text);">${c.pitfallsToAvoid.map(x => `<li>⚠ ${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
               ${c.sampleUsage ? `<pre class="code-pre">${escapeHtml(c.sampleUsage)}</pre>` : ""}
               <button class="btn ${cDone ? "btn-emerald" : "btn-outline"}" style="min-height:36px;font-size:0.75rem;" onclick="CyberModule.toggleCryptoDone('${escapeHtml(cId)}')" type="button">${cDone ? "✓ Crypto Complete" : "Mark Crypto Topic Complete"}</button>
             </div>`;
@@ -3530,7 +3530,7 @@ const CyberModule = (() => {
         ${curQ ? `
           <div class="card">
             <div class="section-head">
-              <strong style="color:#0F766E;font-size:0.84rem;">Question ${currentQuizIndex + 1} of ${filteredQs.length} • ${escapeHtml(curQ.topicTag || "General")}</strong>
+              <strong style="color:var(--accent-teal-text);font-size:0.84rem;">Question ${currentQuizIndex + 1} of ${filteredQs.length} • ${escapeHtml(curQ.topicTag || "General")}</strong>
               <span class="diff-badge">${escapeHtml(curQ.level || "")}</span>
             </div>
             <div style="font-weight:800;font-size:0.95rem;margin:6px 0;">${escapeHtml(curQ.question)}</div>
@@ -3655,7 +3655,7 @@ const CyberModule = (() => {
               <div style="display:flex;gap:6px;">
                 <button class="btn ${note.isPinned ? "btn-indigo" : "btn-outline"}" style="min-height:34px;font-size:0.74rem;" onclick="CyberModule.togglePinNote('${escapeHtml(note.id)}')" type="button">${note.isPinned ? "Unpin" : "📌 Pin"}</button>
                 <button class="btn btn-outline" style="min-height:34px;font-size:0.74rem;" onclick="CyberModule.editNote('${escapeHtml(note.id)}')" type="button">Edit</button>
-                <button class="btn btn-outline" style="min-height:34px;font-size:0.74rem;color:#E11D48;" onclick="CyberModule.deleteNote('${escapeHtml(note.id)}')" type="button">Delete</button>
+                <button class="btn btn-outline" style="min-height:34px;font-size:0.74rem;color:var(--accent-rose-text);" onclick="CyberModule.deleteNote('${escapeHtml(note.id)}')" type="button">Delete</button>
               </div>
             </div>
             <p style="font-size:0.82rem;color:var(--text-secondary);white-space:pre-wrap;margin-top:6px;">${escapeHtml(note.content || "")}</p>
@@ -3684,7 +3684,7 @@ const CyberModule = (() => {
       body.innerHTML = `
         <div class="card">
           <div class="section-head">
-            <div><div class="section-title" style="color:#0F766E;">Overall Cyber Security Mastery: ${p.overallPct}%</div><div class="section-sub">Best Quiz Score: ${p.bestQuizPct}% • Saved Study Notes: ${p.notesCount}</div></div>
+            <div><div class="section-title" style="color:var(--accent-teal-text);">Overall Cyber Security Mastery: ${p.overallPct}%</div><div class="section-sub">Best Quiz Score: ${p.bestQuizPct}% • Saved Study Notes: ${p.notesCount}</div></div>
             <button class="btn btn-outline" style="min-height:36px;" onclick="CyberModule.resetProgress()" type="button">Reset Cyber Progress</button>
           </div>
           <div class="progress-track"><div class="progress-fill" style="width:${p.overallPct}%;background:#0F766E;"></div></div>
