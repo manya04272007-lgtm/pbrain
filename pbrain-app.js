@@ -1947,11 +1947,15 @@ if (typeof window !== "undefined") {
       }
       if (appState.currentPage === "dsa" && typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState) {
         const dv = PBrainDsaViz.getState();
+        if (dv && dv.activeDsaTab === "lessons" && dv.lessonViewMode === "lesson" && PBrainDsaViz.backToLessonDirectory) {
+          PBrainDsaViz.backToLessonDirectory();
+          return;
+        }
         if (dv && dv.activeDsaTab === "visualizers" && dv.visualizerViewMode === "topic" && PBrainDsaViz.backToTopicDirectory) {
           PBrainDsaViz.backToTopicDirectory();
           return;
         }
-        if (dv && ["visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
+        if (dv && ["lessons", "visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
           PBrainDsaViz.setTab("home");
           return;
         }

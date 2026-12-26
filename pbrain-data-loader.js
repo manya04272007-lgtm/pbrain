@@ -94,6 +94,7 @@ const PBrainDataLoader = (() => {
       return loadJson(path);
     },
     loadDsa() { return loadJson("./data/dsa.json"); },
+    loadDsaLessons() { return loadJson("./data/dsa_lessons.json"); },
     loadCyber() { return loadJson("./data/cyber.json"); },
     loadQuizzes() { return loadJson("./data/quizzes.json"); },
     loadCareerInterview() { return loadJson("./data/career_interview.json"); },

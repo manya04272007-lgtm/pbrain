@@ -478,13 +478,14 @@
           </div>
         </section>
 
-        <!-- 4. DSA HUB SCREEN (15 Visualizers • 37 Problems • 13 Notes + Blind-75 • Graph Lab) -->
+        <!-- 4. DSA HUB SCREEN (100 Lessons • 15 Visualizers • 37 Problems • 13 Notes + Blind-75 • Graph Lab) -->
         <section class="page" id="page-dsa" aria-label="DSA Page">
           <div class="page-inner">
             <div class="card">
               <div class="section-head">
-                <div><div class="section-title">DSA Visual &amp; Practice Studio</div><div class="section-sub">15 Animated Topic Visualizers • 37 Practice Problems • 13 Notes &amp; Blind-75 (123 Qs)</div></div>
+                <div><div class="section-title">DSA Visual &amp; Practice Studio</div><div class="section-sub">100 Structured Lessons (14 Modules) • 15 Visualizers • 37 Practice • Blind-75 (123 Qs)</div></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-outline" onclick="PBrainDsaViz.setTab('lessons')" type="button">100 Lessons →</button>
                   <button class="btn btn-outline" onclick="PBrainDsaViz.setTab('practice')" type="button">DSA Practice (37) →</button>
                   <button class="btn btn-primary" onclick="PBrainDsaViz.setTab('graphlab')" type="button">Visual Graph Lab (5) →</button>
                 </div>
@@ -495,6 +496,10 @@
 
             <div id="dsa-tab-home" style="display:none;">
               <div id="dsaHomeHost"></div>
+            </div>
+
+            <div id="dsa-tab-lessons" style="display:none;">
+              <div id="dsaLessonsHost"></div>
             </div>
 
             <div id="dsa-tab-visualizers">

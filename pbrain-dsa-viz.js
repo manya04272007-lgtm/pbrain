@@ -566,9 +566,18 @@ const PBrainDsaViz = (() => {
   };
 
   // --- Interactive Browser Hub State & DOM Rendering ---
-  let activeDsaTab = "home"; // home | visualizers | practice | notes | graphlab
+  let activeDsaTab = "home"; // home | lessons | visualizers | practice | notes | graphlab
   let visualizerViewMode = "directory"; // directory | topic
   let vizDirSearch = "";
+  let lessonViewMode = "directory"; // directory | lesson
+  let activeLessonId = null;
+  let lessonModuleFilter = "ALL"; // ALL | 1..14
+  let lessonLevelFilter = "ALL"; // ALL | BEGINNER | INTERMEDIATE | ADVANCED
+  let lessonSearchQuery = "";
+  let lessonCodeLang = "c"; // c | cpp | java | python
+  let dsaLessonsDataset = null;
+  const lessonQuizChoiceById = {};
+  const lessonShowPracticeById = {};
   let activeTopicId = "ARRAYS";
   let activeMode = "Insert";
   let steps = buildSteps("ARRAYS", "Insert");
@@ -593,6 +602,7 @@ const PBrainDsaViz = (() => {
   function ensureDsaState() {
     if (typeof appState === "undefined") {
       return {
+        completedDsaLessonIds: [],
         completedDsaTopicIds: [],
         solvedDsaNumbers: [],
         completedDsaNotesTopicIds: [],
@@ -600,6 +610,7 @@ const PBrainDsaViz = (() => {
         bookmarkedDsaNotesQuestionIds: []
       };
     }
+    if (!Array.isArray(appState.completedDsaLessonIds)) appState.completedDsaLessonIds = [];
     if (!Array.isArray(appState.completedDsaTopicIds)) appState.completedDsaTopicIds = [];
     if (!Array.isArray(appState.solvedDsaNumbers)) appState.solvedDsaNumbers = [];
     if (!Array.isArray(appState.completedDsaNotesTopicIds)) appState.completedDsaNotesTopicIds = [];
@@ -651,19 +662,25 @@ const PBrainDsaViz = (() => {
     const host = document.getElementById("dsaProgressStripHost");
     if (!host) return;
     const st = ensureDsaState();
+    const totalLessons = (dsaLessonsDataset?.lessons || []).length || 100;
+    const lessonsDone = st.completedDsaLessonIds.length;
     const totalTopics = TOPIC_ORDER.length;
     const topicsDone = st.completedDsaTopicIds.length;
     const totalProblems = (dsaDataset?.practice || []).length || 37;
     const solvedCount = st.solvedDsaNumbers.length;
-    const masteryPct = Math.min(100, Math.round(((topicsDone / Math.max(1, totalTopics)) * 0.5 + (solvedCount / Math.max(1, totalProblems)) * 0.5) * 100));
+    const masteryPct = Math.min(100, Math.round((
+      (lessonsDone / Math.max(1, totalLessons)) * 0.45 +
+      (topicsDone / Math.max(1, totalTopics)) * 0.25 +
+      (solvedCount / Math.max(1, totalProblems)) * 0.30
+    ) * 100));
 
     host.innerHTML = `
       <div class="dsa-mastery-strip">
         <div class="section-head">
           <strong style="font-size:0.82rem;">DSA Mastery: ${masteryPct}% Complete</strong>
-          <span class="section-sub" style="font-weight:700;">Topics: ${topicsDone}/${totalTopics} • Solved: ${solvedCount}/${totalProblems}</span>
+          <span class="section-sub" style="font-weight:700;">Lessons: ${lessonsDone}/${totalLessons} • Visualizers: ${topicsDone}/${totalTopics} • Solved: ${solvedCount}/${totalProblems}</span>
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${masteryPct}%;background:linear-gradient(90deg,#1E3A8A,#1D4ED8);"></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${masteryPct}%;background:linear-gradient(90deg,#312E81,#4F46E5);"></div></div>
       </div>
     `;
   }
@@ -672,39 +689,50 @@ const PBrainDsaViz = (() => {
     const host = document.getElementById("dsaHomeHost");
     if (!host) return;
     const st = ensureDsaState();
+    const lessonsList = dsaLessonsDataset?.lessons || [];
+    const totalLessons = lessonsList.length || 100;
     const totalProblems = (dsaDataset?.practice || []).length || 37;
     const totalNotesTopics = (dsaDataset?.notesTopics || []).length || 13;
     const totalSheetQs = (dsaDataset?.notesQuestions || []).length || 123;
     const topicDocs = dsaDataset?.topics || [];
 
+    const nextLesson = lessonsList.find(l => !st.completedDsaLessonIds.includes(l.id)) || lessonsList[0];
     const nextTopic = TOPIC_ORDER.find(t => !st.completedDsaTopicIds.includes(t.id)) || TOPIC_ORDER[0];
-    const nextTopicLabel = nextTopic ? `Continue: ${nextTopic.label}` : "Explore Topics";
+    const nextLessonLabel = nextLesson ? `Continue Lesson #${nextLesson.number}` : `Start ${totalLessons} Lessons`;
 
     host.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        <div class="course-hero-banner" style="--hero-bg:#1E3A8A;--hero-bg-end:#1D4ED8;">
+        <div class="course-hero-banner" style="--hero-bg:#312E81;--hero-bg-end:#4F46E5;">
           <div class="course-hero-top">
-            <span class="course-hero-pill">Data Structures &amp; Algorithms • Full Course</span>
+            <span class="course-hero-pill">Data Structures &amp; Algorithms • 14 Modules</span>
             <span class="course-hero-emblem" aria-hidden="true">DSA</span>
           </div>
-          <h2 class="course-hero-title">Master DSA Visually &amp; Interactively</h2>
-          <p class="course-hero-sub">Step through ${TOPIC_ORDER.length} core structures, inspect Big-O time &amp; space complexity, practice ${totalProblems} graded problems, and study ${totalSheetQs} Blind-75 patterns.</p>
+          <h2 class="course-hero-title">Master DSA: ${totalLessons} Lessons + Live Visualizers</h2>
+          <p class="course-hero-sub">Progress through ${totalLessons} complete lessons across 14 modules with diagrams, C/C++/Java/Python code, practice Qs, MCQ quizzes, ${TOPIC_ORDER.length} animated visualizers, ${totalProblems} problems, and ${totalSheetQs} Blind-75 patterns.</p>
           <div class="course-hero-metrics">
-            <span class="course-hero-metric">${TOPIC_ORDER.length} Visual Topics</span>
+            <span class="course-hero-metric">${totalLessons} Lessons</span>
+            <span class="course-hero-metric">14 Modules</span>
+            <span class="course-hero-metric">${TOPIC_ORDER.length} Visualizers</span>
             <span class="course-hero-metric">${totalProblems} Problems</span>
-            <span class="course-hero-metric">${totalSheetQs} Sheet Patterns</span>
-            <span class="course-hero-metric">5 Graph Labs</span>
           </div>
           <div class="course-hero-cta-row">
-            <button class="course-continue-btn" onclick="PBrainDsaViz.openTopicVisualizer('${nextTopic.id}')" type="button">▶ ${escapeHtml(nextTopicLabel)}</button>
-            <button class="course-hero-ghost-btn" onclick="PBrainDsaViz.setTab('practice')" type="button">⚡ DSA Practice (${totalProblems})</button>
+            <button class="course-continue-btn" onclick="${nextLesson ? `PBrainDsaViz.openLesson('${escapeHtml(nextLesson.id)}')` : "PBrainDsaViz.setTab('lessons')"}" type="button">▶ ${escapeHtml(nextLessonLabel)}</button>
+            <button class="course-hero-ghost-btn" onclick="PBrainDsaViz.setTab('lessons')" type="button">📘 Browse All ${totalLessons} Lessons</button>
           </div>
         </div>
 
         <div class="course-section-heading"><span>Learning Workspace</span><span class="section-sub">Everything inside the DSA Course Hub</span></div>
         <div class="workspace-tiles-grid">
+          <button class="workspace-tile" onclick="PBrainDsaViz.setTab('lessons')" type="button">
+            <span class="workspace-tile-icon" style="background:#EEF2FF;color:#4F46E5;">📘</span>
+            <span class="workspace-tile-copy">
+              <strong class="workspace-tile-title">${totalLessons} Structured Lessons</strong>
+              <span class="workspace-tile-sub">${st.completedDsaLessonIds.length}/${totalLessons} done • 14 modules, quizzes &amp; 4-lang code</span>
+            </span>
+            <span class="workspace-tile-arrow">→</span>
+          </button>
           <button class="workspace-tile" onclick="PBrainDsaViz.openTopicVisualizer('${nextTopic.id}')" type="button">
-            <span class="workspace-tile-icon" style="background:#EFF6FF;color:#1D4ED8;">🎬</span>
+            <span class="workspace-tile-icon" style="background:#EEF2FF;color:#4338CA;">🎬</span>
             <span class="workspace-tile-copy">
               <strong class="workspace-tile-title">${TOPIC_ORDER.length} Visual Topics</strong>
               <span class="workspace-tile-sub">${st.completedDsaTopicIds.length}/${TOPIC_ORDER.length} studied • Interactive dry runs</span>
@@ -845,7 +873,322 @@ const PBrainDsaViz = (() => {
     if (!dsaDataset && typeof PBrainDataLoader !== "undefined") {
       try { dsaDataset = await PBrainDataLoader.loadDsa(); } catch (_) {}
     }
+    if (!dsaLessonsDataset && typeof PBrainDataLoader !== "undefined" && typeof PBrainDataLoader.loadDsaLessons === "function") {
+      try { dsaLessonsDataset = await PBrainDataLoader.loadDsaLessons(); } catch (_) {}
+    }
     return dsaDataset;
+  }
+
+  function getDsaModulesMeta(lessons) {
+    const map = new Map();
+    lessons.forEach(l => {
+      if (!map.has(l.moduleNumber)) {
+        map.set(l.moduleNumber, { number: l.moduleNumber, name: l.module, count: 0 });
+      }
+      map.get(l.moduleNumber).count++;
+    });
+    return Array.from(map.values()).sort((a, b) => a.number - b.number);
+  }
+
+  function filterDsaLessons(lessons) {
+    const q = lessonSearchQuery.trim().toLowerCase();
+    return lessons.filter(l => {
+      if (lessonModuleFilter !== "ALL" && String(l.moduleNumber) !== String(lessonModuleFilter)) return false;
+      if (lessonLevelFilter !== "ALL" && String(l.level || "").toUpperCase() !== String(lessonLevelFilter).toUpperCase()) return false;
+      if (q) {
+        const hay = `${l.number} ${l.title} ${l.module} ${l.summary} ${(l.keyConcepts || []).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderLessonDetailHtml(lesson, allLessons, st) {
+    const idx = allLessons.findIndex(x => x.id === lesson.id);
+    const prevLesson = idx > 0 ? allLessons[idx - 1] : null;
+    const nextLesson = idx >= 0 && idx < allLessons.length - 1 ? allLessons[idx + 1] : null;
+    const isDone = st.completedDsaLessonIds.includes(lesson.id);
+    const chosenQuiz = lessonQuizChoiceById[lesson.id];
+    const hasQuizChoice = chosenQuiz !== undefined && chosenQuiz !== null;
+    const showAns = !!lessonShowPracticeById[lesson.id];
+    const codeText = (lesson.codeExamples && lesson.codeExamples[lessonCodeLang]) || "";
+    const langLabels = { c: "C", cpp: "C++", java: "Java", python: "Python" };
+    const vizMeta = TOPIC_ORDER.find(t => t.id === lesson.visualizerTopicId);
+
+    const practiceHtml = (lesson.practiceQuestions || []).map((pq, pIdx) => `
+      <div class="dsa-l-qa-item">
+        <div class="dsa-l-qa-q"><strong>Q${pIdx + 1}:</strong> ${escapeHtml(pq.question)}</div>
+        ${showAns ? `<div class="dsa-l-qa-a"><strong>Answer:</strong> ${escapeHtml(pq.answer)}</div>` : ""}
+      </div>
+    `).join("");
+
+    const quizHtml = lesson.quiz ? `
+      <div class="dsa-l-section-card" data-testid="dsa_lesson_quiz">
+        <div class="dsa-l-sec-head">
+          <h3>Knowledge Check Quiz</h3>
+          <span class="diff-badge ${hasQuizChoice ? (chosenQuiz === lesson.quiz.correctIndex ? "done" : "") : ""}">
+            ${hasQuizChoice ? (chosenQuiz === lesson.quiz.correctIndex ? "✓ Correct!" : "Try Again") : "1 Question"}
+          </span>
+        </div>
+        <p class="dsa-l-quiz-q">${escapeHtml(lesson.quiz.question)}</p>
+        <div class="dsa-l-quiz-options">
+          ${(lesson.quiz.options || []).map((opt, oIdx) => {
+            const selected = hasQuizChoice && chosenQuiz === oIdx;
+            const isCorrect = oIdx === lesson.quiz.correctIndex;
+            const cls = hasQuizChoice
+              ? (isCorrect ? "is-correct" : (selected ? "is-wrong" : ""))
+              : "";
+            return `<button class="dsa-l-quiz-opt ${cls}" data-testid="dsa_quiz_opt_${oIdx}" onclick="PBrainDsaViz.selectLessonQuizAnswer('${escapeHtml(lesson.id)}', ${oIdx})" type="button">
+              <span class="dsa-l-quiz-letter">${String.fromCharCode(65 + oIdx)}</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        ${hasQuizChoice ? `
+          <div class="dsa-l-quiz-feedback ${chosenQuiz === lesson.quiz.correctIndex ? "ok" : "warn"}">
+            <strong>${chosenQuiz === lesson.quiz.correctIndex ? "Correct!" : "Not quite."}</strong>
+            ${escapeHtml(lesson.quiz.explanation || "")}
+          </div>` : ""}
+      </div>` : "";
+
+    return `
+      <div class="dsa-l-detail-shell" data-testid="dsa_lesson_detail_${escapeHtml(lesson.id)}">
+        <div class="dsa-l-detail-topbar">
+          <button class="btn btn-outline" data-testid="dsa_lesson_back_btn" onclick="PBrainDsaViz.backToLessonDirectory()" type="button">← Back to ${allLessons.length} Lessons</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${vizMeta ? `<button class="btn btn-outline" onclick="PBrainDsaViz.openTopicVisualizer('${escapeHtml(vizMeta.id)}')" type="button">🎬 Open ${escapeHtml(vizMeta.label)} Visualizer</button>` : ""}
+            <button class="btn ${isDone ? "btn-emerald" : "btn-primary"}" data-testid="dsa_lesson_complete_btn" onclick="PBrainDsaViz.toggleLessonCompleted('${escapeHtml(lesson.id)}')" type="button">${isDone ? "✓ Completed" : "Mark Complete"}</button>
+          </div>
+        </div>
+
+        <div class="dsa-l-hero-card">
+          <div class="dsa-l-meta-row">
+            <span class="dsa-l-pill">Module ${lesson.moduleNumber} • ${escapeHtml(lesson.module)}</span>
+            <span class="dsa-l-pill">Lesson #${lesson.number} of ${allLessons.length}</span>
+            <span class="dsa-l-pill level-${escapeHtml(String(lesson.level || "BEGINNER").toLowerCase())}">${escapeHtml(lesson.level || "BEGINNER")}</span>
+          </div>
+          <h2 class="dsa-l-title">${escapeHtml(lesson.title)}</h2>
+          <p class="dsa-l-summary">${escapeHtml(lesson.summary)}</p>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <h3>1. Beginner-Friendly Explanation &amp; Concept Breakdown</h3>
+          <p class="dsa-l-body">${escapeHtml(lesson.detailedExplanation)}</p>
+          <ul class="dsa-detail-bullets">${(lesson.keyConcepts || []).map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <div class="dsa-l-sec-head">
+            <h3>2. Visual Illustration &amp; Interactive Diagram</h3>
+            ${vizMeta ? `<button class="top-pill-btn accent" onclick="PBrainDsaViz.openTopicVisualizer('${escapeHtml(vizMeta.id)}')" type="button">Launch Live ${escapeHtml(vizMeta.label)} Visualizer →</button>` : ""}
+          </div>
+          <pre class="dsa-l-diagram">${escapeHtml(lesson.diagramAscii)}</pre>
+          <p class="section-sub" style="margin-top:6px;">${escapeHtml(lesson.diagramCaption || "")}</p>
+        </div>
+
+        <div class="dsa-l-grid-2">
+          <div class="dsa-l-section-card">
+            <h3>3. Real-World Examples</h3>
+            <ul class="dsa-detail-bullets">${(lesson.realWorldExamples || []).map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul>
+          </div>
+          <div class="dsa-l-section-card">
+            <h3>4. Algorithm Steps</h3>
+            <ol class="dsa-l-steps">${(lesson.algorithmSteps || []).map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+          </div>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <h3>5. Pseudocode</h3>
+          <pre class="dsa-l-code">${escapeHtml(lesson.pseudocode)}</pre>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <div class="dsa-l-sec-head">
+            <h3>6. Working Code Examples</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${["c", "cpp", "java", "python"].map(lg => `<button class="chip ${lessonCodeLang === lg ? "active" : ""}" onclick="PBrainDsaViz.setLessonCodeLang('${lg}')" type="button">${langLabels[lg]}</button>`).join("")}
+              <button class="top-pill-btn accent" onclick="PBrainDsaViz.openLessonCodeInCompiler('${escapeHtml(lesson.id)}')" type="button">▶ Open in Compiler</button>
+            </div>
+          </div>
+          <pre class="dsa-l-code">${escapeHtml(codeText)}</pre>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <h3>7. Step-by-Step Code Explanation</h3>
+          <ol class="dsa-l-steps">${(lesson.codeExplanation || []).map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <h3>8. Time &amp; Space Complexity</h3>
+          <div class="dsa-l-complexity-row">
+            <div class="dsa-l-cx-box">
+              <span class="dsa-l-cx-label">Time Complexity</span>
+              <strong class="dsa-l-cx-val">${escapeHtml(lesson.timeComplexity)}</strong>
+            </div>
+            <div class="dsa-l-cx-box">
+              <span class="dsa-l-cx-label">Space Complexity</span>
+              <strong class="dsa-l-cx-val">${escapeHtml(lesson.spaceComplexity)}</strong>
+            </div>
+          </div>
+          ${lesson.complexityNote ? `<p class="section-sub" style="margin-top:8px;">${escapeHtml(lesson.complexityNote)}</p>` : ""}
+        </div>
+
+        <div class="dsa-l-grid-2">
+          <div class="dsa-l-section-card">
+            <h3>9. Common Mistakes</h3>
+            <ul class="dsa-detail-bullets">${(lesson.commonMistakes || []).map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>
+          </div>
+          <div class="dsa-l-section-card">
+            <h3>10. Key Points to Remember</h3>
+            <ul class="dsa-detail-bullets">${(lesson.keyPoints || []).map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>
+          </div>
+        </div>
+
+        <div class="dsa-l-section-card">
+          <div class="dsa-l-sec-head">
+            <h3>11. Practice Questions (${(lesson.practiceQuestions || []).length})</h3>
+            <button class="top-pill-btn" onclick="PBrainDsaViz.toggleLessonPracticeAnswers('${escapeHtml(lesson.id)}')" type="button">${showAns ? "Hide Answers" : "Show Answers"}</button>
+          </div>
+          ${practiceHtml}
+        </div>
+
+        ${quizHtml}
+
+        <div class="dsa-l-nav-footer">
+          <button class="btn btn-outline" ${prevLesson ? "" : "disabled"} onclick="${prevLesson ? `PBrainDsaViz.openLesson('${escapeHtml(prevLesson.id)}')` : ""}" type="button">← ${prevLesson ? `Lesson #${prevLesson.number}` : "Start"}</button>
+          <button class="btn ${isDone ? "btn-emerald" : "btn-primary"}" onclick="PBrainDsaViz.toggleLessonCompleted('${escapeHtml(lesson.id)}')" type="button">${isDone ? "✓ Completed" : "Mark Complete"}</button>
+          <button class="btn btn-outline" ${nextLesson ? "" : "disabled"} onclick="${nextLesson ? `PBrainDsaViz.openLesson('${escapeHtml(nextLesson.id)}')` : ""}" type="button">${nextLesson ? `Lesson #${nextLesson.number}` : "Finished"} →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLessonsPanel() {
+    const el = document.getElementById("dsaLessonsHost");
+    if (!el) return;
+    const st = ensureDsaState();
+    const lessons = dsaLessonsDataset?.lessons || [];
+    if (!lessons.length) {
+      el.innerHTML = `<div class="card"><div class="section-title">Loading 100 DSA Lessons...</div><p class="section-sub">Preparing all 14 modules, code examples, diagrams, and quizzes.</p></div>`;
+      return;
+    }
+
+    if (lessonViewMode === "lesson" && activeLessonId) {
+      const activeLesson = lessons.find(x => x.id === activeLessonId) || lessons[0];
+      el.innerHTML = renderLessonDetailHtml(activeLesson, lessons, st);
+      return;
+    }
+
+    const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+    const focusId = activeEl && activeEl.id ? activeEl.id : null;
+    const focusSelStart = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+
+    const modules = getDsaModulesMeta(lessons);
+    const filtered = filterDsaLessons(lessons);
+    const doneCount = st.completedDsaLessonIds.length;
+    const hasFilter = lessonModuleFilter !== "ALL" || lessonLevelFilter !== "ALL" || !!lessonSearchQuery.trim();
+    const useArt = typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderLessonCardHtml && PBrainCLessonArt.renderSectionHeroHtml;
+
+    const moduleChipsHtml = `
+      <div class="dsa-l-module-strip" role="tablist" aria-label="DSA Lesson Modules">
+        <button class="chip ${lessonModuleFilter === "ALL" ? "active" : ""}" data-testid="dsa_mod_chip_ALL" onclick="PBrainDsaViz.setLessonModuleFilter('ALL')" type="button">All Modules (${lessons.length})</button>
+        ${modules.map(m => `
+          <button class="chip ${String(lessonModuleFilter) === String(m.number) ? "active" : ""}" data-testid="dsa_mod_chip_${m.number}" onclick="PBrainDsaViz.setLessonModuleFilter('${m.number}')" type="button">${m.number}. ${escapeHtml(m.name)} (${m.count})</button>
+        `).join("")}
+      </div>`;
+
+    const levelBarHtml = `
+      <div class="dsa-l-filter-row">
+        <div class="chip-row">
+          ${[
+            { k: "ALL", label: "All Levels" },
+            { k: "BEGINNER", label: "Beginner" },
+            { k: "INTERMEDIATE", label: "Intermediate" },
+            { k: "ADVANCED", label: "Advanced" }
+          ].map(lv => `<button class="c-lvl-pill ${lessonLevelFilter === lv.k ? "active" : ""}" data-testid="dsa_lvl_pill_${lv.k}" onclick="PBrainDsaViz.setLessonLevelFilter('${lv.k}')" type="button">${lv.label}</button>`).join("")}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="diff-badge done">${doneCount}/${lessons.length} Completed</span>
+          ${hasFilter ? `<button class="top-pill-btn" data-testid="dsa_lessons_reset_btn" onclick="PBrainDsaViz.resetLessonFilters()" type="button">Reset Filters</button>` : ""}
+        </div>
+      </div>`;
+
+    const cardsHtml = filtered.length
+      ? (useArt
+          ? `<div class="c-lesson-cards-grid" data-testid="dsa_lessons_directory">
+              ${filtered.map(l => {
+                const done = st.completedDsaLessonIds.includes(l.id);
+                return PBrainCLessonArt.renderLessonCardHtml({
+                  courseKey: "dsa",
+                  item: { id: l.id, title: l.title, topicName: l.module },
+                  idx: Math.max(0, l.number - 1),
+                  accent: "#4F46E5",
+                  badgeText: `MOD ${l.moduleNumber} • #${l.number} • ${l.level}`,
+                  title: l.title,
+                  isDone: done,
+                  dataTestId: `dsa_lesson_card_${l.id}`,
+                  dataId: l.id,
+                  onClick: `PBrainDsaViz.openLesson('${escapeHtml(l.id)}')`
+                });
+              }).join("")}
+            </div>`
+          : `<div class="topics-directory-grid" data-testid="dsa_lessons_directory">
+              ${filtered.map(l => {
+                const done = st.completedDsaLessonIds.includes(l.id);
+                return `<button class="topic-directory-card ${done ? "is-done" : ""}" data-testid="dsa_lesson_card_${escapeHtml(l.id)}" onclick="PBrainDsaViz.openLesson('${escapeHtml(l.id)}')" type="button">
+                  <div class="topic-dir-card-top">
+                    <span class="topic-dir-num" style="background:${done ? "#059669" : "#4F46E5"};">#${l.number}</span>
+                    <span class="diff-badge ${done ? "done" : ""}">${done ? "✓ Done" : escapeHtml(l.level)}</span>
+                  </div>
+                  <div class="topic-dir-title">${escapeHtml(l.title)}</div>
+                  <div class="topic-dir-preview">${escapeHtml(l.summary)}</div>
+                </button>`;
+              }).join("")}
+            </div>`)
+      : `<div class="card">
+          <div class="section-title">No Matching DSA Lessons</div>
+          <p class="section-sub">Adjust your search, module, or difficulty filter to explore all ${lessons.length} lessons.</p>
+          <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainDsaViz.resetLessonFilters()" type="button">Reset Filters</button>
+        </div>`;
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${useArt
+          ? PBrainCLessonArt.renderSectionHeroHtml({
+              testId: "dsa_100_lessons_header",
+              badgeText: "DSA • 14 MODULES",
+              heading: `Data Structures & Algorithms – ${lessons.length} Lessons`,
+              subtitle: `${hasFilter ? `Showing ${filtered.length} of ${lessons.length} lessons • ` : ""}Complete curriculum with diagrams, C/C++/Java/Python code, quizzes & live visualizers (${doneCount}/${lessons.length} completed)`,
+              searchId: "dsaLessonSearchInput",
+              searchName: "pbrain_dsa_100_lesson_search",
+              searchValue: lessonSearchQuery,
+              searchPlaceholder: `Search ${lessons.length} DSA lessons...`,
+              onSearch: "PBrainDsaViz.setLessonSearch(this.value)",
+              hasFilter,
+              onReset: "PBrainDsaViz.resetLessonFilters()"
+            })
+          : `<div class="card">
+              <div class="section-title">Data Structures &amp; Algorithms – ${lessons.length} Lessons</div>
+              <input class="search-input" id="dsaLessonSearchInput" value="${escapeHtml(lessonSearchQuery)}" placeholder="Search ${lessons.length} DSA lessons..." oninput="PBrainDsaViz.setLessonSearch(this.value)" />
+            </div>`}
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          ${moduleChipsHtml}
+          ${levelBarHtml}
+        </div>
+        ${cardsHtml}
+        <div class="c-lessons-footer-bar">
+          <span class="c-lessons-range-pill">${filtered.length ? `1–${filtered.length} of ${lessons.length}` : `0 of ${lessons.length}`}</span>
+        </div>
+      </div>
+    `;
+
+    if (focusId === "dsaLessonSearchInput") {
+      const inp = document.getElementById("dsaLessonSearchInput");
+      if (inp) {
+        inp.focus();
+        if (focusSelStart !== null && typeof inp.setSelectionRange === "function") inp.setSelectionRange(focusSelStart, focusSelStart);
+      }
+    }
   }
 
   function renderBullets(items) {
@@ -1406,21 +1749,24 @@ const PBrainDsaViz = (() => {
 
   function renderHub() {
     renderProgressStrip();
+    const lessonsCount = (dsaLessonsDataset?.lessons || []).length || 100;
     const tabsEl = document.getElementById("dsaHubTabs");
     if (tabsEl) {
       tabsEl.innerHTML = [
         { id: "home", label: "Home" },
+        { id: "lessons", label: `${lessonsCount} Lessons` },
         { id: "visualizers", label: "15 Visualizers" },
         { id: "practice", label: "37 DSA Practice" },
         { id: "notes", label: "Notes (13) & Blind75 (123)" },
         { id: "graphlab", label: "Java Graph Lab (5)" }
       ].map(t => `<button class="chip ${activeDsaTab === t.id ? "active" : ""}" onclick="PBrainDsaViz.setTab('${t.id}')" type="button">${t.label}</button>`).join("");
     }
-    ["home", "visualizers", "practice", "notes"].forEach(id => {
+    ["home", "lessons", "visualizers", "practice", "notes"].forEach(id => {
       const host = document.getElementById(`dsa-tab-${id}`);
       if (host) host.style.display = activeDsaTab === id ? "block" : "none";
     });
     if (activeDsaTab === "home") renderHomePanel();
+    if (activeDsaTab === "lessons") renderLessonsPanel();
     if (activeDsaTab === "visualizers") renderVisualizerPanel();
     if (activeDsaTab === "notes") renderNotesPanel();
     if (activeDsaTab === "practice" && typeof renderDsaPage === "function") renderDsaPage(dsaDataset?.practice);
@@ -1436,21 +1782,107 @@ const PBrainDsaViz = (() => {
       stopPlay();
       activeDsaTab = "home";
       visualizerViewMode = "directory";
+      lessonViewMode = "directory";
       await ensureDataset();
       renderHub();
       notifyDsaRouteSync();
     },
     getDataset: () => dsaDataset,
-    getState: () => ({ activeDsaTab, visualizerViewMode, activeTopicId, activeMode, activeNoteTopicId }),
+    getLessonsDataset: () => dsaLessonsDataset,
+    getState: () => ({
+      activeDsaTab,
+      lessonViewMode,
+      activeLessonId,
+      lessonModuleFilter,
+      lessonLevelFilter,
+      visualizerViewMode,
+      activeTopicId,
+      activeMode,
+      activeNoteTopicId
+    }),
     setTab(t, showDirectory) {
       if (t === "graphlab") { stopPlay(); navigateTo("java-algorithms"); return; }
-      activeDsaTab = ["home", "visualizers", "practice", "notes"].includes(t) ? t : "home";
+      activeDsaTab = ["home", "lessons", "visualizers", "practice", "notes"].includes(t) ? t : "home";
+      if (activeDsaTab === "lessons" && showDirectory !== false) {
+        lessonViewMode = "directory";
+      }
       if (activeDsaTab === "visualizers" && showDirectory !== false) {
         visualizerViewMode = "directory";
       }
       stopPlay();
       renderHub();
       notifyDsaRouteSync();
+    },
+    openLesson(id) {
+      stopPlay();
+      const lessons = dsaLessonsDataset?.lessons || [];
+      const found = lessons.find(l => l.id === id) || lessons[0];
+      if (!found) return;
+      activeLessonId = found.id;
+      lessonViewMode = "lesson";
+      activeDsaTab = "lessons";
+      const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+      if (vp) vp.scrollTop = 0;
+      renderHub();
+      notifyDsaRouteSync();
+    },
+    backToLessonDirectory() {
+      stopPlay();
+      activeDsaTab = "lessons";
+      lessonViewMode = "directory";
+      const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+      if (vp) vp.scrollTop = 0;
+      renderHub();
+      notifyDsaRouteSync();
+    },
+    setLessonModuleFilter(mod) {
+      lessonModuleFilter = mod === undefined || mod === null ? "ALL" : String(mod);
+      renderLessonsPanel();
+    },
+    setLessonLevelFilter(lvl) {
+      lessonLevelFilter = lvl ? String(lvl).toUpperCase() : "ALL";
+      renderLessonsPanel();
+    },
+    setLessonSearch(q) {
+      lessonSearchQuery = q || "";
+      renderLessonsPanel();
+    },
+    resetLessonFilters() {
+      lessonModuleFilter = "ALL";
+      lessonLevelFilter = "ALL";
+      lessonSearchQuery = "";
+      renderLessonsPanel();
+    },
+    setLessonCodeLang(lg) {
+      lessonCodeLang = ["c", "cpp", "java", "python"].includes(lg) ? lg : "c";
+      renderLessonsPanel();
+    },
+    openLessonCodeInCompiler(id) {
+      const lesson = (dsaLessonsDataset?.lessons || []).find(l => l.id === id);
+      const code = lesson?.codeExamples?.[lessonCodeLang];
+      if (code && typeof openCompilerWithCode === "function") {
+        openCompilerWithCode(lessonCodeLang, code, "");
+      }
+    },
+    selectLessonQuizAnswer(id, optionIdx) {
+      lessonQuizChoiceById[id] = Number(optionIdx);
+      renderLessonsPanel();
+    },
+    toggleLessonPracticeAnswers(id) {
+      lessonShowPracticeById[id] = !lessonShowPracticeById[id];
+      renderLessonsPanel();
+    },
+    toggleLessonCompleted(id) {
+      const st = ensureDsaState();
+      if (st.completedDsaLessonIds.includes(id)) {
+        st.completedDsaLessonIds = st.completedDsaLessonIds.filter(x => x !== id);
+      } else {
+        st.completedDsaLessonIds.push(id);
+        if (typeof recordActivity === "function") recordActivity(`Completed DSA Lesson: ${id}`);
+      }
+      if (typeof saveAppState === "function") saveAppState();
+      renderProgressStrip();
+      renderLessonsPanel();
     },
     setVizDirSearch(q) {
       vizDirSearch = q || "";
