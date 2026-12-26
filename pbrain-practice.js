@@ -915,7 +915,9 @@ const PBrainPractice = (() => {
     state.courseSubFilter = "ALL";
     state.activeCodeTab = 0;
     state.requestedProblemId = options.problemId || null;
-    if (options.mode && ["coding_problems", "find_the_bug", "guess_the_output"].includes(options.mode)) {
+    if (resolved === "cyber_security") {
+      state.mode = "coding_problems";
+    } else if (options.mode && ["coding_problems", "find_the_bug", "guess_the_output"].includes(options.mode)) {
       state.mode = options.mode;
     } else if (options.keepMode !== true) {
       state.mode = "coding_problems";
@@ -939,7 +941,11 @@ const PBrainPractice = (() => {
   }
 
   function setMode(modeId) {
-    state.mode = ["coding_problems", "find_the_bug", "guess_the_output"].includes(modeId) ? modeId : "coding_problems";
+    if (state.activeCourseId === "cyber_security") {
+      state.mode = "coding_problems";
+    } else {
+      state.mode = ["coding_problems", "find_the_bug", "guess_the_output"].includes(modeId) ? modeId : "coding_problems";
+    }
     render();
     if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
   }
@@ -1407,7 +1413,7 @@ const PBrainPractice = (() => {
           <div class="section-head" style="flex-wrap:wrap;gap:8px;">
             <div>
               <div class="section-title">${state.activeCourseId === "all" ? "Course Practice Switcher (14 Courses)" : `${escapeHtml(courseMeta.label)} — Dedicated Practice Zone`}</div>
-              <div class="section-sub">${escapeHtml(courseMeta.desc)} • ${allProbs.length} exercises (${solvedCount} solved) • ${bugCount} bug hunts • ${outCount} output drills</div>
+              <div class="section-sub">${escapeHtml(courseMeta.desc)} • ${allProbs.length} exercises (${solvedCount} solved)${state.activeCourseId === "cyber_security" ? "" : ` • ${bugCount} bug hunts • ${outCount} output drills`}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               ${state.activeCourseId !== "all" ? `<button class="btn btn-outline" style="min-height:36px;" onclick="PBrainPractice.selectCourse('all')" type="button">Show All Courses</button>` : ""}
@@ -1426,11 +1432,13 @@ const PBrainPractice = (() => {
 
     const dsaCount = (state.dsaData && Array.isArray(state.dsaData.practice) && state.dsaData.practice.length) ? state.dsaData.practice.length : 37;
     const langsCount = getOrderedLanguages().length || 14;
-    const modes = [
-      { id: "coding_problems", label: "Coding Problems" },
-      { id: "find_the_bug", label: "Find the Bug" },
-      { id: "guess_the_output", label: "Guess the Output" }
-    ];
+    const modes = state.activeCourseId === "cyber_security"
+      ? [{ id: "coding_problems", label: "Coding Problems" }]
+      : [
+          { id: "coding_problems", label: "Coding Problems" },
+          { id: "find_the_bug", label: "Find the Bug" },
+          { id: "guess_the_output", label: "Guess the Output" }
+        ];
 
     const modeStripEl = document.getElementById("practiceModeChips");
     if (modeStripEl) {
@@ -1477,6 +1485,8 @@ const PBrainPractice = (() => {
             <span class="practice-dsa-banner-arrow" style="color:#d97706;" aria-hidden="true">→</span>
           </button>
         `;
+      } else if (state.activeCourseId === "cyber_security") {
+        bugBannerEl.innerHTML = "";
       }
     }
 
@@ -1494,6 +1504,8 @@ const PBrainPractice = (() => {
             <span class="practice-dsa-banner-arrow" style="color:#7c3aed;" aria-hidden="true">→</span>
           </button>
         `;
+      } else if (state.activeCourseId === "cyber_security") {
+        outBannerEl.innerHTML = "";
       }
     }
   }
@@ -1923,6 +1935,9 @@ const PBrainPractice = (() => {
       return;
     }
 
+    if (state.activeCourseId === "cyber_security" && state.mode !== "coding_problems") {
+      state.mode = "coding_problems";
+    }
     if (state.mode === "coding_problems") {
       container.innerHTML = renderCodingProblemsMode();
       bindCodeEditorEvents();
