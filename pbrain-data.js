@@ -34,7 +34,7 @@ const TRACKS = [
     id: "lang_html_css", title: "HTML & CSS", short: "Web", category: "Languages", androidCategory: "Languages", level: "Basic", tag: "Frontend",
     lessons: 106, color: "#E11D48", langKey: "html", dataFile: "html_css",
     subtitle: "Semantic Web Pages, Flexbox, Grid & Responsive Design",
-    summary: "106 HTML5 & CSS3 lessons with live browser previews, 125 programs, 10 projects, 210 quizzes & 200 interviews.",
+    summary: "106 HTML5 & CSS3 lessons with live browser previews, 125 programs & 210 quizzes.",
     sampleCode: '<div style="padding:16px;border-radius:14px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;font-family:sans-serif;">\n  <h2 style="margin:0 0 6px;">Welcome to PBrain!</h2>\n  <p style="margin:0;">Edit HTML/CSS in the Compiler for live rendering.</p>\n</div>'
   },
   {

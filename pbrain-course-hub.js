@@ -295,6 +295,11 @@ const PBrainCourseHub = (() => {
     return !JAVA_HIDDEN_TABS.has(tabId);
   }
 
+  const HTML_CSS_HIDDEN_TABS = new Set(["projects", "interviews"]);
+  function isHtmlCssTabAllowed(tabId) {
+    return !HTML_CSS_HIDDEN_TABS.has(tabId);
+  }
+
   function normalizeLevel(raw) {
     const u = String(raw || "").toUpperCase();
     if (u.includes("EXPERT")) return "EXPERT";
@@ -868,6 +873,8 @@ const PBrainCourseHub = (() => {
     // 1. Colored Course Hero Banner
     const isC = trackMeta.id === "lang_c";
     const isJavaHome = trackMeta.id === "lang_java";
+    const isHtmlCssHome = trackMeta.id === "lang_html_css";
+    const hideProjIvHome = isJavaHome || isHtmlCssHome;
     const heroMetrics = isC
       ? [
           lessons.length ? `${lessons.length} Lessons` : "",
@@ -876,7 +883,7 @@ const PBrainCourseHub = (() => {
       : [
           lessons.length ? `${lessons.length} Lessons` : "",
           programs.length ? `${programs.length} Programs` : "",
-          !isJavaHome && projects.length ? `${projects.length} Projects` : "",
+          !hideProjIvHome && projects.length ? `${projects.length} Projects` : "",
           quizzes.length ? `${quizzes.length} Quizzes` : "",
           coursePracticeList.length ? `${coursePracticeList.length} Practice` : ""
         ].filter(Boolean);
@@ -937,7 +944,7 @@ const PBrainCourseHub = (() => {
       if (tests.length) {
         tiles.push({ title: `Module Tests (${tests.length})`, sub: "MCQs, fill-in-blank & coding drills", icon: "📝", color: accent, action: "PBrainCourseHub.setTab('tests')" });
       }
-      if (!isJavaHome && projects.length) {
+      if (!hideProjIvHome && projects.length) {
         tiles.push({ title: `Mini-Projects (${projects.length})`, sub: "Guided end-to-end builds & checklists", icon: "🚀", color: accent, action: "PBrainCourseHub.setTab('projects')" });
       }
       if (quizzes.length) {
@@ -950,7 +957,7 @@ const PBrainCourseHub = (() => {
         }
         return sum;
       }, 0);
-      if (!isJavaHome && (interviews.length || mappedIvCats.length)) {
+      if (!hideProjIvHome && (interviews.length || mappedIvCats.length)) {
         const ivCountLabel = mappedIvTotal > 0 ? `${mappedIvTotal} MCQs` : (interviews.length ? `${interviews.length}` : "Practice");
         const ivSub = mappedIvTotal > 0
           ? `${mappedIvTotal} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
@@ -2892,7 +2899,9 @@ const PBrainCourseHub = (() => {
     if (programs.length) tabs.push({ id: "programs", label: `Programs (${programs.length})` });
     if (!isC) {
       const isJavaCourse = trackMeta.id === "lang_java";
-      if (!isJavaCourse && projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
+      const isHtmlCssCourse = trackMeta.id === "lang_html_css";
+      const hideProjIvTab = isJavaCourse || isHtmlCssCourse;
+      if (!hideProjIvTab && projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
       if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice (${coursePracticeList.length})` });
       const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
       const mappedIvTotal = mappedIvCats.reduce((sum, catId) => {
@@ -2902,7 +2911,7 @@ const PBrainCourseHub = (() => {
         return sum;
       }, 0);
       if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
-      if (!isJavaCourse && (interviews.length || mappedIvCats.length)) {
+      if (!hideProjIvTab && (interviews.length || mappedIvCats.length)) {
         const ivTabCount = mappedIvTotal > 0 ? `${mappedIvTotal}` : (interviews.length ? `${interviews.length}` : "");
         tabs.push({ id: "interviews", label: ivTabCount ? `Interview Q&A (${ivTabCount})` : "Interview Q&A" });
       }
@@ -2922,6 +2931,7 @@ const PBrainCourseHub = (() => {
     const coursePct = totalLessonsCount > 0 ? Math.min(100, Math.round((doneLessonsCount / totalLessonsCount) * 100)) : 0;
 
     const isJava = trackMeta.id === "lang_java";
+    const hideProjIvStats = isJava || trackMeta.id === "lang_html_css";
     const statsRowHtml = isC
       ? `${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
          ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}`
@@ -2931,10 +2941,10 @@ const PBrainCourseHub = (() => {
          ${rVizExamples.length ? `<span>📈 ${rVizExamples.length} Graph Labs</span>` : ""}
          ${commands.length ? `<span>⌘ ${commands.length} Commands</span>` : ""}
          ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}
-         ${!isJava && projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
+         ${!hideProjIvStats && projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
          ${tests.length ? `<span>📝 ${tests.length} Tests</span>` : ""}
          ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
-         ${!isJava && interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
+         ${!hideProjIvStats && interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
 
     const isCpp = trackMeta.id === "lang_cpp";
     const hideChromeForCDetail = (activeSubTab === "lessons" && topicViewOpen) || (activeSubTab === "programs" && cProgramViewOpen);
@@ -3661,6 +3671,12 @@ const PBrainCourseHub = (() => {
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
+      } else if (t.id === "lang_html_css") {
+        if (explicitTab === "lesson") activeSubTab = "lessons";
+        else if (explicitTab && isHtmlCssTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        else if (initialFilter === "__practice__") activeSubTab = "practice";
+        else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
+        else activeSubTab = "home";
       } else {
         if (explicitTab === "lesson") activeSubTab = "lessons";
         else if (explicitTab) activeSubTab = explicitTab;
@@ -3744,6 +3760,9 @@ const PBrainCourseHub = (() => {
         nextTab = "home";
       }
       if (trackMeta && trackMeta.id === "lang_java" && !isJavaTabAllowed(nextTab)) {
+        nextTab = "home";
+      }
+      if (trackMeta && trackMeta.id === "lang_html_css" && !isHtmlCssTabAllowed(nextTab)) {
         nextTab = "home";
       }
       activeSubTab = nextTab;
