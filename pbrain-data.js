@@ -81,9 +81,9 @@ const TRACKS = [
   },
   {
     id: "cyber_security", title: "Cyber Security", short: "Sec", category: "Languages", androidCategory: "Languages", level: "Advanced", tag: "Security",
-    lessons: 56, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
+    lessons: 40, color: "#0F766E", langKey: "python", routeOverride: "cyber-security",
     subtitle: "Defensive Security, Linux Hardening, Cryptography, Python Labs & Incident Drills",
-    summary: "16 info topics, 11 security concepts, 9 tools, 7 Linux guides, 7 network topics, 6 crypto concepts, 20 Python labs, 23 code samples, 24 quizzes & 33 Q&As.",
+    summary: "40 structured lessons across 8 modules, 9 tools, 7 Linux guides, 7 network topics, 6 crypto concepts, 20 Python labs, 23 code samples, 24 quizzes & 33 Q&As.",
     sampleCode: 'import hashlib\nprint(hashlib.sha256(b"pbrain").hexdigest())'
   },
   {

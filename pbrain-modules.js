@@ -1860,10 +1860,12 @@ const QuizZoneModule = (() => {
 const CyberModule = (() => {
   let cyberData = null;
   let loadError = "";
-  let activeTab = "info"; // info | dashboard | overview | tools | networking | python | code | drills | quizzes | notes | progress
-  let activeInfoTopicNumber = null; // null = 16-topic directory; number = dedicated full-page topic screen
+  let activeTab = "info"; // info | dashboard | tools | networking | python | code | drills | quizzes
+  let activeInfoTopicNumber = null; // null = lessons directory; number = dedicated full-page topic screen
   let pendingInfoTopicTarget = null;
   let infoSearchQuery = "";
+  let infoLevelFilter = "ALL";
+  let infoModuleFilter = "ALL";
   let infoExpandedIds = new Set();
   let selectedPyIdx = 0;
   let selectedPyLevel = "ALL"; // ALL | BEGINNER | INTERMEDIATE | ADVANCED
@@ -2365,19 +2367,11 @@ const CyberModule = (() => {
     };
   }
 
-  function renderProgressStrip(data) {
+  function renderProgressStrip() {
     const host = document.getElementById("cyberProgressStripHost");
-    if (!host || !data) return;
-    const p = computeCyberProgress(data);
-    host.innerHTML = `
-      <div class="cyber-progress-strip">
-        <div class="section-head">
-          <strong style="font-size:0.82rem;">Cyber Security Progress: ${p.overallPct}% Complete</strong>
-          <span class="section-sub" style="font-weight:700;">Topics: ${p.doneTopics}/${p.totalTopics} • Tools: ${p.doneTools}/${p.totalTools} • Labs: ${p.doneLabs}/${p.totalLabs} • Notes: ${p.notesCount} • Quiz: ${p.bestQuizPct}%</span>
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${p.overallPct}%;background:linear-gradient(90deg,#0F766E,#0D9488);"></div></div>
-      </div>
-    `;
+    if (!host) return;
+    host.innerHTML = "";
+    if (host.style) host.style.display = "none";
   }
 
   function resolvePendingTopic(data) {
@@ -2609,19 +2603,15 @@ const CyberModule = (() => {
   function renderTabs(data) {
     const el = document.getElementById("cyberSubTabs");
     if (!el) return;
-    const st = ensureCyberState();
     const tabs = [
-      { id: "info", label: `Info Zone (${(data.infoTopics || []).length})` },
+      { id: "info", label: `Lessons (${(data.infoTopics || []).length})` },
       { id: "dashboard", label: "SOC Dashboard" },
-      { id: "overview", label: `Concepts (${(data.concepts || []).length}) & CIA` },
       { id: "tools", label: `Tools (${(data.tools || []).length}) & Linux` },
       { id: "networking", label: "CIDR & Crypto" },
       { id: "python", label: `Python Labs (${(data.pythonLabs || []).length})` },
       { id: "code", label: `Code Samples (${(data.codeSamples || []).length})` },
-      { id: "drills", label: `Domains (${(data.practiceDomains || []).length}) & Drills` },
-      { id: "quizzes", label: `Quiz (${(data.quizzes || []).length}) & Viva (${(data.interviews || []).length})` },
-      { id: "notes", label: `Notes (${st.cyberStudyNotes.length})` },
-      { id: "progress", label: "Progress" }
+      { id: "drills", label: `Drills (${(data.practiceChallenges || []).length})` },
+      { id: "quizzes", label: `Quiz (${(data.quizzes || []).length}) & Viva (${(data.interviews || []).length})` }
     ];
     el.innerHTML = tabs.map(t =>
       `<button class="chip ${activeTab === t.id ? "active" : ""}" onclick="CyberModule.setTab('${t.id}')" type="button">${escapeHtml(t.label)}</button>`
@@ -2629,7 +2619,7 @@ const CyberModule = (() => {
 
     const toolsRow = document.getElementById("cyberToolsWidgetsRow");
     if (toolsRow) {
-      toolsRow.style.display = ["info", "overview", "tools"].includes(activeTab) ? "grid" : "none";
+      toolsRow.style.display = ["info", "tools"].includes(activeTab) ? "grid" : "none";
     }
   }
 
@@ -2643,17 +2633,26 @@ const CyberModule = (() => {
 
     const st = ensureCyberState();
 
+    const validRenderTabs = ["info", "dashboard", "tools", "networking", "python", "code", "drills", "quizzes"];
+    if (!validRenderTabs.includes(activeTab)) activeTab = "info";
+
     if (activeTab === "info") {
       const topics = data.infoTopics || [];
       const q = infoSearchQuery.trim().toLowerCase();
-      const filteredTopics = q
-        ? topics.filter(t =>
-            String(t.title || "").toLowerCase().includes(q) ||
-            String(t.definition || "").toLowerCase().includes(q) ||
-            String(t.explanation || "").toLowerCase().includes(q) ||
-            (Array.isArray(t.importantConcepts) && t.importantConcepts.some(c => String(c).toLowerCase().includes(q)))
-          )
-        : topics;
+      const moduleVals = [...new Set(topics.map(t => String(t.module || "").trim()).filter(Boolean))];
+      const hasTopicFilter = !!(q || infoLevelFilter !== "ALL" || infoModuleFilter !== "ALL");
+      const filteredTopics = topics.filter(t => {
+        if (infoLevelFilter !== "ALL" && String(t.level || "").toUpperCase() !== infoLevelFilter) return false;
+        if (infoModuleFilter !== "ALL" && String(t.module || "").trim() !== infoModuleFilter) return false;
+        if (!q) return true;
+        return String(t.title || "").toLowerCase().includes(q) ||
+          String(t.module || "").toLowerCase().includes(q) ||
+          String(t.level || "").toLowerCase().includes(q) ||
+          String(t.definition || "").toLowerCase().includes(q) ||
+          String(t.explanation || "").toLowerCase().includes(q) ||
+          (Array.isArray(t.learningObjectives) && t.learningObjectives.some(c => String(c).toLowerCase().includes(q))) ||
+          (Array.isArray(t.importantConcepts) && t.importantConcepts.some(c => String(c).toLowerCase().includes(q)));
+      });
 
       const renderTopicListCard = (lbl, arr) => Array.isArray(arr) && arr.length
         ? `<div class="topic-section-card"><div class="topic-section-heading"><span>${escapeHtml(lbl)}</span></div><ul class="topic-objectives-list">${arr.map(x => `<li>${escapeHtml(typeof x === "string" ? x : (x.title || x.name || ""))}</li>`).join("")}</ul></div>` : "";
@@ -2725,20 +2724,25 @@ const CyberModule = (() => {
         const qPicked = qId ? quizSelections[qId] : undefined;
         const qSubmitted = qId ? quizSubmittedIds.has(qId) : false;
 
-        const objectives = [
-          `Define ${curTopic.title} and its defensive security role.`,
-          ...(Array.isArray(curTopic.importantConcepts) ? curTopic.importantConcepts.slice(0, 2).map(c => `Understand key principle: ${c}`) : []),
-          ...(rState ? [`Run and inspect the hands-on ${rState.lang.toUpperCase()} defensive example: ${rState.title}.`] : [])
-        ];
+        const objectives = (Array.isArray(curTopic.learningObjectives) && curTopic.learningObjectives.length)
+          ? [
+              ...curTopic.learningObjectives,
+              ...(rState ? [`Run and inspect the hands-on ${rState.lang.toUpperCase()} defensive example: ${rState.title}.`] : [])
+            ]
+          : [
+              `Define ${curTopic.title} and its defensive security role.`,
+              ...(Array.isArray(curTopic.importantConcepts) ? curTopic.importantConcepts.slice(0, 2).map(c => `Understand key principle: ${c}`) : []),
+              ...(rState ? [`Run and inspect the hands-on ${rState.lang.toUpperCase()} defensive example: ${rState.title}.`] : [])
+            ];
 
         body.innerHTML = `
           <div class="topic-full-page" data-testid="cyber_topic_full_page">
             <div class="topic-nav-bar">
               <div class="topic-nav-left">
-                <button class="btn btn-outline" style="min-height:38px;" onclick="CyberModule.closeInfoTopic()" type="button">← Back to Topics</button>
+                <button class="btn btn-outline" style="min-height:38px;" onclick="CyberModule.closeInfoTopic()" type="button">← Back to Lessons</button>
                 <div class="topic-nav-crumbs">
                   <span class="diff-badge">Cyber Security</span>
-                  <span class="section-sub">Topic ${activeTopicIdx + 1} of ${topics.length}</span>
+                  <span class="section-sub">Lesson ${activeTopicIdx + 1} of ${topics.length}</span>
                 </div>
               </div>
               <div class="topic-nav-actions">
@@ -2753,8 +2757,9 @@ const CyberModule = (() => {
             <div class="topic-hero-card" style="border-left:5px solid #0F766E;">
               <div class="section-head" style="flex-wrap:wrap;gap:8px;">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <span class="diff-badge" style="background:#0F766E;color:#fff;">Topic #${tNum}</span>
-                  <span class="diff-badge">Defensive Security</span>
+                  <span class="diff-badge" style="background:#0F766E;color:#fff;">Lesson #${tNum}</span>
+                  ${curTopic.level ? `<span class="diff-badge">${escapeHtml(curTopic.level)}</span>` : ""}
+                  ${curTopic.module ? `<span class="diff-badge">${escapeHtml(curTopic.module)}</span>` : `<span class="diff-badge">Defensive Security</span>`}
                 </div>
                 <span class="diff-badge ${isDone ? "done" : ""}">${isDone ? "✓ Studied" : "In Progress"}</span>
               </div>
@@ -2860,6 +2865,21 @@ const CyberModule = (() => {
           </div>`;
       } else {
         activeInfoTopicNumber = null;
+        const levelChips = [
+          { label: "All", active: infoLevelFilter === "ALL", onClick: "CyberModule.setInfoLevel('ALL')" },
+          { label: "Beginner", active: infoLevelFilter === "BEGINNER", onClick: "CyberModule.setInfoLevel('BEGINNER')" },
+          { label: "Intermediate", active: infoLevelFilter === "INTERMEDIATE", onClick: "CyberModule.setInfoLevel('INTERMEDIATE')" },
+          { label: "Advanced", active: infoLevelFilter === "ADVANCED", onClick: "CyberModule.setInfoLevel('ADVANCED')" }
+        ];
+        const moduleChipsHtml = moduleVals.length > 1 ? `
+          <div class="h-scroll-chips c-lessons-mod-chips">
+            <button class="chip ${infoModuleFilter === "ALL" ? "active" : ""}" onclick="CyberModule.setInfoModule('ALL')" type="button">All Modules (${topics.length})</button>
+            ${moduleVals.map(mv => {
+              const safeMv = escapeHtml(mv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+              const cnt = topics.filter(t => String(t.module || "").trim() === mv).length;
+              return `<button class="chip ${infoModuleFilter === mv ? "active" : ""}" onclick="CyberModule.setInfoModule('${safeMv}')" type="button">${escapeHtml(mv)} (${cnt})</button>`;
+            }).join("")}
+          </div>` : "";
         body.innerHTML = `
           <div class="course-hero-banner" style="--hero-bg:#134E4A;--hero-bg-end:#0F766E;">
             <div class="course-hero-top">
@@ -2867,9 +2887,10 @@ const CyberModule = (() => {
               <span class="course-hero-emblem" aria-hidden="true">Sec</span>
             </div>
             <h2 class="course-hero-title">Defensive Cyber Security &amp; AppSec Hub</h2>
-            <p class="course-hero-sub">Master CIA Triad foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and ${(data.pythonLabs || []).length} Python security visualizations.</p>
+            <p class="course-hero-sub">Master defensive security foundations, interactive SOC telemetry, network subnetting, WebCrypto hashing, authorized Linux hardening tools, and ${(data.pythonLabs || []).length} Python security visualizations.</p>
             <div class="course-hero-metrics">
-              <span class="course-hero-metric">${topics.length} Topics</span>
+              <span class="course-hero-metric">${topics.length} Lessons</span>
+              <span class="course-hero-metric">${moduleVals.length} Modules</span>
               <span class="course-hero-metric">${(data.pythonLabs || []).length} Python Labs</span>
               <span class="course-hero-metric">${(data.codeSamples || []).length} Code Samples</span>
               <span class="course-hero-metric">${(data.quizzes || []).length} Quizzes</span>
@@ -2914,22 +2935,6 @@ const CyberModule = (() => {
               </span>
               <span class="workspace-tile-arrow">→</span>
             </button>
-            <button class="workspace-tile" onclick="CyberModule.setTab('notes')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📝</span>
-              <span class="workspace-tile-copy">
-                <strong class="workspace-tile-title">Study Notes</strong>
-                <span class="workspace-tile-sub">${st.cyberStudyNotes.length} saved pinned checklists</span>
-              </span>
-              <span class="workspace-tile-arrow">→</span>
-            </button>
-            <button class="workspace-tile" onclick="CyberModule.setTab('progress')" type="button">
-              <span class="workspace-tile-icon" style="background:rgba(15,118,110,0.12);color:#0F766E;">📈</span>
-              <span class="workspace-tile-copy">
-                <strong class="workspace-tile-title">Progress Tracker</strong>
-                <span class="workspace-tile-sub">Domain mastery &amp; quiz best</span>
-              </span>
-              <span class="workspace-tile-arrow">→</span>
-            </button>
           </div>
 
           ${(typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderSectionHeroHtml && PBrainCLessonArt.renderLessonCardHtml) ? `
@@ -2937,14 +2942,17 @@ const CyberModule = (() => {
               testId: "cyber_lessons_header",
               badgeText: "Sec",
               heading: `Cyber Security – ${topics.length} Lessons`,
-              subtitle: `${infoSearchQuery.trim() ? `Showing ${filteredTopics.length} of ${topics.length} topics • ` : ""}Defensive security, hardening & incident response (${st.completedCyberTopicIds.filter(x => x.startsWith("topic_")).length}/${topics.length} studied)`,
+              subtitle: `${hasTopicFilter ? `Showing ${filteredTopics.length} of ${topics.length} lessons • ` : ""}${moduleVals.length} modules • Beginner to Advanced defensive security & incident response`,
               searchId: "cyberInfoSearchInput",
               searchName: "pbrain_cyber_topic_search",
               searchValue: infoSearchQuery,
-              searchPlaceholder: `Search ${topics.length} Cyber Security topics...`,
+              searchPlaceholder: `Search ${topics.length} Cyber Security lessons...`,
               onSearch: "CyberModule.setInfoSearch(this.value)",
-              hasFilter: !!infoSearchQuery.trim(),
-              onReset: "CyberModule.setInfoSearch('')"
+              levelChips,
+              levelAriaLabel: "Filter Cyber Security lessons by difficulty",
+              moduleChipsHtml,
+              hasFilter: hasTopicFilter,
+              onReset: "CyberModule.resetInfoFilters()"
             })}
             ${filteredTopics.length ? `
               <div class="c-lesson-cards-grid" data-testid="cyber_topics_directory">
@@ -2958,7 +2966,7 @@ const CyberModule = (() => {
                     item: t,
                     idx: resolvedIdx,
                     accent: "#0F766E",
-                    badgeText: `CYBER • TOPIC #${tNum}`,
+                    badgeText: `CYBER • LESSON #${tNum}`,
                     title: t.title,
                     isDone,
                     dataTestId: `cyber_topic_card_${tNum}`,
@@ -2971,9 +2979,9 @@ const CyberModule = (() => {
                 <span class="c-lessons-range-pill">${`1–${filteredTopics.length} of ${topics.length}`}</span>
               </div>` : `
               <div class="card">
-                <div class="section-title">No Matching Topics</div>
-                <p class="section-sub">Clear your search to view all ${topics.length} Cyber Security topics.</p>
-                <button class="btn btn-outline" style="align-self:flex-start;" onclick="CyberModule.setInfoSearch('')" type="button">Reset Filters</button>
+                <div class="section-title">No Matching Lessons</div>
+                <p class="section-sub">Clear your search or filters to view all ${topics.length} Cyber Security lessons.</p>
+                <button class="btn btn-outline" style="align-self:flex-start;" onclick="CyberModule.resetInfoFilters()" type="button">Reset Filters</button>
               </div>`}
           ` : `
             <div class="card">
@@ -3456,23 +3464,13 @@ const CyberModule = (() => {
         }).join("")}</div>`;
       }
     } else if (activeTab === "drills") {
-      const domains = data.practiceDomains || [];
-      const curD = domains[selectedDrillIdx] || domains[0];
+      const challenges = data.practiceChallenges || [];
       body.innerHTML = `
-        <div class="card"><div class="section-title">15 Cyber Domains Interactive Exercises</div>
-          <div class="chip-row">${domains.map((d, i) => `<button class="chip ${i === selectedDrillIdx ? "active" : ""}" onclick="CyberModule.selectDrill(${i})" type="button">${d.number}. ${escapeHtml(d.title)}</button>`).join("")}</div>
-          ${curD ? `
-            <div class="sample-box" style="margin-top:8px;">
-              <div style="font-weight:800;">${escapeHtml(curD.title)} (${escapeHtml(curD.difficulty || "")})</div>
-              <p style="font-size:0.8rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(curD.introduction || "")}</p>
-              ${curD.detailedExplanation ? `<p style="font-size:0.78rem;color:var(--text-secondary);margin:4px 0;">${escapeHtml(curD.detailedExplanation)}</p>` : ""}
-              ${curD.exerciseQuestion ? `<div style="font-weight:700;font-size:0.84rem;margin:8px 0 6px;">${escapeHtml(curD.exerciseQuestion)}</div>
-                <div class="chip-row">${(curD.exerciseOptions || []).map((o, oi) => `<button class="btn btn-outline" onclick="CyberModule.checkDomainMcq(${oi})" type="button">${escapeHtml(o)}</button>`).join("")}</div>
-                <div id="cyberDomainMcqMsg" class="section-sub" style="margin-top:6px;font-weight:700;"></div>` : ""}
-            </div>
-          ` : ""}
+        <div class="card">
+          <div class="section-title">Cyber Security Scenario Drills (${challenges.length})</div>
+          <div class="section-sub">Analyze defensive artifacts, identify root causes, and choose the right remediation action.</div>
         </div>
-        <div class="grid-2">${(data.practiceChallenges || []).map((ch, ci) => `
+        <div class="grid-2">${challenges.map((ch, ci) => `
           <div class="card"><div class="section-head"><div style="font-weight:800;font-size:0.88rem;">#${ch.number} ${escapeHtml(ch.title)}</div><span class="diff-badge">${escapeHtml(ch.level || "")}${ch.scenarioType ? " • " + escapeHtml(ch.scenarioType) : ""}</span></div>
           <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(ch.scenarioPrompt || "")}</p>
           ${ch.artifactSnippet ? `<pre class="code-pre">${escapeHtml(ch.artifactSnippet)}</pre>` : ""}
@@ -3756,7 +3754,7 @@ const CyberModule = (() => {
     getState: () => ({ activeTab, activeInfoTopicNumber, dashTimeRange, dashCategory, dashScenario, dashSimTick, dashSimActive }),
     setTab(t) {
       const normalized = t === "topics" ? "info" : t;
-      const valid = ["info", "dashboard", "overview", "tools", "networking", "python", "code", "drills", "quizzes", "notes", "progress"];
+      const valid = ["info", "dashboard", "tools", "networking", "python", "code", "drills", "quizzes"];
       const nextTab = valid.includes(normalized) ? normalized : "info";
       if (activeTab === "dashboard" && nextTab !== "dashboard") stopDashboardSim();
       activeTab = nextTab;
@@ -3950,6 +3948,9 @@ const CyberModule = (() => {
       }
     },
     setInfoSearch(q) { infoSearchQuery = q || ""; render(); },
+    setInfoLevel(lv) { infoLevelFilter = lv || "ALL"; render(); },
+    setInfoModule(mod) { infoModuleFilter = mod || "ALL"; render(); },
+    resetInfoFilters() { infoSearchQuery = ""; infoLevelFilter = "ALL"; infoModuleFilter = "ALL"; render(); },
     setCodeSampleSearch(q) { codeSampleSearch = q || ""; render(); },
     openCodeSample(idx) {
       codeSampleViewIdx = Number(idx);
