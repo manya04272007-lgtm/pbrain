@@ -77,7 +77,11 @@ const PBrainCourseHub = (() => {
     runOutputIsError: false,
     runResultRaw: null,
     testResults: null,
-    htmlCssEval: null
+    htmlCssEval: null,
+    rViewOpen: false,
+    searchQuery: "",
+    topicFilter: "ALL",
+    listScrollTop: 0
   };
 
   const HTML_PRESETS = [
@@ -298,6 +302,11 @@ const PBrainCourseHub = (() => {
   const HTML_CSS_HIDDEN_TABS = new Set(["projects", "interviews"]);
   function isHtmlCssTabAllowed(tabId) {
     return !HTML_CSS_HIDDEN_TABS.has(tabId);
+  }
+
+  const R_HIDDEN_TABS = new Set(["interviews"]);
+  function isRTabAllowed(tabId) {
+    return !R_HIDDEN_TABS.has(tabId);
   }
 
   function normalizeLevel(raw) {
@@ -874,7 +883,9 @@ const PBrainCourseHub = (() => {
     const isC = trackMeta.id === "lang_c";
     const isJavaHome = trackMeta.id === "lang_java";
     const isHtmlCssHome = trackMeta.id === "lang_html_css";
+    const isRHome = trackMeta.id === "r_programming";
     const hideProjIvHome = isJavaHome || isHtmlCssHome;
+    const hideIvHome = hideProjIvHome || isRHome;
     const heroMetrics = isC
       ? [
           lessons.length ? `${lessons.length} Lessons` : "",
@@ -957,7 +968,7 @@ const PBrainCourseHub = (() => {
         }
         return sum;
       }, 0);
-      if (!hideProjIvHome && (interviews.length || mappedIvCats.length)) {
+      if (!hideIvHome && (interviews.length || mappedIvCats.length)) {
         const ivCountLabel = mappedIvTotal > 0 ? `${mappedIvTotal} MCQs` : (interviews.length ? `${interviews.length}` : "Practice");
         const ivSub = mappedIvTotal > 0
           ? `${mappedIvTotal} Verified Interview MCQs${interviews.length ? ` + ${interviews.length} Course Q&As` : ""}`
@@ -1661,12 +1672,21 @@ const PBrainCourseHub = (() => {
 
   function getFilteredCoursePractice() {
     const list = Array.isArray(coursePracticeList) ? coursePracticeList : [];
-    if (prac.diffFilter === "ALL") return list;
+    const isR = !!(trackMeta && trackMeta.id === "r_programming");
+    const q = isR ? String(prac.searchQuery || "").trim().toLowerCase() : "";
+    const topicF = isR ? String(prac.topicFilter || "ALL").trim() : "ALL";
     return list.filter(p => {
-      const d = String(p.difficulty || "").toUpperCase();
-      if (prac.diffFilter === "EASY") return d.includes("EASY") || d.includes("BEGINNER") || d.includes("BASIC");
-      if (prac.diffFilter === "MEDIUM") return d.includes("MEDIUM") || d.includes("INTERMEDIATE");
-      if (prac.diffFilter === "HARD") return d.includes("HARD") || d.includes("ADVANCED");
+      if (prac.diffFilter !== "ALL") {
+        const d = String(p.difficulty || "").toUpperCase();
+        if (prac.diffFilter === "EASY" && !(d.includes("EASY") || d.includes("BEGINNER") || d.includes("BASIC"))) return false;
+        if (prac.diffFilter === "MEDIUM" && !(d.includes("MEDIUM") || d.includes("INTERMEDIATE"))) return false;
+        if (prac.diffFilter === "HARD" && !(d.includes("HARD") || d.includes("ADVANCED"))) return false;
+      }
+      if (isR && topicF !== "ALL" && String(p.topicTag || "").trim() !== topicF) return false;
+      if (isR && q) {
+        const hay = `${p.id || ""} ${p.title || ""} ${p.topicTag || ""} ${p.difficulty || ""} ${p.problemDescription || p.description || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
   }
@@ -1735,15 +1755,119 @@ const PBrainCourseHub = (() => {
     }
   }
 
+  function formatRPracticeDiffLabel(raw) {
+    const d = String(raw || "").trim().toUpperCase();
+    if (d === "EASY") return "Easy";
+    if (d === "MEDIUM") return "Medium";
+    if (d === "HARD") return "Hard";
+    return raw ? String(raw).trim() : "Core";
+  }
+
+  function renderRPracticeGridHtml(allList, filtered) {
+    const total = allList.length;
+    const topicVals = [...new Set(allList.map(p => String(p.topicTag || "").trim()).filter(Boolean))];
+    const hasFilter = !!(String(prac.searchQuery || "").trim() || prac.diffFilter !== "ALL" || (prac.topicFilter && prac.topicFilter !== "ALL"));
+    const isFiltered = filtered.length !== total;
+    const solvedCount = typeof PBrainPracticeEngine !== "undefined"
+      ? allList.filter(p => PBrainPracticeEngine.isCourseProblemSolved("r_programming", p.id)).length
+      : 0;
+    const levelChips = [
+      { label: "All", active: prac.diffFilter === "ALL", onClick: "PBrainCourseHub.setPracticeDiff('ALL')" },
+      { label: "Easy", active: prac.diffFilter === "EASY", onClick: "PBrainCourseHub.setPracticeDiff('EASY')" },
+      { label: "Medium", active: prac.diffFilter === "MEDIUM", onClick: "PBrainCourseHub.setPracticeDiff('MEDIUM')" },
+      { label: "Hard", active: prac.diffFilter === "HARD", onClick: "PBrainCourseHub.setPracticeDiff('HARD')" }
+    ];
+    const hasRViz = typeof PBrainVisuals !== "undefined" && Array.isArray(PBrainVisuals.R_GRAPH_EXAMPLES) && PBrainVisuals.R_GRAPH_EXAMPLES.length > 0;
+    const moduleChipsHtml = (topicVals.length > 1 || hasRViz) ? `
+      <div class="h-scroll-chips c-lessons-mod-chips">
+        ${topicVals.length > 1 ? `<button class="chip ${prac.topicFilter === "ALL" ? "active" : ""}" onclick="PBrainCourseHub.setRPracticeTopic('ALL')" type="button">All Topics (${total})</button>` : ""}
+        ${topicVals.length > 1 ? topicVals.map(tv => {
+          const safeTv = escapeHtml(tv.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+          const cnt = allList.filter(p => String(p.topicTag || "").trim() === tv).length;
+          return `<button class="chip ${prac.topicFilter === tv ? "active" : ""}" onclick="PBrainCourseHub.setRPracticeTopic('${safeTv}')" type="button">${escapeHtml(tv)} (${cnt})</button>`;
+        }).join("") : ""}
+        ${hasRViz ? `<button class="chip" onclick="PBrainCourseHub.setTab('visuals')" type="button">📈 ${PBrainVisuals.R_GRAPH_EXAMPLES.length} R Graph Labs</button>` : ""}
+      </div>` : "";
+
+    const heroHtml = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderSectionHeroHtml)
+      ? PBrainCLessonArt.renderSectionHeroHtml({
+          isPrograms: true,
+          testId: "r_programming_practice_header",
+          badgeText: "R",
+          heading: `R Programming – ${total} Practice Problems`,
+          subtitle: `${isFiltered ? `Showing ${filtered.length} of ${total} exercises • ` : ""}${solvedCount}/${total} solved • Interactive R coding drills with test-case grading`,
+          searchId: "chRPracticeSearchInput",
+          searchName: "pbrain_r_practice_search",
+          searchValue: prac.searchQuery || "",
+          searchPlaceholder: "Search R practice problems...",
+          onSearch: "PBrainCourseHub.setRPracticeSearch(this.value)",
+          levelChips,
+          levelAriaLabel: "Filter R practice problems by difficulty",
+          moduleChipsHtml,
+          hasFilter,
+          onReset: "PBrainCourseHub.resetRPracticeFilters()"
+        })
+      : "";
+
+    const gridHtml = filtered.length ? `
+      <div class="c-lesson-cards-grid" data-testid="r_programming_practice_grid">
+        ${filtered.map((p, i) => {
+          const origIdx = allList.indexOf(p);
+          const resolvedIdx = origIdx >= 0 ? origIdx : i;
+          const numDisplay = p.number || (resolvedIdx + 1);
+          const pSolved = typeof PBrainPracticeEngine !== "undefined" && PBrainPracticeEngine.isCourseProblemSolved("r_programming", p.id);
+          const diffLabel = formatRPracticeDiffLabel(p.difficulty);
+          const diffCls = getCProgramDifficultyClass(p.difficulty);
+          const safeId = escapeHtml(String(p.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+          const art = (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.getRPracticeCardAssets)
+            ? PBrainCLessonArt.getRPracticeCardAssets(p, resolvedIdx)
+            : null;
+          return PBrainCLessonArt.renderProgramCardHtml({
+            art,
+            courseKey: "r_programming",
+            item: p,
+            idx: resolvedIdx,
+            accent: "#0369A1",
+            badgeText: `R PRACTICE • #${numDisplay}`,
+            diffLabel,
+            diffClass: diffCls,
+            isDone: pSolved,
+            title: p.title || `Practice ${numDisplay}`,
+            shortDesc: p.problemDescription || p.description || "",
+            actionLabel: pSolved ? "Review Practice" : "Solve Practice",
+            dataTestId: `r_practice_card_${String(p.id || numDisplay)}`,
+            dataId: String(p.id || ""),
+            onClick: `PBrainCourseHub.openRPracticeById('${safeId}')`
+          });
+        }).join("")}
+      </div>
+      <div class="c-lessons-footer-bar">
+        <span class="c-lessons-range-pill">${filtered.length ? `1–${filtered.length} of ${total}` : `0 of ${total}`}</span>
+      </div>` : `
+      <div class="card">
+        <div class="section-title">No Matching R Practice Problems</div>
+        <p class="section-sub">Try clearing your search or topic/difficulty filters to view all ${total} R practice problems.</p>
+        <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetRPracticeFilters()" type="button">Reset Filters</button>
+      </div>`;
+
+    return heroHtml + gridHtml;
+  }
+
   function renderCoursePracticeTab() {
+    const allList = Array.isArray(coursePracticeList) ? coursePracticeList : [];
     const filtered = getFilteredCoursePractice();
+    const isR = !!(trackMeta && trackMeta.id === "r_programming");
+    if (isR && !prac.rViewOpen) {
+      return renderRPracticeGridHtml(allList, filtered);
+    }
     const cur = getActiveCoursePracticeProblem();
     if (!cur) {
       return `
         <div class="card">
           <div class="section-title">No practice problems match difficulty "${escapeHtml(prac.diffFilter)}"</div>
           <div class="chip-row" style="margin-top:8px;">
-            <button class="btn btn-outline" onclick="PBrainCourseHub.setPracticeDiff('ALL')" type="button">Show All Exercises</button>
+            ${isR ? `<button class="btn btn-outline" onclick="PBrainCourseHub.backToRPractice()" type="button">← Back to Practice</button>` : ""}
+            <button class="btn btn-outline" onclick="${isR ? "PBrainCourseHub.resetRPracticeFilters()" : "PBrainCourseHub.setPracticeDiff('ALL')"}" type="button">Show All Exercises</button>
           </div>
         </div>`;
     }
@@ -1885,6 +2009,87 @@ const PBrainCourseHub = (() => {
             ${tcHtml}
             <div id="chPracVisualHost" class="visual-host"></div>
           </div>` : ""}`;
+    }
+
+    if (isR) {
+      const origIdx = allList.findIndex(p => String(p.id) === String(cur.id));
+      const numDisplay = cur.number || (origIdx >= 0 ? origIdx + 1 : 1);
+      const navList = filtered.some(p => String(p.id) === String(cur.id)) ? filtered : allList;
+      const navIdx = navList.findIndex(p => String(p.id) === String(cur.id));
+      const prevPrac = navIdx > 0 ? navList[navIdx - 1] : null;
+      const nextPrac = navIdx >= 0 && navIdx < navList.length - 1 ? navList[navIdx + 1] : null;
+      const diffLabel = formatRPracticeDiffLabel(cur.difficulty);
+      const diffCls = getCProgramDifficultyClass(cur.difficulty);
+      const hasTests = (Array.isArray(cur.testCases) && cur.testCases.length > 0) || !!(cur.sampleOutput || cur.expectedOutput);
+      const prevId = prevPrac ? escapeHtml(String(prevPrac.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")) : "";
+      const nextId = nextPrac ? escapeHtml(String(nextPrac.id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")) : "";
+      const sampleIn = cur.sampleInput || "";
+      const sampleOut = cur.sampleOutput || cur.expectedOutput || "";
+      return `
+        <div class="c-prog-detail-shell" data-testid="r_practice_detail_view">
+          <div class="c-prog-detail-topbar">
+            <button class="btn btn-outline c-prog-back-btn" onclick="PBrainCourseHub.backToRPractice()" type="button">← Back to Practice</button>
+            <div class="c-prog-detail-topbar-right">
+              <span class="c-prog-pos-pill">Practice ${numDisplay} of ${allList.length}</span>
+              ${solved ? `<span class="diff-badge done">✓ Solved</span>` : ""}
+            </div>
+          </div>
+
+          <article class="card c-prog-detail-hero">
+            <div class="c-prog-detail-badges">
+              <span class="c-prog-num-badge">#${numDisplay}</span>
+              <span class="c-prog-diff-badge ${diffCls}">${escapeHtml(diffLabel)}</span>
+              ${cur.topicTag ? `<span class="c-prog-cat-badge">${escapeHtml(cur.topicTag)}</span>` : ""}
+              <span class="c-prog-id-pill">ID: ${escapeHtml(String(cur.id || ""))}</span>
+            </div>
+            <h2 class="c-prog-detail-title">${escapeHtml(cur.title || `Practice ${numDisplay}`)}</h2>
+            <div class="c-prog-detail-actions">
+              <button class="btn btn-primary" onclick="PBrainCourseHub.runPracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">${prac.isRunning ? "⏳ Running..." : "▶ Run Code"}</button>
+              ${hasTests ? `<button class="btn btn-emerald" onclick="PBrainCourseHub.gradePracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">${prac.isGrading ? "⏳ Grading..." : `✓ Submit & Grade (${(cur.testCases && cur.testCases.length) || 1})`}</button>` : ""}
+              <button class="btn btn-outline" onclick="PBrainCourseHub.resetPracticeExercise()" ${prac.isRunning || prac.isGrading ? "disabled" : ""} type="button">↺ Reset</button>
+            </div>
+          </article>
+
+          <section class="card c-prog-detail-section">
+            <div class="c-prog-sec-heading">Problem Statement</div>
+            <p class="c-prog-sec-body">${escapeHtml(cur.problemDescription || cur.description || "")}</p>
+            ${instructionsHtml}
+          </section>
+
+          ${(cur.inputFormat || cur.outputFormat || sampleIn || sampleOut) ? `
+            <div class="c-prog-io-grid">
+              <section class="card c-prog-detail-section c-prog-io-card">
+                <div class="c-prog-sec-heading">Sample Input</div>
+                ${cur.inputFormat ? `<p class="c-prog-sec-body" style="margin-bottom:8px;">${escapeHtml(cur.inputFormat)}</p>` : ""}
+                ${sampleIn ? `<pre class="c-prog-io-pre">${escapeHtml(sampleIn)}</pre>` : `<div class="c-prog-empty-note">No input required</div>`}
+              </section>
+              <section class="card c-prog-detail-section c-prog-io-card">
+                <div class="c-prog-sec-heading">Expected Output</div>
+                ${cur.outputFormat ? `<p class="c-prog-sec-body" style="margin-bottom:8px;">${escapeHtml(cur.outputFormat)}</p>` : ""}
+                ${sampleOut ? `<pre class="c-prog-io-pre is-output">${escapeHtml(sampleOut)}</pre>` : `<div class="c-prog-empty-note">No expected output recorded</div>`}
+              </section>
+            </div>` : ""}
+
+          ${cur.hint ? `
+            <section class="card c-prog-detail-section">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div class="c-prog-sec-heading" style="margin:0;">Hint</div>
+                <button class="chip ${prac.showHint ? "active" : ""}" onclick="PBrainCourseHub.togglePracticeHint()" type="button">${prac.showHint ? "Hide Hint" : "💡 Show Hint"}</button>
+              </div>
+              ${prac.showHint ? `<div class="explain-box" style="margin-top:10px;"><span>💡</span><span>${escapeHtml(cur.hint)}</span></div>` : ""}
+            </section>` : ""}
+
+          <section class="card c-prog-detail-section" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="c-prog-sec-heading" style="margin:0;">R Code Workspace</div>
+            ${workspaceHtml}
+          </section>
+
+          <div class="c-prog-detail-footer">
+            <button class="btn btn-outline" type="button" ${prevPrac ? "" : "disabled"} onclick="PBrainCourseHub.openRPracticeById('${prevId}')">← Previous Practice</button>
+            <button class="btn btn-outline" type="button" onclick="PBrainCourseHub.backToRPractice()">Back to Practice</button>
+            <button class="btn btn-outline" type="button" ${nextPrac ? "" : "disabled"} onclick="PBrainCourseHub.openRPracticeById('${nextId}')">Next Practice →</button>
+          </div>
+        </div>`;
     }
 
     const detailHtml = `
@@ -2900,7 +3105,9 @@ const PBrainCourseHub = (() => {
     if (!isC) {
       const isJavaCourse = trackMeta.id === "lang_java";
       const isHtmlCssCourse = trackMeta.id === "lang_html_css";
+      const isRCourse = trackMeta.id === "r_programming";
       const hideProjIvTab = isJavaCourse || isHtmlCssCourse;
+      const hideIvTab = hideProjIvTab || isRCourse;
       if (!hideProjIvTab && projects.length) tabs.push({ id: "projects", label: `Projects (${projects.length})` });
       if (coursePracticeList.length) tabs.push({ id: "practice", label: `Practice (${coursePracticeList.length})` });
       const mappedIvCats = COURSE_INTERVIEW_MAP[trackMeta.id] || [];
@@ -2911,7 +3118,7 @@ const PBrainCourseHub = (() => {
         return sum;
       }, 0);
       if (quizzes.length) tabs.push({ id: "quizzes", label: `Quizzes (${quizzes.length})` });
-      if (!hideProjIvTab && (interviews.length || mappedIvCats.length)) {
+      if (!hideIvTab && (interviews.length || mappedIvCats.length)) {
         const ivTabCount = mappedIvTotal > 0 ? `${mappedIvTotal}` : (interviews.length ? `${interviews.length}` : "");
         tabs.push({ id: "interviews", label: ivTabCount ? `Interview Q&A (${ivTabCount})` : "Interview Q&A" });
       }
@@ -2932,6 +3139,7 @@ const PBrainCourseHub = (() => {
 
     const isJava = trackMeta.id === "lang_java";
     const hideProjIvStats = isJava || trackMeta.id === "lang_html_css";
+    const hideIvStats = hideProjIvStats || trackMeta.id === "r_programming";
     const statsRowHtml = isC
       ? `${lessons.length ? `<span>📘 ${lessons.length} Lessons</span>` : ""}
          ${programs.length ? `<span>💻 ${programs.length} Programs</span>` : ""}`
@@ -2944,10 +3152,10 @@ const PBrainCourseHub = (() => {
          ${!hideProjIvStats && projects.length ? `<span>🚀 ${projects.length} Projects</span>` : ""}
          ${tests.length ? `<span>📝 ${tests.length} Tests</span>` : ""}
          ${quizzes.length ? `<span>❓ ${quizzes.length} Quizzes</span>` : ""}
-         ${!hideProjIvStats && interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
+         ${!hideIvStats && interviews.length ? `<span>🎯 ${interviews.length} Interviews</span>` : ""}`;
 
     const isCpp = trackMeta.id === "lang_cpp";
-    const hideChromeForCDetail = (activeSubTab === "lessons" && topicViewOpen) || (activeSubTab === "programs" && cProgramViewOpen);
+    const hideChromeForCDetail = (activeSubTab === "lessons" && topicViewOpen) || (activeSubTab === "programs" && cProgramViewOpen) || (activeSubTab === "practice" && trackMeta.id === "r_programming" && prac.rViewOpen);
     let bodyHtml = hideChromeForCDetail ? "" : `
       <div class="learn-hub-progress-strip">
         <div class="learn-hub-progress-top">
@@ -3626,7 +3834,7 @@ const PBrainCourseHub = (() => {
     if (activeSubTab === "lessons" && !topicViewOpen) {
       clearLessonSearchDomInput();
     }
-    if (focusId && (focusId === "chLessonSearchInput" || focusId === "chProgramSearchInput" || focusId === "chInterviewSearchInput" || focusId === "chLinuxCmdSearchInput")) {
+    if (focusId && (focusId === "chLessonSearchInput" || focusId === "chProgramSearchInput" || focusId === "chRPracticeSearchInput" || focusId === "chInterviewSearchInput" || focusId === "chLinuxCmdSearchInput")) {
       const inp = document.getElementById(focusId);
       if (inp) {
         inp.focus();
@@ -3657,6 +3865,10 @@ const PBrainCourseHub = (() => {
       courseData = null;
       coursePracticeList = [];
       prac.diffFilter = "ALL";
+      prac.rViewOpen = false;
+      prac.searchQuery = "";
+      prac.topicFilter = "ALL";
+      prac.listScrollTop = 0;
       hydrateHubPracticeProblem(null);
 
       // Default tab is Home unless Practice, explicitTab, or direct lesson/filter target is requested
@@ -3674,6 +3886,12 @@ const PBrainCourseHub = (() => {
       } else if (t.id === "lang_html_css") {
         if (explicitTab === "lesson") activeSubTab = "lessons";
         else if (explicitTab && isHtmlCssTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        else if (initialFilter === "__practice__") activeSubTab = "practice";
+        else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
+        else activeSubTab = "home";
+      } else if (t.id === "r_programming") {
+        if (explicitTab === "lesson") activeSubTab = "lessons";
+        else if (explicitTab && isRTabAllowed(explicitTab)) activeSubTab = explicitTab;
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
@@ -3765,6 +3983,9 @@ const PBrainCourseHub = (() => {
       if (trackMeta && trackMeta.id === "lang_html_css" && !isHtmlCssTabAllowed(nextTab)) {
         nextTab = "home";
       }
+      if (trackMeta && trackMeta.id === "r_programming" && !isRTabAllowed(nextTab)) {
+        nextTab = "home";
+      }
       activeSubTab = nextTab;
       if (activeSubTab === "lessons") {
         topicViewOpen = false;
@@ -3772,6 +3993,8 @@ const PBrainCourseHub = (() => {
       } else if (activeSubTab === "programs") {
         cProgramViewOpen = false;
         cProgramSelectedId = "";
+      } else if (activeSubTab === "practice") {
+        prac.rViewOpen = false;
       }
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
@@ -4141,6 +4364,37 @@ const PBrainCourseHub = (() => {
       const found = list.find(p => String(p.id) === String(id));
       if (!found) return;
       hydrateHubPracticeProblem(found);
+      render();
+    },
+    openRPracticeById(id) {
+      const all = Array.isArray(coursePracticeList) ? coursePracticeList : [];
+      const found = all.find(p => String(p.id) === String(id));
+      if (!found) return;
+      const vp = document.getElementById("mainViewport");
+      if (!prac.rViewOpen && vp) prac.listScrollTop = vp.scrollTop || 0;
+      hydrateHubPracticeProblem(found);
+      prac.rViewOpen = true;
+      render();
+      if (vp) vp.scrollTop = 0;
+    },
+    backToRPractice() {
+      prac.rViewOpen = false;
+      render();
+      const vp = document.getElementById("mainViewport");
+      if (vp) vp.scrollTop = prac.listScrollTop || 0;
+    },
+    setRPracticeSearch(v) {
+      prac.searchQuery = String(v || "");
+      render();
+    },
+    setRPracticeTopic(topic) {
+      prac.topicFilter = topic || "ALL";
+      render();
+    },
+    resetRPracticeFilters() {
+      prac.diffFilter = "ALL";
+      prac.searchQuery = "";
+      prac.topicFilter = "ALL";
       render();
     },
     togglePracticeHint() { prac.showHint = !prac.showHint; render(); },
@@ -4533,6 +4787,10 @@ const PBrainCourseHub = (() => {
       cProgramDiffFilter = "ALL";
       cProgramCatFilter = "ALL";
       cProgramListScrollTop = 0;
+      prac.rViewOpen = false;
+      prac.searchQuery = "";
+      prac.topicFilter = "ALL";
+      prac.listScrollTop = 0;
       resetAllLessonFilters();
       syncLearnCatalogVisibility(false);
       const host = document.getElementById("lessonReaderCard");

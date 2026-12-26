@@ -1443,6 +1443,41 @@ const PBrainCLessonArt = (() => {
     };
   }
 
+  function resolveRPracticeSpec(problem, idx) {
+    const p = problem || {};
+    const id = String(p.id || "").toLowerCase();
+    const title = String(p.title || "").toLowerCase();
+    const tag = String(p.topicTag || "").toLowerCase();
+    const num = Number(p.number) || (idx + 1);
+
+    if (id === "r_prac_01" || title.includes("vector sum")) return { kind: "array", label: "c(x)" };
+    if (id === "r_prac_02" || title.includes("celsius") || title.includes("fahrenheit")) return { kind: "operators", label: "°F" };
+    if (id === "r_prac_03" || title.includes("even or odd")) return { kind: "flowchart", label: "x%%2" };
+    if (id === "r_prac_04" || title.includes("factorial")) return { kind: "loop", label: "n!" };
+    if (id === "r_prac_05" || title.includes("above average") || tag.includes("logical")) return { kind: "datatypes", label: "x>μ" };
+    if (id === "r_prac_06" || title.includes("matrix")) return { kind: "array", label: "mat[]" };
+    if (id === "r_prac_07" || title.includes("vowel") || tag.includes("regex")) return { kind: "string", label: "aeiou" };
+    if (id === "r_prac_08" || title.includes("ignoring na") || tag.includes("missing")) return { kind: "stdlib", label: "na.rm" };
+    if (id === "r_prac_09" || title.includes("regression")) return { kind: "operators", label: "lm()" };
+    if (id === "r_prac_10" || title.includes("euclidean")) return { kind: "function", label: "d(x,y)" };
+
+    const fallbacks = ["array", "operators", "flowchart", "loop", "datatypes", "string", "function", "storage"];
+    return { kind: fallbacks[idx % fallbacks.length], label: `R${num}` };
+  }
+
+  function getRPracticeCardAssets(problem, idx) {
+    const safeIdx = Math.max(0, Number(idx) || 0);
+    const theme = getCourseTheme("r_programming", safeIdx + 3, "#0369A1");
+    const spec = resolveRPracticeSpec(problem, safeIdx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `r_p_${safeIdx}`)
+    };
+  }
+
   function renderProgramCardHtml(opts) {
     const o = opts || {};
     const art = o.art || getCourseCardAssets(o.courseKey, o.item, o.idx || 0, "p", o.accent);
@@ -1530,6 +1565,8 @@ const PBrainCLessonArt = (() => {
     resolveUniversalSpec,
     resolveDsaPracticeSpec,
     getDsaPracticeCardAssets,
+    resolveRPracticeSpec,
+    getRPracticeCardAssets,
     getCourseCardAssets,
     renderLessonCardHtml,
     renderProgramCardHtml,

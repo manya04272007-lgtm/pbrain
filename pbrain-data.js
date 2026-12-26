@@ -41,7 +41,7 @@ const TRACKS = [
     id: "r_programming", title: "R Programming", short: "R", category: "Data & AI", androidCategory: "Data & AI", level: "Intermediate", tag: "Statistics & R",
     lessons: 94, color: "#0284C7", langKey: "r", dataFile: "r",
     subtitle: "Complete Beginner to Advanced R, Statistics, Graphics & Data Frames",
-    summary: "94 R statistical computing lessons, 60 R programs, 60 quizzes & 50 interviews.",
+    summary: "94 R statistical computing lessons, 60 R programs & 60 quizzes.",
     sampleCode: 'x <- c(10, 20, 30, 40)\ncat("Mean:", mean(x), "Max:", max(x), "\\n")'
   },
   {
