@@ -1809,6 +1809,9 @@ const PBrainDsaViz = (() => {
       if (activeDsaTab === "visualizers" && showDirectory !== false) {
         visualizerViewMode = "directory";
       }
+      if (activeDsaTab === "practice" && showDirectory !== false && typeof setDsaPracticeViewMode === "function") {
+        setDsaPracticeViewMode("directory");
+      }
       stopPlay();
       renderHub();
       notifyDsaRouteSync();

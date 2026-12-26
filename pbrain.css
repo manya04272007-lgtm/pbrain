@@ -8919,3 +8919,147 @@ body.dark .dsa-l-quiz-feedback.warn { background: rgba(245, 158, 11, 0.18); colo
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== DSA Practice (37) — Illustrated Cards & Full-Screen Detail (#4F46E5) ==================== */
+#page-dsa #dsa-tab-practice .dsa-prac-dir-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-filter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-filter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#page-dsa #dsa-tab-practice .c-lesson-art-card:focus-visible {
+  outline-color: #4F46E5;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-empty-card {
+  grid-column: 1 / -1;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-back-btn {
+  min-height: 44px;
+  border-color: rgba(79, 70, 229, 0.30);
+  color: #4338CA;
+  background: rgba(79, 70, 229, 0.08);
+}
+#page-dsa #dsa-tab-practice .dsa-prac-back-btn:hover {
+  background: rgba(79, 70, 229, 0.14);
+}
+#page-dsa #dsa-tab-practice .dsa-prac-pos-pill {
+  background: rgba(79, 70, 229, 0.10);
+  color: #4338CA;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-step-btn {
+  min-height: 44px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 3px solid #4F46E5;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-title {
+  margin: 6px 0 2px 0;
+  font-size: clamp(1.18rem, 2.2vw, 1.5rem);
+  font-weight: 900;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-card .c-prog-sec-heading {
+  color: #4338CA;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-card .c-prog-num-badge {
+  background: #4F46E5;
+  color: #ffffff;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-detail-card .c-prog-cat-badge {
+  background: rgba(79, 70, 229, 0.10);
+  color: #4338CA;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-io-box {
+  font-size: 0.80rem;
+  line-height: 1.55;
+  border-color: rgba(79, 70, 229, 0.24);
+}
+#page-dsa #dsa-tab-practice .dsa-prac-code-editor {
+  min-height: 240px;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#page-dsa #dsa-tab-practice .dsa-prac-run-btn {
+  min-height: 44px;
+}
+#page-dsa #dsa-tab-practice .btn-primary,
+#page-dsa #dsa-tab-practice .chip.active {
+  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+  border-color: #4338CA;
+  color: #ffffff;
+}
+#page-dsa #dsa-tab-practice .c-lessons-search-input:focus {
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+}
+body.dark #page-dsa #dsa-tab-practice .dsa-prac-back-btn,
+body.dark #page-dsa #dsa-tab-practice .dsa-prac-pos-pill,
+body.dark #page-dsa #dsa-tab-practice .dsa-prac-detail-card .c-prog-sec-heading,
+body.dark #page-dsa #dsa-tab-practice .dsa-prac-detail-card .c-prog-cat-badge {
+  color: #A5B4FC;
+}
+body.dark #page-dsa #dsa-tab-practice .dsa-prac-back-btn {
+  background: rgba(79, 70, 229, 0.18);
+  border-color: rgba(165, 180, 252, 0.30);
+}
+@media (max-width: 640px) {
+  #page-dsa #dsa-tab-practice .dsa-prac-detail-topbar {
+    align-items: stretch;
+  }
+  #page-dsa #dsa-tab-practice .dsa-prac-detail-topbar .c-prog-detail-topbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #page-dsa #dsa-tab-practice .dsa-prac-action-row > button {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 132px;
+  }
+}
+

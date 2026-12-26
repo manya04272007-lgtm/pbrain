@@ -507,38 +507,66 @@
             </div>
 
             <div id="dsa-tab-practice" style="display:none;">
-              <div class="card" style="margin-bottom:12px;">
-                <div class="chip-row" id="dsaCategoryChips"></div>
-                <div class="chip-row" id="dsaDifficultyChips" style="margin-top:6px;"></div>
-              </div>
-              <div class="grid-2">
-                <div class="card" style="max-height:600px;overflow-y:auto;">
-                  <div class="section-head"><div class="section-title">Problems (#1 – #37)</div><span class="diff-badge" id="dsaSolvedCountBadge">0 / 37 Solved</span></div>
-                  <div id="dsaProblemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div id="dsaPracticeDirectoryView" class="dsa-prac-dir-shell" data-testid="dsa_practice_directory_view">
+                <div id="dsaPracticeHeroHost"></div>
+                <div class="card dsa-prac-filter-card">
+                  <div class="chip-row" id="dsaCategoryChips" role="tablist" aria-label="DSA problem categories"></div>
+                  <div class="dsa-prac-filter-meta">
+                    <div class="chip-row" id="dsaDifficultyChips" aria-label="DSA problem difficulties"></div>
+                    <div class="dsa-prac-filter-right">
+                      <span class="diff-badge done" id="dsaSolvedCountBadge">0 / 37 Solved</span>
+                      <button class="top-pill-btn" id="dsaPracticeResetBtn" onclick="resetDsaPracticeFilters()" type="button" style="display:none;" data-testid="dsa_practice_reset_btn">Reset Filters</button>
+                    </div>
+                  </div>
                 </div>
-                <div class="card">
-                  <div class="section-head">
-                    <div><div class="section-title" id="dsaDetailTitle">Select Problem</div><div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div></div>
+                <div id="dsaProblemsList" class="c-lesson-cards-grid" data-testid="dsa_practice_grid"></div>
+                <div class="c-lessons-footer-bar">
+                  <span class="c-lessons-range-pill" id="dsaPracticeRangePill">1–37 of 37</span>
+                </div>
+              </div>
+
+              <div id="dsaPracticeDetailView" class="c-prog-detail-shell dsa-prac-detail-shell" style="display:none;" data-testid="dsa_practice_detail_view">
+                <div class="c-prog-detail-topbar dsa-prac-detail-topbar">
+                  <button class="btn btn-outline c-prog-back-btn dsa-prac-back-btn" id="dsaPracticeBackBtn" onclick="backToDsaPracticeDirectory()" type="button" data-testid="dsa_practice_back_btn">← Back to Problems</button>
+                  <div class="c-prog-detail-topbar-right">
+                    <span class="c-prog-pos-pill dsa-prac-pos-pill" id="dsaDetailPosPill">Problem #1 of 37</span>
+                    <button class="btn btn-outline dsa-prac-step-btn" id="dsaPrevProblemBtn" onclick="stepDsaProblem(-1)" type="button" data-testid="dsa_practice_prev_btn">← Prev</button>
+                    <button class="btn btn-outline dsa-prac-step-btn" id="dsaNextProblemBtn" onclick="stepDsaProblem(1)" type="button" data-testid="dsa_practice_next_btn">Next →</button>
+                  </div>
+                </div>
+                <div class="card c-prog-detail-card dsa-prac-detail-card">
+                  <div class="section-head dsa-prac-detail-head">
+                    <div>
+                      <div class="c-prog-detail-badges" id="dsaDetailBadges"></div>
+                      <h2 class="section-title dsa-prac-detail-title" id="dsaDetailTitle">Select Problem</h2>
+                      <div class="section-sub" id="dsaDetailMeta">Category • Difficulty</div>
+                    </div>
                     <span class="diff-badge" id="dsaDetailStatus">Ready</span>
                   </div>
-                  <p id="dsaDetailPrompt" style="font-size:0.84rem;color:var(--text-secondary);"></p>
-                  <div class="sample-box" id="dsaDetailIo" style="font-size:0.76rem;"></div>
-                  <div class="chip-row">
-                    <button class="chip" id="dsaLangBtn-C" onclick="setDsaLang('C')" type="button">C</button>
-                    <button class="chip" id="dsaLangBtn-CPP" onclick="setDsaLang('CPP')" type="button">C++</button>
-                    <button class="chip active" id="dsaLangBtn-JAVA" onclick="setDsaLang('JAVA')" type="button">Java</button>
-                    <button class="chip" id="dsaLangBtn-PYTHON" onclick="setDsaLang('PYTHON')" type="button">Python</button>
-                    <button class="top-pill-btn" id="dsaStarterBtn" onclick="loadDsaStarter()" type="button">Starter</button>
-                    <button class="top-pill-btn" onclick="loadDsaSolution()" type="button">Solution</button>
-                    <button class="top-pill-btn" id="dsaResetBtn" onclick="resetDsaCode()" type="button">↺ Reset</button>
+                  <div class="dsa-prac-detail-section">
+                    <div class="c-prog-sec-heading">Problem Statement</div>
+                    <p id="dsaDetailPrompt" class="c-prog-sec-body"></p>
                   </div>
-                  <textarea class="code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
-                  <textarea class="practice-stdin-input" id="dsaStdinBox" rows="2" placeholder="Custom stdin input (pre-filled from sample input)..." spellcheck="false"></textarea>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn btn-primary" id="dsaRunBtn" type="button">▶ Run Code</button>
-                    <button class="btn btn-emerald" id="dsaTestBtn" type="button">✓ Run Tests</button>
-                    <button class="btn btn-outline" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
-                    <button class="btn btn-outline" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
+                  <div class="sample-box dsa-prac-io-box" id="dsaDetailIo"></div>
+                  <div class="dsa-prac-detail-section">
+                    <div class="c-prog-sec-heading">Code Editor &amp; Language</div>
+                    <div class="chip-row">
+                      <button class="chip" id="dsaLangBtn-C" onclick="setDsaLang('C')" type="button">C</button>
+                      <button class="chip" id="dsaLangBtn-CPP" onclick="setDsaLang('CPP')" type="button">C++</button>
+                      <button class="chip active" id="dsaLangBtn-JAVA" onclick="setDsaLang('JAVA')" type="button">Java</button>
+                      <button class="chip" id="dsaLangBtn-PYTHON" onclick="setDsaLang('PYTHON')" type="button">Python</button>
+                      <button class="top-pill-btn" id="dsaStarterBtn" onclick="loadDsaStarter()" type="button">Starter</button>
+                      <button class="top-pill-btn" onclick="loadDsaSolution()" type="button">Solution</button>
+                      <button class="top-pill-btn" id="dsaResetBtn" onclick="resetDsaCode()" type="button">↺ Reset</button>
+                    </div>
+                    <textarea class="code-editor dsa-prac-code-editor" id="dsaCodeBox" spellcheck="false"></textarea>
+                    <textarea class="practice-stdin-input" id="dsaStdinBox" rows="2" placeholder="Custom stdin input (pre-filled from sample input)..." spellcheck="false"></textarea>
+                    <div class="dsa-prac-action-row">
+                      <button class="btn btn-primary dsa-prac-run-btn" id="dsaRunBtn" type="button">▶ Run Code</button>
+                      <button class="btn btn-emerald dsa-prac-run-btn" id="dsaTestBtn" type="button">✓ Run Tests</button>
+                      <button class="btn btn-outline dsa-prac-run-btn" id="dsaMarkSolvedBtn" type="button">✓ Mark Solved</button>
+                      <button class="btn btn-outline dsa-prac-run-btn" id="dsaOpenVisualBtn" type="button" style="display:none;">View Interactive Graph →</button>
+                    </div>
                   </div>
                   <div class="output-box" id="dsaOutputBox" style="display:none;">
                     <div class="output-label">Execution Output</div>
@@ -547,6 +575,13 @@
                     <div id="dsaVisualHost" class="visual-host"></div>
                   </div>
                   <div class="explain-box" id="dsaExplanationBox" style="display:none;margin-top:8px;"></div>
+                </div>
+                <div class="dsa-l-nav-footer">
+                  <button class="btn btn-outline dsa-prac-step-btn" onclick="backToDsaPracticeDirectory()" type="button">← Back to 37 Problems</button>
+                  <div class="c-prog-detail-topbar-right">
+                    <button class="btn btn-outline dsa-prac-step-btn" id="dsaPrevProblemFooterBtn" onclick="stepDsaProblem(-1)" type="button">← Prev Problem</button>
+                    <button class="btn btn-primary dsa-prac-run-btn" id="dsaNextProblemFooterBtn" onclick="stepDsaProblem(1)" type="button">Next Problem →</button>
+                  </div>
                 </div>
               </div>
             </div>

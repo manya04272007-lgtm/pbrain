@@ -432,7 +432,7 @@ function buildUrlHash() {
     const tab = (dv && dv.activeDsaTab) || "home";
     if (tab === "visualizers" && dv && dv.visualizerViewMode === "topic" && dv.activeTopicId) return `#dsa/visualizers/${encodeURIComponent(dv.activeTopicId)}`;
     if (tab === "notes" && dv && dv.activeNoteTopicId) return `#dsa/notes/${encodeURIComponent(dv.activeNoteTopicId)}`;
-    if (tab === "practice" && selectedDsaNum) return `#dsa/practice/${encodeURIComponent(String(selectedDsaNum))}`;
+    if (tab === "practice" && dsaPracticeViewMode === "detail" && selectedDsaNum) return `#dsa/practice/${encodeURIComponent(String(selectedDsaNum))}`;
     return `#dsa/${encodeURIComponent(tab)}`;
   }
   if (p === "practice") {
@@ -749,12 +749,18 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         }
         return;
       }
-      if (tab === "practice" && sub && /^\d+$/.test(sub)) selectedDsaNum = Number(sub);
+      if (tab === "practice" && sub && /^\d+$/.test(sub)) {
+        selectedDsaNum = Number(sub);
+        dsaPracticeViewMode = "detail";
+      } else if (tab === "practice") {
+        dsaPracticeViewMode = "directory";
+      }
       navigateTo("dsa", pushHistory, { preserveDsaTab: true });
       if (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.initHub) {
         PBrainDsaViz.initHub().then(() => {
           if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
           else if (tab === "visualizers") PBrainDsaViz.setTab("visualizers", true);
+          else if (tab === "practice" && sub && /^\d+$/.test(sub)) PBrainDsaViz.setTab("practice", false);
           else if (tab === "notes") {
             PBrainDsaViz.setTab("notes");
             if (sub && PBrainDsaViz.selectNoteTopic) PBrainDsaViz.selectNoteTopic(sub);
@@ -926,14 +932,19 @@ function openDsaCourseHub() {
   navigateTo("dsa", true, { preserveDsaTab: false, resetScroll: true });
 }
 function openDsaCat(cat) {
-  activeDsaCat = cat || "All";
+  const rawCat = String(cat || "All").trim();
+  const catMap = { arrays: "ARRAYS", strings: "STRINGS", linked_lists: "LINKED_LISTS", stack: "STACK", queue: "QUEUE", trees: "TREES", sorting: "SEARCHING_SORTING", searching_sorting: "SEARCHING_SORTING", graphs: "GRAPHS", all: "All" };
+  activeDsaCat = catMap[rawCat.toLowerCase()] || rawCat || "All";
+  dsaPracticeViewMode = "directory";
   navigateTo("dsa", true, { preserveDsaTab: true });
-  PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice"));
+  PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice", true));
 }
 function openDsaProblem(num) {
-  selectedDsaNum = num;
+  selectedDsaNum = Number(num) || 1;
+  dsaPracticeViewMode = "detail";
+  lastDsaEditorKey = "";
   navigateTo("dsa", true, { preserveDsaTab: true });
-  PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice"));
+  PBrainDsaViz.initHub().then(() => PBrainDsaViz.setTab("practice", false));
 }
 function openRoadmapPath(pathId) { navigateTo("roadmap"); CareerRoadmapModule.selectPath(pathId || "full_stack"); }
 function openInterviewTab(tabId) { navigateTo("interview-prep"); InterviewModule.setTab(tabId || "mcq"); }
@@ -1408,7 +1419,10 @@ function setPracticeMode(m) {
 // ============================================================================
 // DSA 37 Problems (Backed by data/dsa.json + PBrainCompiler.execute)
 // ============================================================================
-let activeDsaCat = "All", activeDsaDiff = "ALL", selectedDsaNum = 33, dsaLang = "JAVA";
+let activeDsaCat = "All", activeDsaDiff = "ALL", selectedDsaNum = 1, dsaLang = "JAVA";
+let dsaPracticeViewMode = "directory"; // directory | detail
+let dsaPracticeSearchQuery = "";
+let lastDsaEditorKey = "";
 let cachedDsaPractice = null;
 
 function mapDsaLangKey(k) {
@@ -1444,63 +1458,207 @@ function renderDsaTestResultsHtml(graded) {
   `;
 }
 
-function renderDsaPage(practiceList) {
+function getDsaDiffMeta(diffRaw) {
+  const d = String(diffRaw || "").toUpperCase();
+  if (d === "BEGINNER" || d === "EASY") return { label: "Beginner", cls: "is-easy" };
+  if (d === "INTERMEDIATE" || d === "MEDIUM") return { label: "Intermediate", cls: "is-medium" };
+  if (d === "ADVANCED" || d === "HARD") return { label: "Advanced", cls: "is-hard" };
+  return { label: d || "Core", cls: "is-core" };
+}
+
+function getDsaPracticeList(practiceList) {
   if (Array.isArray(practiceList) && practiceList.length) cachedDsaPractice = practiceList;
-  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  return cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+}
+
+function setDsaPracticeViewMode(mode) {
+  dsaPracticeViewMode = mode === "detail" ? "detail" : "directory";
+}
+
+function renderDsaPage(practiceList) {
+  const problems = getDsaPracticeList(practiceList);
   if (!problems.length) {
     PBrainDataLoader.loadDsa().then(d => { cachedDsaPractice = d.practice || []; renderDsaPage(); }).catch(() => {});
     return;
   }
 
+  const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+  const focusId = activeEl && activeEl.id ? activeEl.id : null;
+  const focusSelStart = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+
+  const dirView = document.getElementById("dsaPracticeDirectoryView");
+  const detailView = document.getElementById("dsaPracticeDetailView");
+  const isDetail = dsaPracticeViewMode === "detail";
+  if (dirView) dirView.style.display = isDetail ? "none" : "flex";
+  if (detailView) detailView.style.display = isDetail ? "flex" : "none";
+
+  const solvedNums = Array.isArray(appState.solvedDsaNumbers) ? appState.solvedDsaNumbers : [];
   const cats = ["All", ...new Set(problems.map(p => p.category))];
-  const catHost = document.getElementById("dsaCategoryChips");
-  if (catHost) {
-    catHost.innerHTML = cats.map(c =>
-      `<button class="chip ${activeDsaCat === c ? "active" : ""}" onclick="setDsaCat('${c}')" type="button">${escapeHtml(c.replace(/_/g, " "))}</button>`
-    ).join("");
-  }
-  const diffHost = document.getElementById("dsaDifficultyChips");
-  if (diffHost) {
-    const diffs = [
-      { id: "ALL", label: "All Levels" },
-      { id: "BEGINNER", label: "Beginner" },
-      { id: "INTERMEDIATE", label: "Intermediate" },
-      { id: "ADVANCED", label: "Advanced" }
-    ];
-    diffHost.innerHTML = diffs.map(d =>
-      `<button class="chip ${activeDsaDiff === d.id ? "active" : ""}" onclick="setDsaDiff('${d.id}')" type="button">${escapeHtml(d.label)}</button>`
-    ).join("");
-  }
-  const solvedBadge = document.getElementById("dsaSolvedCountBadge");
-  if (solvedBadge) solvedBadge.textContent = `${appState.solvedDsaNumbers.length} / ${problems.length} Solved`;
+  const qNorm = String(dsaPracticeSearchQuery || "").trim().toLowerCase();
+  const hasFilter = activeDsaCat !== "All" || activeDsaDiff !== "ALL" || !!qNorm;
 
   const filtered = problems.filter(p => {
-    const okCat = activeDsaCat === "All" || p.category === activeDsaCat;
+    const okCat = activeDsaCat === "All" || String(p.category || "").toUpperCase() === String(activeDsaCat || "").toUpperCase();
     const okDiff = activeDsaDiff === "ALL" || String(p.difficulty || "").toUpperCase() === activeDsaDiff;
-    return okCat && okDiff;
+    const okSearch = !qNorm || [
+      `#${p.number}`,
+      String(p.number || ""),
+      p.id || "",
+      p.title || "",
+      p.description || "",
+      String(p.category || "").replace(/_/g, " "),
+      p.difficulty || ""
+    ].join(" ").toLowerCase().includes(qNorm);
+    return okCat && okDiff && okSearch;
   });
-  if (filtered.length && !filtered.some(x => x.number === selectedDsaNum)) {
-    selectedDsaNum = filtered[0].number;
+
+  const heroHost = document.getElementById("dsaPracticeHeroHost");
+  const useArt = typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderProgramCardHtml && PBrainCLessonArt.renderSectionHeroHtml;
+  const diffDefs = [
+    { id: "ALL", label: "All" },
+    { id: "BEGINNER", label: "Beginner" },
+    { id: "INTERMEDIATE", label: "Intermediate" },
+    { id: "ADVANCED", label: "Advanced" }
+  ];
+
+  if (heroHost && useArt) {
+    heroHost.innerHTML = PBrainCLessonArt.renderSectionHeroHtml({
+      testId: "dsa_practice_header",
+      badgeText: "DSA",
+      isPrograms: true,
+      heading: `DSA Practice – ${problems.length} Problems`,
+      subtitle: `${hasFilter ? `Showing ${filtered.length} of ${problems.length} problems • ` : ""}${solvedNums.length}/${problems.length} solved • Arrays, Strings, Linked Lists, Stacks, Queues, Trees, Sorting & Graphs`,
+      searchId: "dsaPracticeSearchInput",
+      searchName: "pbrain_dsa_practice_search",
+      searchValue: dsaPracticeSearchQuery,
+      searchPlaceholder: `Search ${problems.length} DSA problems...`,
+      onSearch: "setDsaPracticeSearch(this.value)",
+      levelAriaLabel: "Filter DSA problems by difficulty",
+      levelChips: diffDefs.map(d => ({
+        label: d.label,
+        active: activeDsaDiff === d.id,
+        onClick: `setDsaDiff('${d.id}')`
+      }))
+    });
+  }
+
+  const catHost = document.getElementById("dsaCategoryChips");
+  if (catHost) {
+    catHost.innerHTML = cats.map(c => {
+      const count = c === "All" ? problems.length : problems.filter(x => x.category === c).length;
+      const isAct = String(activeDsaCat || "").toUpperCase() === String(c || "").toUpperCase();
+      return `<button class="chip ${isAct ? "active" : ""}" data-testid="dsa_prac_cat_${escapeHtml(c)}" onclick="setDsaCat('${escapeHtml(c)}')" type="button">${escapeHtml(c.replace(/_/g, " "))} (${count})</button>`;
+    }).join("");
+  }
+
+  const diffHost = document.getElementById("dsaDifficultyChips");
+  if (diffHost) {
+    diffHost.innerHTML = diffDefs.map(d =>
+      `<button class="chip ${activeDsaDiff === d.id ? "active" : ""}" data-testid="dsa_prac_diff_${d.id}" onclick="setDsaDiff('${d.id}')" type="button">${escapeHtml(d.id === "ALL" ? "All Levels" : d.label)}</button>`
+    ).join("");
+  }
+
+  const solvedBadge = document.getElementById("dsaSolvedCountBadge");
+  if (solvedBadge) solvedBadge.textContent = `${solvedNums.length} / ${problems.length} Solved`;
+
+  const resetBtn = document.getElementById("dsaPracticeResetBtn");
+  if (resetBtn) resetBtn.style.display = hasFilter ? "inline-flex" : "none";
+
+  const rangePill = document.getElementById("dsaPracticeRangePill");
+  if (rangePill) {
+    rangePill.textContent = filtered.length ? `1–${filtered.length} of ${problems.length}` : `0 of ${problems.length}`;
   }
 
   const listEl = document.getElementById("dsaProblemsList");
   if (listEl) {
-    listEl.innerHTML = filtered.length
-      ? filtered.map(p => {
-        const solved = appState.solvedDsaNumbers.includes(p.number);
-        return `<div class="dsa-list-item ${p.number === selectedDsaNum ? "selected" : ""}" onclick="selectDsa(${p.number})">
+    if (!filtered.length) {
+      listEl.innerHTML = `
+        <div class="card dsa-prac-empty-card">
+          <div class="section-title">No Matching DSA Problems</div>
+          <p class="section-sub">Try clearing your search, category, or difficulty filter to see all ${problems.length} problems.</p>
+          <button class="btn btn-outline" style="align-self:flex-start;" onclick="resetDsaPracticeFilters()" type="button">Reset Filters</button>
+        </div>`;
+    } else if (useArt) {
+      listEl.innerHTML = filtered.map(p => {
+        const origIdx = Math.max(0, problems.indexOf(p));
+        const solved = solvedNums.includes(p.number);
+        const diffMeta = getDsaDiffMeta(p.difficulty);
+        const art = PBrainCLessonArt.getDsaPracticeCardAssets
+          ? PBrainCLessonArt.getDsaPracticeCardAssets(p, origIdx)
+          : PBrainCLessonArt.getCourseCardAssets("dsa", p, origIdx, "p", "#4F46E5");
+        return PBrainCLessonArt.renderProgramCardHtml({
+          courseKey: "dsa",
+          item: p,
+          idx: origIdx,
+          accent: "#4F46E5",
+          art,
+          badgeText: `PROBLEM • #${p.number}`,
+          diffLabel: diffMeta.label.toUpperCase(),
+          diffClass: diffMeta.cls,
+          title: p.title,
+          shortDesc: p.description || "",
+          actionLabel: "View Problem",
+          isDone: solved,
+          dataTestId: `dsa_practice_card_${p.number}`,
+          dataId: p.id || `dsa_p${p.number}`,
+          onClick: `selectDsa(${p.number})`
+        });
+      }).join("");
+    } else {
+      listEl.innerHTML = filtered.map(p => {
+        const solved = solvedNums.includes(p.number);
+        return `<button class="dsa-list-item ${p.number === selectedDsaNum ? "selected" : ""}" data-testid="dsa_practice_card_${p.number}" onclick="selectDsa(${p.number})" type="button">
           <div><div style="font-weight:700;font-size:0.84rem;">#${p.number} ${escapeHtml(p.title)}</div><div class="section-sub">${escapeHtml(p.category)} • ${escapeHtml(p.difficulty)}</div></div>
-          <span class="diff-badge ${solved ? "done" : ""}">${solved ? "✓ Solved" : "Open"}</span></div>`;
-      }).join("")
-      : `<div class="section-sub">No problems match this category and difficulty filter.</div>`;
+          <span class="diff-badge ${solved ? "done" : ""}">${solved ? "✓ Solved" : "Open"}</span></button>`;
+      }).join("");
+    }
   }
 
-  const p = filtered.find(x => x.number === selectedDsaNum) || problems.find(x => x.number === selectedDsaNum) || problems[0];
-  const isSolved = appState.solvedDsaNumbers.includes(p.number);
+  // Restore focus cleanly when typing in the hero search box
+  if (!isDetail && focusId === "dsaPracticeSearchInput") {
+    const newInp = document.getElementById("dsaPracticeSearchInput");
+    if (newInp) {
+      newInp.focus();
+      if (focusSelStart !== null && typeof newInp.setSelectionRange === "function") {
+        try { newInp.setSelectionRange(focusSelStart, focusSelStart); } catch (_) {}
+      }
+    }
+  }
+
+  // Populate full-screen detail view fields (always kept synced)
+  const p = problems.find(x => x.number === selectedDsaNum) || filtered[0] || problems[0];
+  if (!p) return;
+  const pIdx = Math.max(0, problems.indexOf(p));
+  const isSolved = solvedNums.includes(p.number);
+  const diffMeta = getDsaDiffMeta(p.difficulty);
+
+  const posPill = document.getElementById("dsaDetailPosPill");
+  if (posPill) posPill.textContent = `Problem #${p.number} of ${problems.length}`;
+
+  const badgesEl = document.getElementById("dsaDetailBadges");
+  if (badgesEl) {
+    badgesEl.innerHTML = `
+      <span class="c-prog-num-badge">#${p.number}</span>
+      <span class="c-prog-diff-badge ${diffMeta.cls}">${escapeHtml(diffMeta.label.toUpperCase())}</span>
+      <span class="c-prog-cat-badge">${escapeHtml(String(p.category || "").replace(/_/g, " "))}</span>
+      ${p.id ? `<span class="c-prog-id-pill">ID: ${escapeHtml(String(p.id))}</span>` : ""}`;
+  }
+
+  const prevDisabled = pIdx <= 0;
+  const nextDisabled = pIdx >= problems.length - 1;
+  ["dsaPrevProblemBtn", "dsaPrevProblemFooterBtn"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = prevDisabled;
+  });
+  ["dsaNextProblemBtn", "dsaNextProblemFooterBtn"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = nextDisabled;
+  });
+
   const titleEl = document.getElementById("dsaDetailTitle");
   if (titleEl) titleEl.textContent = `#${p.number}. ${p.title}`;
   const metaEl = document.getElementById("dsaDetailMeta");
-  if (metaEl) metaEl.textContent = `${p.category} • ${p.difficulty}`;
+  if (metaEl) metaEl.textContent = `${String(p.category || "").replace(/_/g, " ")} • ${p.difficulty}`;
   const statusEl = document.getElementById("dsaDetailStatus");
   if (statusEl) {
     statusEl.textContent = isSolved ? "✓ Solved" : "Ready";
@@ -1519,11 +1677,15 @@ function renderDsaPage(practiceList) {
     if (btn) btn.classList.toggle("active", dsaLang === lk);
   });
 
-  const starter = (p.starterCodeByLanguage && p.starterCodeByLanguage[dsaLang]) || "";
-  const codeBox = document.getElementById("dsaCodeBox");
-  if (codeBox) codeBox.value = starter;
-  const stdinBox = document.getElementById("dsaStdinBox");
-  if (stdinBox) stdinBox.value = p.sampleInput || "";
+  const editorKey = `${p.number}:${dsaLang}`;
+  if (editorKey !== lastDsaEditorKey) {
+    lastDsaEditorKey = editorKey;
+    const starter = (p.starterCodeByLanguage && p.starterCodeByLanguage[dsaLang]) || "";
+    const codeBox = document.getElementById("dsaCodeBox");
+    if (codeBox) codeBox.value = starter;
+    const stdinBox = document.getElementById("dsaStdinBox");
+    if (stdinBox) stdinBox.value = p.sampleInput || "";
+  }
 
   const expBox = document.getElementById("dsaExplanationBox");
   if (expBox) {
@@ -1552,18 +1714,49 @@ function renderDsaPage(practiceList) {
 
 function setDsaCat(c) { activeDsaCat = c || "All"; renderDsaPage(); syncUrlHash(false); }
 function setDsaDiff(d) { activeDsaDiff = d || "ALL"; renderDsaPage(); syncUrlHash(false); }
-function setDsaLang(lk) { dsaLang = lk; renderDsaPage(); syncUrlHash(false); }
+function setDsaPracticeSearch(q) { dsaPracticeSearchQuery = q || ""; renderDsaPage(); }
+function resetDsaPracticeFilters() {
+  activeDsaCat = "All";
+  activeDsaDiff = "ALL";
+  dsaPracticeSearchQuery = "";
+  renderDsaPage();
+  syncUrlHash(false);
+}
+function setDsaLang(lk) {
+  dsaLang = lk;
+  lastDsaEditorKey = "";
+  renderDsaPage();
+  syncUrlHash(false);
+}
 function selectDsa(num) {
-  selectedDsaNum = num;
+  selectedDsaNum = Number(num) || 1;
+  dsaPracticeViewMode = "detail";
+  lastDsaEditorKey = "";
   const outBox = document.getElementById("dsaOutputBox");
   if (outBox) outBox.style.display = "none";
   const trBox = document.getElementById("dsaTestResultsBox");
   if (trBox) trBox.innerHTML = "";
+  const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+  if (vp) vp.scrollTop = 0;
   renderDsaPage();
   syncUrlHash(false);
 }
+function backToDsaPracticeDirectory() {
+  dsaPracticeViewMode = "directory";
+  const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
+  if (vp) vp.scrollTop = 0;
+  renderDsaPage();
+  syncUrlHash(false);
+}
+function stepDsaProblem(delta) {
+  const problems = getDsaPracticeList();
+  if (!problems.length) return;
+  const idx = Math.max(0, problems.findIndex(x => x.number === selectedDsaNum));
+  const nextIdx = Math.max(0, Math.min(problems.length - 1, idx + Number(delta || 0)));
+  if (problems[nextIdx]) selectDsa(problems[nextIdx].number);
+}
 function loadDsaStarter() {
-  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const problems = getDsaPracticeList();
   const p = problems.find(x => x.number === selectedDsaNum);
   const starter = p && p.starterCodeByLanguage && p.starterCodeByLanguage[dsaLang];
   const box = document.getElementById("dsaCodeBox");
@@ -1571,7 +1764,7 @@ function loadDsaStarter() {
 }
 function resetDsaCode() {
   loadDsaStarter();
-  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const problems = getDsaPracticeList();
   const p = problems.find(x => x.number === selectedDsaNum);
   const stdinBox = document.getElementById("dsaStdinBox");
   if (stdinBox && p) stdinBox.value = p.sampleInput || "";
@@ -1581,7 +1774,7 @@ function resetDsaCode() {
   if (trBox) trBox.innerHTML = "";
 }
 function loadDsaSolution() {
-  const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+  const problems = getDsaPracticeList();
   const p = problems.find(x => x.number === selectedDsaNum);
   const sol = p && p.solutionCodeByLanguage && p.solutionCodeByLanguage[dsaLang];
   if (sol) document.getElementById("dsaCodeBox").value = sol;
@@ -1955,6 +2148,10 @@ if (typeof window !== "undefined") {
           PBrainDsaViz.backToTopicDirectory();
           return;
         }
+        if (dv && dv.activeDsaTab === "practice" && dsaPracticeViewMode === "detail") {
+          backToDsaPracticeDirectory();
+          return;
+        }
         if (dv && ["lessons", "visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
           PBrainDsaViz.setTab("home");
           return;
@@ -2121,6 +2318,7 @@ if (typeof window !== "undefined") {
             if (trBox) trBox.innerHTML = renderDsaTestResultsHtml(graded);
             if (graded.allPassed) {
               if (!appState.solvedDsaNumbers.includes(p.number)) appState.solvedDsaNumbers.push(p.number);
+              if (typeof saveAppState === "function") saveAppState();
               recordActivity(`Passed DSA Tests #${p.number}: ${p.title}`);
               if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
                 PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));
@@ -2129,6 +2327,7 @@ if (typeof window !== "undefined") {
               if (statusEl) { statusEl.textContent = "✓ Solved"; statusEl.className = "diff-badge done"; }
               const solvedBadge = document.getElementById("dsaSolvedCountBadge");
               if (solvedBadge) solvedBadge.textContent = `${appState.solvedDsaNumbers.length} / ${problems.length} Solved`;
+              renderDsaPage();
             }
           }
         } finally {
@@ -2138,10 +2337,11 @@ if (typeof window !== "undefined") {
     }
 
     document.getElementById("dsaMarkSolvedBtn").addEventListener("click", () => {
-      const problems = cachedDsaPractice || (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getDataset && PBrainDsaViz.getDataset()?.practice) || [];
+      const problems = getDsaPracticeList();
       const p = problems.find(x => x.number === selectedDsaNum);
       if (p && !appState.solvedDsaNumbers.includes(p.number)) {
         appState.solvedDsaNumbers.push(p.number);
+        if (typeof saveAppState === "function") saveAppState();
         recordActivity(`Solved DSA #${p.number}: ${p.title}`);
         if (typeof PBrainProfile !== "undefined" && PBrainProfile.recordPracticeSolved) {
           PBrainProfile.recordPracticeSolved(`dsa_${p.number}`, p.title, mapDsaLangKey(dsaLang));

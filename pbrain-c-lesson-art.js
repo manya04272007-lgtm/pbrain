@@ -1362,24 +1362,107 @@ const PBrainCLessonArt = (() => {
       </button>`;
   }
 
+  // Dedicated 3D illustration archetype + crisp micro-label for all 37 DSA Practice Problems.
+  // Reuses the exact same isometric SVG renderers and DSA #4F46E5 palette without altering DSA lessons or other courses.
+  function resolveDsaPracticeSpec(problem, idx) {
+    const title = String((problem && (problem.title || problem.name)) || "").toLowerCase();
+    const cat = String((problem && problem.category) || "").toUpperCase();
+    const num = Number((problem && problem.number) || (idx + 1));
+
+    // Graphs (#30 - #37)
+    if (title.includes("dijkstra")) return { kind: "structure", label: "SP-D" };
+    if (title.includes("bellman")) return { kind: "structure", label: "B-F" };
+    if (title.includes("kruskal")) return { kind: "flowchart", label: "MST" };
+    if (title.includes("prim")) return { kind: "flowchart", label: "PRIM" };
+    if (title.includes("topological") || title.includes("kahn") || title.includes("dag")) return { kind: "algo", label: "DAG" };
+    if (title.includes("weighted")) return { kind: "structure", label: "w(u,v)" };
+    if (title.includes("directed")) return { kind: "ds_linked", label: "u → v" };
+    if (title.includes("adjacency") || cat === "GRAPHS") return { kind: "structure", label: "G(V,E)" };
+
+    // Searching & Sorting (#23 - #29)
+    if (title.includes("linear search")) return { kind: "algo", label: "O(n)" };
+    if (title.includes("binary search")) return { kind: "algo", label: "log n" };
+    if (title.includes("bubble sort")) return { kind: "algo", label: "BUB" };
+    if (title.includes("selection sort")) return { kind: "algo", label: "SEL" };
+    if (title.includes("insertion sort")) return { kind: "algo", label: "INS" };
+    if (title.includes("merge sort")) return { kind: "recursion", label: "MRG" };
+    if (title.includes("quick sort")) return { kind: "recursion", label: "QCK" };
+    if (cat === "SEARCHING_SORTING") return { kind: "algo", label: "SORT" };
+
+    // Trees (#20 - #22)
+    if (title.includes("traversal")) return { kind: "flowchart", label: "DFS" };
+    if (title.includes("height")) return { kind: "flowchart", label: "h(T)" };
+    if (title.includes("count nodes") || cat === "TREES") return { kind: "struct", label: "NODE" };
+
+    // Queues (#17 - #19)
+    if (title.includes("circular queue")) return { kind: "loop", label: "RING" };
+    if (title.includes("enqueue") || title.includes("dequeue")) return { kind: "ds_queue", label: "ENQ→" };
+    if (cat === "QUEUE") return { kind: "ds_queue", label: "FIFO" };
+
+    // Stacks (#14 - #16)
+    if (title.includes("parentheses") || title.includes("balanced")) return { kind: "structure", label: "({ })" };
+    if (title.includes("push") || title.includes("pop")) return { kind: "ds_stack", label: "PUSH" };
+    if (cat === "STACK") return { kind: "ds_stack", label: "LIFO" };
+
+    // Linked Lists (#10 - #13)
+    if (title.includes("insert a node")) return { kind: "ds_linked", label: "+node" };
+    if (title.includes("delete a node")) return { kind: "ds_linked", label: "-node" };
+    if (title.includes("reverse a linked")) return { kind: "ds_linked", label: "←rev" };
+    if (title.includes("search an element") && cat === "LINKED_LISTS") return { kind: "ds_linked", label: "find→" };
+    if (cat === "LINKED_LISTS") return { kind: "ds_linked", label: "node→" };
+
+    // Strings (#6 - #9)
+    if (title.includes("reverse a string")) return { kind: "string", label: "\"cba\"" };
+    if (title.includes("palindrome")) return { kind: "string", label: "\"aba\"" };
+    if (title.includes("vowel")) return { kind: "string", label: "aeiou" };
+    if (title.includes("duplicate char")) return { kind: "string", label: "freq[]" };
+    if (cat === "STRINGS") return { kind: "string", label: "str[]" };
+
+    // Arrays (#1 - #5)
+    if (title.includes("second largest")) return { kind: "algo", label: "MAX2" };
+    if (title.includes("largest")) return { kind: "algo", label: "MAX" };
+    if (title.includes("reverse an array")) return { kind: "array", label: "rev[]" };
+    if (title.includes("remove duplicates")) return { kind: "array", label: "uniq[]" };
+    if (title.includes("missing number")) return { kind: "array", label: "1..N" };
+    if (cat === "ARRAYS") return { kind: "array", label: "arr[]" };
+
+    const fallbacks = ["array", "string", "ds_linked", "ds_stack", "ds_queue", "flowchart", "algo", "structure"];
+    return { kind: fallbacks[idx % fallbacks.length], label: `P${num}` };
+  }
+
+  function getDsaPracticeCardAssets(problem, idx) {
+    const safeIdx = Math.max(0, Number(idx) || 0);
+    const theme = getCourseTheme("dsa", safeIdx + 3, "#4F46E5");
+    const spec = resolveDsaPracticeSpec(problem, safeIdx);
+    return {
+      gradient: theme.gradient,
+      badgeBg: theme.badgeBg,
+      accent: theme.accent,
+      kind: spec.kind,
+      svg: renderIllustration(spec.kind, spec.label, `dsa_p_${safeIdx}`)
+    };
+  }
+
   function renderProgramCardHtml(opts) {
     const o = opts || {};
     const art = o.art || getCourseCardAssets(o.courseKey, o.item, o.idx || 0, "p", o.accent);
+    const doneCls = o.isDone ? " is-done" : "";
     const testIdAttr = o.dataTestId ? ` data-testid="${artEsc(o.dataTestId)}"` : "";
     const idAttr = o.dataId !== undefined && o.dataId !== null ? ` data-program-id="${artEsc(String(o.dataId))}"` : "";
     const onClickAttr = o.onClick ? ` onclick="${o.onClick}"` : "";
     return `
-      <button class="c-lesson-art-card c-prog-art-card" style="background:${art.gradient};"${testIdAttr}${idAttr}${onClickAttr} type="button">
+      <button class="c-lesson-art-card c-prog-art-card${doneCls}" style="background:${art.gradient};"${testIdAttr}${idAttr}${onClickAttr} type="button">
         <span class="c-lesson-art-content c-prog-art-content">
           <span class="c-lesson-art-badges">
             <span class="c-lesson-pill" style="background:${art.badgeBg};">${artEsc(o.badgeText || `PROGRAM • #${(o.idx || 0) + 1}`)}</span>
             ${o.diffLabel ? `<span class="c-prog-art-diff ${artEsc(o.diffClass || "is-core")}">${artEsc(o.diffLabel)}</span>` : ""}
+            ${o.isDone ? `<span class="c-lesson-done-pill">✓ SOLVED</span>` : ""}
           </span>
           <span class="c-lesson-art-title">${artEsc(o.title || "")}</span>
           ${o.shortDesc ? `<span class="c-prog-art-desc">${artEsc(o.shortDesc)}</span>` : ""}
           <span class="c-prog-art-action">
             <span class="c-prog-art-action-label">${artEsc(o.actionLabel || "View Program")}</span>
-            <span class="c-lesson-art-arrow" aria-hidden="true">→</span>
+            <span class="c-lesson-art-arrow${doneCls}" aria-hidden="true">${o.isDone ? "✓" : "→"}</span>
           </span>
         </span>
         <span class="c-lesson-art-visual" aria-hidden="true">${art.svg}</span>
@@ -1445,6 +1528,8 @@ const PBrainCLessonArt = (() => {
     resolveJavaSpec,
     getCourseTheme,
     resolveUniversalSpec,
+    resolveDsaPracticeSpec,
+    getDsaPracticeCardAssets,
     getCourseCardAssets,
     renderLessonCardHtml,
     renderProgramCardHtml,
