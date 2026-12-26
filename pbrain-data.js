@@ -27,7 +27,7 @@ const TRACKS = [
     id: "lang_java", title: "Java Programming", short: "Java", category: "Languages", androidCategory: "Languages", level: "Intermediate", tag: "Enterprise",
     lessons: 188, color: "#D97706", langKey: "java", dataFile: "java",
     subtitle: "Enterprise OOP, Android Development & Backend APIs",
-    summary: "188 lessons, JVM & Collections, 100 Java programs, 10 projects, 12 Java Frameworks, 45 quizzes & 110 interviews.",
+    summary: "188 lessons, JVM & Collections, 100 Java programs & 45 quizzes.",
     sampleCode: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Java Visual Lab Ready!");\n    }\n}'
   },
   {
