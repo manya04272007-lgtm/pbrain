@@ -3258,7 +3258,7 @@ const PBrainCourseHub = (() => {
                       <span class="practice-console-lang">R (${escapeHtml(ex.title)})</span>
                     </div>
                     <pre class="practice-console-text ${res.success ? "" : "is-error"}">${escapeHtml(outText)}</pre>
-                    <div id="rviz-host-${escapeHtml(ex.id)}" class="visual-host"></div>
+                    <div id="rviz-host-${escapeHtml(ex.id)}" class="visual-host" data-testid="rviz_output_host_${escapeHtml(ex.id)}"></div>
                   </div>` : ""}
               </article>`;
           }).join("")}
@@ -4268,6 +4268,7 @@ const PBrainCourseHub = (() => {
     async runDsSandbox() {
       if (dsSandbox.running) return;
       dsSandbox.running = true;
+      dsSandbox.res = null;
       render();
       try {
         dsSandbox.res = await PBrainCompiler.execute(dsSandbox.lang, dsSandbox.code, dsSandbox.stdin);
@@ -4372,6 +4373,7 @@ const PBrainCourseHub = (() => {
       if (inlineCompiler.running || !trackMeta) return;
       const langId = trackMeta.langKey || "python";
       inlineCompiler.running = true;
+      inlineCompiler.res = null;
       render();
       try {
         inlineCompiler.res = await PBrainCompiler.execute(langId, inlineCompiler.code, inlineCompiler.stdin);
@@ -4549,7 +4551,24 @@ const PBrainCourseHub = (() => {
       if (!ex) return;
       rVizRunState[id] = { running: true, res: null };
       render();
-      const res = await PBrainCompiler.execute("r", ex.code, ex.stdin || "");
+      let res;
+      try {
+        res = await PBrainCompiler.execute("r", ex.code, ex.stdin || "");
+      } catch (err) {
+        const msg = (err && err.message) || String(err);
+        res = {
+          success: false,
+          provider: "R Graphics Runner",
+          stdout: "",
+          compileError: "",
+          runtimeError: `Failed to execute R graph script: ${msg}`,
+          plotErrorMessage: `Graph rendering failed: ${msg}`,
+          plots: [],
+          plotlyCharts: [],
+          dataTables: [],
+          markdownTables: []
+        };
+      }
       rVizRunState[id] = { running: false, res };
       render();
       if (res.success && typeof recordActivity === "function") recordActivity(`Rendered R graph: ${ex.title}`);

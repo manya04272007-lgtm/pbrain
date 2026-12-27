@@ -2316,15 +2316,46 @@ body.dark .visual-badge-pill.plotly { color: #c4b5fd; }
 }
 body.dark .visual-zoom-val { color: #93c5fd; }
 
+.visual-plots-stack {
+  display: flex; flex-direction: column; gap: 14px; width: 100%;
+}
+.visual-inline-item {
+  margin: 0; display: flex; flex-direction: column; gap: 8px;
+  background: var(--bg-muted); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px;
+}
+.visual-inline-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+.visual-fig-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 28px; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 800;
+  background: #0369A1; color: #ffffff;
+}
+body.dark .visual-fig-num { background: #38bdf8; color: #0f172a; }
+.visual-pdf-fallback {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; padding: 20px; text-align: center;
+  color: var(--text-primary);
+}
 .visual-stage {
-  border-radius: 12px; border: 1px solid var(--border);
-  padding: 12px; overflow: auto; max-height: 620px;
-  display: flex; justify-content: flex-start; align-items: flex-start;
+  border-radius: 10px; border: 1px solid var(--border);
+  padding: 10px; overflow-x: auto; overflow-y: visible;
+  display: flex; justify-content: center; align-items: center;
+  width: 100%; box-sizing: border-box;
+}
+.visual-stage.is-zoomed {
+  justify-content: flex-start; align-items: flex-start;
+  overflow: auto; max-height: 700px;
 }
 .visual-stage.bg-white { background: #ffffff; }
 .visual-stage.bg-slate { background: #0f172a; }
+.visual-stage.bg-slate .visual-pdf-fallback,
+.visual-stage.bg-slate .visual-pdf-fallback .section-sub { color: #e2e8f0; }
 .visual-plot-img {
-  display: block; height: auto; border-radius: 8px; cursor: zoom-in;
+  display: block; height: auto; max-width: 100%; border-radius: 8px; cursor: zoom-in;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
   transition: width 0.14s ease;
 }
@@ -2338,12 +2369,20 @@ body.dark .visual-zoom-val { color: #93c5fd; }
 
 .visual-diagnostic-banner {
   padding: 10px 12px; border-radius: 10px; font-size: 0.78rem; line-height: 1.45;
+  width: 100%; box-sizing: border-box;
 }
 .visual-diagnostic-banner.warn {
   background: rgba(217, 119, 6, 0.12); border: 1px solid rgba(217, 119, 6, 0.4); color: var(--text-primary);
 }
 .visual-diagnostic-banner.err {
   background: rgba(225, 29, 72, 0.12); border: 1px solid rgba(225, 29, 72, 0.4); color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .visual-output-card { padding: 10px; border-radius: 12px; }
+  .visual-inline-item { padding: 8px; }
+  .visual-stage { padding: 6px; }
+  .visual-zoom-slider { width: 88px; }
 }
 
 /* Preset Guide & R Visualization Lab Cards */

@@ -869,35 +869,54 @@ cat("Lattice 3D plot rendered\\n")`,
   // ============================================================================
   const hostRegistry = new WeakMap();
 
+  function buildPlotSignature(res) {
+    if (!res) return "";
+    const plots = Array.isArray(res.plots) ? res.plots : [];
+    const charts = Array.isArray(res.plotlyCharts) ? res.plotlyCharts : [];
+    const tables = Array.isArray(res.dataTables) ? res.dataTables : [];
+    const mdTables = Array.isArray(res.markdownTables) ? res.markdownTables : [];
+    return [
+      plots.map(p => p.id || `${p.index}:${p.kind}:${(p.dataUrl || "").length}`).join("|"),
+      charts.map(c => c.id || `${c.index}:${(c.figureJson || "").length}`).join("|"),
+      tables.length,
+      mdTables.length,
+      res.diagnosticHint || "",
+      res.plotErrorMessage || "",
+      viewPrefs.fitWidth ? "fit" : String(viewPrefs.scalePct),
+      viewPrefs.canvasTheme
+    ].join("::");
+  }
+
   function renderPlotsSection(state) {
     const plots = state.plots || [];
     if (!plots.length) return "";
-    const activeIdx = Math.max(0, Math.min(plots.length - 1, state.activePlotIdx || 0));
-    const active = plots[activeIdx];
     const widthStyle = viewPrefs.fitWidth ? "width:100%;max-width:100%;" : `width:${viewPrefs.scalePct}%;max-width:none;`;
+    const isMulti = plots.length > 1;
+    const hostPrefix = state.hostInstanceId || "viz";
 
     return `
       <div class="visual-output-card" data-testid="generated_plots_preview_card">
         <div class="visual-output-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="visual-badge-pill">📊 Generated Graph${plots.length > 1 ? ` (${activeIdx + 1}/${plots.length})` : ""}</span>
-            <strong class="visual-fig-title">${escHtml(active.title || `Figure ${activeIdx + 1}`)}</strong>
-            <span class="section-sub">${active.widthPx || 720} × ${active.heightPx || 540} px • ~${active.sizeKb || 1} KB • ${(active.kind || "png").toUpperCase()}</span>
+            <span class="visual-badge-pill">📊 ${isMulti ? `${plots.length} Generated Graphs` : "Generated Graph"}</span>
+            <span class="section-sub">${isMulti ? "All graphs displayed inline in execution order" : "Displayed automatically"}</span>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="practice-tool-pill" data-viz-action="download-plot" type="button">⬇ Download</button>
-            <button class="practice-tool-pill" data-viz-action="fullscreen-plot" type="button">⤢ Fullscreen</button>
-          </div>
+          ${!isMulti ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="practice-tool-pill" data-viz-download="0" type="button">⬇ Download</button>
+              <button class="practice-tool-pill" data-viz-fullscreen="0" type="button">⤢ Fullscreen</button>
+            </div>
+          ` : ""}
         </div>
 
-        ${plots.length > 1 ? `
-          <div class="chip-row" style="margin-top:2px;">
-            ${plots.map((p, i) => `<button class="chip ${i === activeIdx ? "active" : ""}" data-viz-fig="${i}" type="button">#${i + 1} ${escHtml(p.title)}</button>`).join("")}
+        ${isMulti ? `
+          <div class="chip-row" style="margin-top:2px;" aria-label="Jump to generated graph">
+            ${plots.map((p, i) => `<button class="chip" data-viz-jump="${escHtml(`${hostPrefix}-fig-${i}`)}" type="button">#${i + 1} ${escHtml(p.title || `Figure ${i + 1}`)}</button>`).join("")}
           </div>
         ` : ""}
 
         <div class="visual-resize-toolbar" aria-label="Graph Resize and Contrast Controls">
-          <span class="visual-toolbar-label">Resize Graph:</span>
+          <span class="visual-toolbar-label">Resize Graph${isMulti ? "s" : ""}:</span>
           <button class="chip ${viewPrefs.fitWidth ? "active" : ""}" data-viz-fit="1" type="button">Fit Width</button>
           ${[75, 100, 125, 150, 200].map(pct =>
             `<button class="chip ${!viewPrefs.fitWidth && viewPrefs.scalePct === pct ? "active" : ""}" data-viz-scale="${pct}" type="button">${pct}%</button>`
@@ -907,17 +926,44 @@ cat("Lattice 3D plot rendered\\n")`,
           <button class="chip" data-viz-bg="toggle" type="button" title="Toggle canvas contrast">${viewPrefs.canvasTheme === "slate" ? "Canvas: Slate" : "Canvas: White"}</button>
         </div>
 
-        <div class="visual-stage bg-${viewPrefs.canvasTheme}">
-          ${!isSafePlotDataUrl(active.dataUrl, active.kind)
-            ? `<div class="section-sub" style="padding:16px;">Preview blocked: invalid or unsafe figure payload.</div>`
-            : active.kind === "pdf"
-              ? `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:20px;text-align:center;">
-                   <div style="font-weight:800;font-size:0.9rem;">Vector PDF Figure Ready (~${active.sizeKb || 1} KB)</div>
-                   <div class="section-sub">Rendered via headless R PDF fallback. For security, PDFs are downloaded safely instead of embedded inline.</div>
-                   <button class="btn btn-emerald" data-viz-action="download-plot" type="button">⬇ Download Vector PDF</button>
-                 </div>`
-              : `<img src="${escHtml(active.dataUrl.trim())}" alt="${escHtml(active.title)}" class="visual-plot-img" style="${widthStyle}" data-viz-action="fullscreen-plot" title="Click for Fullscreen & Pixel Inspector" />`
-          }
+        <div class="visual-plots-stack" data-testid="generated_plots_inline_stack">
+          ${plots.map((plot, idx) => {
+            const safeTitle = escHtml(plot.title || `R Figure ${idx + 1}`);
+            const fmtLabel = escHtml((plot.kind || "png").toUpperCase());
+            const dimsLabel = `${plot.widthPx || 720} × ${plot.heightPx || 540} px • ~${plot.sizeKb || 1} KB • ${fmtLabel}`;
+            const cardId = escHtml(`${hostPrefix}-fig-${idx}`);
+            const validPayload = isSafePlotDataUrl(plot.dataUrl, plot.kind);
+
+            return `
+              <figure class="visual-inline-item" id="${cardId}" data-testid="generated_plot_item_${idx}">
+                <figcaption class="visual-inline-head">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+                    ${isMulti ? `<span class="visual-fig-num">#${idx + 1}</span>` : ""}
+                    <strong class="visual-fig-title">${safeTitle}</strong>
+                    <span class="section-sub">${dimsLabel}</span>
+                  </div>
+                  ${validPayload ? `
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="practice-tool-pill" data-viz-download="${idx}" type="button">⬇ Download${isMulti ? ` #${idx + 1}` : ""}</button>
+                      ${plot.kind !== "pdf" ? `<button class="practice-tool-pill" data-viz-fullscreen="${idx}" type="button">⤢ Fullscreen</button>` : ""}
+                    </div>
+                  ` : ""}
+                </figcaption>
+                <div class="visual-stage bg-${viewPrefs.canvasTheme} ${viewPrefs.fitWidth ? "is-fit-width" : "is-zoomed"}" data-viz-stage="${idx}">
+                  ${!validPayload
+                    ? `<div class="visual-diagnostic-banner err" role="alert"><strong>Graph Render Error:</strong> Could not display figure #${idx + 1} (${safeTitle}) because the image payload was invalid or exceeded safe limits.</div>`
+                    : plot.kind === "pdf"
+                      ? `<div class="visual-pdf-fallback">
+                           <div style="font-weight:800;font-size:0.9rem;">Vector PDF Figure Ready (~${plot.sizeKb || 1} KB)</div>
+                           <div class="section-sub">The remote R runtime lacked PNG, SVG, and JPEG libraries, so it generated a vector PDF. For browser security, PDFs cannot be embedded inline here.</div>
+                           <button class="btn btn-emerald" data-viz-download="${idx}" type="button">⬇ Download Vector PDF</button>
+                         </div>`
+                      : `<img src="${escHtml(plot.dataUrl.trim())}" alt="${safeTitle}" class="visual-plot-img" style="${widthStyle}" loading="eager" decoding="async" data-viz-fullscreen="${idx}" data-viz-img-idx="${idx}" title="Graph displayed inline — click for fullscreen &amp; pixel inspector" />`
+                  }
+                </div>
+              </figure>
+            `;
+          }).join("")}
         </div>
       </div>
     `;
@@ -961,13 +1007,21 @@ cat("Lattice 3D plot rendered\\n")`,
     }).join("");
   }
 
-  function paintHost(hostEl) {
+  let hostSeq = 0;
+
+  function paintHost(hostEl, forceRepaint = false) {
     const state = hostRegistry.get(hostEl);
     if (!state) return;
     const res = state.res;
     if (!res) {
-      hostEl.innerHTML = "";
+      hostEl.textContent = "";
       hostEl.style.display = "none";
+      state.lastSig = "";
+      return;
+    }
+
+    const sig = buildPlotSignature(res);
+    if (!forceRepaint && state.lastSig === sig && hostEl.childNodes.length > 0) {
       return;
     }
 
@@ -980,18 +1034,20 @@ cat("Lattice 3D plot rendered\\n")`,
     const hasVisuals = plots.length || plotlyCharts.length || allTables.length || res.diagnosticHint || res.plotErrorMessage;
 
     if (!hasVisuals) {
-      hostEl.innerHTML = "";
+      hostEl.textContent = "";
       hostEl.style.display = "none";
+      state.lastSig = sig;
       return;
     }
 
+    state.lastSig = sig;
     hostEl.style.display = "flex";
     const parts = [];
     if (res.diagnosticHint) {
-      parts.push(`<div class="visual-diagnostic-banner warn"><strong>Graph Diagnostic:</strong> ${escHtml(res.diagnosticHint)}</div>`);
+      parts.push(`<div class="visual-diagnostic-banner warn" role="status"><strong>Graph Diagnostic:</strong> ${escHtml(res.diagnosticHint)}</div>`);
     }
     if (res.plotErrorMessage) {
-      parts.push(`<div class="visual-diagnostic-banner err"><strong>Graphics Pipeline Error:</strong> ${escHtml(res.plotErrorMessage)}</div>`);
+      parts.push(`<div class="visual-diagnostic-banner err" role="alert"><strong>Graphics Pipeline Error:</strong> ${escHtml(res.plotErrorMessage)}</div>`);
     }
     parts.push(renderPlotsSection({ ...state, plots }));
     parts.push(renderPlotlySection(plotlyCharts));
@@ -999,24 +1055,50 @@ cat("Lattice 3D plot rendered\\n")`,
 
     hostEl.innerHTML = parts.filter(Boolean).join("");
 
-    // Bind figure switchers, resize controls, download, fullscreen
-    hostEl.querySelectorAll("[data-viz-fig]").forEach(btn => {
+    // Bind image decode error fallbacks so users always get clear feedback on corrupt plots.
+    hostEl.querySelectorAll("img[data-viz-img-idx]").forEach(img => {
+      img.addEventListener("error", () => {
+        const idx = Number(img.dataset.vizImgIdx) || 0;
+        const plot = plots[idx];
+        const stage = img.closest(".visual-stage");
+        if (!stage) return;
+        stage.textContent = "";
+        const errBox = document.createElement("div");
+        errBox.className = "visual-diagnostic-banner err";
+        errBox.setAttribute("role", "alert");
+        errBox.style.width = "100%";
+        const strong = document.createElement("strong");
+        strong.textContent = "Graph Display Error: ";
+        errBox.appendChild(strong);
+        const msg = document.createElement("span");
+        msg.textContent = `Browser could not render "${(plot && plot.title) || `Figure ${idx + 1}`}" (${(plot && plot.kind ? plot.kind.toUpperCase() : "IMAGE")}). You can still try downloading the raw file.`;
+        errBox.appendChild(msg);
+        stage.appendChild(errBox);
+      }, { once: true });
+    });
+
+    // Quick-jump anchor pills when multiple graphs are shown inline.
+    hostEl.querySelectorAll("[data-viz-jump]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.activePlotIdx = Number(btn.dataset.vizFig) || 0;
-        paintHost(hostEl);
+        const target = document.getElementById(btn.dataset.vizJump);
+        if (target && typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
       });
     });
+
+    // Resize & canvas contrast controls apply across all rendered inline graphs.
     hostEl.querySelectorAll("[data-viz-fit]").forEach(btn => {
       btn.addEventListener("click", () => {
         viewPrefs.fitWidth = true;
-        paintHost(hostEl);
+        paintHost(hostEl, true);
       });
     });
     hostEl.querySelectorAll("[data-viz-scale]").forEach(btn => {
       btn.addEventListener("click", () => {
         viewPrefs.fitWidth = false;
         viewPrefs.scalePct = Number(btn.dataset.vizScale) || 100;
-        paintHost(hostEl);
+        paintHost(hostEl, true);
       });
     });
     const slider = hostEl.querySelector(".visual-zoom-slider");
@@ -1024,12 +1106,15 @@ cat("Lattice 3D plot rendered\\n")`,
       slider.addEventListener("input", () => {
         viewPrefs.fitWidth = false;
         viewPrefs.scalePct = Number(slider.value) || 100;
-        const img = hostEl.querySelector(".visual-plot-img, .visual-pdf-embed");
-        const valEl = hostEl.querySelector(".visual-zoom-val");
-        if (img) {
+        hostEl.querySelectorAll(".visual-plot-img").forEach(img => {
           img.style.width = `${viewPrefs.scalePct}%`;
           img.style.maxWidth = "none";
-        }
+        });
+        hostEl.querySelectorAll(".visual-stage").forEach(st => {
+          st.classList.remove("is-fit-width");
+          st.classList.add("is-zoomed");
+        });
+        const valEl = hostEl.querySelector(".visual-zoom-val");
         if (valEl) valEl.textContent = `${viewPrefs.scalePct}%`;
         hostEl.querySelectorAll("[data-viz-fit], [data-viz-scale]").forEach(c => c.classList.remove("active"));
       });
@@ -1037,14 +1122,20 @@ cat("Lattice 3D plot rendered\\n")`,
     hostEl.querySelectorAll("[data-viz-bg]").forEach(btn => {
       btn.addEventListener("click", () => {
         viewPrefs.canvasTheme = viewPrefs.canvasTheme === "white" ? "slate" : "white";
-        paintHost(hostEl);
+        paintHost(hostEl, true);
       });
     });
-    hostEl.querySelectorAll("[data-viz-action='download-plot']").forEach(btn => {
-      btn.addEventListener("click", () => downloadPlot(plots[state.activePlotIdx || 0]));
+    hostEl.querySelectorAll("[data-viz-download]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.vizDownload) || 0;
+        downloadPlot(plots[idx]);
+      });
     });
-    hostEl.querySelectorAll("[data-viz-action='fullscreen-plot']").forEach(el => {
-      el.addEventListener("click", () => openPlotModal(plots, state.activePlotIdx || 0));
+    hostEl.querySelectorAll("[data-viz-fullscreen]").forEach(el => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.dataset.vizFullscreen) || 0;
+        openPlotModal(plots, idx);
+      });
     });
 
     if (plotlyCharts.length) {
@@ -1054,14 +1145,19 @@ cat("Lattice 3D plot rendered\\n")`,
 
   function renderExecutionVisuals(hostEl, res) {
     if (!hostEl) return;
-    hostRegistry.set(hostEl, { res, activePlotIdx: 0 });
-    paintHost(hostEl);
+    const prev = hostRegistry.get(hostEl);
+    const hostInstanceId = prev && prev.hostInstanceId ? prev.hostInstanceId : `pb-viz-${++hostSeq}`;
+    if (prev && prev.res === res && prev.lastSig === buildPlotSignature(res) && hostEl.childNodes.length > 0) {
+      return;
+    }
+    hostRegistry.set(hostEl, { res, hostInstanceId, lastSig: "" });
+    paintHost(hostEl, true);
   }
 
   function clearVisualHost(hostEl) {
     if (!hostEl) return;
     hostRegistry.delete(hostEl);
-    hostEl.innerHTML = "";
+    hostEl.textContent = "";
     hostEl.style.display = "none";
   }
 

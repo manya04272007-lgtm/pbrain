@@ -24,13 +24,14 @@ const PBrainCompiler = (() => {
     "wandbox.org",
     "api.codapi.org"
   ]);
-  const MAX_SVG_BYTES = 512 * 1024;
+  const MAX_SVG_BYTES = 1024 * 1024;
   const MAX_PLOT_BINARY_BYTES = 4 * 1024 * 1024;
 
   let pyodideInstancePromise = null;
   let sqlJsPromise = null;
 
   const PLOT_MARKER_PREFIX = "__PBRAIN_PLOT_PNG__:";
+  const PLOT_JPEG_MARKER_PREFIX = "__PBRAIN_PLOT_JPEG__:";
   const PLOT_SVG_MARKER_PREFIX = "__PBRAIN_PLOT_SVG__:";
   const PLOT_PDF_MARKER_PREFIX = "__PBRAIN_PLOT_PDF__:";
   const PLOT_ERROR_MARKER_PREFIX = "__PBRAIN_PLOT_ERR__:";
@@ -1510,7 +1511,14 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       '  paste0(enc, collapse = "")',
       "}",
       ".pb_svg_fallback_seq <- 0L",
+      ".pb_jpg_fallback_seq <- 0L",
       ".pb_pdf_fallback_seq <- 0L",
+      ".pb_emit_err <- function(msg) {",
+      "  safe <- tryCatch(as.character(msg)[[1L]], error = function(e) 'Graphics error')",
+      "  if (!nzchar(trimws(safe))) return(invisible(NULL))",
+      `  cat(sprintf("${PLOT_ERROR_MARKER_PREFIX}%s\\n", .pb_b64_encode(charToRaw(enc2utf8(safe)))))`,
+      "  flush(stdout())",
+      "}",
       ".pb_open_png_device <- function(pat, w_px, h_px, dpi = 144) {",
       '  if (isTRUE(capabilities("cairo"))) {',
       '    ok_cairo <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)',
@@ -1522,21 +1530,37 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  }",
       '  if (isTRUE(capabilities("cairo"))) {',
       "    .pb_svg_fallback_seq <<- .pb_svg_fallback_seq + 1L",
-      '    svg_path <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%dx%d.svg", .pb_svg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
-      "    ok_svg <- tryCatch({ grDevices::svg(filename = svg_path, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = TRUE); TRUE }, error = function(e) FALSE)",
+      '    svg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.svg", .pb_svg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      "    ok_svg <- tryCatch({ grDevices::svg(filename = svg_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE); TRUE }, error = function(e) FALSE)",
       "    if (isTRUE(ok_svg)) return(invisible(TRUE))",
       "  }",
+      '  if (isTRUE(capabilities("jpeg"))) {',
+      "    .pb_jpg_fallback_seq <<- .pb_jpg_fallback_seq + 1L",
+      '    jpg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.jpg", .pb_jpg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      "    ok_jpg <- tryCatch({ grDevices::jpeg(filename = jpg_pat, width = w_px, height = h_px, res = dpi, quality = 92); TRUE }, error = function(e) FALSE)",
+      "    if (isTRUE(ok_jpg)) return(invisible(TRUE))",
+      "  }",
+      "  ok_bmp_gs <- tryCatch({",
+      '    if (nzchar(Sys.which("gs"))) {',
+      '      grDevices::bitmap(file = pat, type = "png16m", width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), res = dpi)',
+      "      TRUE",
+      "    } else { FALSE }",
+      "  }, error = function(e) FALSE)",
+      "  if (isTRUE(ok_bmp_gs)) return(invisible(TRUE))",
       "  .pb_pdf_fallback_seq <<- .pb_pdf_fallback_seq + 1L",
       '  pdf_path <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%dx%d.pdf", .pb_pdf_fallback_seq, as.integer(w_px), as.integer(h_px)))',
       "  tryCatch({",
       '    grDevices::pdf(file = pdf_path, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = TRUE, paper = "special")',
+      '    .pb_emit_err("Headless R lacks PNG/SVG/JPEG graphics libraries; fell back to vector PDF export.")',
       "    invisible(TRUE)",
       "  }, error = function(e) {",
+      '    .pb_emit_err(paste0("Failed to initialize headless R graphics device: ", conditionMessage(e)))',
       '    stop(paste0("Failed to initialize headless R graphics device: ", conditionMessage(e)))',
       "  })",
       "}",
       '.pb_plot_dir <- tempfile("pb_r_plots_")',
       "dir.create(.pb_plot_dir, recursive = TRUE, showWarnings = FALSE)",
+      "on.exit(try(unlink(.pb_plot_dir, recursive = TRUE, force = TRUE), silent = TRUE), add = TRUE)",
       ".pb_plot_titles <- character(0)",
       ".pb_push_title <- function(t) {",
       "  if (!is.null(t) && length(t) > 0L) {",
@@ -1544,8 +1568,9 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    if (nzchar(s)) .pb_plot_titles <<- c(.pb_plot_titles, s)",
       "  }",
       "}",
-      '.pb_wd_pngs_before <- list.files(getwd(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE)',
-      '.pb_tmp_pngs_before <- list.files(tempdir(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE)',
+      '.pb_img_pat <- "\\\\.(png|jpe?g|svg)$"',
+      ".pb_wd_imgs_before <- list.files(getwd(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE)",
+      ".pb_tmp_imgs_before <- list.files(tempdir(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE)",
       ".pb_custom_dev_seq <- 0L",
       ".pb_dev_env <- new.env(parent = emptyenv())",
       ".pb_dev_env$X11 <- function(...) grDevices::dev.new(...)",
@@ -1563,6 +1588,25 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    if (isTRUE(ok_c)) return(invisible(NULL))",
       "  }",
       "  .pb_open_png_device(filename, w_px, h_px, dpi = if (is.na(res)) 144 else res)",
+      "}",
+      '.pb_dev_env$jpeg <- function(filename = "Rplot%03d.jpg", width = 720, height = 540, units = "px", res = 144, quality = 92, ...) {',
+      "  args <- list(...)",
+      '  if (isTRUE(capabilities("jpeg"))) {',
+      "    ok_j <- tryCatch({ do.call(grDevices::jpeg, c(list(filename = filename, width = width, height = height, units = units, res = res, quality = quality), args)); TRUE }, error = function(e) FALSE)",
+      "    if (isTRUE(ok_j)) return(invisible(NULL))",
+      "  }",
+      '  w_px <- if (identical(units, "in")) as.integer(round(width * res)) else as.integer(round(width))',
+      '  h_px <- if (identical(units, "in")) as.integer(round(height * res)) else as.integer(round(height))',
+      "  .pb_open_png_device(sub(\"\\\\.jpe?g$\", \".png\", filename, ignore.case = TRUE), max(360L, min(2000L, w_px)), max(280L, min(1600L, h_px)), dpi = if (is.na(res)) 144 else res)",
+      "}",
+      '.pb_dev_env$svg <- function(filename = "Rplot%03d.svg", width = 7, height = 5, onefile = FALSE, ...) {',
+      '  if (isTRUE(capabilities("cairo"))) {',
+      "    ok_s <- tryCatch({ grDevices::svg(filename = filename, width = width, height = height, onefile = onefile, ...); TRUE }, error = function(e) FALSE)",
+      "    if (isTRUE(ok_s)) return(invisible(NULL))",
+      "  }",
+      "  w_px <- max(360L, min(2000L, as.integer(round(as.numeric(width) * 144))))",
+      "  h_px <- max(280L, min(1600L, as.integer(round(as.numeric(height) * 144))))",
+      "  .pb_open_png_device(sub(\"\\\\.svg$\", \".png\", filename, ignore.case = TRUE), w_px, h_px, dpi = 144)",
       "}",
       'if (!("pbrain:headless_devices" %in% search())) attach(.pb_dev_env, name = "pbrain:headless_devices", warn.conflicts = FALSE)',
       "options(device = function(width = 7, height = 5, ...) {",
@@ -1605,65 +1649,82 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "})",
       "while (grDevices::dev.cur() > 1L) { try(grDevices::dev.off(), silent = TRUE) }",
       'if ("pbrain:headless_devices" %in% search()) try(detach("pbrain:headless_devices"), silent = TRUE)',
-      '.pb_internal_pngs <- sort(list.files(.pb_plot_dir, pattern = "\\\\.png$", full.names = TRUE))',
-      '.pb_wd_pngs_after <- setdiff(list.files(getwd(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE), .pb_wd_pngs_before)',
-      '.pb_tmp_pngs_after <- setdiff(list.files(tempdir(), pattern = "\\\\.png$", full.names = TRUE, ignore.case = TRUE), .pb_tmp_pngs_before)',
-      ".pb_all_pngs <- unique(c(.pb_internal_pngs, sort(.pb_wd_pngs_after), sort(.pb_tmp_pngs_after)))",
-      ".pb_all_pngs <- .pb_all_pngs[file.exists(.pb_all_pngs)]",
+      '.pb_all_pat <- "\\\\.(png|jpe?g|svg|pdf)$"',
+      ".pb_internal_files <- list.files(.pb_plot_dir, pattern = .pb_all_pat, full.names = TRUE, ignore.case = TRUE)",
+      ".pb_wd_imgs_after <- setdiff(list.files(getwd(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_wd_imgs_before)",
+      ".pb_tmp_imgs_after <- setdiff(list.files(tempdir(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_tmp_imgs_before)",
+      ".pb_all_files <- unique(c(.pb_internal_files, .pb_wd_imgs_after, .pb_tmp_imgs_after))",
+      ".pb_all_files <- .pb_all_files[file.exists(.pb_all_files)]",
+      "if (length(.pb_all_files) > 1L) {",
+      "  .pb_info <- file.info(.pb_all_files)",
+      "  .pb_mt <- suppressWarnings(as.numeric(.pb_info$mtime))",
+      "  .pb_mt[is.na(.pb_mt)] <- 0",
+      "  .pb_all_files <- .pb_all_files[order(.pb_mt, basename(.pb_all_files))]",
+      "}",
       ".pb_emitted <- 0L",
       ".pb_png_sig <- as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))",
+      ".pb_jpg_sig <- as.raw(c(0xff, 0xd8, 0xff))",
       ".pb_read_uint32_be <- function(raw4) { vals <- as.numeric(raw4); as.integer(((vals[1] * 256 + vals[2]) * 256 + vals[3]) * 256 + vals[4]) }",
-      "for (.pb_f in .pb_all_pngs) {",
+      "for (.pb_f in .pb_all_files) {",
       `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
+      '  .pb_ext <- tolower(tools::file_ext(.pb_f))',
       "  .pb_sz <- file.info(.pb_f)$size",
-      "  if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 1400000) next",
-      '  .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
-      "  if (length(.pb_raw) < 24L || !identical(.pb_raw[1:8], .pb_png_sig)) next",
-      "  .pb_w <- .pb_read_uint32_be(.pb_raw[17:20])",
-      "  .pb_h <- .pb_read_uint32_be(.pb_raw[21:24])",
-      "  .pb_emitted <- .pb_emitted + 1L",
-      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
-      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
-      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
-      "  flush(stdout())",
-      `  cat(sprintf("${PLOT_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
-      "  flush(stdout())",
-      "}",
-      '.pb_fallback_svgs <- sort(list.files(.pb_plot_dir, pattern = "^pb_fallback_.*\\\\.svg$", full.names = TRUE))',
-      "for (.pb_sf in .pb_fallback_svgs) {",
-      `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
-      "  .pb_sz <- file.info(.pb_sf)$size",
-      "  if (is.na(.pb_sz) || .pb_sz < 32 || .pb_sz > 1800000) next",
-      '  .pb_raw <- tryCatch(readBin(.pb_sf, what = "raw", n = .pb_sz), error = function(e) raw(0))',
-      "  if (length(.pb_raw) < 16L) next",
-      "  .pb_emitted <- .pb_emitted + 1L",
-      '  .pb_m <- regmatches(basename(.pb_sf), regexec("pb_fallback_[0-9]+_([0-9]+)x([0-9]+)\\\\.svg$", basename(.pb_sf)))[[1L]]',
-      "  .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
-      "  .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
-      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
-      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
-      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
-      "  flush(stdout())",
-      `  cat(sprintf("${PLOT_SVG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
-      "  flush(stdout())",
-      "}",
-      '.pb_fallback_pdfs <- sort(list.files(.pb_plot_dir, pattern = "^pb_fallback_.*\\\\.pdf$", full.names = TRUE))',
-      "for (.pb_pf in .pb_fallback_pdfs) {",
-      `  if (.pb_emitted >= ${MAX_CAPTURED_PLOTS}L) break`,
-      "  .pb_sz <- file.info(.pb_pf)$size",
-      "  if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 2000000) next",
-      '  .pb_raw <- tryCatch(readBin(.pb_pf, what = "raw", n = .pb_sz), error = function(e) raw(0))',
-      "  if (length(.pb_raw) < 16L) next",
-      "  .pb_emitted <- .pb_emitted + 1L",
-      '  .pb_m <- regmatches(basename(.pb_pf), regexec("pb_fallback_[0-9]+_([0-9]+)x([0-9]+)\\\\.pdf$", basename(.pb_pf)))[[1L]]',
-      "  .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
-      "  .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
-      '  .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
-      "  .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
-      "  .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
-      "  flush(stdout())",
-      `  cat(sprintf("${PLOT_PDF_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
-      "  flush(stdout())",
+      '  if (.pb_ext == "png") {',
+      "    if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 1400000) next",
+      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "    if (length(.pb_raw) < 24L || !identical(.pb_raw[1:8], .pb_png_sig)) next",
+      "    .pb_w <- .pb_read_uint32_be(.pb_raw[17:20])",
+      "    .pb_h <- .pb_read_uint32_be(.pb_raw[21:24])",
+      "    .pb_emitted <- .pb_emitted + 1L",
+      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "    flush(stdout())",
+      `    cat(sprintf("${PLOT_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "    flush(stdout())",
+      '  } else if (.pb_ext == "jpg" || .pb_ext == "jpeg") {',
+      "    if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 1800000) next",
+      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "    if (length(.pb_raw) < 16L || !identical(.pb_raw[1:3], .pb_jpg_sig)) next",
+      "    .pb_emitted <- .pb_emitted + 1L",
+      '    .pb_m <- regmatches(basename(.pb_f), regexec("([0-9]+)x([0-9]+)\\\\.jpe?g$", basename(.pb_f), ignore.case = TRUE))[[1L]]',
+      "    .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "    .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "    flush(stdout())",
+      `    cat(sprintf("${PLOT_JPEG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "    flush(stdout())",
+      '  } else if (.pb_ext == "svg") {',
+      "    if (is.na(.pb_sz) || .pb_sz < 32 || .pb_sz > 1800000) next",
+      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "    if (length(.pb_raw) < 16L) next",
+      "    .pb_emitted <- .pb_emitted + 1L",
+      '    .pb_m <- regmatches(basename(.pb_f), regexec("([0-9]+)x([0-9]+)\\\\.svg$", basename(.pb_f), ignore.case = TRUE))[[1L]]',
+      "    .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "    .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "    flush(stdout())",
+      `    cat(sprintf("${PLOT_SVG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "    flush(stdout())",
+      '  } else if (.pb_ext == "pdf" && grepl("^pb_fallback_", basename(.pb_f))) {',
+      "    if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 2000000) next",
+      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "    if (length(.pb_raw) < 16L) next",
+      "    .pb_emitted <- .pb_emitted + 1L",
+      '    .pb_m <- regmatches(basename(.pb_f), regexec("([0-9]+)x([0-9]+)\\\\.pdf$", basename(.pb_f), ignore.case = TRUE))[[1L]]',
+      "    .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "    .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "    flush(stdout())",
+      `    cat(sprintf("${PLOT_PDF_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "    flush(stdout())",
+      "  }",
       "}",
       "unlink(.pb_plot_dir, recursive = TRUE, force = TRUE)",
       "if (!is.null(.pb_eval_err)) {",
@@ -1833,6 +1894,39 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
                 dataUrl: `data:image/png;base64,${pngB64}`,
                 sizeKb: Math.max(1, Math.round(byteLen / 1024))
               });
+            } else {
+              plotErrors.push(`Graph "${title}" could not be decoded as a valid PNG image.`);
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(PLOT_JPEG_MARKER_PREFIX)) {
+        if (plots.length < MAX_CAPTURED_PLOTS) {
+          const rest = line.slice(PLOT_JPEG_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+          if (p1 >= 0 && p2 > p1 && p3 > p2) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
+            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim().slice(0, 140) || `Figure ${idx}`;
+            const jpgB64 = rest.slice(p3 + 1).replace(/[\r\n\s]/g, "");
+            if (isCleanBase64(jpgB64, MAX_PLOT_BINARY_BYTES) && hasExpectedMagicBytes(jpgB64, "jpeg")) {
+              plots.push({
+                id: `plot_jpg_${idx}_${jpgB64.length}`,
+                index: idx,
+                kind: "jpeg",
+                mimeType: "image/jpeg",
+                title,
+                widthPx: parseInt(dims[0], 10) || 1008,
+                heightPx: parseInt(dims[1], 10) || 720,
+                dataUrl: `data:image/jpeg;base64,${jpgB64}`,
+                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(jpgB64) / 1024))
+              });
+            } else {
+              plotErrors.push(`Graph "${title}" could not be decoded as a valid JPEG image.`);
             }
           }
         }
@@ -3218,7 +3312,7 @@ finally:
       parts.push("\n--- Output ---\n" + res.stdout.trimEnd());
     } else if (res.success && !res.isHtmlPreview) {
       if (visCount > 0 || tblCount > 0) {
-        parts.push(`\n--- Visual Output ---\nGenerated ${visCount} figure(s) and ${tblCount} data table(s) rendered below.`);
+        parts.push(`\n--- Visual Output ---\nGenerated ${visCount} figure(s) and ${tblCount} data table(s) rendered directly in the output area.`);
       } else {
         parts.push("\n--- Output ---\n(Program finished with exit code 0 and empty stdout)");
       }
