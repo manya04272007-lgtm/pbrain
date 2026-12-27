@@ -161,57 +161,68 @@ const CodingPracticeHubModule = (() => {
     });
   }
 
+  let loadPromise = null;
   async function ensureLoaded() {
-    if (state.loaded || state.loading) return;
+    if (state.loaded) return;
+    if (loadPromise) return loadPromise;
     state.loading = true;
-    try {
-      const [cpRes, bhRes, omRes] = await Promise.all([
-        fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({})),
-        fetch("./data/bug_hunter.json").then(r => r.ok ? r.json() : {}).catch(() => ({})),
-        fetch("./data/output_master.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))
-      ]);
-      const coding = [];
-      if (cpRes && cpRes.courses && typeof cpRes.courses === "object") {
-        Object.keys(cpRes.courses).forEach(courseId => {
-          const entry = cpRes.courses[courseId];
-          const routeMeta = LANGUAGE_ROUTES.find(r => r.id === courseId);
-          const list = (entry && Array.isArray(entry.problems)) ? entry.problems : [];
-          list.forEach(p => {
-            coding.push(Object.assign({}, p, {
-              courseId: p.courseId || courseId,
-              lang: p.lang || (routeMeta ? routeMeta.label : courseId)
-            }));
+    loadPromise = (async () => {
+      try {
+        const loadCp = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadCoursePractice)
+          ? PBrainDataLoader.loadCoursePractice().catch(() => ({}))
+          : fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const loadBh = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadBugHunter)
+          ? PBrainDataLoader.loadBugHunter().catch(() => ({}))
+          : fetch("./data/bug_hunter.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const loadOm = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadOutputMaster)
+          ? PBrainDataLoader.loadOutputMaster().catch(() => ({}))
+          : fetch("./data/output_master.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const [cpRes, bhRes, omRes] = await Promise.all([loadCp, loadBh, loadOm]);
+        const coding = [];
+        if (cpRes && cpRes.courses && typeof cpRes.courses === "object") {
+          Object.keys(cpRes.courses).forEach(courseId => {
+            const entry = cpRes.courses[courseId];
+            const routeMeta = LANGUAGE_ROUTES.find(r => r.id === courseId);
+            const list = (entry && Array.isArray(entry.problems)) ? entry.problems : [];
+            list.forEach(p => {
+              coding.push(Object.assign({}, p, {
+                courseId: p.courseId || courseId,
+                lang: p.lang || (routeMeta ? routeMeta.label : courseId)
+              }));
+            });
           });
+        } else if (Array.isArray(cpRes.problems)) {
+          cpRes.problems.forEach(p => coding.push(p));
+        }
+        const legacyBugs = Array.isArray(cpRes.bugChallenges) ? cpRes.bugChallenges : [];
+        const upgradedBugs = Array.isArray(bhRes.challenges) ? bhRes.challenges : [];
+        const legacyOuts = Array.isArray(cpRes.outputChallenges) ? cpRes.outputChallenges : [];
+        const upgradedOuts = Array.isArray(omRes.challenges) ? omRes.challenges : [];
+
+        const seenBugs = new Set();
+        const bugs = [];
+        upgradedBugs.concat(legacyBugs).forEach(b => {
+          const key = String((b && b.id) || "").toLowerCase();
+          if (key && !seenBugs.has(key)) { seenBugs.add(key); bugs.push(b); }
         });
-      } else if (Array.isArray(cpRes.problems)) {
-        cpRes.problems.forEach(p => coding.push(p));
+
+        const seenOuts = new Set();
+        const outs = [];
+        upgradedOuts.concat(legacyOuts).forEach(o => {
+          const key = String((o && o.id) || "").toLowerCase();
+          if (key && !seenOuts.has(key)) { seenOuts.add(key); outs.push(o); }
+        });
+
+        state.codingProblems = coding;
+        state.bugChallenges = bugs;
+        state.outputChallenges = outs;
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+        loadPromise = null;
       }
-      const legacyBugs = Array.isArray(cpRes.bugChallenges) ? cpRes.bugChallenges : [];
-      const upgradedBugs = Array.isArray(bhRes.challenges) ? bhRes.challenges : [];
-      const legacyOuts = Array.isArray(cpRes.outputChallenges) ? cpRes.outputChallenges : [];
-      const upgradedOuts = Array.isArray(omRes.challenges) ? omRes.challenges : [];
-
-      const seenBugs = new Set();
-      const bugs = [];
-      upgradedBugs.concat(legacyBugs).forEach(b => {
-        const key = String((b && b.id) || "").toLowerCase();
-        if (key && !seenBugs.has(key)) { seenBugs.add(key); bugs.push(b); }
-      });
-
-      const seenOuts = new Set();
-      const outs = [];
-      upgradedOuts.concat(legacyOuts).forEach(o => {
-        const key = String((o && o.id) || "").toLowerCase();
-        if (key && !seenOuts.has(key)) { seenOuts.add(key); outs.push(o); }
-      });
-
-      state.codingProblems = coding;
-      state.bugChallenges = bugs;
-      state.outputChallenges = outs;
-      state.loaded = true;
-    } finally {
-      state.loading = false;
-    }
+    })();
+    return loadPromise;
   }
 
   function openCatalogEntry(categoryKey, id, courseId) {

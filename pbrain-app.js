@@ -85,12 +85,13 @@ function loadAppState() {
   return fresh;
 }
 
-function saveAppState() {
+function saveAppState(options = {}) {
   try {
     appState.localUpdatedAt = Date.now();
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, historyStack: [] }));
   } catch (_) {}
-  if (typeof PBrainAuth !== "undefined" && PBrainAuth.scheduleCloudSync && PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser()) {
+  const syncCloud = !options || options.syncCloud !== false;
+  if (syncCloud && typeof PBrainAuth !== "undefined" && PBrainAuth.scheduleCloudSync && PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser()) {
     PBrainAuth.scheduleCloudSync();
   }
 }
@@ -1019,7 +1020,8 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
     QuizZoneModule.stopTimer();
   }
   appState.currentPage = pageId;
-  saveAppState();
+  // Local save preserves currentPage without triggering a Firestore write on every navigation.
+  saveAppState({ syncCloud: false });
   syncUrlHash(pushHistory);
 
   if (typeof document !== "undefined" && document.body) {

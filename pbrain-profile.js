@@ -2015,6 +2015,7 @@ const PBrainProfile = (() => {
     if (typeof window !== "undefined") {
       ["pointerdown", "keydown", "input"].forEach(ev => window.addEventListener(ev, markInteract, { passive: true }));
       if (!practiceTickerId) {
+        let unsyncedPracticeTicks = 0;
         practiceTickerId = setInterval(() => {
           if (typeof document !== "undefined" && document.hidden) return;
           if (!appState || !appState.privacySettings || !appState.privacySettings.telemetryEnabled) return;
@@ -2024,7 +2025,11 @@ const PBrainProfile = (() => {
           const today = todayIso();
           appState.telemetry.totalPracticeSeconds += 15;
           if (!appState.telemetry.activeDatesIso.includes(today)) appState.telemetry.activeDatesIso.push(today);
-          if (typeof saveAppState === "function") saveAppState();
+          unsyncedPracticeTicks++;
+          // Persist locally every 15s so study time is never lost, but sync to Firestore every 2 minutes.
+          const shouldSyncCloud = unsyncedPracticeTicks >= 8;
+          if (shouldSyncCloud) unsyncedPracticeTicks = 0;
+          if (typeof saveAppState === "function") saveAppState({ syncCloud: shouldSyncCloud });
         }, 15000);
       }
     }

@@ -14,8 +14,9 @@ const PBrainAuth = (() => {
   const UID_SNAPSHOT_PREFIX = "pbrain_uid_snapshot_v1_";
   const PRE_MIGRATION_BACKUPS_KEY = "pbrain_pre_migration_backups_v1";
   const SAFE_ACCOUNT_SNAPSHOTS_KEY = "pbrain_account_snapshots_v2";
-  const SYNC_DEBOUNCE_MS = 2000;
+  const SYNC_DEBOUNCE_MS = 4000;
   const MAX_TOMBSTONES = 200;
+  const MAX_BATCH_OPS = 400;
 
   let app = null;
   let auth = null;
@@ -26,6 +27,72 @@ const PBrainAuth = (() => {
   let syncTimer = null;
   let lastAuthError = "";
   let pendingRegistrationName = "";
+  let lastSyncedUid = null;
+  let lastSyncedProfileSig = "";
+  let lastSyncedProgressSig = "";
+  let lastSyncedSavedItemSigs = new Map();
+  let lastSyncedTombstones = new Set();
+  let pendingOfflineSync = false;
+  let onlineListenerBound = false;
+
+  function stableContentSig(obj) {
+    if (!obj || typeof obj !== "object") return "";
+    const copy = {};
+    Object.keys(obj).sort().forEach(k => {
+      if (k === "updatedAt" || k === "localUpdatedAt") return;
+      copy[k] = obj[k];
+    });
+    try {
+      return JSON.stringify(copy);
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function resetSyncSignatures() {
+    lastSyncedUid = null;
+    lastSyncedProfileSig = "";
+    lastSyncedProgressSig = "";
+    lastSyncedSavedItemSigs = new Map();
+    lastSyncedTombstones = new Set();
+    pendingOfflineSync = false;
+  }
+
+  function isBrowserOffline() {
+    return typeof navigator !== "undefined" && navigator.onLine === false;
+  }
+
+  async function commitWriteOps(ops) {
+    if (!ops.length) return { committed: 0, deletes: 0, usedBatch: false };
+    let writes = 0;
+    let deletes = 0;
+    ops.forEach(op => {
+      if (op.type === "delete") deletes++;
+      else writes++;
+    });
+
+    if (db && typeof db.batch === "function") {
+      let batches = 0;
+      for (let i = 0; i < ops.length; i += MAX_BATCH_OPS) {
+        const chunk = ops.slice(i, i + MAX_BATCH_OPS);
+        const batch = db.batch();
+        for (const op of chunk) {
+          if (op.type === "delete") batch.delete(op.ref);
+          else batch.set(op.ref, op.data, op.options || { merge: false });
+        }
+        await batch.commit();
+        batches++;
+      }
+      return { committed: writes, deletes, usedBatch: batches > 0 };
+    }
+
+    await Promise.all(ops.map(op => (
+      op.type === "delete"
+        ? op.ref.delete().catch(() => {})
+        : op.ref.set(op.data, op.options || { merge: false })
+    )));
+    return { committed: writes, deletes, usedBatch: false };
+  }
 
   function generateUniqueUserId() {
     const hex = () => {
@@ -557,63 +624,90 @@ const PBrainAuth = (() => {
     };
   }
 
-  async function pushSavedItemsAndDeletes(userRef) {
-    if (!userRef) return;
+  function collectChangedSavedItemOps(userRef, forceAll = false) {
+    if (!userRef) return { ops: [], skipped: 0, nextSigs: new Map(), nextTombstones: new Set() };
     const savedCol = userRef.collection("savedItems");
     const tombstones = appState.deletedSavedItemIds || {};
     const ops = [];
+    let skipped = 0;
+    const nextSigs = new Map(lastSyncedSavedItemSigs);
+    const nextTombstones = new Set(lastSyncedTombstones);
 
     for (const [id, deletedAt] of Object.entries(tombstones)) {
       if (!id || !deletedAt) continue;
-      ops.push(savedCol.doc(String(id)).delete().catch(() => {}));
+      const docId = String(id);
+      if (!forceAll && nextTombstones.has(docId)) {
+        skipped++;
+        continue;
+      }
+      ops.push({ type: "delete", ref: savedCol.doc(docId), id: docId });
+      nextTombstones.add(docId);
+      nextSigs.delete(docId);
     }
 
-    for (const item of (appState.savedHtmlPages || []).slice(0, 40)) {
-      if (!item || !item.id || Number(tombstones[item.id] || 0) > Number(item.updatedAt || 0)) continue;
-      const cleanPayload = {
-        id: String(item.id).slice(0, 80),
-        title: String(item.title || "Web Page").slice(0, 160),
-        html: String(item.html || "").slice(0, 60000),
-        css: String(item.css || "").slice(0, 40000),
-        updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
-      };
-      ops.push(savedCol.doc(cleanPayload.id).set({
-        id: cleanPayload.id, kind: "html_page", title: cleanPayload.title,
-        payload: cleanPayload, updatedAt: cleanPayload.updatedAt
-      }, { merge: false }));
+    const enqueue = (kind, rawList, buildPayload) => {
+      for (const item of (rawList || []).slice(0, 40)) {
+        if (!item || !item.id || Number(tombstones[item.id] || 0) > Number(item.updatedAt || 0)) continue;
+        const cleanPayload = buildPayload(item);
+        const docData = {
+          id: cleanPayload.id,
+          kind,
+          title: cleanPayload.title,
+          payload: cleanPayload,
+          updatedAt: cleanPayload.updatedAt
+        };
+        const sig = stableContentSig({ kind, payload: cleanPayload });
+        if (!forceAll && nextSigs.get(cleanPayload.id) === sig) {
+          skipped++;
+          continue;
+        }
+        ops.push({ type: "set", ref: savedCol.doc(cleanPayload.id), data: docData, options: { merge: false }, id: cleanPayload.id, sig });
+        nextSigs.set(cleanPayload.id, sig);
+      }
+    };
+
+    enqueue("html_page", appState.savedHtmlPages, item => ({
+      id: String(item.id).slice(0, 80),
+      title: String(item.title || "Web Page").slice(0, 160),
+      html: String(item.html || "").slice(0, 60000),
+      css: String(item.css || "").slice(0, 40000),
+      updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
+    }));
+    enqueue("sandbox_script", appState.savedSandboxScripts, item => ({
+      id: String(item.id).slice(0, 80),
+      courseId: String(item.courseId || "").slice(0, 40),
+      lang: String(item.lang || "python").slice(0, 32),
+      title: String(item.title || "Script").slice(0, 160),
+      code: String(item.code || "").slice(0, 50000),
+      stdin: String(item.stdin || "").slice(0, 10000),
+      updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
+    }));
+    enqueue("cyber_note", appState.cyberStudyNotes, item => ({
+      id: String(item.id).slice(0, 80),
+      title: String(item.title || "Cyber Note").slice(0, 160),
+      tag: String(item.tag || "General").slice(0, 40),
+      content: String(item.content || "").slice(0, 30000),
+      isPinned: !!item.isPinned,
+      updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
+    }));
+
+    return { ops, skipped, nextSigs, nextTombstones };
+  }
+
+  async function pushSavedItemsAndDeletes(userRef, options = {}) {
+    if (!userRef) return { committed: 0, deletes: 0, skipped: 0 };
+    const { ops, skipped, nextSigs, nextTombstones } = collectChangedSavedItemOps(userRef, !!options.force);
+    if (skipped > 0 && typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreSkipped) {
+      PBrainApiMonitor.recordFirestoreSkipped("diff", skipped);
     }
-    for (const item of (appState.savedSandboxScripts || []).slice(0, 40)) {
-      if (!item || !item.id || Number(tombstones[item.id] || 0) > Number(item.updatedAt || 0)) continue;
-      const cleanPayload = {
-        id: String(item.id).slice(0, 80),
-        courseId: String(item.courseId || "").slice(0, 40),
-        lang: String(item.lang || "python").slice(0, 32),
-        title: String(item.title || "Script").slice(0, 160),
-        code: String(item.code || "").slice(0, 50000),
-        stdin: String(item.stdin || "").slice(0, 10000),
-        updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
-      };
-      ops.push(savedCol.doc(cleanPayload.id).set({
-        id: cleanPayload.id, kind: "sandbox_script", title: cleanPayload.title,
-        payload: cleanPayload, updatedAt: cleanPayload.updatedAt
-      }, { merge: false }));
+    if (!ops.length) return { committed: 0, deletes: 0, skipped };
+    const res = await commitWriteOps(ops);
+    lastSyncedSavedItemSigs = nextSigs;
+    lastSyncedTombstones = nextTombstones;
+    if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreWrite) {
+      PBrainApiMonitor.recordFirestoreWrite(res.committed, res.deletes, res.usedBatch, "savedItems");
     }
-    for (const item of (appState.cyberStudyNotes || []).slice(0, 40)) {
-      if (!item || !item.id || Number(tombstones[item.id] || 0) > Number(item.updatedAt || 0)) continue;
-      const cleanPayload = {
-        id: String(item.id).slice(0, 80),
-        title: String(item.title || "Cyber Note").slice(0, 160),
-        tag: String(item.tag || "General").slice(0, 40),
-        content: String(item.content || "").slice(0, 30000),
-        isPinned: !!item.isPinned,
-        updatedAt: Math.max(0, Math.round(Number(item.updatedAt || Date.now())))
-      };
-      ops.push(savedCol.doc(cleanPayload.id).set({
-        id: cleanPayload.id, kind: "cyber_note", title: cleanPayload.title,
-        payload: cleanPayload, updatedAt: cleanPayload.updatedAt
-      }, { merge: false }));
-    }
-    await Promise.all(ops);
+    return { ...res, skipped };
   }
 
   async function syncSavedItemsOnSignIn(userRef) {
@@ -623,14 +717,23 @@ const PBrainAuth = (() => {
     const cloudScripts = [];
     const cloudNotes = [];
     const tombstones = appState.deletedSavedItemIds || {};
+    let docCount = 0;
 
     snap.forEach(doc => {
+      docCount++;
       const d = doc.data();
       if (!d || !d.payload) return;
+      if (d.id && d.kind) {
+        lastSyncedSavedItemSigs.set(String(d.id), stableContentSig({ kind: d.kind, payload: d.payload }));
+      }
       if (d.kind === "html_page") cloudHtml.push(d.payload);
       else if (d.kind === "sandbox_script") cloudScripts.push(d.payload);
       else if (d.kind === "cyber_note") cloudNotes.push(d.payload);
     });
+
+    if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreRead) {
+      PBrainApiMonitor.recordFirestoreRead(Math.max(1, docCount), "savedItems.get");
+    }
 
     appState.savedHtmlPages = mergeSavedItemArray(appState.savedHtmlPages, cloudHtml, tombstones, "id");
     appState.savedSandboxScripts = mergeSavedItemArray(appState.savedSandboxScripts, cloudScripts, tombstones, "id");
@@ -742,30 +845,41 @@ const PBrainAuth = (() => {
       return;
     }
 
+    resetSyncSignatures();
+    lastSyncedUid = user.uid;
+
     try {
       const userRef = db.collection("users").doc(user.uid);
       const progRef = userRef.collection("progress").doc("state");
       const [userSnap, progSnap] = await Promise.all([userRef.get(), progRef.get()]);
+      if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreRead) {
+        PBrainApiMonitor.recordFirestoreRead(2, "signIn.profile+progress");
+      }
 
       if (userSnap.exists) {
-        mergeProfileWithLocalCustomizations(userSnap.data() || {}, user);
+        const cloudProfile = userSnap.data() || {};
+        lastSyncedProfileSig = stableContentSig(cloudProfile);
+        mergeProfileWithLocalCustomizations(cloudProfile, user);
       }
       if (!appState.localMigratedAt) {
         appState.localMigratedAt = Date.now();
       }
 
       if (progSnap.exists) {
-        mergeProgressObjects(appState, progSnap.data() || {}, true);
+        const cloudProg = progSnap.data() || {};
+        lastSyncedProgressSig = stableContentSig(cloudProg);
+        mergeProgressObjects(appState, cloudProg, true);
       }
 
       await syncSavedItemsOnSignIn(userRef);
       await pushCloudProgress({ overwriteProgress: false, skipSavedItems: true });
     } catch (_) {
+      pendingOfflineSync = true;
       if (!appState.localMigratedAt) appState.localMigratedAt = Date.now();
     }
 
     saveUidLocalSnapshot(user.uid);
-    if (typeof saveAppState === "function") saveAppState();
+    if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
   }
 
   async function pushCloudProgress(options = {}) {
@@ -820,16 +934,73 @@ const PBrainAuth = (() => {
       appState.resetEpochMillis = progressDoc.resetEpochMillis;
     }
 
-    const tasks = [
-      userRef.set(profileDoc, { merge: false }),
-      progRef.set(progressDoc, { merge: false })
-    ];
-    if (!options.skipSavedItems) {
-      tasks.push(pushSavedItemsAndDeletes(userRef));
+    if (isBrowserOffline()) {
+      pendingOfflineSync = true;
+      saveUidLocalSnapshot(uid);
+      if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreSkipped) {
+        PBrainApiMonitor.recordFirestoreSkipped("offline", 1);
+      }
+      return false;
     }
-    await Promise.all(tasks);
-    saveUidLocalSnapshot(uid);
-    return true;
+
+    if (lastSyncedUid !== uid) {
+      resetSyncSignatures();
+      lastSyncedUid = uid;
+    }
+
+    const force = !!options.force || !!options.overwriteProgress;
+    const profileSig = stableContentSig(profileDoc);
+    const progressSig = stableContentSig(progressDoc);
+    const ops = [];
+    let skippedCount = 0;
+
+    if (force || profileSig !== lastSyncedProfileSig) {
+      ops.push({ type: "set", ref: userRef, data: profileDoc, options: { merge: true } });
+    } else {
+      skippedCount++;
+    }
+
+    if (force || progressSig !== lastSyncedProgressSig) {
+      ops.push({ type: "set", ref: progRef, data: progressDoc, options: { merge: !!options.overwriteProgress ? false : true } });
+    } else {
+      skippedCount++;
+    }
+
+    let savedMeta = null;
+    if (!options.skipSavedItems) {
+      savedMeta = collectChangedSavedItemOps(userRef, force);
+      ops.push(...savedMeta.ops);
+      skippedCount += savedMeta.skipped;
+    }
+
+    if (skippedCount > 0 && typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreSkipped) {
+      PBrainApiMonitor.recordFirestoreSkipped("diff", skippedCount);
+    }
+
+    if (!ops.length) {
+      pendingOfflineSync = false;
+      return true;
+    }
+
+    try {
+      const res = await commitWriteOps(ops);
+      lastSyncedProfileSig = profileSig;
+      lastSyncedProgressSig = progressSig;
+      if (savedMeta) {
+        lastSyncedSavedItemSigs = savedMeta.nextSigs;
+        lastSyncedTombstones = savedMeta.nextTombstones;
+      }
+      pendingOfflineSync = false;
+      if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordFirestoreWrite) {
+        PBrainApiMonitor.recordFirestoreWrite(res.committed, res.deletes, res.usedBatch, options.overwriteProgress ? "reset_sync" : "delta_sync");
+      }
+      saveUidLocalSnapshot(uid);
+      return true;
+    } catch (_) {
+      pendingOfflineSync = true;
+      saveUidLocalSnapshot(uid);
+      return false;
+    }
   }
 
   function scheduleCloudSync() {
@@ -892,9 +1063,17 @@ const PBrainAuth = (() => {
 
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "hidden" && currentUser && db && syncTimer) {
-            clearTimeout(syncTimer);
-            syncTimer = null;
+          if (document.visibilityState === "hidden" && currentUser && db && (syncTimer || pendingOfflineSync)) {
+            if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+            pushCloudProgress().catch(() => {});
+          }
+        });
+      }
+      if (typeof window !== "undefined" && !onlineListenerBound) {
+        onlineListenerBound = true;
+        window.addEventListener("online", () => {
+          if (currentUser && db && (pendingOfflineSync || syncTimer)) {
+            if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
             pushCloudProgress().catch(() => {});
           }
         });
@@ -970,9 +1149,10 @@ const PBrainAuth = (() => {
     }
     if (auth) await auth.signOut();
     currentUser = null;
+    resetSyncSignatures();
     if (options.clearActiveState !== false) {
       resetActiveStateToCleanDefaults();
-      if (typeof saveAppState === "function") saveAppState();
+      if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
     }
   }
 

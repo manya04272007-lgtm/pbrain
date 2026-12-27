@@ -2324,46 +2324,227 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   }
 
   // ============================================================================
-  // Judge0 (Base64-Safe), Wandbox & Codapi Providers
+  // Judge0 (Base64-Safe), Wandbox & Codapi Providers + Optimization Controls
   // ============================================================================
-  async function fetchWithTimeout(url, options, timeoutMs = 28000) {
+  const PROVIDER_INFO = {
+    browser_js: { label: "Browser JS Worker", type: "local", requiresAuth: false },
+    browser_html: { label: "Browser HTML5/CSS3 Renderer", type: "local", requiresAuth: false },
+    pyodide: { label: "Pyodide (WebAssembly)", type: "local_wasm", requiresAuth: false },
+    sql_js: { label: "sql.js (WebAssembly)", type: "local_wasm", requiresAuth: false },
+    judge0_ce: { label: "Judge0 CE (Public)", type: "direct_public", requiresAuth: false, endpoint: DEFAULT_JUDGE0_URL },
+    judge0_extra_ce: { label: "Judge0 Extra CE (Public)", type: "direct_public", requiresAuth: false, endpoint: EXTRA_JUDGE0_URL },
+    judge0_proxy: { label: "Configured Compiler Proxy", type: "optional_proxy", requiresAuth: true },
+    wandbox: { label: "Wandbox (Public Backup)", type: "direct_public", requiresAuth: false, endpoint: WANDBOX_BASE_URL },
+    codapi: { label: "Codapi (Public Backup)", type: "direct_public", requiresAuth: false, endpoint: CODAPI_EXEC_URL }
+  };
+
+  const MIN_REMOTE_INTERVAL_MS = 1200;
+  let lastRemoteRequestAt = 0;
+  const providerCooldownUntil = new Map();
+  const activeRemoteControllers = new Set();
+  const inFlightSubmissions = new Map();
+
+  function monitorCall(method, ...args) {
+    try {
+      if (typeof PBrainApiMonitor !== "undefined" && typeof PBrainApiMonitor[method] === "function") {
+        PBrainApiMonitor[method](...args);
+      }
+    } catch (_) {}
+  }
+
+  function makeAbortError(message = "Execution cancelled by user.") {
+    const err = new Error(message);
+    err.name = "AbortError";
+    err.isCancelled = true;
+    return err;
+  }
+
+  function isAbortError(err) {
+    return !!(err && (err.name === "AbortError" || err.isCancelled === true));
+  }
+
+  function getRemainingCooldownMs(serviceKey) {
+    const until = providerCooldownUntil.get(serviceKey) || 0;
+    return Math.max(0, until - Date.now());
+  }
+
+  function parseRetryAfterSec(resp) {
+    try {
+      const raw = resp && resp.headers && typeof resp.headers.get === "function"
+        ? resp.headers.get("Retry-After")
+        : null;
+      if (raw != null && raw !== "") {
+        const secs = Number(raw);
+        if (Number.isFinite(secs) && secs > 0) {
+          return Math.min(60, Math.max(2, Math.ceil(secs)));
+        }
+      }
+    } catch (_) {}
+    return 8;
+  }
+
+  function recordRateLimitCooldown(serviceKey, resp) {
+    const retryAfterSec = parseRetryAfterSec(resp);
+    providerCooldownUntil.set(serviceKey, Date.now() + retryAfterSec * 1000);
+    return retryAfterSec;
+  }
+
+  function makeRateLimitError(providerName, serviceKey, retryAfterSec) {
+    const err = new Error(`${providerName} is rate-limited (HTTP 429). Please wait about ${retryAfterSec}s before trying again.`);
+    err.isRateLimited = true;
+    err.retryAfterSec = retryAfterSec;
+    err.serviceKey = serviceKey;
+    return err;
+  }
+
+  function sleepWithSignal(ms, signal) {
+    if (signal && signal.aborted) return Promise.reject(makeAbortError());
+    return new Promise((resolve, reject) => {
+      let onAbort = null;
+      const timer = setTimeout(() => {
+        if (signal && onAbort) {
+          try { signal.removeEventListener("abort", onAbort); } catch (_) {}
+        }
+        resolve();
+      }, ms);
+      if (signal && typeof signal.addEventListener === "function") {
+        onAbort = () => {
+          clearTimeout(timer);
+          reject(makeAbortError());
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+    });
+  }
+
+  async function waitThrottleSlot(serviceKey, signal) {
+    if (signal && signal.aborted) throw makeAbortError();
+    const elapsed = Date.now() - lastRemoteRequestAt;
+    if (lastRemoteRequestAt > 0 && elapsed < MIN_REMOTE_INTERVAL_MS) {
+      const waitMs = MIN_REMOTE_INTERVAL_MS - elapsed;
+      monitorCall("recordCompilerThrottled", serviceKey, waitMs);
+      await sleepWithSignal(waitMs, signal);
+    }
+    if (signal && signal.aborted) throw makeAbortError();
+    lastRemoteRequestAt = Date.now();
+  }
+
+  function cancelActiveExecution() {
+    let count = 0;
+    const controllers = Array.from(activeRemoteControllers);
+    activeRemoteControllers.clear();
+    for (const ctrl of controllers) {
+      count++;
+      try { ctrl.abort(); } catch (_) {}
+    }
+    if (count > 0) {
+      monitorCall("recordCompilerCancelled", "compiler");
+    }
+    return count;
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = 28000, externalSignal = null) {
+    if (externalSignal && externalSignal.aborted) {
+      throw makeAbortError();
+    }
     const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), timeoutMs);
+    let timedOut = false;
+    activeRemoteControllers.add(ctrl);
+    const id = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, timeoutMs);
+    const onExternalAbort = () => ctrl.abort();
+    if (externalSignal && typeof externalSignal.addEventListener === "function") {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
     try {
       return await fetch(url, { ...options, signal: ctrl.signal });
+    } catch (err) {
+      if (externalSignal && externalSignal.aborted) {
+        throw makeAbortError();
+      }
+      if (timedOut) {
+        const timeoutErr = new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+        timeoutErr.isTimeout = true;
+        throw timeoutErr;
+      }
+      throw err;
     } finally {
       clearTimeout(id);
+      activeRemoteControllers.delete(ctrl);
+      if (externalSignal && typeof externalSignal.removeEventListener === "function") {
+        try { externalSignal.removeEventListener("abort", onExternalAbort); } catch (_) {}
+      }
     }
   }
 
-  async function tryJudge0(baseUrl, languageId, code, stdin, cfg, providerName) {
+  async function tryJudge0(baseUrl, languageId, code, stdin, cfg, providerName, externalSignal = null, serviceKey = "judge0_ce") {
     const checked = validateCompilerEndpoint(baseUrl);
     if (!checked.ok) {
       throw new Error(`${providerName} blocked: ${checked.error}`);
     }
+    const remMs = getRemainingCooldownMs(serviceKey);
+    if (remMs > 0) {
+      const waitSec = Math.ceil(remMs / 1000);
+      monitorCall("recordCompilerThrottled", serviceKey, remMs);
+      throw makeRateLimitError(providerName, serviceKey, waitSec);
+    }
+
     const cleanBase = checked.url;
     // Never attach private third-party API keys from browser code; authenticated keys stay server-side.
     const headers = { "Content-Type": "application/json" };
 
-    const resp = await fetchWithTimeout(`${cleanBase}/submissions?base64_encoded=true&wait=true`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        language_id: languageId,
-        source_code: utf8ToBase64(code),
-        stdin: utf8ToBase64(stdin || "")
-      })
-    }, 28000);
+    await waitThrottleSlot(serviceKey, externalSignal);
+
+    let resp;
+    try {
+      resp = await fetchWithTimeout(`${cleanBase}/submissions?base64_encoded=true&wait=true`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          language_id: languageId,
+          source_code: utf8ToBase64(code),
+          stdin: utf8ToBase64(stdin || "")
+        })
+      }, 28000, externalSignal);
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      monitorCall("recordCompilerSubmission", serviceKey, 0, true);
+      throw err;
+    }
+
+    if (resp.status === 429) {
+      const waitSec = recordRateLimitCooldown(serviceKey, resp);
+      monitorCall("recordCompilerSubmission", serviceKey, 429, true);
+      throw makeRateLimitError(providerName, serviceKey, waitSec);
+    }
 
     if (!resp.ok) {
+      monitorCall("recordCompilerSubmission", serviceKey, resp.status, true);
       throw new Error(`${providerName} HTTP ${resp.status}`);
     }
+    monitorCall("recordCompilerSubmission", serviceKey, resp.status, false);
 
     let data = await resp.json();
     if (data && data.token && (!data.status || data.status.id <= 2)) {
       for (let i = 0; i < 25; i++) {
-        await new Promise(r => setTimeout(r, 900));
-        const poll = await fetchWithTimeout(`${cleanBase}/submissions/${encodeURIComponent(data.token)}?base64_encoded=true`, { headers }, 12000);
+        await sleepWithSignal(900, externalSignal);
+        const poll = await fetchWithTimeout(
+          `${cleanBase}/submissions/${encodeURIComponent(data.token)}?base64_encoded=true`,
+          { headers },
+          12000,
+          externalSignal
+        );
+        monitorCall("recordHttpRequest", serviceKey, {
+          failed: !poll.ok,
+          status: poll.status,
+          label: "judge0_poll"
+        });
+        if (poll.status === 429) {
+          recordRateLimitCooldown(serviceKey, poll);
+          break;
+        }
         if (!poll.ok) break;
         data = await poll.json();
         if (data.status && data.status.id > 2) break;
@@ -2378,9 +2559,11 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     const msgTxt = base64ToUtf8(data?.message || "");
     const runtimeError = [stderrTxt, msgTxt].filter(Boolean).join("\n");
     const ok = statusId === 3 && !compileError;
+    const exitCode = typeof data?.exit_code === "number" ? data.exit_code : (ok ? 0 : 1);
 
     return {
       success: ok,
+      exitCode,
       provider: providerName,
       compilerVersion: statusDesc,
       stdout,
@@ -2416,9 +2599,29 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     return list[0] || null;
   }
 
-  async function tryWandbox(langId, code, stdin) {
+  async function tryWandbox(langId, code, stdin, externalSignal = null) {
+    const serviceKey = "wandbox";
+    const remMs = getRemainingCooldownMs(serviceKey);
+    if (remMs > 0) {
+      const waitSec = Math.ceil(remMs / 1000);
+      monitorCall("recordCompilerThrottled", serviceKey, remMs);
+      throw makeRateLimitError("Wandbox Backup", serviceKey, waitSec);
+    }
+
     if (!wandboxCatalog || (Date.now() - wandboxFetchedAt) > 10 * 60 * 1000) {
-      const catResp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/list.json`, { method: "GET" }, 12000);
+      let catResp;
+      try {
+        catResp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/list.json`, { method: "GET" }, 12000, externalSignal);
+      } catch (err) {
+        if (isAbortError(err)) throw err;
+        monitorCall("recordHttpRequest", serviceKey, { failed: true, status: 0, label: "catalog" });
+        throw err;
+      }
+      monitorCall("recordHttpRequest", serviceKey, { failed: !catResp.ok, status: catResp.status, label: "catalog" });
+      if (catResp.status === 429) {
+        const waitSec = recordRateLimitCooldown(serviceKey, catResp);
+        throw makeRateLimitError("Wandbox Backup", serviceKey, waitSec);
+      }
       if (!catResp.ok) throw new Error(`Wandbox catalog HTTP ${catResp.status}`);
       wandboxCatalog = await catResp.json();
       wandboxFetchedAt = Date.now();
@@ -2430,16 +2633,41 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     if (langId === "java") {
       prepared = code.replace(/^(\s*)public\s+((?:(?:abstract|final|sealed|non-sealed|static)\s+)*class\s+Main\b)/m, "$1$2");
     }
-    const resp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/compile.json`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ compiler: compiler.name, code: prepared, stdin: stdin || "" })
-    }, 24000);
-    if (!resp.ok) throw new Error(`Wandbox compile HTTP ${resp.status}`);
+
+    await waitThrottleSlot(serviceKey, externalSignal);
+
+    let resp;
+    try {
+      resp = await fetchWithTimeout(`${WANDBOX_BASE_URL}/api/compile.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ compiler: compiler.name, code: prepared, stdin: stdin || "" })
+      }, 24000, externalSignal);
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      monitorCall("recordCompilerSubmission", serviceKey, 0, true);
+      throw err;
+    }
+
+    if (resp.status === 429) {
+      const waitSec = recordRateLimitCooldown(serviceKey, resp);
+      monitorCall("recordCompilerSubmission", serviceKey, 429, true);
+      throw makeRateLimitError("Wandbox Backup", serviceKey, waitSec);
+    }
+    if (!resp.ok) {
+      monitorCall("recordCompilerSubmission", serviceKey, resp.status, true);
+      throw new Error(`Wandbox compile HTTP ${resp.status}`);
+    }
+    monitorCall("recordCompilerSubmission", serviceKey, resp.status, false);
+
     const body = await resp.json();
     const ok = (body.status === "0" || (!body.status && !body.signal && !body.compiler_error && !body.program_error));
+    const parsedExit = body.status !== undefined && body.status !== null && body.status !== "" && !Number.isNaN(Number(body.status))
+      ? Number(body.status)
+      : (ok ? 0 : 1);
     return {
       success: ok,
+      exitCode: parsedExit,
       provider: "Wandbox Backup",
       compilerVersion: compiler["display-name"] || compiler.name,
       stdout: body.program_output || "",
@@ -2449,11 +2677,19 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     };
   }
 
-  async function tryCodapi(langSpec, code, stdin, cfg) {
+  async function tryCodapi(langSpec, code, stdin, cfg, externalSignal = null) {
+    const serviceKey = "codapi";
     if (!langSpec.codapi) throw new Error(`Codapi unsupported for ${langSpec.id}`);
     if (stdin && stdin.trim() && langSpec.id !== "python") {
       throw new Error("Codapi skipped: custom stdin stream not supported for non-Python sandboxes.");
     }
+    const remMs = getRemainingCooldownMs(serviceKey);
+    if (remMs > 0) {
+      const waitSec = Math.ceil(remMs / 1000);
+      monitorCall("recordCompilerThrottled", serviceKey, remMs);
+      throw makeRateLimitError("Codapi Backup", serviceKey, waitSec);
+    }
+
     let prepared = code;
     if (langSpec.id === "python" && stdin && stdin.trim()) {
       prepared = `import sys as _pb_sys, io as _pb_io\n_pb_sys.stdin = _pb_io.StringIO(${JSON.stringify(stdin)})\n` + code;
@@ -2463,16 +2699,38 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     if (!checkedCodapi.ok) throw new Error(checkedCodapi.error);
     const headers = { "Content-Type": "application/json" };
 
-    const resp = await fetchWithTimeout(checkedCodapi.url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ sandbox: langSpec.codapi, command: "run", files: { [fileKey]: prepared } })
-    }, 24000);
-    if (!resp.ok) throw new Error(`Codapi HTTP ${resp.status}`);
+    await waitThrottleSlot(serviceKey, externalSignal);
+
+    let resp;
+    try {
+      resp = await fetchWithTimeout(checkedCodapi.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ sandbox: langSpec.codapi, command: "run", files: { [fileKey]: prepared } })
+      }, 24000, externalSignal);
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      monitorCall("recordCompilerSubmission", serviceKey, 0, true);
+      throw err;
+    }
+
+    if (resp.status === 429) {
+      const waitSec = recordRateLimitCooldown(serviceKey, resp);
+      monitorCall("recordCompilerSubmission", serviceKey, 429, true);
+      throw makeRateLimitError("Codapi Backup", serviceKey, waitSec);
+    }
+    if (!resp.ok) {
+      monitorCall("recordCompilerSubmission", serviceKey, resp.status, true);
+      throw new Error(`Codapi HTTP ${resp.status}`);
+    }
+    monitorCall("recordCompilerSubmission", serviceKey, resp.status, false);
+
     const body = await resp.json();
     const ok = !!body.ok;
+    const exitCode = typeof body.exit_code === "number" ? body.exit_code : (ok ? 0 : 1);
     return {
       success: ok,
+      exitCode,
       provider: "Codapi Backup",
       compilerVersion: `Codapi (${langSpec.codapi})`,
       stdout: body.stdout || "",
@@ -2682,10 +2940,30 @@ finally:
   // ============================================================================
   // Main Execution Coordinator & Enrichment
   // ============================================================================
-  async function executeRaw(langSpec, preparedCode, rawCode, stdin) {
+  function buildCancelledResult(langSpec) {
+    return {
+      success: false,
+      cancelled: true,
+      exitCode: -1,
+      provider: "Cancelled",
+      compilerVersion: langSpec.version,
+      stdout: "",
+      compileError: "",
+      runtimeError: "Execution cancelled by user.",
+      time: null
+    };
+  }
+
+  async function executeRaw(langSpec, preparedCode, rawCode, stdin, options = {}) {
+    const externalSignal = options && options.signal ? options.signal : null;
+    if (externalSignal && externalSignal.aborted) {
+      return buildCancelledResult(langSpec);
+    }
+
     if (langSpec.id === "html") {
       return {
         success: true,
+        exitCode: 0,
         isHtmlPreview: true,
         htmlContent: rawCode,
         provider: "Browser HTML5/CSS3 Renderer",
@@ -2699,55 +2977,122 @@ finally:
 
     const cfg = getConfig();
     if (langSpec.id === "javascript" && !needsRemoteNodeJs(rawCode, cfg)) {
-      return await executeJavaScriptWorker(rawCode, stdin);
+      const jsRes = await executeJavaScriptWorker(rawCode, stdin);
+      if (typeof jsRes.exitCode !== "number") jsRes.exitCode = jsRes.success ? 0 : 1;
+      return jsRes;
     }
 
     const errors = [];
+    const rateLimitErrors = [];
+    let remoteAttemptCount = 0;
     const primaryUrl = (cfg.judge0Url && cfg.judge0Url.trim()) || DEFAULT_JUDGE0_URL;
     const pyMeta = langSpec.id === "python" ? analyzePythonCode(rawCode) : null;
 
+    const recordErr = e => {
+      if (e && e.isRateLimited) rateLimitErrors.push(e);
+      errors.push(e && e.message ? e.message : String(e));
+    };
+
     if (pyMeta && primaryUrl === DEFAULT_JUDGE0_URL && pyMeta.requiresMlRuntime && pyMeta.extraJudge0Id) {
+      remoteAttemptCount++;
       try {
-        const r = await tryJudge0(EXTRA_JUDGE0_URL, pyMeta.extraJudge0Id, preparedCode, stdin, cfg, "Judge0 Extra CE");
+        const r = await tryJudge0(EXTRA_JUDGE0_URL, pyMeta.extraJudge0Id, preparedCode, stdin, cfg, "Judge0 Extra CE", externalSignal, "judge0_extra_ce");
         return { ...r, compilerVersion: `${pyMeta.runtimeLabel} • ${r.compilerVersion}` };
-      } catch (e) { errors.push(e.message || String(e)); }
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        recordErr(e);
+      }
     }
 
     if (pyMeta && pyMeta.requiresMlRuntime && !pyMeta.modules.some(m => PYTHON_DL_MODULES.has(m))) {
       try {
         return await tryPyodide(preparedCode, rawCode, stdin);
-      } catch (e) { errors.push("Pyodide: " + (e.message || String(e))); }
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        errors.push("Pyodide: " + (e.message || String(e)));
+      }
     }
 
     if (langSpec.judge0Id) {
+      remoteAttemptCount++;
+      const isDefaultPrimary = primaryUrl === DEFAULT_JUDGE0_URL;
+      const serviceKey = isDefaultPrimary ? "judge0_ce" : "judge0_proxy";
       try {
-        return await tryJudge0(primaryUrl, langSpec.judge0Id, preparedCode, stdin, cfg, primaryUrl === DEFAULT_JUDGE0_URL ? "Judge0 CE" : "Custom Judge0");
-      } catch (e) { errors.push(e.message || String(e)); }
+        return await tryJudge0(
+          primaryUrl,
+          langSpec.judge0Id,
+          preparedCode,
+          stdin,
+          cfg,
+          isDefaultPrimary ? "Judge0 CE" : "Custom Judge0",
+          externalSignal,
+          serviceKey
+        );
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        recordErr(e);
+      }
     }
 
+    remoteAttemptCount++;
     try {
-      return await tryWandbox(langSpec.id, preparedCode, stdin);
-    } catch (e) { errors.push(e.message || String(e)); }
+      return await tryWandbox(langSpec.id, preparedCode, stdin, externalSignal);
+    } catch (e) {
+      if (isAbortError(e)) return buildCancelledResult(langSpec);
+      recordErr(e);
+    }
 
-    try {
-      return await tryCodapi(langSpec, preparedCode, stdin, cfg);
-    } catch (e) { errors.push(e.message || String(e)); }
+    if (langSpec.codapi) {
+      remoteAttemptCount++;
+      try {
+        return await tryCodapi(langSpec, preparedCode, stdin, cfg, externalSignal);
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        recordErr(e);
+      }
+    }
 
     if (langSpec.id === "python") {
       try {
         return await tryPyodide(preparedCode, rawCode, stdin);
-      } catch (e) { errors.push("Pyodide: " + (e.message || String(e))); }
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        errors.push("Pyodide: " + (e.message || String(e)));
+      }
     }
 
     if (langSpec.id === "sql") {
       try {
         return await trySqlJs(rawCode);
-      } catch (e) { errors.push("sql.js: " + (e.message || String(e))); }
+      } catch (e) {
+        if (isAbortError(e)) return buildCancelledResult(langSpec);
+        errors.push("sql.js: " + (e.message || String(e)));
+      }
+    }
+
+    const allRateLimited = remoteAttemptCount > 0 && rateLimitErrors.length >= remoteAttemptCount;
+    if (allRateLimited) {
+      const minWait = Math.min(...rateLimitErrors.map(e => e.retryAfterSec || 8));
+      return {
+        success: false,
+        isRateLimited: true,
+        isInfraError: true,
+        retryAfterSec: minWait,
+        exitCode: -1,
+        provider: "Rate Limit Reached (HTTP 429)",
+        compilerVersion: langSpec.version,
+        stdout: "",
+        compileError: "",
+        runtimeError: `Public compiler services are temporarily rate-limited (HTTP 429). Please wait about ${minWait} seconds and try again.\n\nDetails: ${errors.join(" | ")}`,
+        time: null
+      };
     }
 
     return {
       success: false,
       isInfraError: true,
+      isRateLimited: rateLimitErrors.length > 0,
+      exitCode: -1,
       provider: "No Execution Backend Reachable",
       compilerVersion: langSpec.version,
       stdout: "",
@@ -2787,8 +3132,13 @@ finally:
       }
     }
 
+    const exitCode = typeof rawRes.exitCode === "number"
+      ? rawRes.exitCode
+      : (rawRes.success ? 0 : (rawRes.cancelled || rawRes.isInfraError ? -1 : 1));
+
     return {
       ...rawRes,
+      exitCode,
       rawStdout,
       stdout: extracted.cleanStdout,
       runtimeError,
@@ -2811,7 +3161,7 @@ finally:
     return normalized;
   }
 
-  async function execute(langId, code, stdin = "") {
+  async function execute(langId, code, stdin = "", options = {}) {
     const cleanId = String(langId || "java").toLowerCase();
     const langSpec = cleanId === "sql"
       ? SQL_SPEC
@@ -2824,10 +3174,35 @@ finally:
     else if (langSpec.id === "r") preparedCode = prepareRSourceForExecution(rawCode);
     else if (langSpec.id === "java") preparedCode = prepareJavaSourceForJudge0(rawCode);
 
-    const rawRes = await executeRaw(langSpec, preparedCode, rawCode, normalizedStdin);
-    const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
-    notifyExecuted(langSpec.id, rawCode, enriched);
-    return enriched;
+    const cfg = getConfig();
+    const isLocalOnly = langSpec.id === "html" || (langSpec.id === "javascript" && !needsRemoteNodeJs(rawCode, cfg));
+    const canDedupe = !isLocalOnly && !options.skipDedupe && !options.signal;
+    const dedupeKey = `${langSpec.id}::${preparedCode}::${normalizedStdin}`;
+
+    if (canDedupe && inFlightSubmissions.has(dedupeKey)) {
+      monitorCall("recordCompilerDuplicateBlocked", langSpec.id);
+      return await inFlightSubmissions.get(dedupeKey);
+    }
+
+    const runPromise = (async () => {
+      const rawRes = await executeRaw(langSpec, preparedCode, rawCode, normalizedStdin, options);
+      const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
+      if (!enriched.cancelled) {
+        notifyExecuted(langSpec.id, rawCode, enriched);
+      }
+      return enriched;
+    })();
+
+    if (canDedupe) {
+      inFlightSubmissions.set(dedupeKey, runPromise);
+    }
+    try {
+      return await runPromise;
+    } finally {
+      if (canDedupe && inFlightSubmissions.get(dedupeKey) === runPromise) {
+        inFlightSubmissions.delete(dedupeKey);
+      }
+    }
   }
 
   function formatResult(res) {
@@ -2859,11 +3234,13 @@ finally:
 
   return {
     LANGUAGES,
+    PROVIDER_INFO,
     getLanguageSpec,
     getConfig,
     saveConfig,
     onAfterExecute,
     execute,
+    cancelActiveExecution,
     formatResult,
     // Helpers exposed for unit testing & modular visual lab
     utf8ToBase64,

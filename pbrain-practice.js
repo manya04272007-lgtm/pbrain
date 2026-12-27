@@ -392,6 +392,7 @@ const PBrainPracticeEngine = (() => {
     const reqTokens = Array.isArray(problem && problem.requiredTokens) ? problem.requiredTokens : [];
     const missingTokens = reqTokens.filter(tok => !String(code || "").includes(String(tok)));
 
+    const stdinCache = new Map();
     for (let i = 0; i < rawTests.length; i++) {
       const tc = rawTests[i];
       if (firstErr) {
@@ -409,7 +410,14 @@ const PBrainPracticeEngine = (() => {
       if (typeof onProgress === "function") {
         onProgress(i, rawTests.length, `Running ${tc.label || `Test #${i + 1}`} (${i + 1}/${rawTests.length})...`);
       }
-      const res = await PBrainCompiler.execute(langId, code, tc.stdin != null ? String(tc.stdin) : "");
+      const stdinStr = tc.stdin != null ? String(tc.stdin) : "";
+      let res;
+      if (stdinCache.has(stdinStr)) {
+        res = stdinCache.get(stdinStr);
+      } else {
+        res = await PBrainCompiler.execute(langId, code, stdinStr, { isBatchTest: true });
+        stdinCache.set(stdinStr, res);
+      }
       lastRawRes = res;
 
       const compileErr = res && res.compileError ? String(res.compileError).trim() : "";

@@ -276,13 +276,28 @@ const AiStudioModule = (() => {
       const headers = { "Content-Type": "application/json" };
       if (tokenToUse && isTrustedAuthBackendUrl(endpoint)) headers.Authorization = `Bearer ${tokenToUse}`;
       try {
-        return await fetch(endpoint, {
+        const resp = await fetch(endpoint, {
           method: "POST",
           headers,
           body: JSON.stringify(payload),
           signal: controller ? controller.signal : undefined
         });
+        if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordHttpRequest) {
+          PBrainApiMonitor.recordHttpRequest("ai_proxy", {
+            failed: !resp.ok,
+            status: resp.status,
+            label: "ai_chat"
+          });
+        }
+        return resp;
       } catch (err) {
+        if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordHttpRequest) {
+          PBrainApiMonitor.recordHttpRequest("ai_proxy", {
+            failed: true,
+            status: 0,
+            label: err && err.name === "AbortError" ? "ai_timeout" : "ai_network_error"
+          });
+        }
         if (err && err.name === "AbortError") {
           throw new Error("AI request timed out after 45 seconds. Check your backend endpoint and try again.");
         }

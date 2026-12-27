@@ -182,23 +182,32 @@ const OutputMasterModule = (() => {
     return merged;
   }
 
+  let loadPromise = null;
   async function ensureLoaded() {
-    if (state.loaded || state.loading) return;
+    if (state.loaded) return;
+    if (loadPromise) return loadPromise;
     state.loading = true;
-    try {
-      const [cpRes, omRes] = await Promise.all([
-        fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({})),
-        fetch("./data/output_master.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))
-      ]);
-      const merged = mergeChallenges(cpRes.outputChallenges, omRes.challenges);
-      state.challenges = merged;
-      if (!state.activeChallengeId && merged.length) {
-        state.activeChallengeId = merged[0].id;
+    loadPromise = (async () => {
+      try {
+        const loadCp = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadCoursePractice)
+          ? PBrainDataLoader.loadCoursePractice().catch(() => ({}))
+          : fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const loadOm = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadOutputMaster)
+          ? PBrainDataLoader.loadOutputMaster().catch(() => ({}))
+          : fetch("./data/output_master.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const [cpRes, omRes] = await Promise.all([loadCp, loadOm]);
+        const merged = mergeChallenges(cpRes.outputChallenges, omRes.challenges);
+        state.challenges = merged;
+        if (!state.activeChallengeId && merged.length) {
+          state.activeChallengeId = merged[0].id;
+        }
+        state.loaded = true;
+      } finally {
+        state.loading = false;
+        loadPromise = null;
       }
-      state.loaded = true;
-    } finally {
-      state.loading = false;
-    }
+    })();
+    return loadPromise;
   }
 
   function getFilteredChallenges() {

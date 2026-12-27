@@ -148,14 +148,20 @@ const BugHunterModule = (() => {
     return { practiceSolvedCount: 0, bugHunterSolvedCount: 0, outputMasterSolvedCount: 0, cappedSuccessfulRuns: 0, practiceXp: 0, bugHunterXp: 0, outputMasterXp: 0, runXp: 0, totalXp: 0 };
   }
 
+  let loadPromise = null;
   async function ensureLoaded() {
-    if (state.loaded || state.loading) return;
+    if (state.loaded) return;
+    if (loadPromise) return loadPromise;
     state.loading = true;
-    try {
-      const [cpRes, bhRes] = await Promise.all([
-        fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({})),
-        fetch("./data/bug_hunter.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))
-      ]);
+    loadPromise = (async () => {
+      try {
+        const loadCp = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadCoursePractice)
+          ? PBrainDataLoader.loadCoursePractice().catch(() => ({}))
+          : fetch("./data/course_practice.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const loadBh = (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.loadBugHunter)
+          ? PBrainDataLoader.loadBugHunter().catch(() => ({}))
+          : fetch("./data/bug_hunter.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+        const [cpRes, bhRes] = await Promise.all([loadCp, loadBh]);
       const seen = new Set();
       const merged = [];
       const legacyBugs = Array.isArray(cpRes.bugChallenges) ? cpRes.bugChallenges : [];
@@ -185,7 +191,10 @@ const BugHunterModule = (() => {
       state.loaded = true;
     } finally {
       state.loading = false;
+      loadPromise = null;
     }
+    })();
+    return loadPromise;
   }
 
   function getFilteredChallenges() {
@@ -344,11 +353,30 @@ const BugHunterModule = (() => {
     render();
 
     const results = [];
+    const stdinCache = new Map();
+    let shortCircuitErr = "";
     try {
       for (const tc of ch.testCases) {
-        const res = await PBrainCompiler.execute(ch.langId, userCode, tc.stdin || "");
-        const actual = String((res && res.output) || "").replace(/\r\n/g, "\n").trim();
+        const stdinVal = tc.stdin || "";
         const expected = String(tc.expectedOutput || "").replace(/\r\n/g, "\n").trim();
+        if (shortCircuitErr) {
+          results.push({
+            label: tc.label || "Test case",
+            expected,
+            actual: "Skipped",
+            passed: false,
+            error: shortCircuitErr
+          });
+          continue;
+        }
+        let res;
+        if (stdinCache.has(stdinVal)) {
+          res = stdinCache.get(stdinVal);
+        } else {
+          res = await PBrainCompiler.execute(ch.langId, userCode, stdinVal, { isBatchTest: true });
+          stdinCache.set(stdinVal, res);
+        }
+        const actual = String((res && (res.stdout != null ? res.stdout : res.output)) || "").replace(/\r\n/g, "\n").trim();
         const err = String((res && (res.compileError || res.runtimeError)) || "").trim();
         results.push({
           label: tc.label || "Test case",
@@ -357,6 +385,9 @@ const BugHunterModule = (() => {
           passed: Boolean(res && res.success && actual === expected),
           error: err
         });
+        if (res && (res.compileError || res.cancelled || res.isRateLimited || res.isInfraError)) {
+          shortCircuitErr = err || "Stopped remaining tests to prevent unnecessary API requests.";
+        }
       }
       state.testResults[id] = results;
       const allPassed = results.length > 0 && results.every(r => r.passed);
