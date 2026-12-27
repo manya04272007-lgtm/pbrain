@@ -403,7 +403,7 @@ const PBrainInterview = (() => {
         session = restored;
         scrollTop();
         render();
-        syncHash();
+        syncHash(true);
         return;
       }
       const catAnswers = scopeState.answersByCat[catId] || {};
@@ -426,7 +426,7 @@ const PBrainInterview = (() => {
       persistCurrentSession();
       scrollTop();
       render();
-      syncHash();
+      syncHash(true);
       return;
     }
 
@@ -461,7 +461,7 @@ const PBrainInterview = (() => {
     persistCurrentSession();
     scrollTop();
     render();
-    syncHash();
+    syncHash(true);
   }
 
   function startMode(mode, catId) {
@@ -483,7 +483,7 @@ const PBrainInterview = (() => {
           session = restored;
           scrollTop();
           render();
-          syncHash();
+          syncHash(true);
           return;
         }
       }
@@ -521,7 +521,7 @@ const PBrainInterview = (() => {
       persistCurrentSession();
       scrollTop();
       render();
-      syncHash();
+      syncHash(true);
       return;
     }
 
@@ -547,7 +547,7 @@ const PBrainInterview = (() => {
       persistCurrentSession();
       scrollTop();
       render();
-      syncHash();
+      syncHash(true);
       return;
     }
 
@@ -575,7 +575,7 @@ const PBrainInterview = (() => {
     persistCurrentSession();
     scrollTop();
     render();
-    syncHash();
+    syncHash(true);
   }
 
   function applySessionFilters(topic, diff, sQuery) {
@@ -620,7 +620,7 @@ const PBrainInterview = (() => {
     session = null;
     scrollTop();
     render();
-    syncHash();
+    syncHash(true);
   }
 
   function selectOption(optIdx) {
@@ -725,7 +725,7 @@ const PBrainInterview = (() => {
     session = null;
     scrollTop();
     render();
-    syncHash();
+    syncHash("back");
   }
 
   function resetCategoryProgress(catId) {
@@ -768,8 +768,13 @@ const PBrainInterview = (() => {
     if (vp) vp.scrollTop = 0;
   }
 
-  function syncHash() {
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
+  function syncHash(mode = false) {
+    if (typeof window === "undefined") return;
+    if (mode === "back" && typeof window.syncPBrainUrlHashBackOrReplace === "function") {
+      window.syncPBrainUrlHashBackOrReplace();
+    } else if (mode === true && typeof window.syncPBrainUrlHashPush === "function") {
+      window.syncPBrainUrlHashPush();
+    } else if (typeof window.syncPBrainUrlHash === "function") {
       window.syncPBrainUrlHash();
     }
   }
@@ -1275,7 +1280,7 @@ const PBrainInterview = (() => {
       sessionKey: session ? session.key : null,
       mode: session ? session.mode : null
     }),
-    setGroup(g) { selectedGroup = g || "all"; render(); syncHash(); },
+    setGroup(g) { selectedGroup = g || "all"; render(); syncHash(true); },
     openGroup,
     setSearch(q) { searchQ = q || ""; render(); },
     setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },

@@ -629,8 +629,13 @@ const PBrainDsaViz = (() => {
     }
   }
 
-  function notifyDsaRouteSync() {
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
+  function notifyDsaRouteSync(mode = false) {
+    if (typeof window === "undefined") return;
+    if (mode === "back" && typeof window.syncPBrainUrlHashBackOrReplace === "function") {
+      window.syncPBrainUrlHashBackOrReplace();
+    } else if (mode === true && typeof window.syncPBrainUrlHashPush === "function") {
+      window.syncPBrainUrlHashPush();
+    } else if (typeof window.syncPBrainUrlHash === "function") {
       window.syncPBrainUrlHash();
     }
   }
@@ -1814,7 +1819,7 @@ const PBrainDsaViz = (() => {
       }
       stopPlay();
       renderHub();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync(true);
     },
     openLesson(id) {
       stopPlay();
@@ -1827,7 +1832,7 @@ const PBrainDsaViz = (() => {
       const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
       if (vp) vp.scrollTop = 0;
       renderHub();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync(true);
     },
     backToLessonDirectory() {
       stopPlay();
@@ -1836,7 +1841,7 @@ const PBrainDsaViz = (() => {
       const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
       if (vp) vp.scrollTop = 0;
       renderHub();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync("back");
     },
     setLessonModuleFilter(mod) {
       lessonModuleFilter = mod === undefined || mod === null ? "ALL" : String(mod);
@@ -1898,7 +1903,7 @@ const PBrainDsaViz = (() => {
       const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
       if (vp) vp.scrollTop = 0;
       renderHub();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync("back");
     },
     stepVisualizerTopic(delta) {
       const idx = Math.max(0, TOPIC_ORDER.findIndex(t => t.id === activeTopicId));
@@ -1917,7 +1922,7 @@ const PBrainDsaViz = (() => {
       const vp = typeof document !== "undefined" ? document.getElementById("mainViewport") : null;
       if (vp) vp.scrollTop = 0;
       renderHub();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync(true);
     },
     toggleTopicStudied(id) {
       const st = ensureDsaState();
@@ -2027,7 +2032,7 @@ const PBrainDsaViz = (() => {
     selectNoteTopic(id) {
       activeNoteTopicId = id;
       renderNotesPanel();
-      notifyDsaRouteSync();
+      notifyDsaRouteSync(true);
     },
     setNoteDiff(d) { activeNoteDiff = d; renderNotesPanel(); },
     setNotesSearch(q) { notesSearchQuery = q || ""; renderNotesPanel(); },

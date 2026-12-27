@@ -414,6 +414,7 @@ async function handleGoogleLogin() {
 }
 
 let isRestoringRoute = false;
+let dsaRestoreSeq = 0;
 
 function buildUrlHash() {
   const p = appState.currentPage || "home";
@@ -423,6 +424,12 @@ function buildUrlHash() {
       if (ch.activeSubTab === "lessons" && ch.topicViewOpen && ch.lessonKey) {
         return `#course/${encodeURIComponent(ch.trackId)}/lesson/${encodeURIComponent(ch.lessonKey)}`;
       }
+      if (ch.activeSubTab === "programs" && ch.cProgramViewOpen && ch.cProgramSelectedId) {
+        return `#course/${encodeURIComponent(ch.trackId)}/program/${encodeURIComponent(ch.cProgramSelectedId)}`;
+      }
+      if (ch.activeSubTab === "practice" && ch.rPracticeViewOpen && ch.rPracticeSelectedId) {
+        return `#course/${encodeURIComponent(ch.trackId)}/practice/${encodeURIComponent(ch.rPracticeSelectedId)}`;
+      }
       return `#course/${encodeURIComponent(ch.trackId)}/${encodeURIComponent(ch.activeSubTab || "home")}`;
     }
     return "#learn";
@@ -430,6 +437,7 @@ function buildUrlHash() {
   if (p === "dsa") {
     const dv = typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState ? PBrainDsaViz.getState() : null;
     const tab = (dv && dv.activeDsaTab) || "home";
+    if (tab === "lessons" && dv && dv.lessonViewMode === "lesson" && dv.activeLessonId) return `#dsa/lessons/${encodeURIComponent(dv.activeLessonId)}`;
     if (tab === "visualizers" && dv && dv.visualizerViewMode === "topic" && dv.activeTopicId) return `#dsa/visualizers/${encodeURIComponent(dv.activeTopicId)}`;
     if (tab === "notes" && dv && dv.activeNoteTopicId) return `#dsa/notes/${encodeURIComponent(dv.activeNoteTopicId)}`;
     if (tab === "practice" && dsaPracticeViewMode === "detail" && selectedDsaNum) return `#dsa/practice/${encodeURIComponent(String(selectedDsaNum))}`;
@@ -499,6 +507,7 @@ const EXIT_CONFIRM_WINDOW_MS = 2200;
 let lastRootBackAt = 0;
 let backToastTimer = null;
 let sentinelInstalled = false;
+let exitingAtRoot = false;
 
 function getOpenModals() {
   if (typeof document === "undefined" || !document.querySelectorAll) return [];
@@ -557,54 +566,114 @@ function showBackExitToast(message) {
   }, EXIT_CONFIRM_WINDOW_MS);
 }
 
+function hideBackExitToast() {
+  if (backToastTimer) {
+    clearTimeout(backToastTimer);
+    backToastTimer = null;
+  }
+  if (typeof document === "undefined") return;
+  const toast = document.getElementById("pbrainBackExitToast");
+  if (toast) toast.style.opacity = "0";
+}
+
+function getHistoryDepth() {
+  if (typeof history === "undefined" || !history.state) return 0;
+  if (history.state.pbrainSentinel === true) return 0;
+  if (typeof history.state.depth === "number" && Number.isFinite(history.state.depth)) {
+    return Math.max(0, history.state.depth);
+  }
+  return history.state.pbrainNav === true ? 1 : 0;
+}
+
 function syncUrlHash(pushHistory = false) {
   if (isRestoringRoute) return;
   const nextHash = buildUrlHash();
   try {
     if (typeof location === "undefined" || typeof history === "undefined") return;
     const curState = history.state || {};
-    const nextState = {
-      pbrainNav: true,
-      pbrainSentinel: false,
-      hash: nextHash,
-      pageId: appState.currentPage || "home"
-    };
+    const curDepth = getHistoryDepth();
     const isSameHash = location.hash === nextHash;
     const isSameState = curState.pbrainNav === true && curState.hash === nextHash && curState.pbrainSentinel !== true;
+
     if (curState.pbrainSentinel === true) {
       // Never overwrite the Home sentinel entry via replaceState.
       if (pushHistory && !isSameHash) {
-        history.pushState(nextState, "", nextHash);
+        history.pushState({
+          pbrainNav: true,
+          pbrainSentinel: false,
+          hash: nextHash,
+          pageId: appState.currentPage || "home",
+          depth: 1,
+          prevHash: curState.hash || "#home"
+        }, "", nextHash);
       }
       return;
     }
+
     if (pushHistory && !isSameHash) {
-      history.pushState(nextState, "", nextHash);
+      history.pushState({
+        pbrainNav: true,
+        pbrainSentinel: false,
+        hash: nextHash,
+        pageId: appState.currentPage || "home",
+        depth: Math.max(1, curDepth) + 1,
+        prevHash: curState.hash || location.hash || "#home"
+      }, "", nextHash);
     } else if (!isSameHash || !isSameState) {
-      history.replaceState(nextState, "", nextHash);
+      history.replaceState({
+        pbrainNav: true,
+        pbrainSentinel: false,
+        hash: nextHash,
+        pageId: appState.currentPage || "home",
+        depth: Math.max(1, curDepth),
+        prevHash: curState.prevHash || null
+      }, "", nextHash);
     }
   } catch (_) {}
+}
+
+function syncUrlHashBackOrReplace() {
+  if (isRestoringRoute) return;
+  const targetHash = buildUrlHash();
+  try {
+    if (typeof history !== "undefined" && history.state && history.state.pbrainNav === true && !history.state.pbrainSentinel) {
+      const depth = getHistoryDepth();
+      if (depth > 1 && history.state.prevHash === targetHash) {
+        history.back();
+        return;
+      }
+    }
+  } catch (_) {}
+  syncUrlHash(false);
 }
 
 function installHomeSentinelIfNeeded(targetPageId = "home", targetHashOverride = null) {
   try {
     if (typeof history === "undefined" || typeof location === "undefined") return;
+    exitingAtRoot = false;
     const pageId = PAGE_META[targetPageId] && targetPageId !== "login" ? targetPageId : "home";
     const targetHash = targetHashOverride || (pageId === "home" ? "#home" : `#${pageId}`);
-    const sentinelState = { pbrainNav: true, pbrainSentinel: true, hash: "#home", pageId: "home" };
-    const activeState = { pbrainNav: true, pbrainSentinel: false, hash: targetHash, pageId };
+    const sentinelState = { pbrainNav: true, pbrainSentinel: true, hash: "#home", pageId: "home", depth: 0, prevHash: null };
+    const activeState = { pbrainNav: true, pbrainSentinel: false, hash: targetHash, pageId, depth: 1, prevHash: "#home" };
     if (!sentinelInstalled) {
       history.replaceState(sentinelState, "", targetHash);
       history.pushState(activeState, "", targetHash);
       sentinelInstalled = true;
     } else if (location.hash !== targetHash || !(history.state && history.state.pbrainNav)) {
-      history.pushState(activeState, "", targetHash);
+      const curDepth = getHistoryDepth();
+      history.pushState({
+        ...activeState,
+        depth: Math.max(1, curDepth) + 1,
+        prevHash: (history.state && history.state.hash) || location.hash || "#home"
+      }, "", targetHash);
     }
   } catch (_) {}
 }
 
 function completeAuthNavigationToHome() {
   lastRootBackAt = 0;
+  exitingAtRoot = false;
+  hideBackExitToast();
   sentinelInstalled = false;
   appState.historyStack = [];
   navigateTo("home", false, { resetScroll: true });
@@ -702,7 +771,21 @@ function tryUnwindNestedSubScreen() {
 
 function handleInAppBack() {
   lastRootBackAt = 0;
+  exitingAtRoot = false;
+  hideBackExitToast();
+  // 1. Always close topmost open modal/drawer first.
   if (closeTopmostModal()) return true;
+
+  // 2. Unified model: delegate to browser history when we have in-app depth > 1
+  // so in-app Back and browser Back follow the exact same popstate transition path.
+  try {
+    if (typeof history !== "undefined" && history.state && history.state.pbrainNav === true && !history.state.pbrainSentinel && getHistoryDepth() > 1) {
+      history.back();
+      return true;
+    }
+  } catch (_) {}
+
+  // 3. Fallback when sitting at depth <= 1 (e.g. direct deep-link boot).
   if (tryUnwindNestedSubScreen()) return true;
 
   let prev = null;
@@ -723,14 +806,27 @@ function handleInAppBack() {
 
 function handlePopState(event) {
   if (isRestoringRoute) return;
+  if (exitingAtRoot) {
+    exitingAtRoot = false;
+    return;
+  }
 
   // 1. Always close open modals/drawers before leaving the current screen.
   if (closeTopmostModal()) {
     lastRootBackAt = 0;
+    hideBackExitToast();
     try {
       const keepHash = buildUrlHash();
       if (typeof history !== "undefined") {
-        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: keepHash, pageId: appState.currentPage || "home" }, "", keepHash);
+        const nextDepth = Math.max(1, getHistoryDepth() + 1);
+        history.pushState({
+          pbrainNav: true,
+          pbrainSentinel: false,
+          hash: keepHash,
+          pageId: appState.currentPage || "home",
+          depth: nextDepth,
+          prevHash: (history.state && history.state.hash) || keepHash
+        }, "", keepHash);
       }
     } catch (_) {}
     return;
@@ -753,7 +849,14 @@ function handlePopState(event) {
     if (appState.currentPage && appState.currentPage !== "home") {
       navigateTo("home", false, { restoreScroll: true });
       try {
-        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: "#home", pageId: "home" }, "", "#home");
+        history.pushState({
+          pbrainNav: true,
+          pbrainSentinel: false,
+          hash: "#home",
+          pageId: "home",
+          depth: 1,
+          prevHash: "#home"
+        }, "", "#home");
       } catch (_) {}
       return;
     }
@@ -761,17 +864,32 @@ function handlePopState(event) {
     if (now - lastRootBackAt > EXIT_CONFIRM_WINDOW_MS) {
       lastRootBackAt = now;
       try {
-        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: "#home", pageId: "home" }, "", "#home");
+        history.pushState({
+          pbrainNav: true,
+          pbrainSentinel: false,
+          hash: "#home",
+          pageId: "home",
+          depth: 1,
+          prevHash: "#home"
+        }, "", "#home");
       } catch (_) {}
       showBackExitToast("Press Back again to exit PBrain");
       return;
     }
-    // Second Back press within confirmation window: allow browser exit.
+    // Second Back press within confirmation window: step past sentinel to exit cleanly.
     lastRootBackAt = 0;
+    hideBackExitToast();
+    exitingAtRoot = true;
+    try {
+      if (typeof history !== "undefined") history.back();
+    } catch (_) {
+      exitingAtRoot = false;
+    }
     return;
   }
 
   lastRootBackAt = 0;
+  hideBackExitToast();
   const targetHash = typeof location !== "undefined" ? location.hash : "";
   restoreFromUrlHash(targetHash, false);
 }
@@ -779,6 +897,7 @@ function handlePopState(event) {
 if (typeof window !== "undefined") {
   window.syncPBrainUrlHash = () => syncUrlHash(false);
   window.syncPBrainUrlHashPush = () => syncUrlHash(true);
+  window.syncPBrainUrlHashBackOrReplace = () => syncUrlHashBackOrReplace();
   window.PBrainNav = {
     handlePopState,
     handleInAppBack,
@@ -786,11 +905,15 @@ if (typeof window !== "undefined") {
     getOpenModals,
     installHomeSentinelIfNeeded,
     tryUnwindNestedSubScreen,
+    getHistoryDepth,
+    syncUrlHashBackOrReplace,
     getDebugState: () => ({
       currentPage: appState.currentPage,
       historyStack: Array.isArray(appState.historyStack) ? [...appState.historyStack] : [],
       sentinelInstalled,
+      historyDepth: getHistoryDepth(),
       lastRootBackAt,
+      exitingAtRoot,
       openModalCount: getOpenModals().length
     })
   };
@@ -1011,17 +1134,41 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
   const head = parts[0];
 
   isRestoringRoute = true;
+  let deferFinalSync = false;
   try {
     if (head === "course" && parts[1]) {
       const trackId = parts[1];
       const rawTab = parts[2] || "home";
-      const tab = rawTab === "lesson" ? "lessons" : rawTab;
       const subId = parts[3] || null;
-      const openTopicDirectly = rawTab === "lesson" || !!subId;
+      const tab = rawTab === "lesson" ? "lessons" : (rawTab === "program" ? "programs" : rawTab);
+      const openTopicDirectly = rawTab === "lesson" || (tab === "lessons" && !!subId);
+      const openProgramDirectly = rawTab === "program" && !!subId;
+      const openRPracticeDirectly = tab === "practice" && !!subId;
       activeTrackId = trackId;
       navigateTo("learn", pushHistory);
-      if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.open) {
-        PBrainCourseHub.open(trackId, subId, null, tab, openTopicDirectly);
+      if (typeof PBrainCourseHub !== "undefined") {
+        const curCh = PBrainCourseHub.getState ? PBrainCourseHub.getState() : null;
+        if (curCh && curCh.trackId === trackId) {
+          if (openTopicDirectly && PBrainCourseHub.selectLessonById) {
+            PBrainCourseHub.selectLessonById(subId);
+          } else if (tab === "lessons" && !subId && curCh.activeSubTab === "lessons" && curCh.topicViewOpen && PBrainCourseHub.backToTopics) {
+            PBrainCourseHub.backToTopics();
+          } else if (openProgramDirectly && PBrainCourseHub.openCProgramById) {
+            PBrainCourseHub.openCProgramById(subId);
+          } else if (tab === "programs" && !subId && curCh.activeSubTab === "programs" && curCh.cProgramViewOpen && PBrainCourseHub.backToCPrograms) {
+            PBrainCourseHub.backToCPrograms();
+          } else if (openRPracticeDirectly && PBrainCourseHub.openRPracticeById) {
+            PBrainCourseHub.openRPracticeById(subId);
+          } else if (tab === "practice" && !subId && curCh.activeSubTab === "practice" && curCh.rPracticeViewOpen && PBrainCourseHub.backToRPractice) {
+            PBrainCourseHub.backToRPractice();
+          } else if (PBrainCourseHub.setTab) {
+            PBrainCourseHub.setTab(tab);
+          }
+        } else if (PBrainCourseHub.open) {
+          deferFinalSync = true;
+          const explicitTab = openProgramDirectly ? "program" : (openRPracticeDirectly ? "practice_detail" : tab);
+          PBrainCourseHub.open(trackId, subId, null, explicitTab, openTopicDirectly || openProgramDirectly || openRPracticeDirectly);
+        }
       }
       return;
     }
@@ -1044,17 +1191,28 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       }
       navigateTo("dsa", pushHistory, { preserveDsaTab: true });
       if (typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.initHub) {
+        deferFinalSync = true;
+        const mySeq = ++dsaRestoreSeq;
         PBrainDsaViz.initHub().then(() => {
-          if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
-          else if (tab === "visualizers") PBrainDsaViz.setTab("visualizers", true);
-          else if (tab === "lessons" && !sub && PBrainDsaViz.backToLessonDirectory) PBrainDsaViz.backToLessonDirectory();
-          else if (tab === "practice" && sub && /^\d+$/.test(sub)) PBrainDsaViz.setTab("practice", false);
-          else if (tab === "notes") {
-            PBrainDsaViz.setTab("notes");
-            if (sub && PBrainDsaViz.selectNoteTopic) PBrainDsaViz.selectNoteTopic(sub);
-          } else {
-            PBrainDsaViz.setTab(tab);
+          if (mySeq !== dsaRestoreSeq || appState.currentPage !== "dsa") return;
+          const prevRestoring = isRestoringRoute;
+          isRestoringRoute = true;
+          try {
+            if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
+            else if (tab === "visualizers") PBrainDsaViz.setTab("visualizers", true);
+            else if (tab === "lessons" && sub && PBrainDsaViz.openLesson) PBrainDsaViz.openLesson(sub);
+            else if (tab === "lessons" && !sub && PBrainDsaViz.backToLessonDirectory) PBrainDsaViz.backToLessonDirectory();
+            else if (tab === "practice" && sub && /^\d+$/.test(sub)) PBrainDsaViz.setTab("practice", false);
+            else if (tab === "notes") {
+              PBrainDsaViz.setTab("notes");
+              if (sub && PBrainDsaViz.selectNoteTopic) PBrainDsaViz.selectNoteTopic(sub);
+            } else {
+              PBrainDsaViz.setTab(tab);
+            }
+          } finally {
+            isRestoringRoute = prevRestoring;
           }
+          syncUrlHash(false);
         });
       }
       return;
@@ -1165,7 +1323,7 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     navigateTo(PAGE_META[head] ? head : "home", pushHistory);
   } finally {
     isRestoringRoute = false;
-    syncUrlHash(false);
+    if (!deferFinalSync) syncUrlHash(false);
   }
 }
 

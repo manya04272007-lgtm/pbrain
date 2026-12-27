@@ -937,7 +937,10 @@ const PBrainPractice = (() => {
       state.stdinInput = "";
     }
     render();
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    if (typeof window !== "undefined") {
+      if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+      else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    }
   }
 
   function setMode(modeId) {
@@ -947,7 +950,10 @@ const PBrainPractice = (() => {
       state.mode = ["coding_problems", "find_the_bug", "guess_the_output"].includes(modeId) ? modeId : "coding_problems";
     }
     render();
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    if (typeof window !== "undefined") {
+      if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+      else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    }
   }
 
   function setDifficultyFilter(diff) {
@@ -979,7 +985,10 @@ const PBrainPractice = (() => {
     clearRunOutputs();
     hydrateProblemIntoEditor(prob, true);
     render();
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    if (typeof window !== "undefined") {
+      if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+      else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+    }
   }
 
   function selectLanguage(langId) {

@@ -1563,7 +1563,10 @@ const QuizZoneModule = (() => {
       stage = "category";
       render();
       scrollViewportTop();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     openCategory(catId, diff) {
       stopTimer();
@@ -1585,7 +1588,10 @@ const QuizZoneModule = (() => {
       stage = "category";
       render();
       scrollViewportTop();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     backToDashboard() {
       stopTimer();
@@ -1596,7 +1602,10 @@ const QuizZoneModule = (() => {
       stage = "dashboard";
       render();
       scrollViewportTop();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashBackOrReplace === "function") window.syncPBrainUrlHashBackOrReplace();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     pickSubject(raw) {
       if (!raw || String(raw).toLowerCase() === "all") {
@@ -2243,8 +2252,13 @@ const CyberModule = (() => {
     return appState;
   }
 
-  function notifyCyberRouteSync() {
-    if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
+  function notifyCyberRouteSync(mode = false) {
+    if (typeof window === "undefined") return;
+    if (mode === "back" && typeof window.syncPBrainUrlHashBackOrReplace === "function") {
+      window.syncPBrainUrlHashBackOrReplace();
+    } else if (mode === true && typeof window.syncPBrainUrlHashPush === "function") {
+      window.syncPBrainUrlHashPush();
+    } else if (typeof window.syncPBrainUrlHash === "function") {
       window.syncPBrainUrlHash();
     }
   }
@@ -3808,7 +3822,7 @@ const CyberModule = (() => {
       activeTab = nextTab;
       if (nextTab === "info") activeInfoTopicNumber = null;
       render();
-      notifyCyberRouteSync();
+      notifyCyberRouteSync(true);
     },
     openInfoTopic(numOrId) {
       activeTab = "info";
@@ -3817,7 +3831,7 @@ const CyberModule = (() => {
         const parsed = Number(String(numOrId).replace(/^topic_/i, ""));
         if (Number.isFinite(parsed) && parsed > 0) activeInfoTopicNumber = parsed;
         render();
-        notifyCyberRouteSync();
+        notifyCyberRouteSync(true);
         return;
       }
       const topics = cyberData.infoTopics || [];
@@ -3834,7 +3848,7 @@ const CyberModule = (() => {
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
-      notifyCyberRouteSync();
+      notifyCyberRouteSync(true);
     },
     closeInfoTopic() {
       activeInfoTopicNumber = null;
@@ -3842,7 +3856,7 @@ const CyberModule = (() => {
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
-      notifyCyberRouteSync();
+      notifyCyberRouteSync("back");
     },
     stepInfoTopic(delta) {
       const topics = (cyberData && cyberData.infoTopics) || [];
@@ -4253,7 +4267,7 @@ const CyberModule = (() => {
         activeInfoTopicNumber = Number(topics[i].number || i + 1);
       }
       render();
-      notifyCyberRouteSync();
+      notifyCyberRouteSync(true);
     },
     selectPyLab(i) { selectedPyIdx = i; pyRunOut = null; pyResultRaw = null; pyRunIsErr = false; render(); },
     selectDrill(i) { selectedDrillIdx = i; render(); },
@@ -4671,7 +4685,10 @@ const InterviewModule = (() => {
         PBrainInterview.openGroup(groupId || "all");
       }
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     setGroup(groupId) {
       this.openDirectory(groupId);
@@ -4700,14 +4717,20 @@ const InterviewModule = (() => {
         guideSubFilter = key === "hr_faq" ? "hr" : (key === "technical_faq" ? "technical" : (sub || "all"));
         selectedItemKey = null;
         render();
-        if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        if (typeof window !== "undefined") {
+          if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+          else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        }
         return;
       }
       if (key === "coding") {
         tab = "coding";
         selectedItemKey = null;
         render();
-        if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        if (typeof window !== "undefined") {
+          if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+          else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+        }
         return;
       }
       const resolvedCat = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
@@ -4720,7 +4743,10 @@ const InterviewModule = (() => {
       tab = "mcq";
       selectedItemKey = null;
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     openMcqCategory(catId, opts) {
       const resolved = (typeof PBrainInterview !== "undefined" && PBrainInterview.resolveCategoryId)
@@ -4732,7 +4758,10 @@ const InterviewModule = (() => {
         PBrainInterview.openCategory(resolved, opts || { mode: "all" });
       }
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     setSearch(q) { searchQ = q || ""; render(); },
     setDifficulty(df) { difficultyFilter = df || "ALL"; render(); },
@@ -4748,7 +4777,10 @@ const InterviewModule = (() => {
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     closeItem() {
       if (tab === "mcq" && typeof PBrainInterview !== "undefined" && PBrainInterview.closeSession) {
@@ -4760,7 +4792,10 @@ const InterviewModule = (() => {
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashBackOrReplace === "function") window.syncPBrainUrlHashBackOrReplace();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     stepItem(delta) {
       const targetTab = guideSubFilter === "hr" ? "hr" : (guideSubFilter === "technical" ? "technical" : "all");
@@ -4898,7 +4933,10 @@ const CareerRoadmapModule = (() => {
     selectPath(id) {
       activePathId = id;
       render();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
     },
     toggleMilestone(id) {
       if (!appState.completedMilestones) appState.completedMilestones = [];

@@ -285,9 +285,13 @@ const PBrainCourseHub = (() => {
     }
   }
 
-  function notifyRouteSync() {
-    if (typeof PBrainApp !== "undefined" && typeof PBrainApp.syncUrlHash === "function") {
-      PBrainApp.syncUrlHash();
+  function notifyRouteSync(mode = false) {
+    if (mode === "back" && typeof window !== "undefined" && typeof window.syncPBrainUrlHashBackOrReplace === "function") {
+      window.syncPBrainUrlHashBackOrReplace();
+    } else if (mode === true && typeof window !== "undefined" && typeof window.syncPBrainUrlHashPush === "function") {
+      window.syncPBrainUrlHashPush();
+    } else if (typeof PBrainApp !== "undefined" && typeof PBrainApp.syncUrlHash === "function") {
+      PBrainApp.syncUrlHash(mode === true);
     } else if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") {
       window.syncPBrainUrlHash();
     }
@@ -3874,39 +3878,43 @@ const PBrainCourseHub = (() => {
       prac.listScrollTop = 0;
       hydrateHubPracticeProblem(null);
 
+      const isProgramDeepLink = explicitTab === "program" && !!targetLessonId;
+      const isRPracticeDeepLink = explicitTab === "practice_detail" && !!targetLessonId;
+      const normalizedExplicitTab = isProgramDeepLink ? "programs" : (isRPracticeDeepLink ? "practice" : explicitTab);
+
       // Default tab is Home unless Practice, explicitTab, or direct lesson/filter target is requested
       if (t.id === "lang_c") {
-        if (explicitTab === "lesson") activeSubTab = "lessons";
-        else if (explicitTab && isCTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        if (normalizedExplicitTab === "lesson") activeSubTab = "lessons";
+        else if (normalizedExplicitTab && isCTabAllowed(normalizedExplicitTab)) activeSubTab = normalizedExplicitTab;
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
       } else if (t.id === "lang_java") {
-        if (explicitTab === "lesson") activeSubTab = "lessons";
-        else if (explicitTab && isJavaTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        if (normalizedExplicitTab === "lesson") activeSubTab = "lessons";
+        else if (normalizedExplicitTab && isJavaTabAllowed(normalizedExplicitTab)) activeSubTab = normalizedExplicitTab;
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
       } else if (t.id === "lang_html_css") {
-        if (explicitTab === "lesson") activeSubTab = "lessons";
-        else if (explicitTab && isHtmlCssTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        if (normalizedExplicitTab === "lesson") activeSubTab = "lessons";
+        else if (normalizedExplicitTab && isHtmlCssTabAllowed(normalizedExplicitTab)) activeSubTab = normalizedExplicitTab;
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
       } else if (t.id === "r_programming") {
-        if (explicitTab === "lesson") activeSubTab = "lessons";
-        else if (explicitTab && isRTabAllowed(explicitTab)) activeSubTab = explicitTab;
+        if (normalizedExplicitTab === "lesson") activeSubTab = "lessons";
+        else if (normalizedExplicitTab && isRTabAllowed(normalizedExplicitTab)) activeSubTab = normalizedExplicitTab;
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
       } else {
-        if (explicitTab === "lesson") activeSubTab = "lessons";
-        else if (explicitTab) activeSubTab = explicitTab;
+        if (normalizedExplicitTab === "lesson") activeSubTab = "lessons";
+        else if (normalizedExplicitTab) activeSubTab = normalizedExplicitTab;
         else if (initialFilter === "__practice__") activeSubTab = "practice";
         else if (targetLessonId || (initialFilter && initialFilter !== "__practice__")) activeSubTab = "lessons";
         else activeSubTab = "home";
       }
 
-      topicViewOpen = activeSubTab === "lessons" && !!(openTopicDirectly || targetLessonId || explicitTab === "lesson");
+      topicViewOpen = activeSubTab === "lessons" && !isProgramDeepLink && !isRPracticeDeepLink && !!(openTopicDirectly || targetLessonId || normalizedExplicitTab === "lesson");
 
       rVizCatFilter = "ALL";
       selectedLessonIdx = 0;
@@ -3945,7 +3953,21 @@ const PBrainCourseHub = (() => {
             coursePracticeList = loadedCp.courses[t.id].problems;
             if (coursePracticeList.length) hydrateHubPracticeProblem(coursePracticeList[0]);
           }
-          if (targetLessonId && Array.isArray(courseData.lessons)) {
+          if (isProgramDeepLink && Array.isArray(courseData.programs)) {
+            const foundProg = courseData.programs.find(p => String(p.id || "") === String(targetLessonId));
+            if (foundProg) {
+              activeSubTab = "programs";
+              cProgramSelectedId = String(foundProg.id);
+              cProgramViewOpen = true;
+            }
+          } else if (isRPracticeDeepLink && Array.isArray(coursePracticeList)) {
+            const foundPrac = coursePracticeList.find(p => String(p.id || "") === String(targetLessonId));
+            if (foundPrac) {
+              activeSubTab = "practice";
+              hydrateHubPracticeProblem(foundPrac);
+              prac.rViewOpen = true;
+            }
+          } else if (targetLessonId && Array.isArray(courseData.lessons)) {
             const cleanTarget = String(targetLessonId);
             const rawTarget = cleanTarget.includes("::") ? cleanTarget.split("::").pop() : cleanTarget;
             const foundIdx = courseData.lessons.findIndex((l, i) =>
@@ -3967,13 +3989,23 @@ const PBrainCourseHub = (() => {
         }
         if (myToken !== openLoadToken) return;
         render();
-        notifyRouteSync();
+        notifyRouteSync(false);
       }
     },
     getState() {
       const activeLesson = currentFilteredLessons[selectedLessonIdx];
       const lessonKey = activeLesson ? (activeLesson.id || String(activeLesson.number || selectedLessonIdx + 1)) : null;
-      return { trackId: trackMeta ? trackMeta.id : null, activeSubTab, tab: activeSubTab, topicViewOpen, lessonKey, cProgramViewOpen, cProgramSelectedId };
+      return {
+        trackId: trackMeta ? trackMeta.id : null,
+        activeSubTab,
+        tab: activeSubTab,
+        topicViewOpen,
+        lessonKey,
+        cProgramViewOpen,
+        cProgramSelectedId,
+        rPracticeViewOpen: !!prac.rViewOpen,
+        rPracticeSelectedId: prac.selectedId || ""
+      };
     },
     setTab(t) {
       let nextTab = t === "lesson" ? "lessons" : t;
@@ -4003,7 +4035,7 @@ const PBrainCourseHub = (() => {
       if (vp) vp.scrollTop = 0;
       render();
       if (activeSubTab === "lessons") clearLessonSearchDomInput();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     jumpToLessonIndex(idx) {
       activeSubTab = "lessons";
@@ -4016,7 +4048,7 @@ const PBrainCourseHub = (() => {
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = 0;
       render();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     openFilteredLessons(level) {
       activeSubTab = "lessons";
@@ -4025,7 +4057,7 @@ const PBrainCourseHub = (() => {
       lessonLevelFilter = normalizeLevelFilter(level);
       render();
       clearLessonSearchDomInput();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     openModuleLessons(modName) {
       activeSubTab = "lessons";
@@ -4034,7 +4066,7 @@ const PBrainCourseHub = (() => {
       lessonModuleFilter = normalizeModuleFilter(modName);
       render();
       clearLessonSearchDomInput();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     clearModuleFilter() {
       resetAllLessonFilters();
@@ -4379,12 +4411,14 @@ const PBrainCourseHub = (() => {
       prac.rViewOpen = true;
       render();
       if (vp) vp.scrollTop = 0;
+      notifyRouteSync(true);
     },
     backToRPractice() {
       prac.rViewOpen = false;
       render();
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = prac.listScrollTop || 0;
+      notifyRouteSync("back");
     },
     setRPracticeSearch(v) {
       prac.searchQuery = String(v || "");
@@ -4555,7 +4589,7 @@ const PBrainCourseHub = (() => {
       cProgramViewOpen = true;
       if (vp) vp.scrollTop = 0;
       render();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     backToCPrograms() {
       cProgramViewOpen = false;
@@ -4564,7 +4598,7 @@ const PBrainCourseHub = (() => {
       render();
       const vp = document.getElementById("mainViewport");
       if (vp) vp.scrollTop = cProgramListScrollTop || 0;
-      notifyRouteSync();
+      notifyRouteSync("back");
     },
     runCProgramById(progId) {
       if (!courseData || !Array.isArray(courseData.programs)) return;
@@ -4618,7 +4652,7 @@ const PBrainCourseHub = (() => {
       }
       if (vp) vp.scrollTop = 0;
       render();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     selectLesson(idx) {
       const vp = document.getElementById("mainViewport");
@@ -4633,7 +4667,7 @@ const PBrainCourseHub = (() => {
       }
       if (vp) vp.scrollTop = 0;
       render();
-      notifyRouteSync();
+      notifyRouteSync(true);
     },
     backToTopics() {
       topicViewOpen = false;
@@ -4643,7 +4677,7 @@ const PBrainCourseHub = (() => {
       if (vp) {
         vp.scrollTop = cLessonsListScrollTop || 0;
       }
-      notifyRouteSync();
+      notifyRouteSync("back");
     },
     stepLesson(delta) {
       selectedLessonIdx = Math.max(0, Math.min(Math.max(0, currentFilteredLessons.length - 1), selectedLessonIdx + delta));

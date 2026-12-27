@@ -304,7 +304,10 @@ const PBrain3D = (() => {
       const b = getBridge();
       if (b) b.loadScene(id);
       renderUI();
-      if (typeof window !== "undefined" && typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      if (typeof window !== "undefined") {
+        if (typeof window.syncPBrainUrlHashPush === "function") window.syncPBrainUrlHashPush();
+        else if (typeof window.syncPBrainUrlHash === "function") window.syncPBrainUrlHash();
+      }
       if (typeof recordActivity === "function") recordActivity(`Explored 3D Scene: ${SCENES.find(s => s.id === id)?.titleEn || id}`);
     },
     applyPreset(idx) {
