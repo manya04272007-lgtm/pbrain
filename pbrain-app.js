@@ -336,7 +336,7 @@ async function submitStartingLogin(options = {}) {
         }
         await PBrainAuth.registerWithEmail(v.name, v.email, passwordVal);
         if (passInp) passInp.value = "";
-        if (appState.currentPage === "login") navigateTo("home", false);
+        if (appState.currentPage === "login") completeAuthNavigationToHome();
         return true;
       }
 
@@ -351,7 +351,7 @@ async function submitStartingLogin(options = {}) {
       }
       await PBrainAuth.signInWithEmail(v.email, passwordVal);
       if (passInp) passInp.value = "";
-      if (appState.currentPage === "login") navigateTo("home", false);
+      if (appState.currentPage === "login") completeAuthNavigationToHome();
       return true;
     }
 
@@ -373,7 +373,7 @@ async function submitStartingLogin(options = {}) {
     if (typeof recordActivity === "function") {
       recordActivity(`Signed in as ${appState.studentName}`);
     }
-    navigateTo("home", false);
+    completeAuthNavigationToHome();
     return true;
   } catch (err) {
     showLoginError(err && err.message ? err.message : "Unable to complete sign-in. Please check your connection.");
@@ -401,7 +401,7 @@ async function handleGoogleLogin() {
     const passInp = document.getElementById("loginPasswordInput");
     if (passInp) passInp.value = "";
     if (user && appState.currentPage === "login") {
-      navigateTo("home", false);
+      completeAuthNavigationToHome();
     }
     return true;
   } catch (err) {
@@ -495,20 +495,305 @@ function buildUrlHash() {
   return `#${p}`;
 }
 
+const EXIT_CONFIRM_WINDOW_MS = 2200;
+let lastRootBackAt = 0;
+let backToastTimer = null;
+let sentinelInstalled = false;
+
+function getOpenModals() {
+  if (typeof document === "undefined" || !document.querySelectorAll) return [];
+  return Array.from(document.querySelectorAll(".modal-backdrop.open"));
+}
+
+function closeTopmostModal() {
+  const open = getOpenModals();
+  if (!open.length) return false;
+  const top = open[open.length - 1];
+  const id = top && top.id ? String(top.id) : "";
+  if (id === "plotViewerModal" && typeof PBrainVisuals !== "undefined" && PBrainVisuals.closePlotModal) {
+    PBrainVisuals.closePlotModal();
+    return true;
+  }
+  if (id === "htmlFullscreenModal" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.closeHtmlFullscreen) {
+    PBrainCourseHub.closeHtmlFullscreen();
+    return true;
+  }
+  if (top && top.classList) top.classList.remove("open");
+  return true;
+}
+
+function showBackExitToast(message) {
+  if (typeof document === "undefined" || !document.body) return;
+  let toast = document.getElementById("pbrainBackExitToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "pbrainBackExitToast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    toast.style.cssText = [
+      "position:fixed",
+      "left:50%",
+      "bottom:84px",
+      "transform:translateX(-50%)",
+      "z-index:9999",
+      "padding:10px 18px",
+      "border-radius:999px",
+      "font-size:0.84rem",
+      "font-weight:700",
+      "background:var(--text-primary,#0f172a)",
+      "color:var(--bg-surface,#ffffff)",
+      "box-shadow:0 10px 28px rgba(15,23,42,0.28)",
+      "pointer-events:none",
+      "opacity:0",
+      "transition:opacity 0.18s ease"
+    ].join(";");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = String(message || "Press Back again to exit PBrain");
+  toast.style.opacity = "1";
+  if (backToastTimer) clearTimeout(backToastTimer);
+  backToastTimer = setTimeout(() => {
+    if (toast) toast.style.opacity = "0";
+  }, EXIT_CONFIRM_WINDOW_MS);
+}
+
 function syncUrlHash(pushHistory = false) {
   if (isRestoringRoute) return;
   const nextHash = buildUrlHash();
   try {
-    if (typeof location !== "undefined" && typeof history !== "undefined" && location.hash !== nextHash) {
-      if (pushHistory) history.pushState({ hash: nextHash }, "", nextHash);
-      else history.replaceState({ hash: nextHash }, "", nextHash);
+    if (typeof location === "undefined" || typeof history === "undefined") return;
+    const curState = history.state || {};
+    const nextState = {
+      pbrainNav: true,
+      pbrainSentinel: false,
+      hash: nextHash,
+      pageId: appState.currentPage || "home"
+    };
+    const isSameHash = location.hash === nextHash;
+    const isSameState = curState.pbrainNav === true && curState.hash === nextHash && curState.pbrainSentinel !== true;
+    if (curState.pbrainSentinel === true) {
+      // Never overwrite the Home sentinel entry via replaceState.
+      if (pushHistory && !isSameHash) {
+        history.pushState(nextState, "", nextHash);
+      }
+      return;
+    }
+    if (pushHistory && !isSameHash) {
+      history.pushState(nextState, "", nextHash);
+    } else if (!isSameHash || !isSameState) {
+      history.replaceState(nextState, "", nextHash);
     }
   } catch (_) {}
+}
+
+function installHomeSentinelIfNeeded(targetPageId = "home", targetHashOverride = null) {
+  try {
+    if (typeof history === "undefined" || typeof location === "undefined") return;
+    const pageId = PAGE_META[targetPageId] && targetPageId !== "login" ? targetPageId : "home";
+    const targetHash = targetHashOverride || (pageId === "home" ? "#home" : `#${pageId}`);
+    const sentinelState = { pbrainNav: true, pbrainSentinel: true, hash: "#home", pageId: "home" };
+    const activeState = { pbrainNav: true, pbrainSentinel: false, hash: targetHash, pageId };
+    if (!sentinelInstalled) {
+      history.replaceState(sentinelState, "", targetHash);
+      history.pushState(activeState, "", targetHash);
+      sentinelInstalled = true;
+    } else if (location.hash !== targetHash || !(history.state && history.state.pbrainNav)) {
+      history.pushState(activeState, "", targetHash);
+    }
+  } catch (_) {}
+}
+
+function completeAuthNavigationToHome() {
+  lastRootBackAt = 0;
+  sentinelInstalled = false;
+  appState.historyStack = [];
+  navigateTo("home", false, { resetScroll: true });
+  installHomeSentinelIfNeeded("home", "#home");
+}
+
+function tryUnwindNestedSubScreen() {
+  if (appState.currentPage === "learn" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState) {
+    const ch = PBrainCourseHub.getState();
+    if (ch && ch.trackId) {
+      if (ch.activeSubTab === "lessons" && ch.topicViewOpen && PBrainCourseHub.backToTopics) {
+        PBrainCourseHub.backToTopics();
+        return true;
+      }
+      if (ch.activeSubTab === "programs" && ch.cProgramViewOpen && PBrainCourseHub.backToCPrograms) {
+        PBrainCourseHub.backToCPrograms();
+        return true;
+      }
+      if (ch.activeSubTab === "practice" && ch.rPracticeViewOpen && PBrainCourseHub.backToRPractice) {
+        PBrainCourseHub.backToRPractice();
+        return true;
+      }
+      activeTrackId = null;
+      if (PBrainCourseHub.close) PBrainCourseHub.close(false);
+      renderLearnPage();
+      syncUrlHash(false);
+      return true;
+    }
+  }
+  if (appState.currentPage === "dsa" && typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState) {
+    const dv = PBrainDsaViz.getState();
+    if (dv && dv.activeDsaTab === "lessons" && dv.lessonViewMode === "lesson" && PBrainDsaViz.backToLessonDirectory) {
+      PBrainDsaViz.backToLessonDirectory();
+      return true;
+    }
+    if (dv && dv.activeDsaTab === "visualizers" && dv.visualizerViewMode === "topic" && PBrainDsaViz.backToTopicDirectory) {
+      PBrainDsaViz.backToTopicDirectory();
+      return true;
+    }
+    if (dv && dv.activeDsaTab === "practice" && dsaPracticeViewMode === "detail") {
+      backToDsaPracticeDirectory();
+      return true;
+    }
+    if (dv && ["lessons", "visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
+      PBrainDsaViz.setTab("home");
+      return true;
+    }
+  }
+  if (appState.currentPage === "practice" && typeof PBrainPractice !== "undefined" && PBrainPractice.getState) {
+    const pr = PBrainPractice.getState();
+    if (pr && pr.activeProblemId && PBrainPractice.selectCourse) {
+      PBrainPractice.selectCourse(pr.activeCourseId || "all", { mode: pr.mode || "coding_problems", problemId: null });
+      syncUrlHash(false);
+      return true;
+    }
+  }
+  if (appState.currentPage === "cyber-security" && typeof CyberModule !== "undefined" && CyberModule.getState) {
+    const cy = CyberModule.getState();
+    if (cy && cy.activeTab === "info" && cy.activeInfoTopicNumber !== null && cy.activeInfoTopicNumber !== undefined && CyberModule.closeInfoTopic) {
+      CyberModule.closeInfoTopic();
+      return true;
+    }
+    if (cy && cy.activeTab && cy.activeTab !== "info") {
+      CyberModule.setTab("info");
+      return true;
+    }
+  }
+  if (appState.currentPage === "interview-prep" && typeof InterviewModule !== "undefined" && InterviewModule.getState) {
+    const iv = InterviewModule.getState();
+    if (iv && (iv.selectedItemKey || iv.inMcqSession) && InterviewModule.closeItem) {
+      InterviewModule.closeItem();
+      return true;
+    }
+  }
+  if (appState.currentPage === "mind-fresh" && typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.getState) {
+    const mf = PBrainMindFresh.getState();
+    if (mf && mf.activeTab && mf.activeTab !== "categories" && PBrainMindFresh.openHub) {
+      PBrainMindFresh.openHub(true);
+      return true;
+    }
+  }
+  if (appState.currentPage === "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState) {
+    const qz = QuizZoneModule.getState();
+    if (qz && (qz.stage === "active" || qz.stage === "result") && QuizZoneModule.backToHub) {
+      QuizZoneModule.backToHub();
+      return true;
+    }
+    if (qz && qz.stage === "category" && QuizZoneModule.backToDashboard) {
+      QuizZoneModule.backToDashboard();
+      return true;
+    }
+  }
+  return false;
+}
+
+function handleInAppBack() {
+  lastRootBackAt = 0;
+  if (closeTopmostModal()) return true;
+  if (tryUnwindNestedSubScreen()) return true;
+
+  let prev = null;
+  while (Array.isArray(appState.historyStack) && appState.historyStack.length) {
+    const candidate = appState.historyStack.pop();
+    if (candidate && candidate !== "login" && candidate !== appState.currentPage && PAGE_META[candidate]) {
+      prev = candidate;
+      break;
+    }
+  }
+  const target = prev || (isSessionAuthenticated() ? "home" : "login");
+  if (target === appState.currentPage && target === "home") {
+    return false;
+  }
+  navigateTo(target, false, { restoreScroll: true });
+  return true;
+}
+
+function handlePopState(event) {
+  if (isRestoringRoute) return;
+
+  // 1. Always close open modals/drawers before leaving the current screen.
+  if (closeTopmostModal()) {
+    lastRootBackAt = 0;
+    try {
+      const keepHash = buildUrlHash();
+      if (typeof history !== "undefined") {
+        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: keepHash, pageId: appState.currentPage || "home" }, "", keepHash);
+      }
+    } catch (_) {}
+    return;
+  }
+
+  // 2. Keep unauthenticated users locked cleanly on #login.
+  if (!isSessionAuthenticated()) {
+    navigateTo("login", false);
+    return;
+  }
+
+  const state = (event && event.state) || (typeof history !== "undefined" ? history.state : null);
+
+  // 3. Sentinel guard: prevent accidental exit when Back reaches the root entry.
+  if (state && state.pbrainSentinel === true) {
+    if (tryUnwindNestedSubScreen()) {
+      syncUrlHash(true);
+      return;
+    }
+    if (appState.currentPage && appState.currentPage !== "home") {
+      navigateTo("home", false, { restoreScroll: true });
+      try {
+        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: "#home", pageId: "home" }, "", "#home");
+      } catch (_) {}
+      return;
+    }
+    const now = Date.now();
+    if (now - lastRootBackAt > EXIT_CONFIRM_WINDOW_MS) {
+      lastRootBackAt = now;
+      try {
+        history.pushState({ pbrainNav: true, pbrainSentinel: false, hash: "#home", pageId: "home" }, "", "#home");
+      } catch (_) {}
+      showBackExitToast("Press Back again to exit PBrain");
+      return;
+    }
+    // Second Back press within confirmation window: allow browser exit.
+    lastRootBackAt = 0;
+    return;
+  }
+
+  lastRootBackAt = 0;
+  const targetHash = typeof location !== "undefined" ? location.hash : "";
+  restoreFromUrlHash(targetHash, false);
 }
 
 if (typeof window !== "undefined") {
   window.syncPBrainUrlHash = () => syncUrlHash(false);
   window.syncPBrainUrlHashPush = () => syncUrlHash(true);
+  window.PBrainNav = {
+    handlePopState,
+    handleInAppBack,
+    closeTopmostModal,
+    getOpenModals,
+    installHomeSentinelIfNeeded,
+    tryUnwindNestedSubScreen,
+    getDebugState: () => ({
+      currentPage: appState.currentPage,
+      historyStack: Array.isArray(appState.historyStack) ? [...appState.historyStack] : [],
+      sentinelInstalled,
+      lastRootBackAt,
+      openModalCount: getOpenModals().length
+    })
+  };
 }
 
 const TOP_LEVEL_TABS = new Set(["home", "learn", "practice", "progress", "profile"]);
@@ -681,11 +966,13 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
 function switchBottomTab(tabId) {
   const tab = TOP_LEVEL_TABS.has(tabId) ? tabId : "home";
   const viewport = document.getElementById("mainViewport");
+  lastRootBackAt = 0;
   if (appState.currentPage === tab) {
     if (tab === "learn" && activeTrackId) {
       activeTrackId = null;
       if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
       renderLearnPage();
+      syncUrlHash(false);
     }
     pageScrollPositions[tab] = 0;
     if (viewport) viewport.scrollTop = 0;
@@ -698,8 +985,8 @@ function switchBottomTab(tabId) {
     activeTrackId = null;
     if (typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.close) PBrainCourseHub.close(true);
   }
-  appState.historyStack = tab === "home" ? [] : ["home"];
-  navigateTo(tab, false, { restoreScroll: true });
+  // Push browser history on tab switches so Back returns to the previous tab instead of exiting PBrain.
+  navigateTo(tab, true, { restoreScroll: true });
 }
 
 if (typeof window !== "undefined") {
@@ -760,6 +1047,7 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         PBrainDsaViz.initHub().then(() => {
           if (tab === "visualizers" && sub) PBrainDsaViz.openTopicVisualizer(sub);
           else if (tab === "visualizers") PBrainDsaViz.setTab("visualizers", true);
+          else if (tab === "lessons" && !sub && PBrainDsaViz.backToLessonDirectory) PBrainDsaViz.backToLessonDirectory();
           else if (tab === "practice" && sub && /^\d+$/.test(sub)) PBrainDsaViz.setTab("practice", false);
           else if (tab === "notes") {
             PBrainDsaViz.setTab("notes");
@@ -788,6 +1076,8 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         CyberModule.openInfoTopic(parts[2]);
       } else if (parts[1] && typeof CyberModule !== "undefined" && CyberModule.setTab) {
         CyberModule.setTab(parts[1]);
+      } else if (typeof CyberModule !== "undefined" && CyberModule.closeInfoTopic) {
+        CyberModule.closeInfoTopic();
       }
       return;
     }
@@ -836,9 +1126,10 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
     }
     if (head === "quiz-zone") {
       navigateTo("quiz-zone", pushHistory);
-      if (typeof QuizZoneModule !== "undefined" && QuizZoneModule.openSubject) {
-        if (parts[1]) QuizZoneModule.openSubject(parts[1], parts[2]);
-        else QuizZoneModule.openSubject("all");
+      if (typeof QuizZoneModule !== "undefined") {
+        if (parts[1] && QuizZoneModule.openSubject) QuizZoneModule.openSubject(parts[1], parts[2]);
+        else if (QuizZoneModule.backToDashboard) QuizZoneModule.backToDashboard();
+        else if (QuizZoneModule.openSubject) QuizZoneModule.openSubject("all");
       }
       return;
     }
@@ -2095,9 +2386,7 @@ function renderProgressAndProfile() {
 // Wire Events & Boot Complete PBrain Web Companion
 // ============================================================================
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
-    restoreFromUrlHash(location.hash, false);
-  });
+  window.addEventListener("popstate", handlePopState);
 
   window.addEventListener("DOMContentLoaded", async () => {
     const splash = document.getElementById("startingSplash");
@@ -2121,87 +2410,7 @@ if (typeof window !== "undefined") {
       });
     });
     document.getElementById("topBackBtn").addEventListener("click", () => {
-      if (appState.currentPage === "learn" && typeof PBrainCourseHub !== "undefined" && PBrainCourseHub.getState) {
-        const ch = PBrainCourseHub.getState();
-        if (ch && ch.trackId) {
-          if (ch.activeSubTab === "lessons" && ch.topicViewOpen && PBrainCourseHub.backToTopics) {
-            PBrainCourseHub.backToTopics();
-            return;
-          }
-          if (ch.activeSubTab === "programs" && ch.cProgramViewOpen && PBrainCourseHub.backToCPrograms) {
-            PBrainCourseHub.backToCPrograms();
-            return;
-          }
-          activeTrackId = null;
-          PBrainCourseHub.close(false);
-          renderLearnPage();
-          return;
-        }
-      }
-      if (appState.currentPage === "dsa" && typeof PBrainDsaViz !== "undefined" && PBrainDsaViz.getState) {
-        const dv = PBrainDsaViz.getState();
-        if (dv && dv.activeDsaTab === "lessons" && dv.lessonViewMode === "lesson" && PBrainDsaViz.backToLessonDirectory) {
-          PBrainDsaViz.backToLessonDirectory();
-          return;
-        }
-        if (dv && dv.activeDsaTab === "visualizers" && dv.visualizerViewMode === "topic" && PBrainDsaViz.backToTopicDirectory) {
-          PBrainDsaViz.backToTopicDirectory();
-          return;
-        }
-        if (dv && dv.activeDsaTab === "practice" && dsaPracticeViewMode === "detail") {
-          backToDsaPracticeDirectory();
-          return;
-        }
-        if (dv && ["lessons", "visualizers", "notes", "practice"].includes(dv.activeDsaTab)) {
-          PBrainDsaViz.setTab("home");
-          return;
-        }
-      }
-      if (appState.currentPage === "cyber-security" && typeof CyberModule !== "undefined" && CyberModule.getState) {
-        const cy = CyberModule.getState();
-        if (cy && cy.activeTab === "info" && cy.activeInfoTopicNumber !== null && cy.activeInfoTopicNumber !== undefined && CyberModule.closeInfoTopic) {
-          CyberModule.closeInfoTopic();
-          return;
-        }
-        if (cy && cy.activeTab && cy.activeTab !== "info") {
-          CyberModule.setTab("info");
-          return;
-        }
-      }
-      if (appState.currentPage === "interview-prep" && typeof InterviewModule !== "undefined" && InterviewModule.getState) {
-        const iv = InterviewModule.getState();
-        if (iv && (iv.selectedItemKey || iv.inMcqSession) && InterviewModule.closeItem) {
-          InterviewModule.closeItem();
-          return;
-        }
-      }
-      if (appState.currentPage === "mind-fresh" && typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.getState) {
-        const mf = PBrainMindFresh.getState();
-        if (mf && mf.activeTab && mf.activeTab !== "categories" && PBrainMindFresh.openHub) {
-          PBrainMindFresh.openHub(true);
-          return;
-        }
-      }
-      if (appState.currentPage === "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState) {
-        const qz = QuizZoneModule.getState();
-        if (qz && (qz.stage === "active" || qz.stage === "result") && QuizZoneModule.backToHub) {
-          QuizZoneModule.backToHub();
-          return;
-        }
-        if (qz && qz.stage === "category" && QuizZoneModule.backToDashboard) {
-          QuizZoneModule.backToDashboard();
-          return;
-        }
-      }
-      let prev = null;
-      while (Array.isArray(appState.historyStack) && appState.historyStack.length) {
-        const candidate = appState.historyStack.pop();
-        if (candidate && candidate !== "login" && candidate !== appState.currentPage && PAGE_META[candidate]) {
-          prev = candidate;
-          break;
-        }
-      }
-      navigateTo(prev || "home", false, { restoreScroll: true });
+      handleInAppBack();
     });
 
     document.getElementById("homeThemeBtn").addEventListener("click", () => {
@@ -2431,8 +2640,10 @@ if (typeof window !== "undefined") {
     renderProgressAndProfile();
     renderHomeStats();
     if (user && appState.currentPage === "login") {
-      navigateTo("home", false);
+      completeAuthNavigationToHome();
     } else if (!user && !isSessionAuthenticated() && appState.currentPage !== "login") {
+      sentinelInstalled = false;
+      lastRootBackAt = 0;
       navigateTo("login", false);
     } else if (appState.currentPage === "login") {
       renderLoginScreen();
@@ -2449,12 +2660,16 @@ if (typeof window !== "undefined") {
   if (COMPILER_TEMPLATES[appState.defaultLang]) compilerLang = appState.defaultLang;
   renderHomePage(); renderLearnPage(); loadCompilerPreset(0); renderAlgoVisualLab(); renderProgressAndProfile();
   if (!isSessionAuthenticated()) {
+    sentinelInstalled = false;
     navigateTo("login", false);
   } else if (location.hash && location.hash.length > 1) {
-    restoreFromUrlHash(location.hash, false);
+    const initialHash = location.hash;
+    restoreFromUrlHash(initialHash, false);
+    installHomeSentinelIfNeeded(appState.currentPage || "home", buildUrlHash());
   } else {
     const startPage = (PAGE_META[appState.currentPage] && appState.currentPage !== "login") ? appState.currentPage : "home";
     navigateTo(startPage, false);
+    installHomeSentinelIfNeeded(startPage, buildUrlHash());
   }
   });
 }
