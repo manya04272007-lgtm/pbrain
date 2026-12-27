@@ -12,8 +12,20 @@ const PBrainCompiler = (() => {
   const PYTHON_ML_DS_ID = 31; // Python for ML (3.12.5) on extra-ce.judge0.com
   const PYTHON_ML_DL_ID = 25; // Python for ML (3.11.2 - TF/PyTorch) on extra-ce.judge0.com
   const PYODIDE_CDN_JS = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+  const PYODIDE_CDN_SRI = "sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB";
   const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
   const SQLJS_CDN_BASE = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+  const SQLJS_WASM_JS_SRI = "sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu";
+
+  // Strict exact-hostname allowlist for remote compiler endpoints (HTTPS only, no credentials/keys in browser).
+  const APPROVED_COMPILER_HOSTS = new Set([
+    "ce.judge0.com",
+    "extra-ce.judge0.com",
+    "wandbox.org",
+    "api.codapi.org"
+  ]);
+  const MAX_SVG_BYTES = 512 * 1024;
+  const MAX_PLOT_BINARY_BYTES = 4 * 1024 * 1024;
 
   let pyodideInstancePromise = null;
   let sqlJsPromise = null;
@@ -111,19 +123,260 @@ const PBrainCompiler = (() => {
     });
   }
 
+  function getConfiguredProxyHost() {
+    if (typeof window === "undefined" || !window.PBRAIN_COMPILER_PROXY_URL) return "";
+    try {
+      const u = new URL(String(window.PBRAIN_COMPILER_PROXY_URL).trim());
+      if (u.protocol !== "https:" || u.username || u.password) return "";
+      return u.hostname.toLowerCase();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function validateCompilerEndpoint(rawUrl) {
+    const val = String(rawUrl || "").trim();
+    if (!val) return { ok: true, url: DEFAULT_JUDGE0_URL };
+    let u;
+    try {
+      u = new URL(val);
+    } catch (_) {
+      return { ok: false, error: "Invalid compiler URL format." };
+    }
+    if (u.protocol !== "https:") {
+      return { ok: false, error: "Compiler endpoint must use HTTPS." };
+    }
+    if (u.username || u.password) {
+      return { ok: false, error: "Compiler URL must not contain embedded credentials." };
+    }
+    if (u.search || u.hash) {
+      return { ok: false, error: "Compiler URL must not include query strings or fragments." };
+    }
+    const host = u.hostname.toLowerCase();
+    const proxyHost = getConfiguredProxyHost();
+    const isApproved = APPROVED_COMPILER_HOSTS.has(host) || (!!proxyHost && host === proxyHost);
+    if (!isApproved) {
+      return {
+        ok: false,
+        error: `Unapproved compiler host (${host}). Use ce.judge0.com, extra-ce.judge0.com, or a server-configured proxy in pbrain-config.js.`
+      };
+    }
+    const cleanPath = u.pathname.replace(/\/+$/, "");
+    return { ok: true, url: `${u.origin}${cleanPath}` };
+  }
+
   function getConfig() {
+    const defaults = { judge0Url: DEFAULT_JUDGE0_URL, forceRemoteJs: false };
     try {
       const raw = localStorage.getItem(CONFIG_KEY);
-      return raw
-        ? { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false, ...JSON.parse(raw) }
-        : { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false };
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      // Immediately strip any legacy plaintext API keys from browser storage.
+      const hadLegacyKeys = parsed && (
+        Object.prototype.hasOwnProperty.call(parsed, "rapidApiKey") ||
+        Object.prototype.hasOwnProperty.call(parsed, "codapiApiKey")
+      );
+      const checked = validateCompilerEndpoint(parsed && parsed.judge0Url);
+      const clean = {
+        judge0Url: checked.ok ? checked.url : DEFAULT_JUDGE0_URL,
+        forceRemoteJs: !!(parsed && parsed.forceRemoteJs)
+      };
+      if (hadLegacyKeys || !checked.ok) {
+        try { localStorage.setItem(CONFIG_KEY, JSON.stringify(clean)); } catch (_) {}
+      }
+      return clean;
     } catch (_) {
-      return { judge0Url: DEFAULT_JUDGE0_URL, rapidApiKey: "", codapiApiKey: "", forceRemoteJs: false };
+      return defaults;
     }
   }
 
   function saveConfig(cfg) {
-    try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (_) {}
+    const checked = validateCompilerEndpoint(cfg && cfg.judge0Url);
+    if (!checked.ok) {
+      return { ok: false, error: checked.error };
+    }
+    const clean = {
+      judge0Url: checked.url,
+      forceRemoteJs: !!(cfg && cfg.forceRemoteJs)
+    };
+    try { localStorage.setItem(CONFIG_KEY, JSON.stringify(clean)); } catch (_) {}
+    return { ok: true, config: clean };
+  }
+
+  // ============================================================================
+  // SVG / Raster / PDF Output Sanitization Helpers
+  // ============================================================================
+  const SAFE_SVG_TAGS = new Set([
+    "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
+    "text", "tspan", "defs", "clippath", "mask", "pattern", "lineargradient",
+    "radialgradient", "stop", "title", "desc", "symbol", "use", "style", "marker",
+    "filter", "fegaussianblur", "feoffset", "feblend", "fecolormatrix", "femerge", "femergenode"
+  ]);
+
+  const SAFE_SVG_ATTRS = new Set([
+    "id", "class", "xmlns", "xmlns:xlink", "version", "viewbox", "preserveaspectratio",
+    "width", "height", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry",
+    "d", "points", "transform", "fill", "fill-opacity", "fill-rule", "stroke",
+    "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin",
+    "stroke-dasharray", "stroke-dashoffset", "stroke-miterlimit", "opacity",
+    "clip-path", "clip-rule", "mask", "filter", "color", "font-family", "font-size",
+    "font-style", "font-weight", "text-anchor", "dominant-baseline", "alignment-baseline",
+    "letter-spacing", "word-spacing", "dx", "dy", "rotate", "offset", "stop-color",
+    "stop-opacity", "gradientunits", "gradienttransform", "spreadmethod", "fx", "fy",
+    "patternunits", "patterncontentunits", "patterntransform", "markerwidth", "markerheight",
+    "refx", "refy", "orient", "markerunits", "marker-start", "marker-mid", "marker-end",
+    "visibility", "display", "shape-rendering", "text-rendering", "vector-effect",
+    "aria-label", "role", "style", "href", "xlink:href", "stddeviation", "in", "in2",
+    "result", "mode", "type", "values"
+  ]);
+
+  function sanitizeSvgStyleText(cssText) {
+    let clean = String(cssText || "");
+    clean = clean.replace(/\/\*[\s\S]*?\*\//g, "");
+    clean = clean.replace(/@import[\s\S]*?;/gi, "");
+    clean = clean.replace(/expression\s*\([^)]*\)/gi, "");
+    clean = clean.replace(/javascript\s*:/gi, "");
+    clean = clean.replace(/vbscript\s*:/gi, "");
+    clean = clean.replace(/behavior\s*:[^;"]*/gi, "");
+    // Allow internal fragment url(#id) only; strip external/data url(...) references.
+    clean = clean.replace(/url\s*\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (_, _q, target) => {
+      return /^#[A-Za-z0-9_:-]+$/.test(String(target || "").trim()) ? `url(${String(target).trim()})` : "none";
+    });
+    return clean;
+  }
+
+  function sanitizeSvgAttrValue(attrLower, val) {
+    const raw = String(val ?? "");
+    if (attrLower.startsWith("on")) return null;
+    if (attrLower === "href" || attrLower === "xlink:href") {
+      return /^#[A-Za-z0-9_:-]+$/.test(raw.trim()) ? raw.trim() : null;
+    }
+    if (attrLower === "style") {
+      return sanitizeSvgStyleText(raw);
+    }
+    if (/javascript\s*:|vbscript\s*:|data\s*:text\/html|data\s*:image\/svg/i.test(raw)) {
+      return null;
+    }
+    if (/url\s*\(/i.test(raw)) {
+      return sanitizeSvgStyleText(raw);
+    }
+    return raw;
+  }
+
+  function sanitizeSvgText(rawSvg) {
+    const src = String(rawSvg || "").trim();
+    if (!src || src.length > MAX_SVG_BYTES) return "";
+    if (/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(src)) return "";
+    if (!/<svg[\s>]/i.test(src)) return "";
+
+    if (typeof DOMParser !== "undefined" && typeof XMLSerializer !== "undefined") {
+      try {
+        const doc = new DOMParser().parseFromString(src, "image/svg+xml");
+        if (doc.querySelector("parsererror")) return "";
+        const root = doc.documentElement;
+        if (!root || String(root.localName || root.tagName).toLowerCase() !== "svg") return "";
+
+        const cleanNode = (node) => {
+          const children = Array.from(node.childNodes || []);
+          for (const child of children) {
+            if (child.nodeType === 1) {
+              const tag = String(child.localName || child.tagName || "").toLowerCase();
+              if (!SAFE_SVG_TAGS.has(tag)) {
+                node.removeChild(child);
+                continue;
+              }
+              if (tag === "style") {
+                child.textContent = sanitizeSvgStyleText(child.textContent || "");
+              }
+              const attrs = Array.from(child.attributes || []);
+              for (const attr of attrs) {
+                const nameLower = String(attr.name || "").toLowerCase();
+                if (!SAFE_SVG_ATTRS.has(nameLower)) {
+                  child.removeAttribute(attr.name);
+                  continue;
+                }
+                const sanitized = sanitizeSvgAttrValue(nameLower, attr.value);
+                if (sanitized === null) child.removeAttribute(attr.name);
+                else if (sanitized !== attr.value) child.setAttribute(attr.name, sanitized);
+              }
+              cleanNode(child);
+            } else if (child.nodeType === 7 || child.nodeType === 10) {
+              node.removeChild(child);
+            }
+          }
+        };
+
+        const rootAttrs = Array.from(root.attributes || []);
+        for (const attr of rootAttrs) {
+          const nameLower = String(attr.name || "").toLowerCase();
+          if (!SAFE_SVG_ATTRS.has(nameLower)) {
+            root.removeAttribute(attr.name);
+            continue;
+          }
+          const sanitized = sanitizeSvgAttrValue(nameLower, attr.value);
+          if (sanitized === null) root.removeAttribute(attr.name);
+          else if (sanitized !== attr.value) root.setAttribute(attr.name, sanitized);
+        }
+        if (!root.getAttribute("xmlns")) root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        cleanNode(root);
+        const serialized = new XMLSerializer().serializeToString(root);
+        return serialized.length <= MAX_SVG_BYTES ? serialized : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    // Strict non-DOM fallback (e.g., headless unit tests without DOMParser):
+    // Strip dangerous container elements, void dangerous tags, inline handlers, and unsafe URLs.
+    let out = src;
+    const dangerousPairs = ["script", "foreignObject", "iframe", "object", "embed", "applet", "style", "form", "audio", "video"];
+    for (const tag of dangerousPairs) {
+      out = out.replace(new RegExp(`<\\s*${tag}\\b[\\s\\S]*?<\\s*\\/\\s*${tag}\\s*>`, "gi"), "");
+      out = out.replace(new RegExp(`<\\s*${tag}\\b[^>]*\\/?>`, "gi"), "");
+    }
+    out = out.replace(/<\s*(image|link|meta|base|handler|a)\b[^>]*\/?>/gi, "");
+    out = out.replace(/\s+on[a-z0-9_-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    out = out.replace(/\s+(?:xlink:)?href\s*=\s*(?:"(?!#[^"]*")[^"]*"|'(?!#[^']*')[^']*')/gi, "");
+    out = out.replace(/\s+style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (_, dq, sq) => {
+      return ` style="${sanitizeSvgStyleText(dq !== undefined ? dq : sq).replace(/"/g, "")}"`;
+    });
+    const startIdx = out.search(/<svg[\s>]/i);
+    const endIdx = out.toLowerCase().lastIndexOf("</svg>");
+    if (startIdx < 0 || endIdx < startIdx) return "";
+    out = out.slice(startIdx, endIdx + 6);
+    if (/<\s*(script|foreignObject|iframe|object|embed)\b|\son[a-z]+\s*=|javascript\s*:/i.test(out)) return "";
+    return out.length <= MAX_SVG_BYTES ? out : "";
+  }
+
+  function isCleanBase64(b64, maxBytes = MAX_PLOT_BINARY_BYTES) {
+    const clean = String(b64 || "").replace(/[\r\n\s]/g, "");
+    if (!clean || !/^[A-Za-z0-9+/=]+$/.test(clean)) return false;
+    const len = decodeBase64BytesLength(clean);
+    return len > 0 && len <= maxBytes;
+  }
+
+  function hasExpectedMagicBytes(b64, kind) {
+    const clean = String(b64 || "").replace(/[\r\n\s]/g, "");
+    if (!clean) return false;
+    try {
+      const prefixBin = atob(clean.slice(0, 16));
+      if (kind === "png") {
+        return prefixBin.length >= 4 &&
+          prefixBin.charCodeAt(0) === 0x89 && prefixBin.charCodeAt(1) === 0x50 &&
+          prefixBin.charCodeAt(2) === 0x4E && prefixBin.charCodeAt(3) === 0x47;
+      }
+      if (kind === "jpeg") {
+        return prefixBin.length >= 3 &&
+          prefixBin.charCodeAt(0) === 0xFF && prefixBin.charCodeAt(1) === 0xD8 &&
+          prefixBin.charCodeAt(2) === 0xFF;
+      }
+      if (kind === "pdf") {
+        return prefixBin.startsWith("%PDF-");
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ============================================================================
@@ -1595,22 +1848,25 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
           if (p1 >= 0 && p2 > p1 && p3 > p2) {
             const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
             const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
-            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim() || `Figure ${idx}`;
-            const svgB64 = rest.slice(p3 + 1).trim();
-            const svgText = base64ToUtf8(svgB64);
-            if (svgText && svgText.includes("<svg")) {
-              plots.push({
-                id: `plot_svg_${idx}_${svgB64.length}`,
-                index: idx,
-                kind: "svg",
-                mimeType: "image/svg+xml",
-                title,
-                widthPx: parseInt(dims[0], 10) || 760,
-                heightPx: parseInt(dims[1], 10) || 460,
-                svgText,
-                dataUrl: `data:image/svg+xml;base64,${svgB64}`,
-                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(svgB64) / 1024))
-              });
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim().slice(0, 140) || `Figure ${idx}`;
+            const rawSvgB64 = rest.slice(p3 + 1).trim();
+            if (isCleanBase64(rawSvgB64, MAX_SVG_BYTES)) {
+              const sanitizedSvg = sanitizeSvgText(base64ToUtf8(rawSvgB64));
+              if (sanitizedSvg) {
+                const safeSvgB64 = utf8ToBase64(sanitizedSvg);
+                plots.push({
+                  id: `plot_svg_${idx}_${safeSvgB64.length}`,
+                  index: idx,
+                  kind: "svg",
+                  mimeType: "image/svg+xml",
+                  title,
+                  widthPx: parseInt(dims[0], 10) || 760,
+                  heightPx: parseInt(dims[1], 10) || 460,
+                  svgText: sanitizedSvg,
+                  dataUrl: `data:image/svg+xml;base64,${safeSvgB64}`,
+                  sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(safeSvgB64) / 1024))
+                });
+              }
             }
           }
         }
@@ -1626,9 +1882,9 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
           if (p1 >= 0 && p2 > p1 && p3 > p2) {
             const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
             const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
-            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim() || `R Figure ${idx}`;
-            const pdfB64 = rest.slice(p3 + 1).trim();
-            if (pdfB64) {
+            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim().slice(0, 140) || `R Figure ${idx}`;
+            const pdfB64 = rest.slice(p3 + 1).replace(/[\r\n\s]/g, "");
+            if (isCleanBase64(pdfB64, MAX_PLOT_BINARY_BYTES) && hasExpectedMagicBytes(pdfB64, "pdf")) {
               plots.push({
                 id: `plot_pdf_${idx}_${pdfB64.length}`,
                 index: idx,
@@ -1708,22 +1964,43 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
         continue;
       }
 
-      const inlineDataUriMatch = line.match(/^(data:image\/(png|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+)$/);
+      const inlineDataUriMatch = line.match(/^data:image\/(png|jpeg|svg\+xml);base64,([A-Za-z0-9+/=]+)$/);
       if (inlineDataUriMatch && plots.length < MAX_CAPTURED_PLOTS) {
-        const uri = inlineDataUriMatch[1];
-        const mime = `image/${inlineDataUriMatch[2]}`;
-        const kind = inlineDataUriMatch[2] === "svg+xml" ? "svg" : "png";
-        plots.push({
-          id: `inline_plot_${plots.length + 1}_${uri.length}`,
-          index: plots.length + 1,
-          kind,
-          mimeType: mime,
-          title: `Generated Figure ${plots.length + 1}`,
-          widthPx: 720,
-          heightPx: 480,
-          dataUrl: uri,
-          sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(uri.split(",")[1]) / 1024))
-        });
+        const sub = inlineDataUriMatch[1];
+        const b64Part = inlineDataUriMatch[2];
+        if (sub === "svg+xml") {
+          if (isCleanBase64(b64Part, MAX_SVG_BYTES)) {
+            const sanitizedSvg = sanitizeSvgText(base64ToUtf8(b64Part));
+            if (sanitizedSvg) {
+              const safeSvgB64 = utf8ToBase64(sanitizedSvg);
+              plots.push({
+                id: `inline_plot_${plots.length + 1}_${safeSvgB64.length}`,
+                index: plots.length + 1,
+                kind: "svg",
+                mimeType: "image/svg+xml",
+                title: `Generated Figure ${plots.length + 1}`,
+                widthPx: 720,
+                heightPx: 480,
+                svgText: sanitizedSvg,
+                dataUrl: `data:image/svg+xml;base64,${safeSvgB64}`,
+                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(safeSvgB64) / 1024))
+              });
+            }
+          }
+        } else if (isCleanBase64(b64Part, MAX_PLOT_BINARY_BYTES) && hasExpectedMagicBytes(b64Part, sub)) {
+          const mime = `image/${sub}`;
+          plots.push({
+            id: `inline_plot_${plots.length + 1}_${b64Part.length}`,
+            index: plots.length + 1,
+            kind: sub === "jpeg" ? "jpeg" : "png",
+            mimeType: mime,
+            title: `Generated Figure ${plots.length + 1}`,
+            widthPx: 720,
+            heightPx: 480,
+            dataUrl: `data:${mime};base64,${b64Part}`,
+            sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(b64Part) / 1024))
+          });
+        }
         continue;
       }
 
@@ -2060,12 +2337,13 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   }
 
   async function tryJudge0(baseUrl, languageId, code, stdin, cfg, providerName) {
-    const cleanBase = baseUrl.replace(/\/+$/, "");
-    const headers = { "Content-Type": "application/json" };
-    if (cfg.rapidApiKey && cleanBase.includes("rapidapi")) {
-      headers["X-RapidAPI-Key"] = cfg.rapidApiKey.trim();
-      try { headers["X-RapidAPI-Host"] = new URL(cleanBase).host; } catch (_) {}
+    const checked = validateCompilerEndpoint(baseUrl);
+    if (!checked.ok) {
+      throw new Error(`${providerName} blocked: ${checked.error}`);
     }
+    const cleanBase = checked.url;
+    // Never attach private third-party API keys from browser code; authenticated keys stay server-side.
+    const headers = { "Content-Type": "application/json" };
 
     const resp = await fetchWithTimeout(`${cleanBase}/submissions?base64_encoded=true&wait=true`, {
       method: "POST",
@@ -2181,10 +2459,11 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       prepared = `import sys as _pb_sys, io as _pb_io\n_pb_sys.stdin = _pb_io.StringIO(${JSON.stringify(stdin)})\n` + code;
     }
     const fileKey = langSpec.id === "java" ? "Main.java" : langSpec.id === "kotlin" ? "Main.kt" : "";
+    const checkedCodapi = validateCompilerEndpoint(CODAPI_EXEC_URL);
+    if (!checkedCodapi.ok) throw new Error(checkedCodapi.error);
     const headers = { "Content-Type": "application/json" };
-    if (cfg.codapiApiKey && cfg.codapiApiKey.trim()) headers["Authorization"] = `Bearer ${cfg.codapiApiKey.trim()}`;
 
-    const resp = await fetchWithTimeout(CODAPI_EXEC_URL, {
+    const resp = await fetchWithTimeout(checkedCodapi.url, {
       method: "POST",
       headers,
       body: JSON.stringify({ sandbox: langSpec.codapi, command: "run", files: { [fileKey]: prepared } })
@@ -2206,7 +2485,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   // ============================================================================
   // Lazy CDN WebAssembly Fallbacks (Pyodide for Python + sql.js for SQLite)
   // ============================================================================
-  function loadExternalScriptOnce(src, globalCheck) {
+  function loadExternalScriptOnce(src, globalCheck, integrityHash) {
     if (typeof globalCheck === "function" && globalCheck()) return Promise.resolve();
     if (typeof document === "undefined") {
       return Promise.reject(new Error("Browser DOM unavailable for WebAssembly CDN fallback."));
@@ -2224,6 +2503,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       s.src = src;
       s.async = true;
       s.crossOrigin = "anonymous";
+      if (integrityHash) s.integrity = integrityHash;
       s.onload = () => resolve();
       s.onerror = () => reject(new Error(`Failed to load ${src}`));
       document.head.appendChild(s);
@@ -2233,7 +2513,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   async function ensurePyodideLoaded() {
     if (pyodideInstancePromise) return pyodideInstancePromise;
     pyodideInstancePromise = (async () => {
-      await loadExternalScriptOnce(PYODIDE_CDN_JS, () => typeof globalThis.loadPyodide === "function");
+      await loadExternalScriptOnce(PYODIDE_CDN_JS, () => typeof globalThis.loadPyodide === "function", PYODIDE_CDN_SRI);
       if (typeof globalThis.loadPyodide !== "function") {
         throw new Error("Pyodide bootstrap did not expose loadPyodide.");
       }
@@ -2332,7 +2612,7 @@ finally:
   async function ensureSqlJsLoaded() {
     if (sqlJsPromise) return sqlJsPromise;
     sqlJsPromise = (async () => {
-      await loadExternalScriptOnce(`${SQLJS_CDN_BASE}sql-wasm.js`, () => typeof globalThis.initSqlJs === "function");
+      await loadExternalScriptOnce(`${SQLJS_CDN_BASE}sql-wasm.js`, () => typeof globalThis.initSqlJs === "function", SQLJS_WASM_JS_SRI);
       if (typeof globalThis.initSqlJs !== "function") {
         throw new Error("sql.js CDN script did not expose initSqlJs.");
       }
@@ -2472,7 +2752,7 @@ finally:
       compilerVersion: langSpec.version,
       stdout: "",
       compileError: "",
-      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or firewall blocking public compiler APIs (ce.judge0.com, extra-ce.judge0.com, wandbox.org, api.codapi.org, cdn.jsdelivr.net)\n• Public API rate limit (429) or CORS restriction\n\nTip: Configure a personal RapidAPI / self-hosted Judge0 endpoint in Compiler API Settings, or use Browser JS / HTML & CSS which run 100% locally.`,
+      runtimeError: `Live execution could not reach external compiler APIs (${errors.join(" | ")}).\n\nPossible causes:\n• Browser offline or firewall blocking approved compiler APIs (ce.judge0.com, extra-ce.judge0.com, wandbox.org, api.codapi.org, cdn.jsdelivr.net)\n• Public API rate limit (429) or CORS restriction\n\nTip: Configure an authenticated server-side compiler proxy via window.PBRAIN_COMPILER_PROXY_URL in pbrain-config.js, or use Browser JS / HTML & CSS which run 100% locally.`,
       time: null
     };
   }
@@ -2603,6 +2883,9 @@ finally:
     formatRError,
     formatMlPythonError,
     tryPyodide,
-    trySqlJs
+    trySqlJs,
+    // Security helpers exposed for automated verification
+    validateCompilerEndpoint,
+    sanitizeSvgText
   };
 })();

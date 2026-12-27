@@ -41,19 +41,60 @@ const AiStudioModule = (() => {
     if (typeof localStorage !== "undefined") localStorage.removeItem("pbrain_gemini_api_key");
   } catch (_) {}
 
+  function getApprovedAiOrigins() {
+    const origins = new Set();
+    if (typeof window !== "undefined" && window.PBRAIN_AI_ENDPOINT) {
+      try {
+        const g = new URL(String(window.PBRAIN_AI_ENDPOINT).trim());
+        if (g.protocol === "https:" && !g.username && !g.password) {
+          origins.add(g.origin);
+        }
+      } catch (_) {}
+    }
+    if (typeof window !== "undefined" && Array.isArray(window.PBRAIN_ALLOWED_AI_ORIGINS)) {
+      window.PBRAIN_ALLOWED_AI_ORIGINS.forEach(rawOrigin => {
+        try {
+          const o = new URL(String(rawOrigin || "").trim());
+          if (o.protocol === "https:" && !o.username && !o.password) {
+            origins.add(o.origin);
+          }
+        } catch (_) {}
+      });
+    }
+    return origins;
+  }
+
   function isAllowedBackendUrl(raw) {
     const val = String(raw || "").trim();
     if (!val) return false;
-    if (val.startsWith("/")) return true;
+    // Allow strictly same-origin relative /api/ paths (reject protocol-relative //host paths)
+    if (val.startsWith("/api/") && !val.startsWith("//") && !val.includes("\\")) {
+      return true;
+    }
+    let u;
     try {
-      const u = new URL(val);
-      if (u.protocol === "https:") return true;
-      if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return true;
-      return false;
+      u = new URL(val);
     } catch (_) {
       return false;
     }
+    if (u.protocol !== "https:") return false;
+    if (u.username || u.password || u.hash || u.search) return false;
+    return getApprovedAiOrigins().has(u.origin);
   }
+
+  function isTrustedAuthBackendUrl(raw) {
+    return isAllowedBackendUrl(raw);
+  }
+
+  // Purge any unapproved localStorage backend override left over from earlier builds
+  try {
+    if (typeof localStorage !== "undefined") {
+      const storedUrl = (localStorage.getItem(BACKEND_URL_STORAGE) || "").trim();
+      if (storedUrl && !isAllowedBackendUrl(storedUrl)) {
+        localStorage.removeItem(BACKEND_URL_STORAGE);
+      }
+    }
+  } catch (_) {}
 
   function getBackendEndpoint() {
     if (typeof window !== "undefined" && window.PBRAIN_AI_ENDPOINT) {
@@ -63,6 +104,7 @@ const AiStudioModule = (() => {
     try {
       const stored = (localStorage.getItem(BACKEND_URL_STORAGE) || "").trim();
       if (isAllowedBackendUrl(stored)) return stored;
+      if (stored) localStorage.removeItem(BACKEND_URL_STORAGE);
     } catch (_) {}
     return "";
   }
@@ -76,7 +118,7 @@ const AiStudioModule = (() => {
       return;
     }
     if (!isAllowedBackendUrl(val)) {
-      statusNotice = "Enter a valid HTTPS backend proxy URL (or http://localhost for local testing).";
+      statusNotice = "Rejected: only HTTPS endpoints matching an origin allowlisted in pbrain-config.js (window.PBRAIN_AI_ENDPOINT / PBRAIN_ALLOWED_AI_ORIGINS) are permitted.";
       render();
       return;
     }
@@ -84,7 +126,7 @@ const AiStudioModule = (() => {
       localStorage.setItem(BACKEND_URL_STORAGE, val);
     } catch (_) {}
     inp.value = "";
-    statusNotice = "Secure AI backend proxy endpoint saved.";
+    statusNotice = "Approved AI backend proxy endpoint saved.";
     render();
   }
 
@@ -191,9 +233,9 @@ const AiStudioModule = (() => {
 
   async function callBackendProxy(promptText) {
     const endpoint = getBackendEndpoint();
-    if (!endpoint) {
+    if (!endpoint || !isTrustedAuthBackendUrl(endpoint)) {
       throw new Error(
-        "AI backend proxy is not configured. Deploy your Cloudflare Worker holding GEMINI_API_KEY server-side and set window.PBRAIN_AI_ENDPOINT or the proxy URL above."
+        "AI backend proxy is not configured on an approved HTTPS origin. Set window.PBRAIN_AI_ENDPOINT in pbrain-config.js to your deployed Cloudflare Worker URL."
       );
     }
 
@@ -226,10 +268,13 @@ const AiStudioModule = (() => {
     };
 
     const sendRequest = async tokenToUse => {
+      if (!isTrustedAuthBackendUrl(endpoint)) {
+        throw new Error("Blocked sending credentials to unapproved AI backend origin.");
+      }
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
       const headers = { "Content-Type": "application/json" };
-      if (tokenToUse) headers.Authorization = `Bearer ${tokenToUse}`;
+      if (tokenToUse && isTrustedAuthBackendUrl(endpoint)) headers.Authorization = `Bearer ${tokenToUse}`;
       try {
         return await fetch(endpoint, {
           method: "POST",
@@ -300,19 +345,20 @@ const AiStudioModule = (() => {
     const authHint = (endpoint && fbConfigured && !fbUser)
       ? " Sign in with your Firebase account to authorize AI requests."
       : "";
+    const hasAllowlist = getApprovedAiOrigins().size > 0;
     box.innerHTML = `
       <div class="section-head">
         <div>
-          <div style="font-weight:800;font-size:0.84rem;">${endpoint ? "✓ Secure AI Backend Connected" : "AI Backend Proxy Required"}</div>
+          <div style="font-weight:800;font-size:0.84rem;">${endpoint ? "✓ Approved AI Backend Connected" : "AI Backend Proxy Not Configured"}</div>
           <div class="section-sub">${endpoint
-            ? `Routing requests through server endpoint (${escapeHtml(endpoint)}) — API credentials remain server-side.${authHint}`
-            : "For security, PBrain never stores GEMINI_API_KEY in browser JS or localStorage. Configure your HTTPS server proxy URL below to enable live AI Studio responses."}</div>
+            ? `Routing requests through allowlisted HTTPS endpoint (${escapeHtml(endpoint)}) — credentials and tokens are never sent to untrusted hosts.${authHint}`
+            : "For security, PBrain never stores GEMINI_API_KEY in browser code and never sends Firebase tokens to arbitrary URLs. Configure window.PBRAIN_AI_ENDPOINT in pbrain-config.js to enable live AI Studio."}</div>
         </div>
         ${endpoint && !isGlobal ? `<button class="btn btn-outline" onclick="AiStudioModule.clearBackendEndpoint()" type="button">Disconnect</button>` : ""}
       </div>
-      ${!isGlobal ? `
+      ${!isGlobal && hasAllowlist ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-          <input class="search-input" id="aiBackendUrlInput" type="url" style="flex:1;min-width:200px;" placeholder="${endpoint ? "Paste new https:// proxy URL..." : "https://your-service.run.app/api/ai-chat"}" />
+          <input class="search-input" id="aiBackendUrlInput" type="url" style="flex:1;min-width:200px;" placeholder="Enter allowlisted https:// proxy URL..." />
           <button class="btn btn-primary" onclick="AiStudioModule.saveBackendEndpoint()" type="button">${endpoint ? "Update URL" : "Connect Proxy"}</button>
         </div>` : ""}
       ${statusNotice ? `<div class="section-sub" style="margin-top:6px;color:var(--blue);font-weight:700;">${escapeHtml(statusNotice)}</div>` : ""}
@@ -390,6 +436,8 @@ const AiStudioModule = (() => {
     saveBackendEndpoint,
     clearBackendEndpoint,
     getBackendEndpoint,
+    isAllowedBackendUrl,
+    isTrustedAuthBackendUrl,
     copyCodeBlock,
     formatAiMarkdown,
     setModel(m) { model = m; render(); },

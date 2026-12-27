@@ -2375,9 +2375,10 @@ if (typeof window !== "undefined") {
       settingsBox.style.display = open ? "flex" : "none";
       if (open) {
         const cfg = PBrainCompiler.getConfig();
-        document.getElementById("cfgJudgeUrl").value = cfg.judge0Url || "";
-        document.getElementById("cfgRapidKey").value = cfg.rapidApiKey || "";
-        document.getElementById("cfgCodapiKey").value = cfg.codapiApiKey || "";
+        const judgeInp = document.getElementById("cfgJudgeUrl");
+        if (judgeInp) judgeInp.value = cfg.judge0Url || "";
+        const msgEl = document.getElementById("compilerSettingsMsg");
+        if (msgEl) msgEl.textContent = "";
       }
     });
   }
@@ -2385,13 +2386,23 @@ if (typeof window !== "undefined") {
   if (saveCfgBtn) {
     saveCfgBtn.addEventListener("click", () => {
       const cfg = PBrainCompiler.getConfig();
-      PBrainCompiler.saveConfig({
+      const judgeInp = document.getElementById("cfgJudgeUrl");
+      const msgEl = document.getElementById("compilerSettingsMsg");
+      const result = PBrainCompiler.saveConfig({
         ...cfg,
-        judge0Url: document.getElementById("cfgJudgeUrl").value.trim(),
-        rapidApiKey: document.getElementById("cfgRapidKey").value.trim(),
-        codapiApiKey: document.getElementById("cfgCodapiKey").value.trim()
+        judge0Url: judgeInp ? judgeInp.value.trim() : ""
       });
-      document.getElementById("compilerSettingsMsg").textContent = "✓ Compiler API settings saved in browser.";
+      if (result && result.ok === false) {
+        if (msgEl) {
+          msgEl.style.color = "var(--rose)";
+          msgEl.textContent = result.error || "Rejected invalid compiler endpoint.";
+        }
+        return;
+      }
+      if (msgEl) {
+        msgEl.style.color = "var(--emerald)";
+        msgEl.textContent = "✓ Approved HTTPS compiler endpoint saved. Private API keys stay server-side.";
+      }
     });
   }
 

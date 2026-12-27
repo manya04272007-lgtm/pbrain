@@ -524,13 +524,14 @@ const PBrainProfile = (() => {
       const eKey = email && email !== "student@pbrain.dev" ? `email:${String(email).trim().toLowerCase()}` : "";
       const snap = (eKey && map[eKey]) || null;
       if (!snap) return false;
-      if (snap.avatarDataUrl) appState.avatarDataUrl = snap.avatarDataUrl;
-      if (snap.userId && snap.userId !== DEFAULT_USER_ID) appState.userId = snap.userId;
-      if (snap.college) appState.college = snap.college;
-      if (snap.degree) appState.degree = snap.degree;
-      if (snap.targetRole) appState.targetRole = snap.targetRole;
-      if (snap.bio) appState.bio = snap.bio;
-      if (snap.learningGoal) appState.learningGoal = snap.learningGoal;
+      const safeSnapAvatar = sanitizeAvatarDataUrl(snap.avatarDataUrl);
+      if (safeSnapAvatar) appState.avatarDataUrl = safeSnapAvatar;
+      if (snap.userId && snap.userId !== DEFAULT_USER_ID && typeof snap.userId === "string" && snap.userId.length <= 32) appState.userId = snap.userId;
+      if (snap.college && typeof snap.college === "string") appState.college = snap.college.slice(0, 160);
+      if (snap.degree && typeof snap.degree === "string") appState.degree = snap.degree.slice(0, 120);
+      if (snap.targetRole && typeof snap.targetRole === "string") appState.targetRole = snap.targetRole.slice(0, 120);
+      if (snap.bio && typeof snap.bio === "string") appState.bio = snap.bio.slice(0, 500);
+      if (snap.learningGoal && typeof snap.learningGoal === "string") appState.learningGoal = snap.learningGoal.slice(0, 300);
       return true;
     } catch (_) { return false; }
   }
@@ -954,13 +955,58 @@ const PBrainProfile = (() => {
     ];
   }
 
-  // Avatar Upload & Compression (Max 256x256 JPEG data URL so it survives refresh & JSON transfer cleanly)
+  const ALLOWED_AVATAR_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
+  const MAX_AVATAR_DATA_URL_CHARS = 220000;
+  const MAX_AVATAR_DECODED_BYTES = 165000;
+
+  function sanitizeAvatarDataUrl(raw) {
+    if (typeof raw !== "string") return null;
+    const val = raw.trim();
+    if (!val || val.length > MAX_AVATAR_DATA_URL_CHARS) return null;
+    const m = val.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return null;
+    const kind = m[1];
+    const b64 = m[2];
+    const pad = b64.endsWith("==") ? 2 : (b64.endsWith("=") ? 1 : 0);
+    const byteLen = Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+    if (byteLen <= 0 || byteLen > MAX_AVATAR_DECODED_BYTES) return null;
+    try {
+      const head = atob(b64.slice(0, 24));
+      if (kind === "jpeg") {
+        if (head.length < 3 || head.charCodeAt(0) !== 0xFF || head.charCodeAt(1) !== 0xD8 || head.charCodeAt(2) !== 0xFF) return null;
+      } else if (kind === "png") {
+        if (head.length < 8 || head.charCodeAt(0) !== 0x89 || head.slice(1, 4) !== "PNG") return null;
+      } else if (kind === "webp") {
+        if (head.length < 12 || head.slice(0, 4) !== "RIFF" || head.slice(8, 12) !== "WEBP") return null;
+      } else {
+        return null;
+      }
+    } catch (_) {
+      return null;
+    }
+    return `data:image/${kind};base64,${b64}`;
+  }
+
+  // Avatar Upload & Compression (Max 256x256 JPEG data URL validated for MIME, size, and magic bytes)
   function processAvatarFile(file) {
     if (!file) return;
+    if (!ALLOWED_AVATAR_MIMES.has(String(file.type || "").toLowerCase())) {
+      showToast("Please select a valid JPEG, PNG, or WebP image.");
+      return;
+    }
+    if (typeof file.size === "number" && file.size > MAX_AVATAR_FILE_BYTES) {
+      showToast("Image must be 5 MB or smaller before compression.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const rawUrl = reader.result;
       if (typeof rawUrl !== "string") return;
+      if (!sanitizeAvatarDataUrl(rawUrl) && typeof Image === "undefined") {
+        showToast("Selected image exceeds safe avatar limits or is invalid.");
+        return;
+      }
       if (typeof Image === "undefined" || typeof document === "undefined") {
         saveAvatarDataUrl(rawUrl);
         return;
@@ -977,10 +1023,19 @@ const PBrainProfile = (() => {
           canvas.height = target;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, sx, sy, size, size, 0, 0, target, target);
-          const compressed = canvas.toDataURL("image/jpeg", 0.84);
-          saveAvatarDataUrl(compressed || rawUrl);
+          let compressed = "";
+          for (const quality of [0.84, 0.68, 0.52]) {
+            const candidate = canvas.toDataURL("image/jpeg", quality);
+            const safeCandidate = sanitizeAvatarDataUrl(candidate);
+            if (safeCandidate) { compressed = safeCandidate; break; }
+          }
+          if (!compressed) {
+            showToast("Compressed photo is still too large. Please pick a simpler image.");
+            return;
+          }
+          saveAvatarDataUrl(compressed);
         } catch (_) {
-          saveAvatarDataUrl(rawUrl);
+          showToast("Could not safely process selected image.");
         }
       };
       img.onerror = () => showToast("Could not load selected image.");
@@ -991,12 +1046,22 @@ const PBrainProfile = (() => {
 
   function saveAvatarDataUrl(dataUrl) {
     ensureStateShape();
-    appState.avatarDataUrl = dataUrl || null;
+    if (dataUrl === null || dataUrl === undefined || dataUrl === "") {
+      appState.avatarDataUrl = null;
+    } else {
+      const safe = sanitizeAvatarDataUrl(dataUrl);
+      if (!safe) {
+        showToast("Rejected invalid or oversized avatar image (allowed: JPEG/PNG/WebP ≤ 220 KB).");
+        return false;
+      }
+      appState.avatarDataUrl = safe;
+    }
     if (typeof saveAppState === "function") saveAppState();
     saveAccountSnapshot();
     render();
     syncEditModalAvatarPreview();
-    showToast(dataUrl ? "Profile photo updated and saved" : "Profile photo removed");
+    showToast(appState.avatarDataUrl ? "Profile photo updated and saved" : "Profile photo removed");
+    return true;
   }
 
   function syncEditModalAvatarPreview() {
@@ -1004,9 +1069,12 @@ const PBrainProfile = (() => {
     const ini = document.getElementById("editModalAvatarInitials");
     const remBtn = document.getElementById("editModalRemovePhotoBtn");
     if (!img || !ini) return;
-    const hasPhoto = !!appState.avatarDataUrl;
+    const safeUrl = sanitizeAvatarDataUrl(appState.avatarDataUrl);
+    if (appState.avatarDataUrl && !safeUrl) appState.avatarDataUrl = null;
+    const hasPhoto = !!safeUrl;
     img.style.display = hasPhoto ? "block" : "none";
-    if (hasPhoto) img.src = appState.avatarDataUrl;
+    if (hasPhoto) img.src = safeUrl;
+    else img.removeAttribute("src");
     ini.style.display = hasPhoto ? "none" : "block";
     ini.textContent = getInitials(appState.studentName);
     if (remBtn) remBtn.style.display = hasPhoto ? "inline-flex" : "none";
@@ -1049,12 +1117,16 @@ const PBrainProfile = (() => {
       if (subEl) subEl.textContent = loggedIn ? `${appState.userId} • Achievements, Appearance & Sync` : "Signed out";
     }
 
-    // Signed-out avatar preview
+    // Signed-out avatar preview (safe DOM creation + strict avatarDataUrl validation)
     const soAvatar = document.getElementById("signedOutAvatarPreview");
     if (soAvatar) {
-      soAvatar.innerHTML = appState.avatarDataUrl
-        ? `<img src="${appState.avatarDataUrl}" alt="Saved profile photo" />`
-        : `<img src="./pbrain-logo.png" alt="PBrain Logo" />`;
+      soAvatar.textContent = "";
+      const safeSignedOutAvatar = sanitizeAvatarDataUrl(appState.avatarDataUrl);
+      if (appState.avatarDataUrl && !safeSignedOutAvatar) appState.avatarDataUrl = null;
+      const soImg = document.createElement("img");
+      soImg.src = safeSignedOutAvatar || "./pbrain-logo.png";
+      soImg.alt = safeSignedOutAvatar ? "Saved profile photo" : "PBrain Logo";
+      soAvatar.appendChild(soImg);
     }
     const signName = document.getElementById("signInNameInput");
     const signEmail = document.getElementById("signInEmailInput");
@@ -1078,11 +1150,14 @@ const PBrainProfile = (() => {
     const avatarImg = document.getElementById("profileAvatarImg");
     const avatarIni = document.getElementById("profileAvatarInitials");
     if (avatarImg && avatarIni) {
-      if (appState.avatarDataUrl) {
-        avatarImg.src = appState.avatarDataUrl;
+      const safeHeroAvatar = sanitizeAvatarDataUrl(appState.avatarDataUrl);
+      if (appState.avatarDataUrl && !safeHeroAvatar) appState.avatarDataUrl = null;
+      if (safeHeroAvatar) {
+        avatarImg.src = safeHeroAvatar;
         avatarImg.style.display = "block";
         avatarIni.style.display = "none";
       } else {
+        avatarImg.removeAttribute("src");
         avatarImg.style.display = "none";
         avatarIni.style.display = "block";
         avatarIni.textContent = getInitials(appState.studentName);
@@ -1501,19 +1576,324 @@ const PBrainProfile = (() => {
     return true;
   }
 
-  // SHA-256 Verified Export Envelope & Sync Bundle (excludes raw/sensitive PIN fields)
+  // Strict allowlisted portable backup schema (never exports or imports auth identity or security PIN state)
+  const MAX_BACKUP_JSON_CHARS = 2 * 1024 * 1024;
+  const BACKUP_ENVELOPE_KEYS = new Set(["format", "exportedAt", "sha256", "payload"]);
+  const BACKUP_STRING_LIMITS = {
+    userId: 32,
+    studentName: 80,
+    studentEmail: 160,
+    college: 160,
+    degree: 120,
+    targetRole: 120,
+    bio: 500,
+    learningGoal: 300,
+    studentTrack: 120,
+    defaultLang: 32
+  };
+  const BACKUP_BOOL_FIELDS = new Set(["darkMode", "cKannadaMode", "_migratedDefaultName"]);
+  const BACKUP_STRING_ARRAY_LIMITS = {
+    completedTrackIds: 200,
+    completedLessonIds: 2500,
+    bookmarkedTrackIds: 200,
+    completedMilestones: 300,
+    completedDsaTopicIds: 400,
+    completedDsaNotesQuestionIds: 1200,
+    bookmarkedDsaNotesQuestionIds: 1200,
+    completedDsaNotesTopicIds: 400,
+    ranAlgoIds: 300,
+    completedMissions: 300,
+    completedCyberTopicIds: 300,
+    completedCyberToolIds: 300,
+    completedCyberLinuxIds: 300,
+    completedCyberNetworkIds: 300,
+    completedCyberCryptoIds: 300,
+    reviewedCyberQaIds: 600,
+    exploredJavaFrameworkIds: 300,
+    solvedPracticeIds: 1200,
+    completedCampusTopicIds: 1800
+  };
+  const BACKUP_OBJ_ARRAY_LIMITS = {
+    savedHtmlPages: 150,
+    savedSandboxScripts: 150,
+    cyberStudyNotes: 200,
+    quizHistory: 200,
+    aiChats: 100,
+    activities: 100
+  };
+  const BACKUP_FORBIDDEN_KEYS = new Set([
+    "__proto__", "constructor", "prototype",
+    "isLoggedIn", "firebaseUid", "sessionAuthVersion",
+    "localMigratedAt", "resetEpochMillis", "localUpdatedAt",
+    "currentPage", "historyStack", "securityPinEnabled", "securityPinHash"
+  ]);
+  const BACKUP_ALLOWED_FIELDS = new Set([
+    ...Object.keys(BACKUP_STRING_LIMITS),
+    "themeMode",
+    "avatarDataUrl",
+    ...BACKUP_BOOL_FIELDS,
+    "cyberBestQuizPct",
+    "quizScore",
+    ...Object.keys(BACKUP_STRING_ARRAY_LIMITS),
+    "solvedDsaNumbers",
+    ...Object.keys(BACKUP_OBJ_ARRAY_LIMITS),
+    "lastOpenedLessonByTrack",
+    "quizScoresByKey",
+    "deletedSavedItemIds",
+    "accountSettings",
+    "privacySettings",
+    "telemetry"
+  ]);
+  const ALLOWED_TELEMETRY_KEYS = new Set([
+    "totalProgramsExecuted", "successfulPrograms", "failedPrograms",
+    "totalPracticeSeconds", "perLanguageTotalRuns", "perLanguageSuccessfulRuns",
+    "activeDatesIso", "quizAttemptsCount", "quizScoreSumPercent",
+    "solvedPracticeIds", "bugHunterSolvedIds", "outputMasterSolvedIds", "recentActivity"
+  ]);
+
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+  }
+
+  function hasDangerousKeyDeep(obj, depth = 0) {
+    if (depth > 8 || !obj || typeof obj !== "object") return false;
+    if (Array.isArray(obj)) {
+      return obj.some(item => hasDangerousKeyDeep(item, depth + 1));
+    }
+    const keys = Object.keys(obj);
+    for (const k of keys) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return true;
+      if (hasDangerousKeyDeep(obj[k], depth + 1)) return true;
+    }
+    return false;
+  }
+
+  function validateStringArray(val, maxItems, maxItemLen = 160) {
+    if (!Array.isArray(val) || val.length > maxItems) return null;
+    const out = [];
+    for (const item of val) {
+      if (typeof item !== "string" || item.length > maxItemLen) return null;
+      out.push(item);
+    }
+    return out;
+  }
+
+  function validateNumOrStrArray(val, maxItems) {
+    if (!Array.isArray(val) || val.length > maxItems) return null;
+    const out = [];
+    for (const item of val) {
+      if (typeof item === "number" && Number.isFinite(item) && item >= 0) out.push(item);
+      else if (typeof item === "string" && item.length <= 40) out.push(item);
+      else return null;
+    }
+    return out;
+  }
+
+  function validateNonNegNumMap(val, maxEntries) {
+    if (!isPlainObject(val)) return null;
+    const keys = Object.keys(val);
+    if (keys.length > maxEntries) return null;
+    const out = {};
+    for (const k of keys) {
+      if (k.length > 80 || k === "__proto__" || k === "constructor" || k === "prototype") return null;
+      const n = val[k];
+      if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return null;
+      out[k] = n;
+    }
+    return out;
+  }
+
+  function validateTelemetryPayload(val) {
+    if (!isPlainObject(val)) return null;
+    const out = {};
+    for (const key of Object.keys(val)) {
+      if (!ALLOWED_TELEMETRY_KEYS.has(key)) return { error: `Unexpected telemetry field: ${key}` };
+      const v = val[key];
+      if (["totalProgramsExecuted", "successfulPrograms", "failedPrograms", "totalPracticeSeconds", "quizAttemptsCount", "quizScoreSumPercent"].includes(key)) {
+        if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return { error: `Invalid numeric telemetry field: ${key}` };
+        out[key] = Math.floor(v);
+      } else if (key === "perLanguageTotalRuns" || key === "perLanguageSuccessfulRuns") {
+        const map = validateNonNegNumMap(v, 40);
+        if (!map) return { error: `Invalid map telemetry field: ${key}` };
+        out[key] = map;
+      } else if (key === "activeDatesIso") {
+        const arr = validateStringArray(v, 1095, 20);
+        if (!arr) return { error: "Invalid telemetry.activeDatesIso list." };
+        out[key] = arr;
+      } else if (key === "solvedPracticeIds" || key === "bugHunterSolvedIds" || key === "outputMasterSolvedIds") {
+        const arr = validateStringArray(v, 1200, 120);
+        if (!arr) return { error: `Invalid telemetry.${key} list.` };
+        out[key] = arr;
+      } else if (key === "recentActivity") {
+        if (!Array.isArray(v) || v.length > MAX_RECENT_ITEMS || !v.every(isPlainObject)) {
+          return { error: "Invalid telemetry.recentActivity entries." };
+        }
+        out[key] = v;
+      }
+    }
+    return { data: out };
+  }
+
+  function validateBackupEnvelope(parsed) {
+    if (!isPlainObject(parsed)) {
+      return { ok: false, message: "Rejected: Backup must be a JSON object." };
+    }
+    let serializedLen = 0;
+    try {
+      serializedLen = JSON.stringify(parsed).length;
+    } catch (_) {
+      return { ok: false, message: "Rejected: Backup could not be serialized safely." };
+    }
+    if (serializedLen > MAX_BACKUP_JSON_CHARS) {
+      return { ok: false, message: "Rejected: Backup exceeds maximum allowed size (2 MB)." };
+    }
+    for (const k of Object.keys(parsed)) {
+      if (!BACKUP_ENVELOPE_KEYS.has(k)) {
+        return { ok: false, message: `Rejected: Unexpected envelope field "${k}".` };
+      }
+    }
+    if (parsed.format !== "pbrain-backup-v1" || typeof parsed.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(parsed.sha256)) {
+      return { ok: false, message: "Rejected: Invalid pbrain-backup-v1 envelope." };
+    }
+    const incoming = parsed.payload;
+    if (!isPlainObject(incoming)) {
+      return { ok: false, message: "Rejected: Backup payload must be a plain object." };
+    }
+    if (hasDangerousKeyDeep(incoming)) {
+      return { ok: false, message: "Rejected: Backup contains forbidden prototype keys." };
+    }
+
+    const sanitized = {};
+    for (const key of Object.keys(incoming)) {
+      if (BACKUP_FORBIDDEN_KEYS.has(key)) {
+        return { ok: false, message: `Rejected: Backup may not modify protected auth/security field "${key}".` };
+      }
+      if (!BACKUP_ALLOWED_FIELDS.has(key)) {
+        return { ok: false, message: `Rejected: Unexpected backup field "${key}".` };
+      }
+      const val = incoming[key];
+      if (Object.prototype.hasOwnProperty.call(BACKUP_STRING_LIMITS, key)) {
+        if (typeof val !== "string" || val.length > BACKUP_STRING_LIMITS[key]) {
+          return { ok: false, message: `Rejected: Invalid value for "${key}".` };
+        }
+        sanitized[key] = val;
+      } else if (key === "themeMode") {
+        if (val !== "system" && val !== "light" && val !== "dark") {
+          return { ok: false, message: 'Rejected: Invalid "themeMode" value.' };
+        }
+        sanitized[key] = val;
+      } else if (key === "avatarDataUrl") {
+        if (val === null) {
+          sanitized[key] = null;
+        } else {
+          const safeAv = sanitizeAvatarDataUrl(val);
+          if (!safeAv) return { ok: false, message: "Rejected: Invalid or unsafe avatarDataUrl in backup." };
+          sanitized[key] = safeAv;
+        }
+      } else if (BACKUP_BOOL_FIELDS.has(key)) {
+        if (typeof val !== "boolean") return { ok: false, message: `Rejected: "${key}" must be boolean.` };
+        sanitized[key] = val;
+      } else if (key === "cyberBestQuizPct") {
+        if (typeof val !== "number" || !Number.isFinite(val) || val < 0 || val > 100) {
+          return { ok: false, message: 'Rejected: Invalid "cyberBestQuizPct" range.' };
+        }
+        sanitized[key] = Math.round(val);
+      } else if (key === "quizScore") {
+        if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
+          return { ok: false, message: 'Rejected: Invalid "quizScore".' };
+        }
+        sanitized[key] = Math.floor(val);
+      } else if (Object.prototype.hasOwnProperty.call(BACKUP_STRING_ARRAY_LIMITS, key)) {
+        const arr = validateStringArray(val, BACKUP_STRING_ARRAY_LIMITS[key], 180);
+        if (!arr) return { ok: false, message: `Rejected: Invalid list format for "${key}".` };
+        sanitized[key] = arr;
+      } else if (key === "solvedDsaNumbers") {
+        const arr = validateNumOrStrArray(val, 600);
+        if (!arr) return { ok: false, message: 'Rejected: Invalid "solvedDsaNumbers" list.' };
+        sanitized[key] = arr;
+      } else if (Object.prototype.hasOwnProperty.call(BACKUP_OBJ_ARRAY_LIMITS, key)) {
+        if (!Array.isArray(val) || val.length > BACKUP_OBJ_ARRAY_LIMITS[key] || !val.every(isPlainObject)) {
+          return { ok: false, message: `Rejected: Invalid entries in "${key}".` };
+        }
+        sanitized[key] = val;
+      } else if (key === "lastOpenedLessonByTrack") {
+        if (!isPlainObject(val) || Object.keys(val).length > 60) {
+          return { ok: false, message: 'Rejected: Invalid "lastOpenedLessonByTrack" map.' };
+        }
+        for (const tk of Object.keys(val)) {
+          const tv = val[tk];
+          if (typeof tv !== "string" && !isPlainObject(tv) && typeof tv !== "number") {
+            return { ok: false, message: 'Rejected: Invalid entry in "lastOpenedLessonByTrack".' };
+          }
+        }
+        sanitized[key] = val;
+      } else if (key === "quizScoresByKey") {
+        if (!isPlainObject(val) || Object.keys(val).length > 250 || !Object.values(val).every(isPlainObject)) {
+          return { ok: false, message: 'Rejected: Invalid "quizScoresByKey" map.' };
+        }
+        sanitized[key] = val;
+      } else if (key === "deletedSavedItemIds") {
+        const map = validateNonNegNumMap(val, 250);
+        if (!map) return { ok: false, message: 'Rejected: Invalid "deletedSavedItemIds" map.' };
+        sanitized[key] = map;
+      } else if (key === "accountSettings") {
+        if (!isPlainObject(val)) return { ok: false, message: 'Rejected: Invalid "accountSettings".' };
+        const cleanAcc = {};
+        for (const ak of Object.keys(val)) {
+          if (ak !== "autoSaveCodeHistory" && ak !== "dailyPracticeReminders") {
+            return { ok: false, message: `Rejected: Unexpected accountSettings field "${ak}".` };
+          }
+          if (typeof val[ak] !== "boolean") return { ok: false, message: `Rejected: "${ak}" must be boolean.` };
+          cleanAcc[ak] = val[ak];
+        }
+        sanitized[key] = cleanAcc;
+      } else if (key === "privacySettings") {
+        if (!isPlainObject(val)) return { ok: false, message: 'Rejected: Invalid "privacySettings".' };
+        const cleanPriv = {};
+        for (const pk of Object.keys(val)) {
+          if (pk === "securityPinEnabled" || pk === "securityPinHash") {
+            return { ok: false, message: `Rejected: Backup may not modify protected security field "${pk}".` };
+          }
+          if (pk !== "hideEmailInHeader" && pk !== "privateActivityMode" && pk !== "telemetryEnabled") {
+            return { ok: false, message: `Rejected: Unexpected privacySettings field "${pk}".` };
+          }
+          if (typeof val[pk] !== "boolean") return { ok: false, message: `Rejected: "${pk}" must be boolean.` };
+          cleanPriv[pk] = val[pk];
+        }
+        sanitized[key] = cleanPriv;
+      } else if (key === "telemetry") {
+        const tRes = validateTelemetryPayload(val);
+        if (!tRes || tRes.error) return { ok: false, message: `Rejected: ${tRes ? tRes.error : "Invalid telemetry."}` };
+        sanitized[key] = tRes.data;
+      }
+    }
+
+    return { ok: true, sanitized };
+  }
+
+  // SHA-256 Verified Export Envelope & Sync Bundle (strictly excludes auth identity & security PIN fields)
   function buildPortablePayload() {
     ensureStateShape();
-    const safePrivacy = {
-      hideEmailInHeader: !!appState.privacySettings.hideEmailInHeader,
-      privateActivityMode: !!appState.privacySettings.privateActivityMode,
-      telemetryEnabled: !!appState.privacySettings.telemetryEnabled
-    };
-    return {
-      ...appState,
-      historyStack: [],
-      privacySettings: safePrivacy
-    };
+    const out = {};
+    for (const key of BACKUP_ALLOWED_FIELDS) {
+      if (key === "privacySettings") {
+        out.privacySettings = {
+          hideEmailInHeader: !!appState.privacySettings.hideEmailInHeader,
+          privateActivityMode: !!appState.privacySettings.privateActivityMode,
+          telemetryEnabled: !!appState.privacySettings.telemetryEnabled
+        };
+      } else if (key === "accountSettings") {
+        out.accountSettings = {
+          autoSaveCodeHistory: appState.accountSettings.autoSaveCodeHistory !== false,
+          dailyPracticeReminders: appState.accountSettings.dailyPracticeReminders !== false
+        };
+      } else if (key === "avatarDataUrl") {
+        out.avatarDataUrl = sanitizeAvatarDataUrl(appState.avatarDataUrl) || null;
+      } else if (Object.prototype.hasOwnProperty.call(appState, key) && appState[key] !== undefined) {
+        out[key] = appState[key];
+      }
+    }
+    return out;
   }
 
   async function buildSignedBackupEnvelope() {
@@ -1528,19 +1908,59 @@ const PBrainProfile = (() => {
   }
 
   async function applyVerifiedEnvelope(parsed) {
-    if (!parsed || parsed.format !== "pbrain-backup-v1" || !parsed.payload || !parsed.sha256) {
-      return { ok: false, message: "Rejected: Invalid pbrain-backup-v1 envelope." };
+    const validation = validateBackupEnvelope(parsed);
+    if (!validation.ok) {
+      return validation;
     }
     const computed = await computeSha256(JSON.stringify(parsed.payload));
-    if (computed !== parsed.sha256) {
+    if (computed !== parsed.sha256.toLowerCase()) {
       return { ok: false, message: "Rejected: SHA-256 checksum mismatch! Payload may be corrupted." };
     }
-    const incoming = parsed.payload;
+    const safe = validation.sanitized;
+
+    // Preserve live authentication identity and security PIN state — backups can never overwrite these.
+    const preservedAuth = {
+      currentPage: appState.currentPage,
+      isLoggedIn: appState.isLoggedIn === true,
+      firebaseUid: appState.firebaseUid || null,
+      sessionAuthVersion: appState.sessionAuthVersion,
+      localMigratedAt: appState.localMigratedAt || null,
+      resetEpochMillis: appState.resetEpochMillis || 0,
+      localUpdatedAt: Date.now()
+    };
     const prevPin = {
       securityPinEnabled: !!appState.privacySettings.securityPinEnabled,
       securityPinHash: appState.privacySettings.securityPinHash || ""
     };
-    Object.assign(appState, defaultAppState, incoming, { historyStack: [] });
+
+    for (const key of BACKUP_ALLOWED_FIELDS) {
+      if (!Object.prototype.hasOwnProperty.call(safe, key)) continue;
+      if (key === "privacySettings") {
+        appState.privacySettings = {
+          hideEmailInHeader: !!safe.privacySettings.hideEmailInHeader,
+          privateActivityMode: !!safe.privacySettings.privateActivityMode,
+          telemetryEnabled: safe.privacySettings.telemetryEnabled !== false,
+          securityPinEnabled: prevPin.securityPinEnabled,
+          securityPinHash: prevPin.securityPinHash
+        };
+      } else if (key === "accountSettings") {
+        appState.accountSettings = {
+          autoSaveCodeHistory: safe.accountSettings.autoSaveCodeHistory !== false,
+          dailyPracticeReminders: safe.accountSettings.dailyPracticeReminders !== false
+        };
+      } else {
+        appState[key] = safe[key];
+      }
+    }
+
+    appState.historyStack = [];
+    appState.currentPage = preservedAuth.currentPage;
+    appState.isLoggedIn = preservedAuth.isLoggedIn;
+    appState.firebaseUid = preservedAuth.firebaseUid;
+    appState.sessionAuthVersion = preservedAuth.sessionAuthVersion;
+    appState.localMigratedAt = preservedAuth.localMigratedAt;
+    appState.resetEpochMillis = preservedAuth.resetEpochMillis;
+    appState.localUpdatedAt = preservedAuth.localUpdatedAt;
     ensureStateShape();
     appState.privacySettings.securityPinEnabled = prevPin.securityPinEnabled;
     appState.privacySettings.securityPinHash = prevPin.securityPinHash;
@@ -2047,7 +2467,10 @@ const PBrainProfile = (() => {
     applyVerifiedEnvelope,
     buildPlaintextSummary,
     hashPin,
-    maskEmailForPrivacy
+    maskEmailForPrivacy,
+    // Security helpers exposed for reuse & automated verification
+    sanitizeAvatarDataUrl,
+    validateBackupEnvelope
   };
 })();
 

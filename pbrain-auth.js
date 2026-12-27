@@ -266,24 +266,39 @@ const PBrainAuth = (() => {
     }
   }
 
+  function sanitizeAvatarUrl(raw) {
+    if (typeof PBrainProfile !== "undefined" && typeof PBrainProfile.sanitizeAvatarDataUrl === "function") {
+      return PBrainProfile.sanitizeAvatarDataUrl(raw);
+    }
+    if (typeof raw !== "string") return null;
+    const val = raw.trim();
+    if (!val || val.length > 220000) return null;
+    return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val) ? val : null;
+  }
+
+  function filterValidSavedItems(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(it => it && typeof it === "object" && !Array.isArray(it) && typeof it.id === "string" && it.id.length <= 80);
+  }
+
   async function restorePreMigrationBackup(indexOrTimestamp) {
     const backups = listPreMigrationBackups();
     const chosen = typeof indexOrTimestamp === "number" && indexOrTimestamp < backups.length
       ? backups[indexOrTimestamp]
       : backups.find(b => Number(b.timestampMillis) === Number(indexOrTimestamp));
-    if (!chosen || !chosen.payload || typeof appState === "undefined") {
+    if (!chosen || !chosen.payload || typeof chosen.payload !== "object" || Array.isArray(chosen.payload) || typeof appState === "undefined") {
       return { ok: false, message: "Selected pre-migration backup was not found." };
     }
     createTimestampedPreMigrationBackup(currentUser ? currentUser.uid : "restore_safety");
     mergeProgressObjects(appState, chosen.payload, true);
     if (Array.isArray(chosen.payload.savedHtmlPages)) {
-      appState.savedHtmlPages = mergeSavedItemArray(appState.savedHtmlPages, chosen.payload.savedHtmlPages, appState.deletedSavedItemIds, "id");
+      appState.savedHtmlPages = mergeSavedItemArray(appState.savedHtmlPages, filterValidSavedItems(chosen.payload.savedHtmlPages), appState.deletedSavedItemIds, "id");
     }
     if (Array.isArray(chosen.payload.savedSandboxScripts)) {
-      appState.savedSandboxScripts = mergeSavedItemArray(appState.savedSandboxScripts, chosen.payload.savedSandboxScripts, appState.deletedSavedItemIds, "id");
+      appState.savedSandboxScripts = mergeSavedItemArray(appState.savedSandboxScripts, filterValidSavedItems(chosen.payload.savedSandboxScripts), appState.deletedSavedItemIds, "id");
     }
     if (Array.isArray(chosen.payload.cyberStudyNotes)) {
-      appState.cyberStudyNotes = mergeSavedItemArray(appState.cyberStudyNotes, chosen.payload.cyberStudyNotes, appState.deletedSavedItemIds, "id");
+      appState.cyberStudyNotes = mergeSavedItemArray(appState.cyberStudyNotes, filterValidSavedItems(chosen.payload.cyberStudyNotes), appState.deletedSavedItemIds, "id");
     }
     if (currentUser) saveUidLocalSnapshot(currentUser.uid);
     if (typeof saveAppState === "function") saveAppState();
@@ -335,12 +350,13 @@ const PBrainAuth = (() => {
       const chosen = snap || fallbackEmailSnap;
       if (!chosen) return false;
       if (chosen.userId && chosen.userId !== "PB-6BB7-24D5") appState.userId = chosen.userId;
-      if (chosen.avatarDataUrl) appState.avatarDataUrl = chosen.avatarDataUrl;
-      if (chosen.college) appState.college = chosen.college;
-      if (chosen.degree) appState.degree = chosen.degree;
-      if (chosen.targetRole) appState.targetRole = chosen.targetRole;
-      if (chosen.bio) appState.bio = chosen.bio;
-      if (chosen.learningGoal) appState.learningGoal = chosen.learningGoal;
+      const safeChosenAvatar = sanitizeAvatarUrl(chosen.avatarDataUrl);
+      if (safeChosenAvatar) appState.avatarDataUrl = safeChosenAvatar;
+      if (chosen.college && typeof chosen.college === "string") appState.college = chosen.college.slice(0, 160);
+      if (chosen.degree && typeof chosen.degree === "string") appState.degree = chosen.degree.slice(0, 120);
+      if (chosen.targetRole && typeof chosen.targetRole === "string") appState.targetRole = chosen.targetRole.slice(0, 120);
+      if (chosen.bio && typeof chosen.bio === "string") appState.bio = chosen.bio.slice(0, 500);
+      if (chosen.learningGoal && typeof chosen.learningGoal === "string") appState.learningGoal = chosen.learningGoal.slice(0, 300);
       return true;
     } catch (_) {
       return false;
@@ -653,7 +669,8 @@ const PBrainAuth = (() => {
       appState.cKannadaMode = u.cKannadaMode;
     }
     if (!appState.avatarDataUrl && u.avatarDataUrl) {
-      appState.avatarDataUrl = u.avatarDataUrl;
+      const safeCloudAvatar = sanitizeAvatarUrl(u.avatarDataUrl);
+      if (safeCloudAvatar) appState.avatarDataUrl = safeCloudAvatar;
     }
     if (u.accountSettings) {
       appState.accountSettings = { ...u.accountSettings, ...(appState.accountSettings || {}) };

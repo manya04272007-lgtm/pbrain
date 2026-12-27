@@ -53,6 +53,7 @@ service cloud.firestore {
         && data.studentEmail is string
         && data.studentEmail.size() >= 3
         && data.studentEmail.size() <= 160
+        && (!('email' in request.auth.token) || data.studentEmail == request.auth.token.email)
         && (!('userId' in data) || (data.userId is string && data.userId.size() <= 32))
         && (!('college' in data) || (data.college is string && data.college.size() <= 160))
         && (!('degree' in data) || (data.degree is string && data.degree.size() <= 120))
@@ -64,7 +65,11 @@ service cloud.firestore {
         && (!('themeMode' in data) || data.themeMode in ['system', 'light', 'dark'])
         && (!('darkMode' in data) || data.darkMode is bool)
         && (!('cKannadaMode' in data) || data.cKannadaMode is bool)
-        && (!('avatarDataUrl' in data) || data.avatarDataUrl == null || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 220000))
+        && (!('avatarDataUrl' in data) || data.avatarDataUrl == null || (
+          data.avatarDataUrl is string
+          && data.avatarDataUrl.size() <= 220000
+          && data.avatarDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        ))
         && (!('accountSettings' in data) || isValidAccountSettings(data.accountSettings))
         && (!('privacySettings' in data) || isValidPrivacySettings(data.privacySettings))
         && (!('localMigratedAt' in data) || isNonNegInt(data.localMigratedAt))

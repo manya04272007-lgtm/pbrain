@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ce.judge0.com https://extra-ce.judge0.com https://wandbox.org https://api.codapi.org https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.run.app; worker-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>PBrain — Learn • Code • Practice • Grow</title>
   <link rel="icon" type="image/png" href="./pbrain-logo.png" />
   <link rel="stylesheet" href="./pbrain.css" />
@@ -607,14 +608,11 @@
               </div>
               <div id="compilerPresetGuideCard" style="display:none;"></div>
               <div class="sample-box" id="compilerSettingsPanel" style="display:none;flex-direction:column;gap:8px;">
-                <div style="font-weight:800;font-size:0.8rem;">Optional Custom Compiler Endpoint / API Keys (Saved Locally)</div>
-                <input class="search-input" id="cfgJudgeUrl" placeholder="Custom Judge0 URL (blank = https://ce.judge0.com)" />
-                <div class="grid-2">
-                  <input class="search-input" id="cfgRapidKey" type="password" placeholder="Optional X-RapidAPI-Key (if using RapidAPI Judge0)" />
-                  <input class="search-input" id="cfgCodapiKey" type="password" placeholder="Optional Codapi Key" />
-                </div>
+                <div style="font-weight:800;font-size:0.8rem;">Approved HTTPS Compiler Endpoint</div>
+                <input class="search-input" id="cfgJudgeUrl" type="url" placeholder="https://ce.judge0.com (approved HTTPS hosts only)" />
+                <div class="section-sub">For security, PBrain never stores RapidAPI or Codapi keys in browser storage. Use keyless public endpoints (ce.judge0.com / extra-ce.judge0.com) or configure an authenticated server-side proxy via <code>window.PBRAIN_COMPILER_PROXY_URL</code> in <code>pbrain-config.js</code>.</div>
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                  <button class="btn btn-primary" id="cfgSaveCompilerBtn" type="button">Save API Config</button>
+                  <button class="btn btn-primary" id="cfgSaveCompilerBtn" type="button">Save Endpoint</button>
                   <span class="section-sub" id="compilerSettingsMsg"></span>
                 </div>
               </div>
@@ -1614,9 +1612,9 @@
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
   <script src="./pbrain-config.js"></script>
   <script src="./pbrain-auth.js"></script>
   <script src="./pbrain-data-loader.js"></script>

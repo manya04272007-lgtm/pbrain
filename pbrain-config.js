@@ -19,3 +19,11 @@ window.PBRAIN_FIREBASE_CONFIG = window.PBRAIN_FIREBASE_CONFIG || {
 
 // Deployed Cloudflare Worker URL (e.g. "https://pbrain-ai-proxy.<your-subdomain>.workers.dev")
 window.PBRAIN_AI_ENDPOINT = window.PBRAIN_AI_ENDPOINT || "";
+
+// Optional exact HTTPS origins allowlisted for AI proxy requests (empty by default).
+// Never include wildcard origins or arbitrary user-controlled hosts.
+window.PBRAIN_ALLOWED_AI_ORIGINS = window.PBRAIN_ALLOWED_AI_ORIGINS || [];
+
+// Optional HTTPS server-side compiler proxy URL (never store provider API keys in the browser).
+window.PBRAIN_COMPILER_PROXY_URL = window.PBRAIN_COMPILER_PROXY_URL || "";
+

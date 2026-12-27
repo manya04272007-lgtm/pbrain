@@ -517,6 +517,8 @@ cat("Lattice 3D plot rendered\\n")`,
       if (typeof document === "undefined") { resolve(null); return; }
       const s = document.createElement("script");
       s.src = "https://cdn.plot.ly/plotly-2.35.2.min.js";
+      s.integrity = "sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7";
+      s.crossOrigin = "anonymous";
       s.async = true;
       const done = () => resolve(typeof window.Plotly !== "undefined" ? window.Plotly : null);
       s.onload = done;
@@ -694,19 +696,58 @@ cat("Lattice 3D plot rendered\\n")`,
   }
 
   // ============================================================================
-  // Download Helper & Fullscreen Plot Viewer Modal (MatplotlibPlotViewer parity)
+  // Safe Plot URL Validator, Blob Download & Fullscreen Plot Viewer Modal
   // ============================================================================
+  function isSafePlotDataUrl(dataUrl, kind) {
+    if (typeof dataUrl !== "string") return false;
+    const val = dataUrl.trim();
+    if (!val || val.length > 6 * 1024 * 1024) return false;
+    if (kind === "pdf") {
+      return /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(val);
+    }
+    if (kind === "svg") {
+      return /^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(val);
+    }
+    if (kind === "png" || kind === "jpeg") {
+      return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(val);
+    }
+    return /^data:(image\/(png|jpeg|svg\+xml)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(val);
+  }
+
+  function dataUrlToBlob(safeDataUrl) {
+    const commaIdx = safeDataUrl.indexOf(",");
+    if (commaIdx < 0) return null;
+    const meta = safeDataUrl.slice(5, commaIdx);
+    const mime = meta.split(";")[0] || "application/octet-stream";
+    const b64 = safeDataUrl.slice(commaIdx + 1);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
   function downloadPlot(plot) {
-    if (!plot || !plot.dataUrl) return;
-    const ext = plot.kind === "svg" ? "svg" : (plot.kind === "pdf" ? "pdf" : "png");
+    if (!plot || !isSafePlotDataUrl(plot.dataUrl, plot.kind)) return;
+    const ext = plot.kind === "svg" ? "svg" : (plot.kind === "pdf" ? "pdf" : (plot.kind === "jpeg" ? "jpg" : "png"));
     const safeTitle = String(plot.title || `pbrain_figure_${plot.index || 1}`)
       .toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_|_$/g, "") || "pbrain_plot";
-    const a = document.createElement("a");
-    a.href = plot.dataUrl;
-    a.download = `${safeTitle}.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    let objectUrl = "";
+    try {
+      const blob = dataUrlToBlob(plot.dataUrl.trim());
+      if (!blob || typeof URL === "undefined" || !URL.createObjectURL) return;
+      objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `${safeTitle}.${ext}`;
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      if (objectUrl) {
+        setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch (_) {} }, 1500);
+      }
+    }
   }
 
   function ensureModalWired() {
@@ -748,13 +789,40 @@ cat("Lattice 3D plot rendered\\n")`,
 
     if (stage) {
       stage.className = `pv-stage bg-${modalState.bgMode}`;
-      const gridOverlay = modalState.showGrid ? `<div class="pv-grid-overlay"></div>` : "";
-      if (plot.kind === "pdf") {
-        stage.innerHTML = `<embed src="${plot.dataUrl}" type="application/pdf" class="pv-pdf-embed" style="transform:scale(${modalState.zoom});" />${gridOverlay}`;
+      stage.textContent = "";
+      if (!isSafePlotDataUrl(plot.dataUrl, plot.kind)) {
+        const msg = document.createElement("div");
+        msg.className = "section-sub";
+        msg.textContent = "Preview blocked: invalid or unsafe figure payload.";
+        stage.appendChild(msg);
+      } else if (plot.kind === "pdf") {
+        // Never render untrusted compiler PDF output via <embed>/<object>; offer safe download instead.
+        const box = document.createElement("div");
+        box.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;";
+        const label = document.createElement("div");
+        label.style.cssText = "font-weight:800;font-size:0.95rem;";
+        label.textContent = `Vector PDF Figure Ready (~${plot.sizeKb || 1} KB)`;
+        const note = document.createElement("div");
+        note.className = "section-sub";
+        note.textContent = "For security, compiler-generated PDFs are downloaded rather than embedded inline.";
+        const dl = document.createElement("button");
+        dl.type = "button";
+        dl.className = "btn btn-emerald";
+        dl.textContent = "⬇ Download Vector PDF";
+        dl.addEventListener("click", () => downloadPlot(plot));
+        box.appendChild(label);
+        box.appendChild(note);
+        box.appendChild(dl);
+        stage.appendChild(box);
       } else {
-        stage.innerHTML = `<img id="pvModalImg" src="${plot.dataUrl}" alt="${escHtml(plot.title)}" class="pv-modal-img" style="transform:scale(${modalState.zoom}) rotate(${modalState.rotation}deg);" />${gridOverlay}`;
-        const img = document.getElementById("pvModalImg");
-        if (img && coordEl) {
+        const img = document.createElement("img");
+        img.id = "pvModalImg";
+        img.src = plot.dataUrl.trim();
+        img.alt = String(plot.title || `Figure ${modalState.activeIndex + 1}`);
+        img.className = "pv-modal-img";
+        img.style.transform = `scale(${modalState.zoom}) rotate(${modalState.rotation}deg)`;
+        stage.appendChild(img);
+        if (coordEl) {
           img.addEventListener("click", (ev) => {
             const rect = img.getBoundingClientRect();
             const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
@@ -764,6 +832,11 @@ cat("Lattice 3D plot rendered\\n")`,
             coordEl.textContent = `Inspector: (${px}, ${py}) px • norm (${(nx * 100).toFixed(1)}%, ${(ny * 100).toFixed(1)}%)`;
           });
         }
+      }
+      if (modalState.showGrid) {
+        const grid = document.createElement("div");
+        grid.className = "pv-grid-overlay";
+        stage.appendChild(grid);
       }
     }
     const dlBtn = document.getElementById("pvDownloadBtn");
@@ -835,12 +908,15 @@ cat("Lattice 3D plot rendered\\n")`,
         </div>
 
         <div class="visual-stage bg-${viewPrefs.canvasTheme}">
-          ${active.kind === "pdf"
-            ? `<div style="display:flex;flex-direction:column;gap:8px;width:100%;">
-                 <embed src="${active.dataUrl}" type="application/pdf" class="visual-pdf-embed" style="${widthStyle}" />
-                 <div class="section-sub">Rendered via headless R PDF fallback. Use Download for vector PDF copy.</div>
-               </div>`
-            : `<img src="${active.dataUrl}" alt="${escHtml(active.title)}" class="visual-plot-img" style="${widthStyle}" data-viz-action="fullscreen-plot" title="Click for Fullscreen & Pixel Inspector" />`
+          ${!isSafePlotDataUrl(active.dataUrl, active.kind)
+            ? `<div class="section-sub" style="padding:16px;">Preview blocked: invalid or unsafe figure payload.</div>`
+            : active.kind === "pdf"
+              ? `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:20px;text-align:center;">
+                   <div style="font-weight:800;font-size:0.9rem;">Vector PDF Figure Ready (~${active.sizeKb || 1} KB)</div>
+                   <div class="section-sub">Rendered via headless R PDF fallback. For security, PDFs are downloaded safely instead of embedded inline.</div>
+                   <button class="btn btn-emerald" data-viz-action="download-plot" type="button">⬇ Download Vector PDF</button>
+                 </div>`
+              : `<img src="${escHtml(active.dataUrl.trim())}" alt="${escHtml(active.title)}" class="visual-plot-img" style="${widthStyle}" data-viz-action="fullscreen-plot" title="Click for Fullscreen & Pixel Inspector" />`
           }
         </div>
       </div>
@@ -1041,6 +1117,7 @@ cat("Lattice 3D plot rendered\\n")`,
     openPlotModal,
     closePlotModal,
     downloadPlot,
+    isSafePlotDataUrl,
     renderPlotlyFallbackSvg,
     setModalFig(idx) {
       modalState.activeIndex = Math.max(0, Math.min(modalState.plots.length - 1, idx));
