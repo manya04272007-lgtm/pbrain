@@ -702,16 +702,13 @@ cat("Lattice 3D plot rendered\\n")`,
     if (typeof dataUrl !== "string") return false;
     const val = dataUrl.trim();
     if (!val || val.length > 6 * 1024 * 1024) return false;
-    if (kind === "pdf") {
-      return /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(val);
-    }
     if (kind === "svg") {
       return /^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(val);
     }
     if (kind === "png" || kind === "jpeg") {
       return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(val);
     }
-    return /^data:(image\/(png|jpeg|svg\+xml)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(val);
+    return /^data:image\/(png|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(val);
   }
 
   function dataUrlToBlob(safeDataUrl) {
@@ -728,7 +725,7 @@ cat("Lattice 3D plot rendered\\n")`,
 
   function downloadPlot(plot) {
     if (!plot || !isSafePlotDataUrl(plot.dataUrl, plot.kind)) return;
-    const ext = plot.kind === "svg" ? "svg" : (plot.kind === "pdf" ? "pdf" : (plot.kind === "jpeg" ? "jpg" : "png"));
+    const ext = plot.kind === "svg" ? "svg" : (plot.kind === "jpeg" ? "jpg" : "png");
     const safeTitle = String(plot.title || `pbrain_figure_${plot.index || 1}`)
       .toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_|_$/g, "") || "pbrain_plot";
     let objectUrl = "";
@@ -795,25 +792,6 @@ cat("Lattice 3D plot rendered\\n")`,
         msg.className = "section-sub";
         msg.textContent = "Preview blocked: invalid or unsafe figure payload.";
         stage.appendChild(msg);
-      } else if (plot.kind === "pdf") {
-        // Never render untrusted compiler PDF output via <embed>/<object>; offer safe download instead.
-        const box = document.createElement("div");
-        box.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;";
-        const label = document.createElement("div");
-        label.style.cssText = "font-weight:800;font-size:0.95rem;";
-        label.textContent = `Vector PDF Figure Ready (~${plot.sizeKb || 1} KB)`;
-        const note = document.createElement("div");
-        note.className = "section-sub";
-        note.textContent = "For security, compiler-generated PDFs are downloaded rather than embedded inline.";
-        const dl = document.createElement("button");
-        dl.type = "button";
-        dl.className = "btn btn-emerald";
-        dl.textContent = "⬇ Download Vector PDF";
-        dl.addEventListener("click", () => downloadPlot(plot));
-        box.appendChild(label);
-        box.appendChild(note);
-        box.appendChild(dl);
-        stage.appendChild(box);
       } else {
         const img = document.createElement("img");
         img.id = "pvModalImg";
@@ -865,7 +843,7 @@ cat("Lattice 3D plot rendered\\n")`,
   }
 
   // ============================================================================
-  // Unified Visual Output Renderer (PNG / SVG / PDF / Plotly / DataTables / Resize)
+  // Unified Visual Output Renderer (PNG / SVG / JPEG / Plotly / DataTables / Resize)
   // ============================================================================
   const hostRegistry = new WeakMap();
 
@@ -945,20 +923,14 @@ cat("Lattice 3D plot rendered\\n")`,
                   ${validPayload ? `
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                       <button class="practice-tool-pill" data-viz-download="${idx}" type="button">⬇ Download${isMulti ? ` #${idx + 1}` : ""}</button>
-                      ${plot.kind !== "pdf" ? `<button class="practice-tool-pill" data-viz-fullscreen="${idx}" type="button">⤢ Fullscreen</button>` : ""}
+                      <button class="practice-tool-pill" data-viz-fullscreen="${idx}" type="button">⤢ Fullscreen</button>
                     </div>
                   ` : ""}
                 </figcaption>
                 <div class="visual-stage bg-${viewPrefs.canvasTheme} ${viewPrefs.fitWidth ? "is-fit-width" : "is-zoomed"}" data-viz-stage="${idx}">
                   ${!validPayload
                     ? `<div class="visual-diagnostic-banner err" role="alert"><strong>Graph Render Error:</strong> Could not display figure #${idx + 1} (${safeTitle}) because the image payload was invalid or exceeded safe limits.</div>`
-                    : plot.kind === "pdf"
-                      ? `<div class="visual-pdf-fallback">
-                           <div style="font-weight:800;font-size:0.9rem;">Vector PDF Figure Ready (~${plot.sizeKb || 1} KB)</div>
-                           <div class="section-sub">The remote R runtime lacked PNG, SVG, and JPEG libraries, so it generated a vector PDF. For browser security, PDFs cannot be embedded inline here.</div>
-                           <button class="btn btn-emerald" data-viz-download="${idx}" type="button">⬇ Download Vector PDF</button>
-                         </div>`
-                      : `<img src="${escHtml(plot.dataUrl.trim())}" alt="${safeTitle}" class="visual-plot-img" style="${widthStyle}" loading="eager" decoding="async" data-viz-fullscreen="${idx}" data-viz-img-idx="${idx}" title="Graph displayed inline — click for fullscreen &amp; pixel inspector" />`
+                    : `<img src="${escHtml(plot.dataUrl.trim())}" alt="${safeTitle}" class="visual-plot-img" style="${widthStyle}" loading="eager" decoding="async" data-viz-fullscreen="${idx}" data-viz-img-idx="${idx}" title="Graph displayed inline — click for fullscreen &amp; pixel inspector" />`
                   }
                 </div>
               </figure>

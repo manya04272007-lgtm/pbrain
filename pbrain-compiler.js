@@ -33,7 +33,6 @@ const PBrainCompiler = (() => {
   const PLOT_MARKER_PREFIX = "__PBRAIN_PLOT_PNG__:";
   const PLOT_JPEG_MARKER_PREFIX = "__PBRAIN_PLOT_JPEG__:";
   const PLOT_SVG_MARKER_PREFIX = "__PBRAIN_PLOT_SVG__:";
-  const PLOT_PDF_MARKER_PREFIX = "__PBRAIN_PLOT_PDF__:";
   const PLOT_ERROR_MARKER_PREFIX = "__PBRAIN_PLOT_ERR__:";
   const PLOTLY_MARKER_PREFIX = "__PBRAIN_PLOTLY_JSON__:";
   const TABLE_MARKER_PREFIX = "__PBRAIN_TABLE_JSON__:";
@@ -205,7 +204,7 @@ const PBrainCompiler = (() => {
   }
 
   // ============================================================================
-  // SVG / Raster / PDF Output Sanitization Helpers
+  // SVG / Raster Output Sanitization Helpers
   // ============================================================================
   const SAFE_SVG_TAGS = new Set([
     "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
@@ -370,9 +369,6 @@ const PBrainCompiler = (() => {
         return prefixBin.length >= 3 &&
           prefixBin.charCodeAt(0) === 0xFF && prefixBin.charCodeAt(1) === 0xD8 &&
           prefixBin.charCodeAt(2) === 0xFF;
-      }
-      if (kind === "pdf") {
-        return prefixBin.startsWith("%PDF-");
       }
       return false;
     } catch (_) {
@@ -1512,7 +1508,6 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "}",
       ".pb_svg_fallback_seq <- 0L",
       ".pb_jpg_fallback_seq <- 0L",
-      ".pb_pdf_fallback_seq <- 0L",
       ".pb_emit_err <- function(msg) {",
       "  safe <- tryCatch(as.character(msg)[[1L]], error = function(e) 'Graphics error')",
       "  if (!nzchar(trimws(safe))) return(invisible(NULL))",
@@ -1547,16 +1542,8 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    } else { FALSE }",
       "  }, error = function(e) FALSE)",
       "  if (isTRUE(ok_bmp_gs)) return(invisible(TRUE))",
-      "  .pb_pdf_fallback_seq <<- .pb_pdf_fallback_seq + 1L",
-      '  pdf_path <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%dx%d.pdf", .pb_pdf_fallback_seq, as.integer(w_px), as.integer(h_px)))',
-      "  tryCatch({",
-      '    grDevices::pdf(file = pdf_path, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = TRUE, paper = "special")',
-      '    .pb_emit_err("Headless R lacks PNG/SVG/JPEG graphics libraries; fell back to vector PDF export.")',
-      "    invisible(TRUE)",
-      "  }, error = function(e) {",
-      '    .pb_emit_err(paste0("Failed to initialize headless R graphics device: ", conditionMessage(e)))',
-      '    stop(paste0("Failed to initialize headless R graphics device: ", conditionMessage(e)))',
-      "  })",
+      '  .pb_emit_err("Inline graph rendering is unavailable in this R runtime because PNG, SVG, and JPEG graphics libraries are not installed.")',
+      '  stop("Inline graph rendering is unavailable in this R runtime (missing PNG/SVG/JPEG graphics libraries).")',
       "}",
       '.pb_plot_dir <- tempfile("pb_r_plots_")',
       "dir.create(.pb_plot_dir, recursive = TRUE, showWarnings = FALSE)",
@@ -1649,7 +1636,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "})",
       "while (grDevices::dev.cur() > 1L) { try(grDevices::dev.off(), silent = TRUE) }",
       'if ("pbrain:headless_devices" %in% search()) try(detach("pbrain:headless_devices"), silent = TRUE)',
-      '.pb_all_pat <- "\\\\.(png|jpe?g|svg|pdf)$"',
+      '.pb_all_pat <- "\\\\.(png|jpe?g|svg)$"',
       ".pb_internal_files <- list.files(.pb_plot_dir, pattern = .pb_all_pat, full.names = TRUE, ignore.case = TRUE)",
       ".pb_wd_imgs_after <- setdiff(list.files(getwd(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_wd_imgs_before)",
       ".pb_tmp_imgs_after <- setdiff(list.files(tempdir(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_tmp_imgs_before)",
@@ -1709,20 +1696,6 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
       "    flush(stdout())",
       `    cat(sprintf("${PLOT_SVG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
-      "    flush(stdout())",
-      '  } else if (.pb_ext == "pdf" && grepl("^pb_fallback_", basename(.pb_f))) {',
-      "    if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 2000000) next",
-      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
-      "    if (length(.pb_raw) < 16L) next",
-      "    .pb_emitted <- .pb_emitted + 1L",
-      '    .pb_m <- regmatches(basename(.pb_f), regexec("([0-9]+)x([0-9]+)\\\\.pdf$", basename(.pb_f), ignore.case = TRUE))[[1L]]',
-      "    .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
-      "    .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
-      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
-      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
-      "    .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
-      "    flush(stdout())",
-      `    cat(sprintf("${PLOT_PDF_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
       "    flush(stdout())",
       "  }",
       "}",
@@ -1961,36 +1934,6 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
                   sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(safeSvgB64) / 1024))
                 });
               }
-            }
-          }
-        }
-        continue;
-      }
-
-      if (line.startsWith(PLOT_PDF_MARKER_PREFIX)) {
-        if (plots.length < MAX_CAPTURED_PLOTS) {
-          const rest = line.slice(PLOT_PDF_MARKER_PREFIX.length);
-          const p1 = rest.indexOf(":");
-          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
-          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
-          if (p1 >= 0 && p2 > p1 && p3 > p2) {
-            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
-            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
-            const title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim().slice(0, 140) || `R Figure ${idx}`;
-            const pdfB64 = rest.slice(p3 + 1).replace(/[\r\n\s]/g, "");
-            if (isCleanBase64(pdfB64, MAX_PLOT_BINARY_BYTES) && hasExpectedMagicBytes(pdfB64, "pdf")) {
-              plots.push({
-                id: `plot_pdf_${idx}_${pdfB64.length}`,
-                index: idx,
-                kind: "pdf",
-                mimeType: "application/pdf",
-                title,
-                widthPx: parseInt(dims[0], 10) || 960,
-                heightPx: parseInt(dims[1], 10) || 720,
-                pdfBase64: pdfB64,
-                dataUrl: `data:application/pdf;base64,${pdfB64}`,
-                sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(pdfB64) / 1024))
-              });
             }
           }
         }
