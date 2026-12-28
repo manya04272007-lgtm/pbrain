@@ -972,27 +972,129 @@ const PBrainCompiler = (() => {
     };
   }
 
-  async function inflateGzipEpsMarkers(stdout) {
-    const raw = String(stdout || "");
-    if (!raw.includes(PLOT_EPSZ_MARKER_PREFIX)) return raw;
-    const lines = raw.split(/\r?\n/);
-    const out = [];
+  const INTERNAL_MARKER_PREFIXES = [
+    PLOT_EPSZ_MARKER_PREFIX,
+    PLOT_EPS_MARKER_PREFIX,
+    PLOT_MARKER_PREFIX,
+    PLOT_JPEG_MARKER_PREFIX,
+    PLOT_SVG_MARKER_PREFIX,
+    PLOT_ERROR_MARKER_PREFIX,
+    PLOTLY_MARKER_PREFIX,
+    TABLE_MARKER_PREFIX
+  ];
+  const ANY_INTERNAL_MARKER_LINE_RE = /__PBRAIN_(?:PLOT(?:_[A-Z]+)?|PLOTLY(?:_[A-Z]+)?|TABLE(?:_[A-Z]+)?)(?:__)?(?::[^\r\n]*)?/g;
+  const RAW_EPS_BLOCK_RE = /%!PS-Adobe-[\s\S]*?(?:%%EOF\s*|$)/g;
+
+  function startsWithInternalMarker(line) {
+    const trimmed = String(line || "").trimStart();
+    for (let i = 0; i < INTERNAL_MARKER_PREFIXES.length; i++) {
+      if (trimmed.startsWith(INTERNAL_MARKER_PREFIXES[i])) return true;
+    }
+    return false;
+  }
+
+  function isTruncatedInternalMarker(line) {
+    const trimmed = String(line || "").trimStart();
+    return /^__PBRAIN_(?:PLOT|PLOTLY|TABLE)/.test(trimmed) && !startsWithInternalMarker(trimmed);
+  }
+
+  function splitInlineInternalMarkers(rawText) {
+    const raw = String(rawText || "");
+    if (!raw.includes("__PBRAIN_")) return raw;
+    return raw.replace(
+      /([^\r\n])(__PBRAIN_(?:PLOT_EPSZ|PLOT_EPS|PLOT_PNG|PLOT_JPEG|PLOT_SVG|PLOT_ERR|PLOTLY_JSON|TABLE_JSON)__:)/g,
+      "$1\n$2"
+    ).replace(
+      /([^\r\n])(__PBRAIN_(?:PLOT_EPSZ|PLOT_EPS|PLOT_PNG|PLOT_JPEG|PLOT_SVG|PLOT_ERR|PLOTLY_JSON|TABLE_JSON)(?:__)?(?=$|[\r\n]))/g,
+      "$1\n$2"
+    );
+  }
+
+  function extractAndStripInternalMarkers(rawText) {
+    const raw = String(rawText || "");
+    if (!raw.includes("__PBRAIN_") && !raw.includes("%!PS-Adobe-")) {
+      return { cleanText: raw, markers: [] };
+    }
+    const normalized = splitInlineInternalMarkers(raw.replace(RAW_EPS_BLOCK_RE, ""));
+    const lines = normalized.split(/\r?\n/);
+    const cleanLines = [];
+    const markers = [];
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (!line.startsWith(PLOT_EPSZ_MARKER_PREFIX)) {
+      const trimmed = line.trimStart();
+      if (startsWithInternalMarker(trimmed)) {
+        markers.push(trimmed);
+      } else if (isTruncatedInternalMarker(trimmed)) {
+        // Drop truncated internal marker fragments without leaking Base64 or marker tokens.
+        continue;
+      } else if (line.includes("__PBRAIN_")) {
+        const cleaned = line.replace(ANY_INTERNAL_MARKER_LINE_RE, "");
+        if (cleaned.length) cleanLines.push(cleaned);
+      } else {
+        cleanLines.push(line);
+      }
+    }
+    return { cleanText: cleanLines.join("\n"), markers };
+  }
+
+  function stripInternalPlotArtifacts(rawText) {
+    const raw = String(rawText || "");
+    if (!raw) return "";
+    if (!raw.includes("__PBRAIN_") && !raw.includes("%!PS-Adobe-")) return raw;
+    const withoutEps = raw.replace(RAW_EPS_BLOCK_RE, "");
+    const normalized = splitInlineInternalMarkers(withoutEps);
+    const out = [];
+    const lines = normalized.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trimStart();
+      if (startsWithInternalMarker(trimmed) || isTruncatedInternalMarker(trimmed)) continue;
+      if (line.includes("__PBRAIN_")) {
+        const cleaned = line.replace(ANY_INTERNAL_MARKER_LINE_RE, "");
+        if (cleaned.trim()) out.push(cleaned);
+        continue;
+      }
+      out.push(line);
+    }
+    return out.join("\n");
+  }
+
+  async function inflateGzipEpsMarkers(stdout) {
+    const raw = String(stdout || "");
+    if (!raw.includes("__PBRAIN_PLOT_EPSZ")) return raw;
+    const normalized = splitInlineInternalMarkers(raw);
+    const lines = normalized.split(/\r?\n/);
+    const out = [];
+    const seenEpsz = new Set();
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trimStart();
+      if (!trimmed.startsWith(PLOT_EPSZ_MARKER_PREFIX)) {
+        if (/^__PBRAIN_PLOT_EPSZ\b/.test(trimmed)) {
+          out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Could not decode compressed R graph output (marker was truncated or malformed).")}`);
+          continue;
+        }
         out.push(line);
         continue;
       }
-      const rest = line.slice(PLOT_EPSZ_MARKER_PREFIX.length);
+      if (seenEpsz.has(trimmed)) continue;
+      seenEpsz.add(trimmed);
+      const rest = trimmed.slice(PLOT_EPSZ_MARKER_PREFIX.length);
       const p1 = rest.indexOf(":");
       const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
       const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
-      if (p1 < 0 || p2 <= p1 || p3 <= p2) continue;
+      if (p1 < 0 || p2 <= p1 || p3 <= p2) {
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Could not decode compressed R graph output (marker was malformed or truncated).")}`);
+        continue;
+      }
       const metaPrefix = rest.slice(0, p3 + 1);
       const gzB64 = rest.slice(p3 + 1).replace(/[\r\n\s]/g, "");
-      if (!isCleanBase64(gzB64, MAX_EPS_BYTES)) continue;
-      if (typeof DecompressionStream !== "function" || typeof Blob !== "function") {
-        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Browser does not support DecompressionStream('gzip') for compressed R figures.")}`);
+      if (!isCleanBase64(gzB64, MAX_EPS_BYTES)) {
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Could not decode compressed R graph output (invalid or oversized Base64 payload).")}`);
+        continue;
+      }
+      if (typeof DecompressionStream !== "function") {
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Browser does not support DecompressionStream for compressed R figures.")}`);
         continue;
       }
       try {
@@ -1003,9 +1105,9 @@ const PBrainCompiler = (() => {
         const fmt = (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) ? "gzip" : "deflate";
         const ds = new DecompressionStream(fmt);
         const writer = ds.writable.getWriter();
-        writer.write(bytes);
-        writer.close();
-        const decompressed = await new Response(ds.readable).arrayBuffer();
+        const readPromise = new Response(ds.readable).arrayBuffer();
+        const writePromise = writer.write(bytes).then(() => writer.close()).catch(() => {});
+        const [decompressed] = await Promise.all([readPromise, writePromise]);
         if (decompressed.byteLength > 0 && decompressed.byteLength <= MAX_EPS_BYTES) {
           const decBytes = new Uint8Array(decompressed);
           let binStr = "";
@@ -1017,7 +1119,9 @@ const PBrainCompiler = (() => {
           out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Decompressed R vector figure exceeded safe size limit.")}`);
         }
       } catch (err) {
-        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Failed to decompress R vector figure: " + ((err && err.message) || String(err)))}`);
+        const rawMsg = (err && err.message) ? String(err.message) : "invalid compressed stream";
+        const safeMsg = stripInternalPlotArtifacts(rawMsg).slice(0, 180) || "invalid compressed stream";
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Failed to decompress R vector figure: " + safeMsg)}`);
       }
     }
     return out.join("\n");
@@ -2060,6 +2164,13 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   print.pb_gg <- function(x, ...) {
     .pb_gg_state$last_plot <- x
     if (exists(".pb_push_title", mode = "function") && !is.null(x$labels$title)) .pb_push_title(x$labels$title)
+    if (exists(".pb_is_struct_active", mode = "function") && isTRUE(.pb_is_struct_active()) && exists(".pb_gg_to_plotly", mode = "function")) {
+      spec <- tryCatch(.pb_gg_to_plotly(x), error = function(e) NULL)
+      if (!is.null(spec) && length(spec$data) > 0L) {
+        .pb_new_fig(spec$title, "", "", spec$data, spec$layout)
+        return(invisible(x))
+      }
+    }
     op <- par(no.readonly = TRUE)
     on.exit(par(op), add = TRUE)
     par(bg = x$theme$plot_bg, mar = c(4.2, 4.2, 3.2, 1.5))
@@ -2112,6 +2223,504 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
 }
 `;
 
+  // Pure-R Structured Plot-Data Collector -> Browser-Side Plotly JSON
+  // Zero dependency on PNG, SVG, JPEG, X11, Cairo, Ghostscript, jsonlite, or base64enc.
+  const R_STRUCTURED_PLOT_CAPTURE_CODE = `
+.pb_json_esc <- function(s) {
+  s <- as.character(s)
+  if (length(s) == 0L || is.na(s[1L])) return("null")
+  s <- s[1L]
+  s <- gsub("\\\\", "\\\\\\\\", s, fixed = TRUE)
+  s <- gsub('"', '\\\\"', s, fixed = TRUE)
+  s <- gsub("\\r", "\\\\r", s, fixed = TRUE)
+  s <- gsub("\\n", "\\\\n", s, fixed = TRUE)
+  s <- gsub("\\t", "\\\\t", s, fixed = TRUE)
+  s <- gsub("[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f]", "", s, perl = TRUE)
+  paste0('"', s, '"')
+}
+.pb_scalar <- function(v) structure(v, class = "pb_json_scalar")
+.pb_to_json <- function(x) {
+  if (is.null(x)) return("null")
+  if (inherits(x, "pb_json_raw")) return(as.character(x)[1L])
+  if (inherits(x, "pb_json_scalar")) {
+    v <- unclass(x)
+    if (length(v) == 0L || is.na(v[1L])) return("null")
+    v1 <- v[1L]
+    if (is.logical(v1)) return(if (isTRUE(v1)) "true" else "false")
+    if (is.numeric(v1)) return(if (is.finite(v1)) format(round(as.numeric(v1), 6), scientific = FALSE, trim = TRUE) else "null")
+    return(.pb_json_esc(v1))
+  }
+  if (is.matrix(x)) {
+    nr <- nrow(x); nc <- ncol(x)
+    if (nr == 0L) return("[]")
+    rows <- vapply(seq_len(nr), function(ri) {
+      if (nc == 0L) return("[]")
+      .pb_to_json(as.vector(x[ri, ]))
+    }, character(1L))
+    return(paste0("[", paste(rows, collapse = ","), "]"))
+  }
+  if (is.list(x)) {
+    n <- length(x)
+    if (n == 0L) return(if (!is.null(names(x))) "{}" else "[]")
+    nms <- names(x)
+    if (!is.null(nms)) {
+      parts <- vapply(seq_len(n), function(i) {
+        paste0(.pb_json_esc(nms[i]), ":", .pb_to_json(x[[i]]))
+      }, character(1L))
+      return(paste0("{", paste(parts, collapse = ","), "}"))
+    }
+    parts <- vapply(seq_len(n), function(i) .pb_to_json(x[[i]]), character(1L))
+    return(paste0("[", paste(parts, collapse = ","), "]"))
+  }
+  n <- length(x)
+  if (n == 0L) return("[]")
+  if (is.logical(x)) {
+    vals <- vapply(x, function(v) if (is.na(v)) "null" else if (isTRUE(v)) "true" else "false", character(1L))
+    return(paste0("[", paste(vals, collapse = ","), "]"))
+  }
+  if (is.numeric(x) || is.integer(x)) {
+    vals <- vapply(as.numeric(x), function(v) if (is.finite(v)) format(round(v, 6), scientific = FALSE, trim = TRUE) else "null", character(1L))
+    return(paste0("[", paste(vals, collapse = ","), "]"))
+  }
+  vals <- vapply(as.character(x), .pb_json_esc, character(1L))
+  paste0("[", paste(vals, collapse = ","), "]")
+}
+.pb_norm_col <- function(cl, fallback = "#2563EB") {
+  if (is.null(cl) || length(cl) == 0L) return(fallback)
+  out <- vapply(seq_along(cl), function(i) {
+    v <- cl[[i]]
+    if (is.na(v)) return(fallback)
+    if (is.numeric(v) || is.integer(v)) {
+      pal <- tryCatch(grDevices::palette(), error = function(e) c("#0F172A","#DC2626","#16A34A","#2563EB","#0891B2","#C026D3","#CA8A04","#64748B"))
+      idx <- ((as.integer(v) - 1L) %% length(pal)) + 1L
+      v <- pal[idx]
+    }
+    vs <- trimws(as.character(v))
+    if (!nzchar(vs) || identical(tolower(vs), "transparent")) return("rgba(0,0,0,0)")
+    rgba <- tryCatch(as.numeric(grDevices::col2rgb(vs, alpha = TRUE)[, 1L]), error = function(e) NULL)
+    if (is.null(rgba)) return(fallback)
+    if (rgba[4L] >= 254) sprintf("#%02X%02X%02X", as.integer(rgba[1L]), as.integer(rgba[2L]), as.integer(rgba[3L]))
+    else sprintf("rgba(%d,%d,%d,%.3f)", as.integer(rgba[1L]), as.integer(rgba[2L]), as.integer(rgba[3L]), rgba[4L] / 255)
+  }, character(1L))
+  out
+}
+.pb_norm_col1 <- function(cl, fallback = "#2563EB") {
+  if (is.null(cl) || length(cl) == 0L) return(fallback)
+  .pb_norm_col(cl[1L], fallback)[1L]
+}
+.pb_lty_to_dash <- function(lty) {
+  if (is.null(lty) || length(lty) == 0L || is.na(lty[1L])) return("solid")
+  v <- lty[1L]
+  if (is.character(v)) {
+    return(switch(tolower(v), dashed = "dash", dotted = "dot", dotdash = "dashdot", longdash = "longdash", twodash = "longdashdot", "solid"))
+  }
+  switch(as.character(as.integer(v)), "2" = "dash", "3" = "dot", "4" = "dashdot", "5" = "longdash", "6" = "longdashdot", "solid")
+}
+.pb_mk_colorscale <- function(cols) {
+  if (is.null(cols) || length(cols) < 2L) {
+    cols <- c("#2563EB", "#F8FAFC", "#DC2626")
+  }
+  hexes <- .pb_norm_col(cols, "#2563EB")
+  n <- length(hexes)
+  if (n > 17L) {
+    idx <- unique(as.integer(round(seq(1, n, length.out = 17))))
+    hexes <- hexes[idx]
+    n <- length(hexes)
+  }
+  lapply(seq_len(n), function(i) list(.pb_scalar((i - 1) / max(1, n - 1)), .pb_scalar(hexes[i])))
+}
+.pb_figs <- list()
+.pb_fig_active <- 0L
+.pb_in_multipanel <- FALSE
+.pb_fig_bg <- "#FFFFFF"
+.pb_fig_has_grid <- FALSE
+.pb_new_fig <- function(title = "", xlab = "", ylab = "", traces = list(), layout_extra = list(), meta = list()) {
+  if (length(.pb_figs) >= ${MAX_CAPTURED_PLOTLY_CHARTS}L) return(invisible(.pb_fig_active))
+  ttl <- if (!is.null(title) && length(title) > 0L && !is.na(title[1L])) as.character(title[1L]) else ""
+  xl <- if (!is.null(xlab) && length(xlab) > 0L && !is.na(xlab[1L])) as.character(xlab[1L]) else ""
+  yl <- if (!is.null(ylab) && length(ylab) > 0L && !is.na(ylab[1L])) as.character(ylab[1L]) else ""
+  lay <- list(
+    title = list(text = .pb_scalar(ttl)),
+    xaxis = list(title = list(text = .pb_scalar(xl)), showgrid = .pb_scalar(TRUE), gridcolor = .pb_scalar("#E2E8F0")),
+    yaxis = list(title = list(text = .pb_scalar(yl)), showgrid = .pb_scalar(TRUE), gridcolor = .pb_scalar("#E2E8F0")),
+    paper_bgcolor = .pb_scalar(.pb_fig_bg),
+    plot_bgcolor = .pb_scalar("#FFFFFF"),
+    font = list(color = .pb_scalar("#0F172A")),
+    showlegend = .pb_scalar(FALSE)
+  )
+  for (nm in names(layout_extra)) {
+    if (is.list(layout_extra[[nm]]) && is.list(lay[[nm]])) {
+      for (snm in names(layout_extra[[nm]])) lay[[nm]][[snm]] <- layout_extra[[nm]][[snm]]
+    } else {
+      lay[[nm]] <- layout_extra[[nm]]
+    }
+  }
+  idx <- length(.pb_figs) + 1L
+  .pb_figs[[idx]] <<- list(title = ttl, data = traces, layout = lay, meta = meta)
+  .pb_fig_active <<- idx
+  if (nzchar(ttl)) .pb_push_title(ttl)
+  invisible(idx)
+}
+.pb_add_trace <- function(tr) {
+  if (.pb_fig_active < 1L || .pb_fig_active > length(.pb_figs)) return(invisible(FALSE))
+  f <- .pb_figs[[.pb_fig_active]]
+  f$data[[length(f$data) + 1L]] <- tr
+  .pb_figs[[.pb_fig_active]] <<- f
+  invisible(TRUE)
+}
+.pb_append_annotations <- function(x, y, labels, col = "#0F172A") {
+  if (.pb_fig_active < 1L || .pb_fig_active > length(.pb_figs)) return(invisible(FALSE))
+  f <- .pb_figs[[.pb_fig_active]]
+  anns <- if (is.list(f$layout$annotations)) f$layout$annotations else list()
+  n <- max(length(x), length(y), length(labels))
+  if (n == 0L) return(invisible(FALSE))
+  xr <- rep(as.numeric(x), length.out = n)
+  yr <- rep(as.numeric(y), length.out = n)
+  lr <- rep(as.character(labels), length.out = n)
+  cr <- rep(.pb_norm_col(col, "#0F172A"), length.out = n)
+  for (i in seq_len(n)) {
+    if (!is.finite(xr[i]) || !is.finite(yr[i]) || is.na(lr[i])) next
+    if (length(anns) >= 120L) break
+    anns[[length(anns) + 1L]] <- list(
+      x = .pb_scalar(xr[i]), y = .pb_scalar(yr[i]), text = .pb_scalar(lr[i]),
+      showarrow = .pb_scalar(FALSE),
+      font = list(color = .pb_scalar(cr[i]), size = .pb_scalar(11))
+    )
+  }
+  f$layout$annotations <- anns
+  .pb_figs[[.pb_fig_active]] <<- f
+  invisible(TRUE)
+}
+.pb_is_struct_active <- function() isTRUE(.pb_no_native_gfx) && !isTRUE(.pb_in_multipanel)
+.pb_cap_xy <- function(x, y, max_pts = 1500L) {
+  n <- min(length(x), length(y))
+  if (n <= max_pts) return(list(x = x[seq_len(n)], y = y[seq_len(n)]))
+  idx <- unique(as.integer(round(seq(1, n, length.out = max_pts))))
+  list(x = x[idx], y = y[idx])
+}
+.pb_gg_to_plotly <- function(p) {
+  th <- p$theme
+  layers <- p$layers
+  if (is.null(layers) || length(layers) == 0L) return(NULL)
+  ttl <- p$labels$title %||% ""
+  xl <- p$labels$x %||% ""
+  yl <- p$labels$y %||% ""
+  is_dark <- identical(th$name, "dark")
+  paper_bg <- th$plot_bg %||% "#FFFFFF"
+  plot_bg <- th$panel_bg %||% "#FFFFFF"
+  txt_col <- th$text_col %||% "#0F172A"
+  grid_col <- if (!is.null(th$grid_col) && !is.na(th$grid_col)) th$grid_col else "#E2E8F0"
+
+  # Handle facet_wrap / facet_grid cleanly as side-by-side Plotly subplots
+  if (!is.null(p$facet) && length(p$facet$vars) > 0L && !is.null(p$data)) {
+    fvar <- p$facet$vars[1L]
+    if (fvar %in% names(p$data)) {
+      lvls <- levels(factor(p$data[[fvar]]))
+      n_pan <- length(lvls)
+      if (n_pan >= 1L && n_pan <= 6L) {
+        nc <- min(n_pan, as.integer(p$facet$ncol %||% ceiling(sqrt(n_pan))))
+        nr <- as.integer(p$facet$nrow %||% ceiling(n_pan / nc))
+        traces <- list()
+        lay_extra <- list(
+          paper_bgcolor = .pb_scalar(paper_bg), plot_bgcolor = .pb_scalar(plot_bg),
+          font = list(color = .pb_scalar(txt_col)), showlegend = .pb_scalar(TRUE)
+        )
+        anns <- list()
+        gap_x <- if (nc > 1L) 0.06 else 0
+        gap_y <- if (nr > 1L) 0.14 else 0
+        w_pan <- (1 - gap_x * (nc - 1L)) / nc
+        h_pan <- (1 - gap_y * (nr - 1L)) / nr
+        for (pi in seq_along(lvls)) {
+          lv <- lvls[pi]
+          sub_df <- p$data[as.character(p$data[[fvar]]) == lv, , drop = FALSE]
+          c_i <- ((pi - 1L) %% nc) + 1L
+          r_i <- floor((pi - 1L) / nc) + 1L
+          x0 <- (c_i - 1L) * (w_pan + gap_x); x1 <- x0 + w_pan
+          y1 <- 1 - (r_i - 1L) * (h_pan + gap_y); y0 <- y1 - h_pan
+          ax_suf <- if (pi == 1L) "" else as.character(pi)
+          x_ref <- if (pi == 1L) "x" else paste0("x", pi)
+          y_ref <- if (pi == 1L) "y" else paste0("y", pi)
+          lay_extra[[paste0("xaxis", ax_suf)]] <- list(
+            domain = c(round(x0, 4), round(x1, 4)), anchor = .pb_scalar(y_ref),
+            title = list(text = .pb_scalar(xl)), showgrid = .pb_scalar(isTRUE(th$show_grid)), gridcolor = .pb_scalar(grid_col)
+          )
+          lay_extra[[paste0("yaxis", ax_suf)]] <- list(
+            domain = c(round(y0, 4), round(y1, 4)), anchor = .pb_scalar(x_ref),
+            title = list(text = .pb_scalar(if (c_i == 1L) yl else "")), showgrid = .pb_scalar(isTRUE(th$show_grid)), gridcolor = .pb_scalar(grid_col)
+          )
+          anns[[length(anns) + 1L]] <- list(
+            text = .pb_scalar(paste0(fvar, ": ", lv)),
+            x = .pb_scalar((x0 + x1) / 2), y = .pb_scalar(min(1.02, y1 + 0.02)),
+            xref = .pb_scalar("paper"), yref = .pb_scalar("paper"),
+            showarrow = .pb_scalar(FALSE), font = list(color = .pb_scalar(txt_col), size = .pb_scalar(11))
+          )
+          for (ly in layers) {
+            dfl <- if (!is.null(ly$data)) ly$data else sub_df
+            mpl <- .pb_gg_merge_mapping(p$mapping, ly$mapping)
+            ael <- if (!is.null(dfl)) .pb_gg_eval_aes(mpl, dfl) else list()
+            xv <- ael$x; yv <- ael$y
+            if (is.null(xv) && is.null(yv)) next
+            col_use <- .pb_gg_assign_colors(rep(lv, max(1L, length(xv))), p$scales$color_manual %||% p$scales$fill_manual, p$scales$color_brewer)$palette[1L]
+            if (ly$geom == "point") {
+              traces[[length(traces) + 1L]] <- list(
+                type = .pb_scalar("scatter"), mode = .pb_scalar("markers"),
+                x = as.numeric(xv), y = as.numeric(yv),
+                xaxis = .pb_scalar(x_ref), yaxis = .pb_scalar(y_ref),
+                name = .pb_scalar(paste0(fvar, ": ", lv)),
+                marker = list(color = .pb_scalar(ly$params$color %||% col_use), size = .pb_scalar(max(6, (ly$params$size %||% 2.5) * 3)))
+              )
+            } else if (ly$geom == "line") {
+              ord <- order(as.numeric(xv))
+              traces[[length(traces) + 1L]] <- list(
+                type = .pb_scalar("scatter"), mode = .pb_scalar("lines"),
+                x = as.numeric(xv)[ord], y = as.numeric(yv)[ord],
+                xaxis = .pb_scalar(x_ref), yaxis = .pb_scalar(y_ref),
+                name = .pb_scalar(paste0(fvar, ": ", lv)),
+                line = list(color = .pb_scalar(ly$params$color %||% col_use), width = .pb_scalar(2.4))
+              )
+            } else if (ly$geom == "smooth") {
+              ok <- is.finite(as.numeric(xv)) & is.finite(as.numeric(yv))
+              if (sum(ok) >= 2L) {
+                xs <- as.numeric(xv)[ok]; ys <- as.numeric(yv)[ok]
+                fit <- stats::lm(ys ~ xs); xseq <- seq(min(xs), max(xs), length.out = 40)
+                traces[[length(traces) + 1L]] <- list(
+                  type = .pb_scalar("scatter"), mode = .pb_scalar("lines"),
+                  x = xseq, y = stats::coef(fit)[1L] + stats::coef(fit)[2L] * xseq,
+                  xaxis = .pb_scalar(x_ref), yaxis = .pb_scalar(y_ref),
+                  name = .pb_scalar(paste0("Trend (", lv, ")")),
+                  showlegend = .pb_scalar(FALSE),
+                  line = list(color = .pb_scalar(ly$params$color %||% col_use), width = .pb_scalar(2.2), dash = .pb_scalar("dash"))
+                )
+              }
+            }
+          }
+        }
+        lay_extra$annotations <- anns
+        return(list(title = ttl, data = traces, layout = lay_extra))
+      }
+    }
+  }
+
+  first_ly <- layers[[1L]]
+  df0 <- if (!is.null(first_ly$data)) first_ly$data else p$data
+  if (is.null(df0)) df0 <- data.frame(row.names = 1L)
+  map0 <- .pb_gg_merge_mapping(p$mapping, first_ly$mapping)
+  aes0 <- .pb_gg_eval_aes(map0, df0)
+  if (!nzchar(xl)) xl <- .pb_gg_aes_label(map0, "x") %||% ""
+  if (!nzchar(yl)) yl <- .pb_gg_aes_label(map0, "y") %||% ""
+  traces <- list()
+  show_leg <- FALSE
+  lay_extra <- list(
+    paper_bgcolor = .pb_scalar(paper_bg), plot_bgcolor = .pb_scalar(plot_bg),
+    font = list(color = .pb_scalar(txt_col)),
+    xaxis = list(title = list(text = .pb_scalar(if (isTRUE(p$coord_flip)) yl else xl)), showgrid = .pb_scalar(isTRUE(th$show_grid)), gridcolor = .pb_scalar(grid_col)),
+    yaxis = list(title = list(text = .pb_scalar(if (isTRUE(p$coord_flip)) xl else yl)), showgrid = .pb_scalar(isTRUE(th$show_grid)), gridcolor = .pb_scalar(grid_col))
+  )
+  if (!is.null(p$xlim) && length(p$xlim) == 2L) lay_extra$xaxis$range <- as.numeric(p$xlim)
+  if (!is.null(p$ylim) && length(p$ylim) == 2L) lay_extra$yaxis$range <- as.numeric(p$ylim)
+
+  g0 <- first_ly$geom
+  if (g0 %in% c("bar", "col")) {
+    xv <- aes0$x; fill_key <- aes0$fill
+    if (g0 == "col" || identical(first_ly$params$stat, "identity")) {
+      yv <- as.numeric(aes0$y)
+      if (!is.null(fill_key) && !identical(as.character(fill_key), as.character(xv))) {
+        tab <- tapply(yv, list(factor(fill_key), factor(xv)), sum, default = 0)
+        pal <- .pb_gg_assign_colors(rownames(tab), p$scales$fill_manual, p$scales$fill_brewer)$palette
+        lay_extra$barmode <- .pb_scalar(if (identical(first_ly$params$position, "dodge")) "group" else "stack")
+        show_leg <- TRUE
+        for (ri in seq_len(nrow(tab))) {
+          tr <- list(type = .pb_scalar("bar"), name = .pb_scalar(rownames(tab)[ri]), marker = list(color = .pb_scalar(pal[ri])))
+          if (isTRUE(p$coord_flip)) { tr$y <- colnames(tab); tr$x <- as.numeric(tab[ri, ]); tr$orientation <- .pb_scalar("h") }
+          else { tr$x <- colnames(tab); tr$y <- as.numeric(tab[ri, ]) }
+          traces[[length(traces) + 1L]] <- tr
+        }
+      } else {
+        agg <- stats::aggregate(yv ~ factor(xv, levels = unique(as.character(xv))), FUN = sum)
+        bcols <- if (!is.null(fill_key)) .pb_gg_assign_colors(agg[[1L]], p$scales$fill_manual, p$scales$fill_brewer)$cols else rep(first_ly$params$fill %||% "#2563EB", nrow(agg))
+        tr <- list(type = .pb_scalar("bar"), name = .pb_scalar(ttl), marker = list(color = .pb_norm_col(bcols)))
+        if (isTRUE(p$coord_flip)) { tr$y <- as.character(agg[[1L]]); tr$x <- as.numeric(agg[[2L]]); tr$orientation <- .pb_scalar("h") }
+        else { tr$x <- as.character(agg[[1L]]); tr$y <- as.numeric(agg[[2L]]) }
+        traces[[1L]] <- tr
+      }
+    } else {
+      tab <- table(factor(xv))
+      bcols <- if (!is.null(fill_key)) .pb_gg_assign_colors(names(tab), p$scales$fill_manual, p$scales$fill_brewer)$cols else rep(first_ly$params$fill %||% "#2563EB", length(tab))
+      tr <- list(type = .pb_scalar("bar"), marker = list(color = .pb_norm_col(bcols)))
+      if (isTRUE(p$coord_flip)) { tr$y <- names(tab); tr$x <- as.numeric(tab); tr$orientation <- .pb_scalar("h") }
+      else { tr$x <- names(tab); tr$y <- as.numeric(tab) }
+      traces[[1L]] <- tr
+    }
+    lay_extra$showlegend <- .pb_scalar(show_leg)
+    return(list(title = ttl, data = traces, layout = lay_extra))
+  }
+
+  if (g0 == "histogram") {
+    xv <- as.numeric(aes0$x); xv <- xv[is.finite(xv)]
+    bins <- first_ly$params$bins %||% 15L
+    bw <- first_ly$params$binwidth
+    brks <- if (!is.null(bw) && is.numeric(bw) && bw > 0) seq(floor(min(xv)), ceiling(max(xv)) + bw, by = bw) else bins
+    h <- graphics::hist(xv, breaks = brks, plot = FALSE)
+    traces[[1L]] <- list(
+      type = .pb_scalar("bar"), x = as.numeric(h$mids), y = as.numeric(h$counts),
+      width = as.numeric(diff(h$breaks)), name = .pb_scalar("Count"),
+      marker = list(color = .pb_scalar(.pb_norm_col1(first_ly$params$fill, "#2563EB")), line = list(color = .pb_scalar("#FFFFFF"), width = .pb_scalar(1)))
+    )
+    lay_extra$bargap <- .pb_scalar(0)
+    if (!nzchar(yl)) lay_extra$yaxis$title$text <- .pb_scalar("Count")
+    lay_extra$showlegend <- .pb_scalar(FALSE)
+    return(list(title = ttl, data = traces, layout = lay_extra))
+  }
+
+  if (g0 == "density") {
+    xv <- as.numeric(aes0$x); grp <- aes0$colour %||% aes0$color %||% aes0$fill
+    adj <- first_ly$params$adjust %||% 1
+    if (!is.null(grp)) {
+      lvls <- levels(factor(grp))
+      pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual %||% p$scales$fill_manual, p$scales$color_brewer)$palette
+      for (i in seq_along(lvls)) {
+        sx <- xv[as.character(grp) == lvls[i]]; sx <- sx[is.finite(sx)]
+        if (length(sx) >= 2L) {
+          d <- stats::density(sx, adjust = adj)
+          traces[[length(traces) + 1L]] <- list(
+            type = .pb_scalar("scatter"), mode = .pb_scalar("lines"), fill = .pb_scalar("tozeroy"),
+            x = as.numeric(d$x), y = as.numeric(d$y), name = .pb_scalar(lvls[i]),
+            line = list(color = .pb_scalar(pal[i]), width = .pb_scalar(2.4)),
+            fillcolor = .pb_scalar(.pb_norm_col1(grDevices::adjustcolor(pal[i], alpha.f = first_ly$params$alpha %||% 0.3)))
+          )
+        }
+      }
+      show_leg <- TRUE
+    } else {
+      xv <- xv[is.finite(xv)]; d <- stats::density(xv, adjust = adj)
+      ccol <- .pb_norm_col1(first_ly$params$color, "#1D4ED8")
+      fcol <- .pb_norm_col1(grDevices::adjustcolor(first_ly$params$fill %||% "#2563EB", alpha.f = first_ly$params$alpha %||% 0.35))
+      traces[[1L]] <- list(
+        type = .pb_scalar("scatter"), mode = .pb_scalar("lines"), fill = .pb_scalar("tozeroy"),
+        x = as.numeric(d$x), y = as.numeric(d$y), name = .pb_scalar("Density"),
+        line = list(color = .pb_scalar(ccol), width = .pb_scalar(2.4)), fillcolor = .pb_scalar(fcol)
+      )
+    }
+    if (!nzchar(yl)) lay_extra$yaxis$title$text <- .pb_scalar("Density")
+    lay_extra$showlegend <- .pb_scalar(show_leg)
+    return(list(title = ttl, data = traces, layout = lay_extra))
+  }
+
+  if (g0 == "boxplot") {
+    yv <- as.numeric(aes0$y %||% aes0$x)
+    gx <- if (!is.null(aes0$y) && !is.null(aes0$x)) factor(aes0$x) else NULL
+    if (!is.null(gx)) {
+      lvls <- levels(gx)
+      pal <- .pb_gg_assign_colors(lvls, p$scales$fill_manual, p$scales$fill_brewer)$palette
+      for (i in seq_along(lvls)) {
+        sy <- yv[as.character(gx) == lvls[i]]; sy <- sy[is.finite(sy)]
+        bp <- graphics::boxplot(sy, plot = FALSE)
+        st <- bp$stats[, 1L]
+        tr <- list(
+          type = .pb_scalar("box"), name = .pb_scalar(lvls[i]),
+          lowerfence = c(st[1L]), q1 = c(st[2L]), median = c(st[3L]), q3 = c(st[4L]), upperfence = c(st[5L]),
+          marker = list(color = .pb_scalar(pal[i]))
+        )
+        if (isTRUE(p$coord_flip)) { tr$y <- c(lvls[i]); tr$orientation <- .pb_scalar("h") } else { tr$x <- c(lvls[i]) }
+        traces[[length(traces) + 1L]] <- tr
+      }
+      show_leg <- TRUE
+    } else {
+      bp <- graphics::boxplot(yv[is.finite(yv)], plot = FALSE)
+      st <- bp$stats[, 1L]
+      traces[[1L]] <- list(
+        type = .pb_scalar("box"), name = .pb_scalar(if (nzchar(yl)) yl else "Values"),
+        x = c(if (nzchar(xl)) xl else "Distribution"),
+        lowerfence = c(st[1L]), q1 = c(st[2L]), median = c(st[3L]), q3 = c(st[4L]), upperfence = c(st[5L]),
+        marker = list(color = .pb_scalar(.pb_norm_col1(first_ly$params$fill, "#60A5FA")))
+      )
+    }
+    lay_extra$showlegend <- .pb_scalar(show_leg)
+    return(list(title = ttl, data = traces, layout = lay_extra))
+  }
+
+  for (ly in layers) {
+    dfl <- if (!is.null(ly$data)) ly$data else p$data
+    mpl <- .pb_gg_merge_mapping(p$mapping, ly$mapping)
+    ael <- if (!is.null(dfl)) .pb_gg_eval_aes(mpl, dfl) else list()
+    xv <- ael$x; yv <- ael$y
+    ck <- ael$colour %||% ael$color %||% ael$fill
+    if (ly$geom == "point" && !is.null(xv) && !is.null(yv)) {
+      if (!is.null(ck)) {
+        lvls <- levels(factor(ck))
+        pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual %||% p$scales$fill_manual, p$scales$color_brewer)$palette
+        for (i in seq_along(lvls)) {
+          sel <- as.character(ck) == lvls[i]
+          traces[[length(traces) + 1L]] <- list(
+            type = .pb_scalar("scatter"), mode = .pb_scalar("markers"),
+            x = if (is.numeric(xv)) as.numeric(xv[sel]) else as.character(xv[sel]),
+            y = as.numeric(yv[sel]), name = .pb_scalar(lvls[i]),
+            marker = list(color = .pb_scalar(pal[i]), size = .pb_scalar(max(6, (ly$params$size %||% 2.5) * 3)))
+          )
+        }
+        show_leg <- TRUE
+      } else {
+        traces[[length(traces) + 1L]] <- list(
+          type = .pb_scalar("scatter"), mode = .pb_scalar("markers"),
+          x = if (is.numeric(xv)) as.numeric(xv) else as.character(xv),
+          y = as.numeric(yv), name = .pb_scalar("Points"),
+          marker = list(color = .pb_scalar(.pb_norm_col1(ly$params$color, "#2563EB")), size = .pb_scalar(max(6, (ly$params$size %||% 2.5) * 3)))
+        )
+      }
+    } else if (ly$geom == "line" && !is.null(xv) && !is.null(yv)) {
+      grp <- ael$group %||% ck
+      if (!is.null(grp)) {
+        lvls <- levels(factor(grp))
+        pal <- .pb_gg_assign_colors(lvls, p$scales$color_manual, p$scales$color_brewer)$palette
+        for (i in seq_along(lvls)) {
+          sel <- which(as.character(grp) == lvls[i]); ord <- sel[order(as.numeric(xv[sel]))]
+          traces[[length(traces) + 1L]] <- list(
+            type = .pb_scalar("scatter"), mode = .pb_scalar("lines"),
+            x = if (is.numeric(xv)) as.numeric(xv[ord]) else as.character(xv[ord]),
+            y = as.numeric(yv[ord]), name = .pb_scalar(lvls[i]),
+            line = list(color = .pb_scalar(pal[i]), width = .pb_scalar(2.4), dash = .pb_scalar(.pb_lty_to_dash(ly$params$linetype)))
+          )
+        }
+        show_leg <- TRUE
+      } else {
+        ord <- order(if (is.numeric(xv)) as.numeric(xv) else seq_along(xv))
+        traces[[length(traces) + 1L]] <- list(
+          type = .pb_scalar("scatter"), mode = .pb_scalar("lines"),
+          x = if (is.numeric(xv)) as.numeric(xv[ord]) else as.character(xv[ord]),
+          y = as.numeric(yv[ord]), name = .pb_scalar("Line"),
+          line = list(color = .pb_scalar(.pb_norm_col1(ly$params$color, "#2563EB")), width = .pb_scalar(2.4), dash = .pb_scalar(.pb_lty_to_dash(ly$params$linetype)))
+        )
+      }
+    } else if (ly$geom == "area" && !is.null(xv) && !is.null(yv)) {
+      ord <- order(as.numeric(xv))
+      fcol <- .pb_norm_col1(ly$params$fill, "#2563EB")
+      traces[[length(traces) + 1L]] <- list(
+        type = .pb_scalar("scatter"), mode = .pb_scalar("lines"), fill = .pb_scalar("tozeroy"),
+        x = as.numeric(xv[ord]), y = as.numeric(yv[ord]), name = .pb_scalar("Area"),
+        line = list(color = .pb_scalar(.pb_norm_col1(ly$params$color, fcol)), width = .pb_scalar(2)),
+        fillcolor = .pb_scalar(.pb_norm_col1(grDevices::adjustcolor(fcol, alpha.f = ly$params$alpha %||% 0.35)))
+      )
+    } else if (ly$geom == "smooth" && !is.null(xv) && !is.null(yv)) {
+      ok <- is.finite(as.numeric(xv)) & is.finite(as.numeric(yv))
+      if (sum(ok) >= 2L) {
+        xs <- as.numeric(xv)[ok]; ys <- as.numeric(yv)[ok]
+        fit <- stats::lm(ys ~ xs); xseq <- seq(min(xs), max(xs), length.out = 50)
+        traces[[length(traces) + 1L]] <- list(
+          type = .pb_scalar("scatter"), mode = .pb_scalar("lines"),
+          x = xseq, y = stats::coef(fit)[1L] + stats::coef(fit)[2L] * xseq,
+          name = .pb_scalar("Trend (LM)"),
+          line = list(color = .pb_scalar(.pb_norm_col1(ly$params$color, "#DC2626")), width = .pb_scalar(2.4))
+        )
+        show_leg <- TRUE
+      }
+    }
+  }
+  if (!length(traces)) return(NULL)
+  lay_extra$showlegend <- .pb_scalar(show_leg)
+  list(title = ttl, data = traces, layout = lay_extra)
+}
+`;
+
   function prepareRSourceForExecution(code) {
     if (!usesRPlotting(code)) return code;
     const userCodeBase64 = utf8ToBase64(code);
@@ -2158,6 +2767,13 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       ".pb_jpg_fallback_seq <- 0L",
       ".pb_ps_fallback_seq <- 0L",
       ".pb_ps_active <- FALSE",
+      ".pb_has_cairo <- isTRUE(capabilities('cairo'))",
+      ".pb_has_png <- isTRUE(capabilities('png'))",
+      ".pb_has_jpeg <- isTRUE(capabilities('jpeg'))",
+      ".pb_has_gs <- nzchar(Sys.which('gs'))",
+      ".pb_no_native_gfx <- !(.pb_has_cairo || .pb_has_png || .pb_has_jpeg || .pb_has_gs)",
+      ".pb_preferred_dev <- NULL",
+      ".pb_ps_failed <- FALSE",
       ".pb_flatten_hex_alpha <- function(cols, bg = '#FFFFFF') {",
       "  if (is.null(cols) || length(cols) == 0L) return(cols)",
       "  bg_rgb <- tryCatch(as.numeric(grDevices::col2rgb(bg)[, 1L]) / 255, error = function(e) c(1, 1, 1))",
@@ -2181,43 +2797,63 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  flush(stdout())",
       "}",
       ".pb_open_png_device <- function(pat, w_px, h_px, dpi = 144) {",
-      '  if (isTRUE(capabilities("cairo"))) {',
+      '  if (!is.null(.pb_preferred_dev)) {',
+      '    if (identical(.pb_preferred_dev, "none")) return(invisible(FALSE))',
+      '    if (identical(.pb_preferred_dev, "cairo_png")) {',
+      '      ok <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)',
+      '      if (isTRUE(ok)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    } else if (identical(.pb_preferred_dev, "png")) {',
+      '      ok <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi); TRUE }, error = function(e) FALSE)',
+      '      if (isTRUE(ok)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    } else if (identical(.pb_preferred_dev, "ps") && !isTRUE(.pb_ps_failed)) {',
+      '      .pb_ps_fallback_seq <<- .pb_ps_fallback_seq + 1L',
+      '      ps_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.eps", .pb_ps_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      '      ok_ps <- tryCatch({ grDevices::postscript(file = ps_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE, horizontal = FALSE, paper = "special", colormodel = "srgb", bg = "white", family = "Helvetica"); TRUE }, error = function(e) FALSE)',
+      '      if (isTRUE(ok_ps)) { .pb_ps_active <<- TRUE; return(invisible(TRUE)) }',
+      '      .pb_ps_failed <<- TRUE; .pb_preferred_dev <<- "none"; return(invisible(FALSE))',
+      '    }',
+      '  }',
+      '  if (isTRUE(.pb_has_cairo)) {',
       '    ok_cairo <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)',
-      "    if (isTRUE(ok_cairo)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
-      "  }",
-      '  if (isTRUE(capabilities("png"))) {',
-      "    ok_png <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_png)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
-      "  }",
-      '  if (isTRUE(capabilities("cairo"))) {',
-      "    .pb_svg_fallback_seq <<- .pb_svg_fallback_seq + 1L",
+      '    if (isTRUE(ok_cairo)) { .pb_preferred_dev <<- "cairo_png"; .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    .pb_has_cairo <<- FALSE',
+      '  }',
+      '  if (isTRUE(.pb_has_png)) {',
+      '    ok_png <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi); TRUE }, error = function(e) FALSE)',
+      '    if (isTRUE(ok_png)) { .pb_preferred_dev <<- "png"; .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    .pb_has_png <<- FALSE',
+      '  }',
+      '  if (isTRUE(.pb_has_cairo)) {',
+      '    .pb_svg_fallback_seq <<- .pb_svg_fallback_seq + 1L',
       '    svg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.svg", .pb_svg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
-      "    ok_svg <- tryCatch({ grDevices::svg(filename = svg_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_svg)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
-      "  }",
-      '  if (isTRUE(capabilities("jpeg"))) {',
-      "    .pb_jpg_fallback_seq <<- .pb_jpg_fallback_seq + 1L",
+      '    ok_svg <- tryCatch({ grDevices::svg(filename = svg_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE); TRUE }, error = function(e) FALSE)',
+      '    if (isTRUE(ok_svg)) { .pb_preferred_dev <<- "cairo_svg"; .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '  }',
+      '  if (isTRUE(.pb_has_jpeg)) {',
+      '    .pb_jpg_fallback_seq <<- .pb_jpg_fallback_seq + 1L',
       '    jpg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.jpg", .pb_jpg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
-      "    ok_jpg <- tryCatch({ grDevices::jpeg(filename = jpg_pat, width = w_px, height = h_px, res = dpi, quality = 92); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_jpg)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
-      "  }",
-      "  ok_bmp_gs <- tryCatch({",
-      '    if (nzchar(Sys.which("gs"))) {',
-      '      grDevices::bitmap(file = pat, type = "png16m", width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), res = dpi)',
-      "      TRUE",
-      "    } else { FALSE }",
-      "  }, error = function(e) FALSE)",
-      "  if (isTRUE(ok_bmp_gs)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
-      "  .pb_ps_fallback_seq <<- .pb_ps_fallback_seq + 1L",
-      '  ps_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.eps", .pb_ps_fallback_seq, as.integer(w_px), as.integer(h_px)))',
-      "  ok_ps <- tryCatch({",
-      '    grDevices::postscript(file = ps_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE, horizontal = FALSE, paper = "special", colormodel = "srgb", bg = "white", family = "Helvetica")',
-      "    TRUE",
-      "  }, error = function(e) {",
-      '    .pb_emit_err(paste0("Failed to initialize R graphics device: ", conditionMessage(e)))',
-      '    stop(paste0("Failed to initialize R graphics device: ", conditionMessage(e)))',
-      "  })",
-      "  if (isTRUE(ok_ps)) { .pb_ps_active <<- TRUE; return(invisible(TRUE)) }",
+      '    ok_jpg <- tryCatch({ grDevices::jpeg(filename = jpg_pat, width = w_px, height = h_px, res = dpi, quality = 92); TRUE }, error = function(e) FALSE)',
+      '    if (isTRUE(ok_jpg)) { .pb_preferred_dev <<- "jpeg"; .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    .pb_has_jpeg <<- FALSE',
+      '  }',
+      '  if (isTRUE(.pb_has_gs)) {',
+      '    ok_bmp_gs <- tryCatch({ grDevices::bitmap(file = pat, type = "png16m", width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), res = dpi); TRUE }, error = function(e) FALSE)',
+      '    if (isTRUE(ok_bmp_gs)) { .pb_preferred_dev <<- "gs"; .pb_ps_active <<- FALSE; return(invisible(TRUE)) }',
+      '    .pb_has_gs <<- FALSE',
+      '  }',
+      '  if (!isTRUE(.pb_ps_failed)) {',
+      '    .pb_ps_fallback_seq <<- .pb_ps_fallback_seq + 1L',
+      '    ps_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.eps", .pb_ps_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      '    ok_ps <- tryCatch({',
+      '      grDevices::postscript(file = ps_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE, horizontal = FALSE, paper = "special", colormodel = "srgb", bg = "white", family = "Helvetica")',
+      '      TRUE',
+      '    }, error = function(e) FALSE)',
+      '    if (isTRUE(ok_ps)) { .pb_preferred_dev <<- "ps"; .pb_ps_active <<- TRUE; return(invisible(TRUE)) }',
+      '    .pb_ps_failed <<- TRUE',
+      '  }',
+      '  .pb_preferred_dev <<- "none"',
+      '  .pb_ps_active <<- FALSE',
+      '  invisible(FALSE)',
       "}",
       '.pb_plot_dir <- tempfile("pb_r_plots_")',
       "dir.create(.pb_plot_dir, recursive = TRUE, showWarnings = FALSE)",
@@ -2229,6 +2865,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    if (nzchar(s)) .pb_plot_titles <<- c(.pb_plot_titles, s)",
       "  }",
       "}",
+      R_STRUCTURED_PLOT_CAPTURE_CODE,
       '.pb_img_pat <- "\\\\.(png|jpe?g|svg)$"',
       ".pb_wd_imgs_before <- list.files(getwd(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE)",
       ".pb_tmp_imgs_before <- list.files(tempdir(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE)",
@@ -2252,7 +2889,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  w_px <- max(360L, min(2000L, if (is.na(w_px) || w_px <= 0L) 720L else w_px))",
       "  h_px <- max(280L, min(1600L, if (is.na(h_px) || h_px <= 0L) 540L else h_px))",
       "  args <- list(...)",
-      '  if (isTRUE(capabilities("cairo")) && is.null(args$type)) {',
+      '  if (isTRUE(.pb_has_cairo) && is.null(args$type)) {',
       '    ok_c <- tryCatch({ do.call(grDevices::png, c(list(filename = filename, width = width, height = height, units = units, res = res, type = "cairo"), args)); TRUE }, error = function(e) FALSE)',
       "    if (isTRUE(ok_c)) return(invisible(NULL))",
       "  }",
@@ -2260,7 +2897,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "}",
       '.pb_dev_env$jpeg <- function(filename = "Rplot%03d.jpg", width = 720, height = 540, units = "px", res = 144, quality = 92, ...) {',
       "  args <- list(...)",
-      '  if (isTRUE(capabilities("jpeg"))) {',
+      '  if (isTRUE(.pb_has_jpeg)) {',
       "    ok_j <- tryCatch({ do.call(grDevices::jpeg, c(list(filename = filename, width = width, height = height, units = units, res = res, quality = quality), args)); TRUE }, error = function(e) FALSE)",
       "    if (isTRUE(ok_j)) return(invisible(NULL))",
       "  }",
@@ -2269,13 +2906,319 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  .pb_open_png_device(sub(\"\\\\.jpe?g$\", \".png\", filename, ignore.case = TRUE), max(360L, min(2000L, w_px)), max(280L, min(1600L, h_px)), dpi = if (is.na(res)) 144 else res)",
       "}",
       '.pb_dev_env$svg <- function(filename = "Rplot%03d.svg", width = 7, height = 5, onefile = FALSE, ...) {',
-      '  if (isTRUE(capabilities("cairo"))) {',
+      '  if (isTRUE(.pb_has_cairo)) {',
       "    ok_s <- tryCatch({ grDevices::svg(filename = filename, width = width, height = height, onefile = onefile, ...); TRUE }, error = function(e) FALSE)",
       "    if (isTRUE(ok_s)) return(invisible(NULL))",
       "  }",
       "  w_px <- max(360L, min(2000L, as.integer(round(as.numeric(width) * 144))))",
       "  h_px <- max(280L, min(1600L, as.integer(round(as.numeric(height) * 144))))",
       "  .pb_open_png_device(sub(\"\\\\.svg$\", \".png\", filename, ignore.case = TRUE), w_px, h_px, dpi = 144)",
+      "}",
+      // Client-side structured capture wrappers (active when native raster/vector libs are missing)
+      ".pb_dev_env$par <- function(..., no.readonly = FALSE) {",
+      "  args <- list(...)",
+      "  if (!is.null(args$bg) && length(args$bg) > 0L && !is.na(args$bg[1L])) .pb_fig_bg <<- .pb_norm_col1(args$bg[1L], '#FFFFFF')",
+      "  if (!is.null(args$mfrow) || !is.null(args$mfcol)) {",
+      "    mf <- args$mfrow; if (is.null(mf)) mf <- args$mfcol",
+      "    was_multi <- isTRUE(.pb_in_multipanel)",
+      "    now_multi <- (length(mf) >= 2L && (as.integer(mf[1L]) * as.integer(mf[2L])) > 1L)",
+      "    .pb_in_multipanel <<- now_multi",
+      "    if (was_multi && !now_multi) { try({ if (grDevices::dev.cur() > 1L) grDevices::dev.off() }, silent = TRUE) }",
+      "  }",
+      "  if (isTRUE(.pb_is_struct_active()) && grDevices::dev.cur() <= 1L) {",
+      "    if (isTRUE(no.readonly)) return(invisible(list(bg = .pb_fig_bg, mar = c(4, 4, 3, 1), mfrow = c(1L, 1L))))",
+      "    return(invisible(list(bg = .pb_fig_bg, mar = c(4, 4, 3, 1), mfrow = c(1L, 1L))))",
+      "  }",
+      "  if (isTRUE(no.readonly)) return(graphics::par(no.readonly = TRUE))",
+      "  do.call(graphics::par, args)",
+      "}",
+      ".pb_dev_env$grid <- function(...) {",
+      "  if (isTRUE(.pb_is_struct_active()) && .pb_fig_active >= 1L) {",
+      "    f <- .pb_figs[[.pb_fig_active]]",
+      "    f$layout$xaxis$showgrid <- .pb_scalar(TRUE)",
+      "    f$layout$yaxis$showgrid <- .pb_scalar(TRUE)",
+      "    .pb_figs[[.pb_fig_active]] <<- f",
+      "    return(invisible(NULL))",
+      "  }",
+      "  graphics::grid(...)",
+      "}",
+      ".pb_dev_env$box <- function(...) {",
+      "  if (isTRUE(.pb_is_struct_active()) && grDevices::dev.cur() <= 1L) return(invisible(NULL))",
+      "  graphics::box(...)",
+      "}",
+      ".pb_dev_env$legend <- function(...) {",
+      "  args <- list(...)",
+      "  if (isTRUE(.pb_is_struct_active()) && .pb_fig_active >= 1L) {",
+      "    f <- .pb_figs[[.pb_fig_active]]",
+      "    lg <- args$legend",
+      "    if (!is.null(lg) && length(lg) > 0L) {",
+      "      cols <- args$col; if (is.null(cols)) cols <- args$fill",
+      "      # Enrich single-trace legends cleanly when labels are provided",
+      "      if (length(f$data) > 1L) f$layout$showlegend <- .pb_scalar(TRUE)",
+      "    }",
+      "    .pb_figs[[.pb_fig_active]] <<- f",
+      "    return(invisible(NULL))",
+      "  }",
+      "  graphics::legend(...)",
+      "}",
+      ".pb_dev_env$axis <- function(side, at = NULL, labels = TRUE, ...) {",
+      "  if (isTRUE(.pb_is_struct_active()) && .pb_fig_active >= 1L) {",
+      "    f <- .pb_figs[[.pb_fig_active]]",
+      "    ax_nm <- if (identical(as.integer(side), 1L) || identical(as.integer(side), 3L)) 'xaxis' else 'yaxis'",
+      "    if (!is.null(at)) {",
+      "      f$layout[[ax_nm]]$tickmode <- .pb_scalar('array')",
+      "      f$layout[[ax_nm]]$tickvals <- as.numeric(at)",
+      "      if (is.character(labels) || is.factor(labels)) f$layout[[ax_nm]]$ticktext <- as.character(labels)",
+      "      else if (is.numeric(labels)) f$layout[[ax_nm]]$ticktext <- as.character(labels)",
+      "      else f$layout[[ax_nm]]$ticktext <- as.character(at)",
+      "    }",
+      "    .pb_figs[[.pb_fig_active]] <<- f",
+      "    return(invisible(at))",
+      "  }",
+      "  graphics::axis(side, at = at, labels = labels, ...)",
+      "}",
+      ".pb_dev_env$text <- function(x, y = NULL, labels = seq_along(x), col = '#0F172A', ...) {",
+      "  if (isTRUE(.pb_is_struct_active()) && .pb_fig_active >= 1L) {",
+      "    if (is.null(y) && is.list(x)) { y <- x$y; x <- x$x }",
+      "    .pb_append_annotations(x, y, labels, col = col)",
+      "    return(invisible(NULL))",
+      "  }",
+      "  graphics::text(x, y = y, labels = labels, col = col, ...)",
+      "}",
+      ".pb_dev_env$plot <- function(x, y = NULL, type = 'p', main = '', xlab = NULL, ylab = NULL, col = '#2563EB', pch = 19, lty = 1, lwd = 2, xlim = NULL, ylim = NULL, xaxt = 's', yaxt = 's', data = NULL, ...) {",
+      "  if (inherits(x, c('pb_gg', 'ggplot', 'gg'))) { return(print(x)) }",
+      "  if (!isTRUE(.pb_is_struct_active())) { return(graphics::plot(x, y, type = type, main = main, xlab = xlab, ylab = ylab, col = col, pch = pch, lty = lty, lwd = lwd, xlim = xlim, ylim = ylim, xaxt = xaxt, yaxt = yaxt, ...)) }",
+      "  args <- list(...)",
+      "  x_name <- tryCatch(deparse(substitute(x))[1L], error = function(e) 'Index')",
+      "  y_name <- tryCatch(deparse(substitute(y))[1L], error = function(e) '')",
+      "  xl <- if (!is.null(xlab)) as.character(xlab)[1L] else if (is.null(y)) 'Index' else x_name",
+      "  yl <- if (!is.null(ylab)) as.character(ylab)[1L] else if (is.null(y)) x_name else y_name",
+      "  lay_ex <- list()",
+      "  if (!is.null(xlim) && length(xlim) == 2L) lay_ex$xaxis <- list(range = as.numeric(xlim))",
+      "  if (!is.null(ylim) && length(ylim) == 2L) lay_ex$yaxis <- list(range = as.numeric(ylim))",
+      "  if (inherits(x, 'density')) {",
+      "    cp <- .pb_cap_xy(as.numeric(x$x), as.numeric(x$y))",
+      "    ccol <- .pb_norm_col1(col, '#2563EB')",
+      "    fcol <- .pb_norm_col1(grDevices::adjustcolor(ccol, alpha.f = 0.28))",
+      "    tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), fill = .pb_scalar('tozeroy'), x = cp$x, y = cp$y, name = .pb_scalar('Density'), line = list(color = .pb_scalar(ccol), width = .pb_scalar(max(2, lwd))), fillcolor = .pb_scalar(fcol))",
+      "    .pb_new_fig(if (nzchar(main)) main else paste('Density of', x_name), if (!is.null(xlab)) xl else 'Value', if (!is.null(ylab)) yl else 'Density', list(tr), lay_ex)",
+      "    return(invisible(NULL))",
+      "  }",
+      "  if (inherits(x, 'ts')) {",
+      "    tx <- as.numeric(stats::time(x)); ty <- as.numeric(x)",
+      "    cp <- .pb_cap_xy(tx, ty)",
+      "    ccol <- .pb_norm_col1(col, '#0284C7')",
+      "    tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), x = cp$x, y = cp$y, name = .pb_scalar(x_name), line = list(color = .pb_scalar(ccol), width = .pb_scalar(max(1.8, lwd)), dash = .pb_scalar(.pb_lty_to_dash(lty))))",
+      "    .pb_new_fig(main, if (!is.null(xlab)) xl else 'Time', if (!is.null(ylab)) yl else x_name, list(tr), lay_ex)",
+      "    return(invisible(NULL))",
+      "  }",
+      "  if (inherits(x, 'formula')) {",
+      "    mf <- stats::model.frame(x, data = if (!is.null(data)) data else parent.frame())",
+      "    yv <- as.numeric(mf[[1L]]); xv <- mf[[2L]]",
+      "    xl <- if (!is.null(xlab)) as.character(xlab)[1L] else names(mf)[2L]",
+      "    yl <- if (!is.null(ylab)) as.character(ylab)[1L] else names(mf)[1L]",
+      "    x <- xv; y <- yv",
+      "  }",
+      "  if (identical(type, 'n')) {",
+      "    .pb_new_fig(main, xl, yl, list(), lay_ex)",
+      "    return(invisible(NULL))",
+      "  }",
+      "  if (is.null(y)) {",
+      "    yv <- as.numeric(x); xv <- seq_along(yv)",
+      "  } else {",
+      "    xv <- x; yv <- as.numeric(y)",
+      "  }",
+      "  is_num_x <- is.numeric(xv) || is.integer(xv)",
+      "  xv_out <- if (is_num_x) as.numeric(xv) else as.character(xv)",
+      "  cp <- .pb_cap_xy(xv_out, yv)",
+      "  cols <- .pb_norm_col(col, '#2563EB')",
+      "  if (length(cols) > 1L) cols <- rep(cols, length.out = length(cp$x))",
+      "  if (identical(type, 'h')) {",
+      "    tr <- list(type = .pb_scalar('bar'), x = cp$x, y = cp$y, name = .pb_scalar(yl), marker = list(color = if (length(cols) > 1L) cols else .pb_scalar(cols[1L])))",
+      "    .pb_new_fig(main, xl, yl, list(tr), lay_ex)",
+      "    return(invisible(NULL))",
+      "  }",
+      "  mode_str <- if (type %in% c('l', 's', 'S', 'c')) 'lines' else if (type %in% c('o', 'b')) 'lines+markers' else 'markers'",
+      "  tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar(mode_str), x = cp$x, y = cp$y, name = .pb_scalar(if (nzchar(yl)) yl else 'Series'))",
+      "  if (grepl('lines', mode_str)) tr$line <- list(color = .pb_scalar(cols[1L]), width = .pb_scalar(max(1.8, as.numeric(lwd)[1L])), dash = .pb_scalar(.pb_lty_to_dash(lty)))",
+      "  if (grepl('markers', mode_str)) tr$marker <- list(color = if (length(cols) > 1L) cols else .pb_scalar(cols[1L]), size = .pb_scalar(7))",
+      "  .pb_new_fig(main, xl, yl, list(tr), lay_ex)",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$lines <- function(x, y = NULL, type = 'l', col = '#2563EB', lwd = 2, lty = 1, pch = 19, ...) {",
+      "  if (!isTRUE(.pb_is_struct_active()) || .pb_fig_active < 1L) return(graphics::lines(x, y = y, type = type, col = col, lwd = lwd, lty = lty, pch = pch, ...))",
+      "  if (inherits(x, 'density')) { y <- as.numeric(x$y); x <- as.numeric(x$x) }",
+      "  else if (is.null(y) && is.list(x) && !is.null(x$x) && !is.null(x$y)) { y <- as.numeric(x$y); x <- x$x }",
+      "  else if (is.null(y)) { y <- as.numeric(x); x <- seq_along(y) }",
+      "  xv <- if (is.numeric(x) || is.integer(x)) as.numeric(x) else as.character(x)",
+      "  cp <- .pb_cap_xy(xv, as.numeric(y))",
+      "  mode_str <- if (type %in% c('o', 'b')) 'lines+markers' else if (identical(type, 'p')) 'markers' else 'lines'",
+      "  ccol <- .pb_norm_col1(col, '#DC2626')",
+      "  tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar(mode_str), x = cp$x, y = cp$y, name = .pb_scalar(paste0('Series ', length(.pb_figs[[.pb_fig_active]]$data) + 1L)))",
+      "  if (grepl('lines', mode_str)) tr$line <- list(color = .pb_scalar(ccol), width = .pb_scalar(max(1.8, as.numeric(lwd)[1L])), dash = .pb_scalar(.pb_lty_to_dash(lty)))",
+      "  if (grepl('markers', mode_str)) tr$marker <- list(color = .pb_scalar(ccol), size = .pb_scalar(7))",
+      "  .pb_add_trace(tr)",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$points <- function(x, y = NULL, col = '#0F172A', pch = 19, cex = 1, ...) {",
+      "  if (!isTRUE(.pb_is_struct_active()) || .pb_fig_active < 1L) return(graphics::points(x, y = y, col = col, pch = pch, cex = cex, ...))",
+      "  if (is.null(y) && is.list(x) && !is.null(x$x) && !is.null(x$y)) { y <- as.numeric(x$y); x <- x$x }",
+      "  else if (is.null(y)) { y <- as.numeric(x); x <- seq_along(y) }",
+      "  cp <- .pb_cap_xy(as.numeric(x), as.numeric(y))",
+      "  cols <- .pb_norm_col(col, '#0F172A')",
+      "  tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar('markers'), x = cp$x, y = cp$y, name = .pb_scalar('Points'), marker = list(color = if (length(cols) > 1L) rep(cols, length.out = length(cp$x)) else .pb_scalar(cols[1L]), size = .pb_scalar(max(6, min(14, round(as.numeric(cex)[1L] * 6))))))",
+      "  .pb_add_trace(tr)",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$polygon <- function(x, y = NULL, col = NA, border = NULL, ...) {",
+      "  if (!isTRUE(.pb_is_struct_active()) || .pb_fig_active < 1L) return(graphics::polygon(x, y = y, col = col, border = border, ...))",
+      "  if (is.null(y) && is.list(x) && !is.null(x$x) && !is.null(x$y)) { y <- as.numeric(x$y); x <- as.numeric(x$x) }",
+      "  if (is.null(y)) return(invisible(NULL))",
+      "  cp <- .pb_cap_xy(as.numeric(x), as.numeric(y), 1200L)",
+      "  fcol <- .pb_norm_col1(if (is.null(col) || is.na(col[1L])) 'rgba(37,99,235,0.22)' else col, 'rgba(37,99,235,0.22)')",
+      "  bcol <- if (is.null(border) || is.na(border[1L])) 'rgba(0,0,0,0)' else .pb_norm_col1(border, fcol)",
+      "  tr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), fill = .pb_scalar('toself'), fillcolor = .pb_scalar(fcol), line = list(color = .pb_scalar(bcol), width = .pb_scalar(if (is.null(border) || is.na(border[1L])) 0 else 1.5)), x = cp$x, y = cp$y, name = .pb_scalar('Shaded Area'), hoverinfo = .pb_scalar('skip'))",
+      "  .pb_add_trace(tr)",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$abline <- function(a = NULL, b = NULL, h = NULL, v = NULL, reg = NULL, coef = NULL, col = '#DC2626', lty = 2, lwd = 2, ...) {",
+      "  if (!isTRUE(.pb_is_struct_active()) || .pb_fig_active < 1L) return(graphics::abline(a = a, b = b, h = h, v = v, reg = reg, coef = coef, col = col, lty = lty, lwd = lwd, ...))",
+      "  f <- .pb_figs[[.pb_fig_active]]",
+      "  all_x <- unlist(lapply(f$data, function(tr) if (is.numeric(tr$x)) tr$x else NULL))",
+      "  all_y <- unlist(lapply(f$data, function(tr) if (is.numeric(tr$y)) tr$y else NULL))",
+      "  all_x <- all_x[is.finite(all_x)]; all_y <- all_y[is.finite(all_y)]",
+      "  xr <- if (!is.null(f$layout$xaxis$range) && length(f$layout$xaxis$range) == 2L) as.numeric(f$layout$xaxis$range) else if (length(all_x) >= 2L) range(all_x) else c(0, 1)",
+      "  yr <- if (!is.null(f$layout$yaxis$range) && length(f$layout$yaxis$range) == 2L) as.numeric(f$layout$yaxis$range) else if (length(all_y) >= 2L) range(all_y) else c(0, 1)",
+      "  ccol <- .pb_norm_col1(col, '#DC2626')",
+      "  dash <- .pb_lty_to_dash(lty)",
+      "  if (!is.null(v)) {",
+      "    for (vv in as.numeric(v)) {",
+      "      if (!is.finite(vv)) next",
+      "      .pb_add_trace(list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), x = c(vv, vv), y = yr, name = .pb_scalar(paste0('x = ', round(vv, 2))), line = list(color = .pb_scalar(ccol), width = .pb_scalar(max(1.5, as.numeric(lwd)[1L])), dash = .pb_scalar(dash))))",
+      "    }",
+      "  }",
+      "  if (!is.null(h)) {",
+      "    for (hh in as.numeric(h)) {",
+      "      if (!is.finite(hh)) next",
+      "      .pb_add_trace(list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), x = xr, y = c(hh, hh), name = .pb_scalar(paste0('y = ', round(hh, 2))), line = list(color = .pb_scalar(ccol), width = .pb_scalar(max(1.5, as.numeric(lwd)[1L])), dash = .pb_scalar(dash))))",
+      "    }",
+      "  }",
+      "  fit_coef <- NULL",
+      "  if (!is.null(a) && inherits(a, 'lm')) fit_coef <- stats::coef(a)",
+      "  else if (!is.null(reg) && inherits(reg, 'lm')) fit_coef <- stats::coef(reg)",
+      "  else if (!is.null(coef) && length(coef) >= 2L) fit_coef <- as.numeric(coef)",
+      "  else if (!is.null(a) && !is.null(b) && is.numeric(a) && is.numeric(b)) fit_coef <- c(as.numeric(a)[1L], as.numeric(b)[1L])",
+      "  if (!is.null(fit_coef) && length(fit_coef) >= 2L && all(is.finite(fit_coef[1:2]))) {",
+      "    xseq <- seq(xr[1L], xr[2L], length.out = 30L)",
+      "    .pb_add_trace(list(type = .pb_scalar('scatter'), mode = .pb_scalar('lines'), x = xseq, y = fit_coef[1L] + fit_coef[2L] * xseq, name = .pb_scalar('Trend'), line = list(color = .pb_scalar(ccol), width = .pb_scalar(max(2, as.numeric(lwd)[1L])), dash = .pb_scalar(dash))))",
+      "  }",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$barplot <- function(height, names.arg = NULL, beside = FALSE, horiz = FALSE, col = NULL, border = NA, main = '', xlab = '', ylab = '', xlim = NULL, ylim = NULL, ...) {",
+      "  if (!isTRUE(.pb_is_struct_active())) return(graphics::barplot(height, names.arg = names.arg, beside = beside, horiz = horiz, col = col, border = border, main = main, xlab = xlab, ylab = ylab, xlim = xlim, ylim = ylim, ...))",
+      "  mids <- tryCatch(graphics::barplot(height, names.arg = names.arg, beside = beside, horiz = horiz, plot = FALSE), error = function(e) seq(0.7, by = 1.2, length.out = if (is.matrix(height)) ncol(height) else length(height)))",
+      "  lay_ex <- list()",
+      "  if (!is.null(xlim) && length(xlim) == 2L) lay_ex$xaxis <- list(range = as.numeric(xlim))",
+      "  if (!is.null(ylim) && length(ylim) == 2L) lay_ex$yaxis <- list(range = as.numeric(ylim))",
+      "  if (is.matrix(height)) {",
+      "    cats <- if (!is.null(names.arg)) as.character(names.arg) else if (!is.null(colnames(height))) colnames(height) else as.character(seq_len(ncol(height)))",
+      "    rnames <- if (!is.null(rownames(height))) rownames(height) else paste('Series', seq_len(nrow(height)))",
+      "    pal <- if (!is.null(col)) rep(.pb_norm_col(col), length.out = nrow(height)) else rep(c('#2563EB','#10B981','#F59E0B','#EF4444','#8B5CF6','#06B6D4'), length.out = nrow(height))",
+      "    lay_ex$barmode <- .pb_scalar(if (isTRUE(beside)) 'group' else 'stack')",
+      "    lay_ex$showlegend <- .pb_scalar(TRUE)",
+      "    traces <- lapply(seq_len(nrow(height)), function(ri) {",
+      "      tr <- list(type = .pb_scalar('bar'), name = .pb_scalar(rnames[ri]), marker = list(color = .pb_scalar(pal[ri])))",
+      "      if (isTRUE(horiz)) { tr$y <- cats; tr$x <- as.numeric(height[ri, ]); tr$orientation <- .pb_scalar('h') }",
+      "      else { tr$x <- cats; tr$y <- as.numeric(height[ri, ]) }",
+      "      tr",
+      "    })",
+      "    .pb_new_fig(main, xlab, ylab, traces, lay_ex)",
+      "  } else {",
+      "    vals <- as.numeric(height)",
+      "    cats <- if (!is.null(names.arg)) as.character(names.arg) else if (!is.null(names(height))) names(height) else as.character(seq_along(vals))",
+      "    cols <- if (!is.null(col)) rep(.pb_norm_col(col), length.out = length(vals)) else rep('#2563EB', length(vals))",
+      "    tr <- list(type = .pb_scalar('bar'), name = .pb_scalar(if (nzchar(ylab)) ylab else 'Value'), marker = list(color = if (length(cols) > 1L) cols else .pb_scalar(cols[1L])))",
+      "    if (isTRUE(horiz)) { tr$y <- cats; tr$x <- vals; tr$orientation <- .pb_scalar('h') }",
+      "    else { tr$x <- cats; tr$y <- vals }",
+      "    .pb_new_fig(main, xlab, ylab, list(tr), lay_ex)",
+      "  }",
+      "  invisible(mids)",
+      "}",
+      ".pb_dev_env$hist <- function(x, breaks = 'Sturges', freq = NULL, col = '#38BDF8', border = '#0284C7', main = NULL, xlab = NULL, ylab = NULL, xlim = NULL, ylim = NULL, ...) {",
+      "  x_name <- tryCatch(deparse(substitute(x))[1L], error = function(e) 'x')",
+      "  if (!isTRUE(.pb_is_struct_active())) return(graphics::hist(x, breaks = breaks, freq = freq, col = col, border = border, main = main, xlab = xlab, ylab = ylab, xlim = xlim, ylim = ylim, ...))",
+      "  h <- graphics::hist(as.numeric(x), breaks = breaks, plot = FALSE)",
+      "  use_freq <- if (!is.null(freq)) isTRUE(freq) else TRUE",
+      "  yv <- if (use_freq) as.numeric(h$counts) else as.numeric(h$density)",
+      "  bw <- diff(as.numeric(h$breaks))",
+      "  ttl <- if (!is.null(main)) as.character(main)[1L] else paste('Histogram of', x_name)",
+      "  xl <- if (!is.null(xlab)) as.character(xlab)[1L] else x_name",
+      "  yl <- if (!is.null(ylab)) as.character(ylab)[1L] else if (use_freq) 'Frequency' else 'Density'",
+      "  fcol <- .pb_norm_col1(col, '#38BDF8')",
+      "  bcol <- if (is.null(border) || is.na(border[1L])) '#FFFFFF' else .pb_norm_col1(border, '#0284C7')",
+      "  tr <- list(type = .pb_scalar('bar'), x = as.numeric(h$mids), y = yv, width = bw, name = .pb_scalar(yl), marker = list(color = .pb_scalar(fcol), line = list(color = .pb_scalar(bcol), width = .pb_scalar(1))))",
+      "  lay_ex <- list(bargap = .pb_scalar(0))",
+      "  if (!is.null(xlim) && length(xlim) == 2L) lay_ex$xaxis <- list(range = as.numeric(xlim))",
+      "  if (!is.null(ylim) && length(ylim) == 2L) lay_ex$yaxis <- list(range = as.numeric(ylim))",
+      "  .pb_new_fig(ttl, xl, yl, list(tr), lay_ex)",
+      "  invisible(h)",
+      "}",
+      ".pb_dev_env$pie <- function(x, labels = names(x), col = NULL, main = '', ...) {",
+      "  if (!isTRUE(.pb_is_struct_active())) return(graphics::pie(x, labels = labels, col = col, main = main, ...))",
+      "  vals <- as.numeric(x)",
+      "  lbls <- if (!is.null(labels)) as.character(labels) else as.character(seq_along(vals))",
+      "  cols <- if (!is.null(col)) rep(.pb_norm_col(col), length.out = length(vals)) else rep(c('#2563EB','#10B981','#F59E0B','#8B5CF6','#EF4444','#06B6D4','#EC4899'), length.out = length(vals))",
+      "  tr <- list(type = .pb_scalar('pie'), values = vals, labels = lbls, marker = list(colors = cols, line = list(color = .pb_scalar('#FFFFFF'), width = .pb_scalar(1.5))), textinfo = .pb_scalar('label+percent'))",
+      "  .pb_new_fig(main, '', '', list(tr), list(showlegend = .pb_scalar(TRUE)))",
+      "  invisible(NULL)",
+      "}",
+      ".pb_dev_env$boxplot <- function(x, ..., data = NULL, col = '#60A5FA', border = '#1D4ED8', horizontal = FALSE, main = '', xlab = '', ylab = '', ylim = NULL, xlim = NULL, names = NULL) {",
+      "  if (!isTRUE(.pb_is_struct_active())) {",
+      "    if (inherits(x, 'formula')) return(graphics::boxplot(x, data = data, ..., col = col, border = border, horizontal = horizontal, main = main, xlab = xlab, ylab = ylab, ylim = ylim, xlim = xlim, names = names))",
+      "    return(graphics::boxplot(x, ..., col = col, border = border, horizontal = horizontal, main = main, xlab = xlab, ylab = ylab, ylim = ylim, xlim = xlim, names = names))",
+      "  }",
+      "  bp <- if (inherits(x, 'formula')) graphics::boxplot(x, data = data, plot = FALSE) else graphics::boxplot(x, ..., plot = FALSE)",
+      "  st <- bp$stats",
+      "  grp_names <- if (!is.null(names)) as.character(names) else if (!is.null(bp$names) && length(bp$names)) as.character(bp$names) else paste('Group', seq_len(ncol(st)))",
+      "  fcols <- rep(.pb_norm_col(col, '#60A5FA'), length.out = ncol(st))",
+      "  bcols <- rep(.pb_norm_col(border, '#1D4ED8'), length.out = ncol(st))",
+      "  traces <- lapply(seq_len(ncol(st)), function(gi) {",
+      "    tr <- list(type = .pb_scalar('box'), name = .pb_scalar(grp_names[gi]), lowerfence = c(as.numeric(st[1L, gi])), q1 = c(as.numeric(st[2L, gi])), median = c(as.numeric(st[3L, gi])), q3 = c(as.numeric(st[4L, gi])), upperfence = c(as.numeric(st[5L, gi])), fillcolor = .pb_scalar(fcols[gi]), line = list(color = .pb_scalar(bcols[gi])), marker = list(color = .pb_scalar(bcols[gi])))",
+      "    if (isTRUE(horizontal)) { tr$y <- c(grp_names[gi]); tr$orientation <- .pb_scalar('h') } else { tr$x <- c(grp_names[gi]) }",
+      "    tr",
+      "  })",
+      "  if (!is.null(bp$out) && length(bp$out) > 0L && !is.null(bp$group)) {",
+      "    out_x <- grp_names[as.integer(bp$group)]; out_y <- as.numeric(bp$out)",
+      "    otr <- list(type = .pb_scalar('scatter'), mode = .pb_scalar('markers'), name = .pb_scalar('Outliers'), marker = list(color = .pb_scalar('#EF4444'), size = .pb_scalar(6)))",
+      "    if (isTRUE(horizontal)) { otr$y <- out_x; otr$x <- out_y } else { otr$x <- out_x; otr$y <- out_y }",
+      "    traces[[length(traces) + 1L]] <- otr",
+      "  }",
+      "  lay_ex <- list(showlegend = .pb_scalar(length(grp_names) > 1L))",
+      "  if (!is.null(xlim) && length(xlim) == 2L) lay_ex$xaxis <- list(range = as.numeric(xlim))",
+      "  if (!is.null(ylim) && length(ylim) == 2L) lay_ex$yaxis <- list(range = as.numeric(ylim))",
+      "  .pb_new_fig(main, xlab, ylab, traces, lay_ex)",
+      "  invisible(bp)",
+      "}",
+      ".pb_dev_env$heatmap <- function(x, col = NULL, main = '', xlab = '', ylab = '', ...) {",
+      "  if (!isTRUE(.pb_is_struct_active())) return(stats::heatmap(x, main = main, xlab = xlab, ylab = ylab, ...))",
+      "  m <- as.matrix(x)",
+      "  rn <- if (!is.null(rownames(m))) rownames(m) else paste0('R', seq_len(nrow(m)))",
+      "  cn <- if (!is.null(colnames(m))) colnames(m) else paste0('C', seq_len(ncol(m)))",
+      "  cs <- if (!is.null(col)) .pb_mk_colorscale(col) else .pb_mk_colorscale(c('#2563EB', '#F8FAFC', '#DC2626'))",
+      "  tr <- list(type = .pb_scalar('heatmap'), z = m[seq(nrow(m), 1L, by = -1L), , drop = FALSE], x = cn, y = rev(rn), colorscale = cs, showscale = .pb_scalar(TRUE))",
+      "  .pb_new_fig(main, xlab, ylab, list(tr), list())",
+      "  invisible(list(rowInd = seq_len(nrow(m)), colInd = seq_len(ncol(m))))",
+      "}",
+      ".pb_dev_env$image <- function(x, y = NULL, z = NULL, zlim = NULL, col = NULL, main = '', xlab = '', ylab = '', ...) {",
+      "  if (!isTRUE(.pb_is_struct_active())) return(graphics::image(x, y = y, z = z, zlim = zlim, col = col, main = main, xlab = xlab, ylab = ylab, ...))",
+      "  if (is.null(z)) { zm <- as.matrix(x); xv <- seq_len(nrow(zm)); yv <- seq_len(ncol(zm)) }",
+      "  else { zm <- as.matrix(z); xv <- as.numeric(x); yv <- as.numeric(y) }",
+      "  cs <- .pb_mk_colorscale(col)",
+      "  # R image() maps rows->x and cols->y; Plotly heatmap maps cols->x and rows->y",
+      "  tr <- list(type = .pb_scalar('heatmap'), z = t(zm), x = xv, y = yv, colorscale = cs, showscale = .pb_scalar(TRUE))",
+      "  if (!is.null(zlim) && length(zlim) == 2L) { tr$zmin <- .pb_scalar(as.numeric(zlim[1L])); tr$zmax <- .pb_scalar(as.numeric(zlim[2L])) }",
+      "  .pb_new_fig(main, xlab, ylab, list(tr), list())",
+      "  invisible(NULL)",
       "}",
       'if (!("pbrain:headless_devices" %in% search())) attach(.pb_dev_env, name = "pbrain:headless_devices", warn.conflicts = FALSE)',
       "options(device = function(width = 7, height = 5, ...) {",
@@ -2330,6 +3273,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  .pb_mt[is.na(.pb_mt)] <- 0",
       "  .pb_all_files <- .pb_all_files[order(.pb_mt, basename(.pb_all_files))]",
       "}",
+      "if (length(.pb_all_files) > 0L || length(.pb_figs) > 0L) { flush(stdout()); cat(\"\\n\") }",
       ".pb_emitted <- 0L",
       ".pb_png_sig <- as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))",
       ".pb_jpg_sig <- as.raw(c(0xff, 0xd8, 0xff))",
@@ -2404,6 +3348,25 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "  }",
       "}",
       "unlink(.pb_plot_dir, recursive = TRUE, force = TRUE)",
+      "if (length(.pb_figs) > 0L) {",
+      "  .pb_pl_idx <- 0L",
+      "  for (.pb_fg in .pb_figs) {",
+      "    if (is.null(.pb_fg) || length(.pb_fg$data) == 0L) next",
+      "    .pb_pl_idx <- .pb_pl_idx + 1L",
+      `    if (.pb_pl_idx > ${MAX_CAPTURED_PLOTLY_CHARTS}L) break`,
+      "    .pb_pl_json <- tryCatch(.pb_to_json(list(data = .pb_fg$data, layout = .pb_fg$layout)), error = function(e) '')",
+      "    if (!nzchar(.pb_pl_json) || nchar(.pb_pl_json, type = 'bytes') > 250000L) next",
+      "    .pb_pl_title <- if (!is.null(.pb_fg$title) && nzchar(trimws(.pb_fg$title))) trimws(.pb_fg$title) else paste('R Chart', .pb_pl_idx)",
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_pl_title)))",
+      "    .pb_j_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_pl_json)))",
+      "    flush(stdout())",
+      `    cat(sprintf("${PLOTLY_MARKER_PREFIX}%d:%s:%s\\n", .pb_pl_idx, .pb_t_b64, .pb_j_b64))`,
+      "    flush(stdout())",
+      "  }",
+      "}",
+      "if (.pb_emitted == 0L && length(.pb_figs) == 0L && isTRUE(.pb_ps_failed) && is.null(.pb_eval_err)) {",
+      '  .pb_emit_err("Inline graph rendering is unavailable for this plot in this R runtime because PNG, SVG, JPEG, Cairo, and PostScript devices are not enabled. Use plot(), barplot(), hist(), pie(), boxplot(), density(), heatmap(), or ggplot2 for client-side chart rendering.")',
+      "}",
       "if (!is.null(.pb_eval_err)) {",
       '  message("Error: ", conditionMessage(.pb_eval_err))',
       '  quit(save = "no", status = 1)',
@@ -2533,18 +3496,34 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
   }
 
   function extractVisualOutput(langId, rawStdout) {
-    const src = String(rawStdout || "");
+    const src = splitInlineInternalMarkers(String(rawStdout || "").replace(RAW_EPS_BLOCK_RE, ""));
     const plots = [];
     const plotlyCharts = [];
     const dataTables = [];
     const plotErrors = [];
     const cleanLines = [];
+    const seenMarkers = new Set();
     let cleanLen = 0;
     let truncatedClean = false;
 
     const lines = src.split(/\r?\n/);
     for (let li = 0; li < lines.length; li++) {
-      const line = lines[li];
+      const origLine = lines[li];
+      const line = startsWithInternalMarker(origLine) || isTruncatedInternalMarker(origLine)
+        ? origLine.trimStart()
+        : origLine;
+      if (startsWithInternalMarker(line)) {
+        if (seenMarkers.has(line)) continue;
+        seenMarkers.add(line);
+      }
+      if (line.startsWith(PLOT_EPSZ_MARKER_PREFIX) || /^__PBRAIN_PLOT_EPSZ\b/.test(line)) {
+        const msg = "Could not decode compressed R graph output (payload was not decompressed or was malformed).";
+        if (!plotErrors.includes(msg)) plotErrors.push(msg);
+        continue;
+      }
+      if (isTruncatedInternalMarker(line)) {
+        continue;
+      }
       if (line.startsWith(PLOT_MARKER_PREFIX)) {
         if (plots.length < MAX_CAPTURED_PLOTS) {
           const rest = line.slice(PLOT_MARKER_PREFIX.length);
@@ -2800,7 +3779,9 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       }
     }
 
-    const cleanStdout = cleanLines.join("\n").replace(/^\n+|\n+$/g, (m, off) => (off === 0 ? "" : "\n"));
+    const cleanStdout = stripInternalPlotArtifacts(
+      cleanLines.join("\n").replace(/^\n+|\n+$/g, (m, off) => (off === 0 ? "" : "\n"))
+    );
     const markdownTables = parseMarkdownTables(cleanStdout);
     if (langId === "sql" && !markdownTables.length && !dataTables.length && cleanStdout) {
       const pipeRows = cleanStdout.split(/\r?\n/).map(l => l.trim()).filter(l => l.includes("|"));
@@ -3450,14 +4431,42 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
     const parsedExit = body.status !== undefined && body.status !== null && body.status !== "" && !Number.isNaN(Number(body.status))
       ? Number(body.status)
       : (ok ? 0 : 1);
+    const seenMarkerLines = new Set();
+    const collectedMarkers = [];
+    const collectUniqueMarkers = (list) => {
+      for (let i = 0; i < list.length; i++) {
+        const mk = list[i];
+        if (mk && !seenMarkerLines.has(mk)) {
+          seenMarkerLines.add(mk);
+          collectedMarkers.push(mk);
+        }
+      }
+    };
+    const outSplit = extractAndStripInternalMarkers(body.program_output || "");
+    const errSplit = extractAndStripInternalMarkers(body.program_error || "");
+    const msgSplit = (!body.program_output && body.program_message)
+      ? extractAndStripInternalMarkers(body.program_message)
+      : { cleanText: "", markers: [] };
+    collectUniqueMarkers(outSplit.markers);
+    collectUniqueMarkers(errSplit.markers);
+    collectUniqueMarkers(msgSplit.markers);
+
+    const combinedStdoutParts = [];
+    if (outSplit.cleanText) combinedStdoutParts.push(outSplit.cleanText);
+    if (collectedMarkers.length) combinedStdoutParts.push(collectedMarkers.join("\n"));
+
+    const rawErrParts = [errSplit.cleanText.trim(), body.signal ? `Signal: ${body.signal}` : ""].filter(Boolean);
+    if (!rawErrParts.length && !outSplit.cleanText.trim() && msgSplit.cleanText.trim()) {
+      rawErrParts.push(msgSplit.cleanText.trim());
+    }
     return {
       success: ok,
       exitCode: parsedExit,
       provider: "Wandbox Backup",
       compilerVersion: compiler["display-name"] || compiler.name,
-      stdout: body.program_output || "",
-      compileError: [body.compiler_error || "", body.compiler_message || ""].filter(Boolean).join("\n"),
-      runtimeError: [body.program_error || "", body.program_message || "", body.signal ? `Signal: ${body.signal}` : ""].filter(Boolean).join("\n"),
+      stdout: combinedStdoutParts.join("\n"),
+      compileError: stripInternalPlotArtifacts([body.compiler_error || "", body.compiler_message || ""].filter(Boolean).join("\n")),
+      runtimeError: rawErrParts.join("\n"),
       time: null
     };
   }
@@ -3891,16 +4900,18 @@ finally:
     const rawStdout = String(rawRes.stdout || "");
     const extracted = extractVisualOutput(langSpec.id, rawStdout);
 
-    let runtimeError = String(rawRes.runtimeError || "");
+    let compileError = stripInternalPlotArtifacts(String(rawRes.compileError || "")).trim();
+    let runtimeError = stripInternalPlotArtifacts(String(rawRes.runtimeError || "")).trim();
     if (!rawRes.success && runtimeError) {
       if (langSpec.id === "r") runtimeError = formatRError(runtimeError, rawCode, rawRes.compilerVersion);
       else if (langSpec.id === "python") runtimeError = formatMlPythonError(runtimeError, rawCode, rawRes.compilerVersion);
     }
 
-    if (extracted.plotErrorMessage) {
+    const cleanPlotError = stripInternalPlotArtifacts(extracted.plotErrorMessage || "").trim();
+    if (cleanPlotError) {
       runtimeError = runtimeError
-        ? `${runtimeError}\n\n${extracted.plotErrorMessage}`
-        : extracted.plotErrorMessage;
+        ? `${runtimeError}\n\n${cleanPlotError}`
+        : cleanPlotError;
     }
 
     const expectsGraph = expectingGraphOutput(langSpec.id, rawCode);
@@ -3924,14 +4935,15 @@ finally:
     return {
       ...rawRes,
       exitCode,
-      rawStdout,
+      rawStdout: stripInternalPlotArtifacts(rawStdout),
       stdout: extracted.cleanStdout,
+      compileError,
       runtimeError,
       plots: extracted.plots,
       plotlyCharts: extracted.plotlyCharts,
       dataTables: extracted.dataTables,
       markdownTables: extracted.markdownTables,
-      plotErrorMessage: extracted.plotErrorMessage,
+      plotErrorMessage: cleanPlotError,
       expectingGraph: expectsGraph,
       diagnosticHint
     };
@@ -3971,8 +4983,44 @@ finally:
 
     const runPromise = (async () => {
       const rawRes = await executeRaw(langSpec, preparedCode, rawCode, normalizedStdin, options);
-      if (rawRes && typeof rawRes.stdout === "string" && rawRes.stdout.includes(PLOT_EPSZ_MARKER_PREFIX)) {
-        rawRes.stdout = await inflateGzipEpsMarkers(rawRes.stdout);
+      if (rawRes) {
+        const seenExecMarkers = new Set();
+        const rescuedMarkers = [];
+        const takeMarkers = (fieldName) => {
+          const val = rawRes[fieldName];
+          if (typeof val !== "string" || (!val.includes("__PBRAIN_") && !val.includes("%!PS-Adobe-"))) return;
+          const resSplit = extractAndStripInternalMarkers(val);
+          rawRes[fieldName] = resSplit.cleanText;
+          for (let i = 0; i < resSplit.markers.length; i++) {
+            const mk = resSplit.markers[i];
+            if (!seenExecMarkers.has(mk)) {
+              seenExecMarkers.add(mk);
+              rescuedMarkers.push(mk);
+            }
+          }
+        };
+        const stdoutVal = typeof rawRes.stdout === "string" ? rawRes.stdout : "";
+        if (stdoutVal.includes("__PBRAIN_") || stdoutVal.includes("%!PS-Adobe-")) {
+          const stdSplit = extractAndStripInternalMarkers(stdoutVal);
+          rawRes.stdout = stdSplit.cleanText;
+          for (let i = 0; i < stdSplit.markers.length; i++) {
+            const mk = stdSplit.markers[i];
+            if (!seenExecMarkers.has(mk)) {
+              seenExecMarkers.add(mk);
+              rescuedMarkers.push(mk);
+            }
+          }
+        }
+        takeMarkers("runtimeError");
+        takeMarkers("compileError");
+        if (rescuedMarkers.length) {
+          rawRes.stdout = rawRes.stdout
+            ? `${rawRes.stdout}\n${rescuedMarkers.join("\n")}`
+            : rescuedMarkers.join("\n");
+        }
+        if (typeof rawRes.stdout === "string" && rawRes.stdout.includes("__PBRAIN_PLOT_EPSZ")) {
+          rawRes.stdout = await inflateGzipEpsMarkers(rawRes.stdout);
+        }
       }
       const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
       if (!enriched.cancelled) {
@@ -3997,13 +5045,16 @@ finally:
     const parts = [];
     const statusLine = `[${res.provider}${res.compilerVersion ? " • " + res.compilerVersion : ""}${res.time ? " • " + res.time : ""}${res.memoryKb ? " • " + res.memoryKb + " KB" : ""}]`;
     parts.push(statusLine);
-    if (res.compileError && res.compileError.trim()) {
-      parts.push("\n--- Compilation Error ---\n" + res.compileError.trim());
+    const safeCompileErr = stripInternalPlotArtifacts(res.compileError || "").trim();
+    const safeStdout = stripInternalPlotArtifacts(res.stdout || "");
+    const safeRuntimeErr = stripInternalPlotArtifacts(res.runtimeError || "").trim();
+    if (safeCompileErr) {
+      parts.push("\n--- Compilation Error ---\n" + safeCompileErr);
     }
     const visCount = (res.plots ? res.plots.length : 0) + (res.plotlyCharts ? res.plotlyCharts.length : 0);
     const tblCount = (res.dataTables ? res.dataTables.length : 0) + (res.markdownTables ? res.markdownTables.length : 0);
-    if (res.stdout && res.stdout.trim()) {
-      parts.push("\n--- Output ---\n" + res.stdout.trimEnd());
+    if (safeStdout && safeStdout.trim()) {
+      parts.push("\n--- Output ---\n" + safeStdout.trimEnd());
     } else if (res.success && !res.isHtmlPreview) {
       if (visCount > 0 || tblCount > 0) {
         parts.push(`\n--- Visual Output ---\nGenerated ${visCount} figure(s) and ${tblCount} data table(s) rendered directly in the output area.`);
@@ -4012,10 +5063,10 @@ finally:
       }
     }
     if (res.diagnosticHint && res.diagnosticHint.trim()) {
-      parts.push("\n--- Visual Hint ---\n" + res.diagnosticHint.trim());
+      parts.push("\n--- Visual Hint ---\n" + stripInternalPlotArtifacts(res.diagnosticHint).trim());
     }
-    if (res.runtimeError && res.runtimeError.trim()) {
-      parts.push("\n--- Runtime / Diagnostics ---\n" + res.runtimeError.trim());
+    if (safeRuntimeErr) {
+      parts.push("\n--- Runtime / Diagnostics ---\n" + safeRuntimeErr);
     }
     return parts.join("\n");
   }
@@ -4053,6 +5104,8 @@ finally:
     validateCompilerEndpoint,
     sanitizeSvgText,
     convertREpsToSvg,
-    inflateGzipEpsMarkers
+    inflateGzipEpsMarkers,
+    extractAndStripInternalMarkers,
+    stripInternalPlotArtifacts
   };
 })();

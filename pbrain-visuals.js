@@ -532,77 +532,162 @@ cat("Lattice 3D plot rendered\\n")`,
   function renderPlotlyFallbackSvg(container, fig) {
     container.innerHTML = "";
     const W = Math.max(320, container.clientWidth || 560);
-    const H = 310;
-    const padL = 54, padR = 20, padT = 38, padB = 40;
+    const H = 320;
+    const padL = 56, padR = 24, padT = 38, padB = 46;
     const pw = Math.max(60, W - padL - padR), ph = Math.max(60, H - padT - padB);
     const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("width", "100%");
-    svg.setAttribute("height", String(H));
-    svg.style.background = "#ffffff";
+    const mk = (tag, attrs = {}) => {
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      return el;
+    };
+    const layout = fig && fig.layout ? fig.layout : {};
+    const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: H });
+    svg.style.background = layout.paper_bgcolor || "#ffffff";
     svg.style.borderRadius = "10px";
 
-    const titleTxt = (fig.layout && fig.layout.title && (fig.layout.title.text || fig.layout.title))
-      ? String(fig.layout.title.text || fig.layout.title).replace(/<[^>]+>/g, "")
+    const titleTxt = (layout.title && (layout.title.text || layout.title))
+      ? String(layout.title.text || layout.title).replace(/<[^>]+>/g, "")
       : "Interactive Chart";
-    const tEl = document.createElementNS(ns, "text");
-    tEl.setAttribute("x", String(W / 2));
-    tEl.setAttribute("y", "22");
-    tEl.setAttribute("text-anchor", "middle");
-    tEl.setAttribute("font-size", "13");
-    tEl.setAttribute("font-weight", "bold");
-    tEl.setAttribute("fill", "#0f172a");
+    const tEl = mk("text", { x: W / 2, y: 22, "text-anchor": "middle", "font-size": 13, "font-weight": "bold", fill: (layout.font && layout.font.color) || "#0f172a" });
     tEl.textContent = titleTxt;
     svg.appendChild(tEl);
 
-    const traces = Array.isArray(fig.data) ? fig.data : [];
+    const traces = Array.isArray(fig && fig.data) ? fig.data : [];
     const palette = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"];
+    const firstType = traces.length ? String(traces[0].type || "scatter").toLowerCase() : "";
 
-    if (traces.length > 0 && traces[0].type === "pie") {
+    // PIE fallback
+    if (firstType === "pie") {
       const vals = (traces[0].values || []).map(Number);
       const lbls = traces[0].labels || vals.map((_, i) => `Item ${i + 1}`);
+      const cols = (traces[0].marker && Array.isArray(traces[0].marker.colors)) ? traces[0].marker.colors : palette;
       const sum = vals.reduce((a, b) => a + (isNaN(b) ? 0 : b), 0) || 1;
-      const cx = W / 2, cy = padT + ph / 2, r = Math.min(pw, ph) * 0.38;
+      const cx = W / 2 - 40, cy = padT + ph / 2, r = Math.min(pw, ph) * 0.39;
       let ang = -Math.PI / 2;
       vals.forEach((v, i) => {
+        if (!isFinite(v) || v <= 0) return;
         const da = (v / sum) * Math.PI * 2;
         const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
         const x2 = cx + r * Math.cos(ang + da), y2 = cy + r * Math.sin(ang + da);
-        const p = document.createElementNS(ns, "path");
-        p.setAttribute("d", `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${x2},${y2} Z`);
-        p.setAttribute("fill", palette[i % palette.length]);
-        p.setAttribute("stroke", "#ffffff");
-        const tit = document.createElementNS(ns, "title");
-        tit.textContent = `${lbls[i]}: ${v}`;
+        const p = mk("path", { d: `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${x2},${y2} Z`, fill: cols[i % cols.length], stroke: "#ffffff", "stroke-width": 1.5 });
+        const tit = mk("title"); tit.textContent = `${lbls[i]}: ${v} (${((v / sum) * 100).toFixed(1)}%)`;
         p.appendChild(tit);
         svg.appendChild(p);
+        const ly = padT + 18 + i * 18;
+        if (ly < H - 10) {
+          svg.appendChild(mk("rect", { x: cx + r + 20, y: ly - 9, width: 10, height: 10, rx: 2, fill: cols[i % cols.length] }));
+          const lt = mk("text", { x: cx + r + 35, y: ly, "font-size": 10.5, fill: "#334155" });
+          lt.textContent = `${String(lbls[i]).replace(/\n/g, " ").slice(0, 18)} (${((v / sum) * 100).toFixed(0)}%)`;
+          svg.appendChild(lt);
+        }
         ang += da;
       });
       container.appendChild(svg);
       return;
     }
 
+    // HEATMAP fallback
+    if (firstType === "heatmap" && Array.isArray(traces[0].z) && traces[0].z.length) {
+      const z = traces[0].z;
+      const nr = z.length, nc = Math.max(...z.map(r => (Array.isArray(r) ? r.length : 0)));
+      const flat = z.flat().map(Number).filter(isFinite);
+      const zMin = typeof traces[0].zmin === "number" ? traces[0].zmin : Math.min(...flat);
+      const zMax = typeof traces[0].zmax === "number" ? traces[0].zmax : Math.max(...flat);
+      const span = zMax === zMin ? 1 : (zMax - zMin);
+      const cw = pw / Math.max(1, nc), ch = ph / Math.max(1, nr);
+      const colorFor = (val) => {
+        const t = Math.max(0, Math.min(1, (val - zMin) / span));
+        const r = t < 0.5 ? Math.round(37 + (248 - 37) * (t * 2)) : Math.round(248 + (220 - 248) * ((t - 0.5) * 2));
+        const g = t < 0.5 ? Math.round(99 + (250 - 99) * (t * 2)) : Math.round(250 + (38 - 250) * ((t - 0.5) * 2));
+        const b = t < 0.5 ? Math.round(235 + (252 - 235) * (t * 2)) : Math.round(252 + (38 - 252) * ((t - 0.5) * 2));
+        return `rgb(${r},${g},${b})`;
+      };
+      for (let ri = 0; ri < nr; ri++) {
+        for (let ci = 0; ci < nc; ci++) {
+          const val = Number(z[ri] && z[ri][ci]);
+          const rx = padL + ci * cw, ry = padT + (nr - 1 - ri) * ch;
+          const cell = mk("rect", { x: rx, y: ry, width: cw, height: ch, fill: isFinite(val) ? colorFor(val) : "#f1f5f9", stroke: "#ffffff", "stroke-width": 1 });
+          const tit = mk("title"); tit.textContent = `(${ri + 1}, ${ci + 1}): ${isFinite(val) ? val.toFixed(2) : "NA"}`;
+          cell.appendChild(tit);
+          svg.appendChild(cell);
+        }
+      }
+      const xLbls = (layout.xaxis && layout.xaxis.ticktext) || traces[0].x || [];
+      const yLbls = (layout.yaxis && layout.yaxis.ticktext) || traces[0].y || [];
+      for (let ci = 0; ci < Math.min(nc, xLbls.length); ci++) {
+        const xl = mk("text", { x: padL + ci * cw + cw / 2, y: padT + ph + 16, "text-anchor": "middle", "font-size": 10, fill: "#475569" });
+        xl.textContent = String(xLbls[ci]).slice(0, 8);
+        svg.appendChild(xl);
+      }
+      for (let ri = 0; ri < Math.min(nr, yLbls.length); ri++) {
+        const yl = mk("text", { x: padL - 6, y: padT + (nr - 1 - ri) * ch + ch / 2 + 4, "text-anchor": "end", "font-size": 10, fill: "#475569" });
+        yl.textContent = String(yLbls[ri]).slice(0, 8);
+        svg.appendChild(yl);
+      }
+      container.appendChild(svg);
+      return;
+    }
+
+    // BOXPLOT fallback (supports precomputed q1/median/q3/lowerfence/upperfence)
+    if (firstType === "box") {
+      const boxTraces = traces.filter(tr => tr.type === "box");
+      const allVals = [];
+      boxTraces.forEach(tr => ["lowerfence", "q1", "median", "q3", "upperfence", "y"].forEach(k => {
+        (Array.isArray(tr[k]) ? tr[k] : []).forEach(v => { const n = Number(v); if (isFinite(n)) allVals.push(n); });
+      }));
+      const minY = allVals.length ? Math.min(...allVals) : 0;
+      let maxY = allVals.length ? Math.max(...allVals) : 1;
+      if (maxY === minY) maxY = minY + 1;
+      const padV = (maxY - minY) * 0.08;
+      const lo = minY - padV, hi = maxY + padV;
+      const yPos = v => padT + ph - ((v - lo) / (hi - lo)) * ph;
+      for (let g = 0; g <= 4; g++) {
+        const val = lo + (g / 4) * (hi - lo), gy = yPos(val);
+        svg.appendChild(mk("line", { x1: padL, y1: gy, x2: padL + pw, y2: gy, stroke: "#e2e8f0" }));
+        const yl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
+        yl.textContent = val.toFixed(1).replace(/\.0$/, "");
+        svg.appendChild(yl);
+      }
+      const step = pw / Math.max(1, boxTraces.length);
+      boxTraces.forEach((tr, bi) => {
+        const cx = padL + bi * step + step / 2;
+        const bw = Math.min(48, step * 0.56);
+        const lf = Number((tr.lowerfence || [])[0]), q1 = Number((tr.q1 || [])[0]), med = Number((tr.median || [])[0]), q3 = Number((tr.q3 || [])[0]), uf = Number((tr.upperfence || [])[0]);
+        if (![lf, q1, med, q3, uf].every(isFinite)) return;
+        const stroke = (tr.line && tr.line.color) || palette[bi % palette.length];
+        const fill = tr.fillcolor || stroke;
+        svg.appendChild(mk("line", { x1: cx, y1: yPos(lf), x2: cx, y2: yPos(uf), stroke, "stroke-width": 1.6 }));
+        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(lf), x2: cx + bw * 0.35, y2: yPos(lf), stroke, "stroke-width": 1.6 }));
+        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(uf), x2: cx + bw * 0.35, y2: yPos(uf), stroke, "stroke-width": 1.6 }));
+        const rect = mk("rect", { x: cx - bw / 2, y: yPos(q3), width: bw, height: Math.max(2, yPos(q1) - yPos(q3)), fill, "fill-opacity": 0.75, stroke, "stroke-width": 1.6, rx: 3 });
+        const tit = mk("title"); tit.textContent = `${tr.name || bi + 1}: min=${lf.toFixed(1)}, Q1=${q1.toFixed(1)}, med=${med.toFixed(1)}, Q3=${q3.toFixed(1)}, max=${uf.toFixed(1)}`;
+        rect.appendChild(tit);
+        svg.appendChild(rect);
+        svg.appendChild(mk("line", { x1: cx - bw / 2, y1: yPos(med), x2: cx + bw / 2, y2: yPos(med), stroke: "#0f172a", "stroke-width": 2.4 }));
+        const xl = mk("text", { x: cx, y: H - 16, "text-anchor": "middle", "font-size": 10.5, fill: "#334155" });
+        xl.textContent = String(tr.name || `G${bi + 1}`).slice(0, 12);
+        svg.appendChild(xl);
+      });
+      container.appendChild(svg);
+      return;
+    }
+
+    // Standard XY / BAR / LINE / SCATTER / HISTOGRAM / DENSITY fallback
     const allY = [];
     let xLabels = [];
     traces.forEach(tr => {
-      (tr.y || []).forEach(v => { const n = Number(v); if (!isNaN(n)) allY.push(n); });
+      (tr.y || []).forEach(v => { const n = Number(v); if (isFinite(n)) allY.push(n); });
       if (!xLabels.length && Array.isArray(tr.x)) xLabels = tr.x;
     });
-    const minY = allY.length ? Math.min(0, ...allY) : 0;
-    let maxY = allY.length ? Math.max(...allY) : 1;
+    const minY = (layout.yaxis && Array.isArray(layout.yaxis.range)) ? Number(layout.yaxis.range[0]) : (allY.length ? Math.min(0, ...allY) : 0);
+    let maxY = (layout.yaxis && Array.isArray(layout.yaxis.range)) ? Number(layout.yaxis.range[1]) : (allY.length ? Math.max(...allY) : 1);
     if (maxY === minY) maxY = minY + 1;
 
     for (let g = 0; g <= 4; g++) {
       const gy = padT + ph - (g / 4) * ph;
-      const gl = document.createElementNS(ns, "line");
-      gl.setAttribute("x1", String(padL)); gl.setAttribute("y1", String(gy));
-      gl.setAttribute("x2", String(padL + pw)); gl.setAttribute("y2", String(gy));
-      gl.setAttribute("stroke", "#e2e8f0");
-      svg.appendChild(gl);
-      const yLbl = document.createElementNS(ns, "text");
-      yLbl.setAttribute("x", String(padL - 7)); yLbl.setAttribute("y", String(gy + 4));
-      yLbl.setAttribute("text-anchor", "end"); yLbl.setAttribute("font-size", "10"); yLbl.setAttribute("fill", "#64748b");
+      svg.appendChild(mk("line", { x1: padL, y1: gy, x2: padL + pw, y2: gy, stroke: "#e2e8f0" }));
+      const yLbl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
       yLbl.textContent = (minY + (g / 4) * (maxY - minY)).toFixed(1).replace(/\.0$/, "");
       svg.appendChild(yLbl);
     }
@@ -610,46 +695,45 @@ cat("Lattice 3D plot rendered\\n")`,
     traces.forEach((tr, tIdx) => {
       const ys = tr.y || [];
       const xs = tr.x || ys.map((_, i) => i);
-      const col = palette[tIdx % palette.length];
+      const col = (tr.line && tr.line.color) || (tr.marker && typeof tr.marker.color === "string" ? tr.marker.color : "") || palette[tIdx % palette.length];
       if (tr.type === "bar") {
+        const barColors = (tr.marker && Array.isArray(tr.marker.color)) ? tr.marker.color : null;
         const step = pw / Math.max(1, ys.length);
-        const bw = Math.max(8, (step * 0.68) / traces.length);
+        const bw = Math.max(4, (step * (layout.bargap === 0 ? 0.96 : 0.68)) / Math.max(1, traces.filter(x => x.type === "bar").length));
         ys.forEach((v, i) => {
           const num = Number(v);
-          if (isNaN(num)) return;
-          const bh = ((num - minY) / (maxY - minY)) * ph;
-          const bx = padL + i * step + step * 0.16 + tIdx * bw;
+          if (!isFinite(num)) return;
+          const bh = Math.max(1, ((num - minY) / (maxY - minY)) * ph);
+          const bx = padL + i * step + (step - bw) / 2;
           const by = padT + ph - bh;
-          const rect = document.createElementNS(ns, "rect");
-          rect.setAttribute("x", String(bx)); rect.setAttribute("y", String(by));
-          rect.setAttribute("width", String(bw)); rect.setAttribute("height", String(Math.max(2, bh)));
-          rect.setAttribute("rx", "4"); rect.setAttribute("fill", col);
-          const tit = document.createElementNS(ns, "title");
-          tit.textContent = `${xs[i]}: ${num}`;
+          const rect = mk("rect", { x: bx, y: by, width: bw, height: bh, rx: layout.bargap === 0 ? 0 : 3, fill: barColors ? barColors[i % barColors.length] : col });
+          const tit = mk("title"); tit.textContent = `${xs[i]}: ${num}`;
           rect.appendChild(tit);
           svg.appendChild(rect);
         });
       } else {
+        const mode = String(tr.mode || "lines+markers");
         const pts = [];
+        const ptColors = (tr.marker && Array.isArray(tr.marker.color)) ? tr.marker.color : null;
         ys.forEach((v, i) => {
           const num = Number(v);
-          if (isNaN(num)) return;
+          if (!isFinite(num)) return;
           const px = padL + (ys.length <= 1 ? pw / 2 : (i / (ys.length - 1)) * pw);
           const py = padT + ph - ((num - minY) / (maxY - minY)) * ph;
           pts.push(`${px},${py}`);
-          const c = document.createElementNS(ns, "circle");
-          c.setAttribute("cx", String(px)); c.setAttribute("cy", String(py));
-          c.setAttribute("r", "4.5"); c.setAttribute("fill", col);
-          const tit = document.createElementNS(ns, "title");
-          tit.textContent = `${xs[i]}: ${num}`;
-          c.appendChild(tit);
-          svg.appendChild(c);
+          if (mode.includes("markers")) {
+            const c = mk("circle", { cx: px, cy: py, r: 4, fill: ptColors ? ptColors[i % ptColors.length] : col });
+            const tit = mk("title"); tit.textContent = `${xs[i]}: ${num}`;
+            c.appendChild(tit);
+            svg.appendChild(c);
+          }
         });
-        if (pts.length > 1 && (!tr.mode || String(tr.mode).includes("lines") || tr.type === "scatter")) {
-          const poly = document.createElementNS(ns, "polyline");
-          poly.setAttribute("points", pts.join(" "));
-          poly.setAttribute("fill", "none"); poly.setAttribute("stroke", col); poly.setAttribute("stroke-width", "2.2");
-          svg.insertBefore(poly, svg.firstChild.nextSibling);
+        if (pts.length > 1 && tr.fill === "tozeroy") {
+          const base = `${padL + pw},${padT + ph} ${padL},${padT + ph}`;
+          svg.appendChild(mk("polygon", { points: `${pts.join(" ")} ${base}`, fill: tr.fillcolor || col, "fill-opacity": tr.fillcolor ? 1 : 0.25 }));
+        }
+        if (pts.length > 1 && mode.includes("lines")) {
+          svg.appendChild(mk("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.2 }));
         }
       }
     });
@@ -658,9 +742,7 @@ cat("Lattice 3D plot rendered\\n")`,
     for (let k = 0; k < maxXTick; k++) {
       const idx = maxXTick === 1 ? 0 : Math.round((k * (xLabels.length - 1)) / (maxXTick - 1));
       const tx = padL + (xLabels.length <= 1 ? pw / 2 : (idx / (xLabels.length - 1)) * pw);
-      const xl = document.createElementNS(ns, "text");
-      xl.setAttribute("x", String(tx)); xl.setAttribute("y", String(H - 12));
-      xl.setAttribute("text-anchor", "middle"); xl.setAttribute("font-size", "10"); xl.setAttribute("fill", "#475569");
+      const xl = mk("text", { x: tx, y: H - 16, "text-anchor": "middle", "font-size": 10, fill: "#475569" });
       xl.textContent = String(xLabels[idx]).slice(0, 12);
       svg.appendChild(xl);
     }
