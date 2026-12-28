@@ -1143,7 +1143,7 @@ const PBrainLinux = (() => {
             <div style="font-size:0.82rem;color:rgba(255,255,255,0.9);">15 Structured Modules • Beginner to Expert • Simulated CLI Sandbox + Remote POSIX C / Bash Compiler</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="openTrackInLearn('linux', 'projects')" type="button">🚀 6 Practical Projects</button>
+            <button class="btn btn-outline" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="openTrackInLearn('linux', null, null, 'projects')" type="button">🚀 6 Practical Projects</button>
             <button class="btn btn-outline" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="openCampusInterviewCategory('linux', 'all')" type="button">🎯 50 Interview MCQs</button>
           </div>
         </div>
@@ -1261,10 +1261,10 @@ const PBrainLinux = (() => {
       }
       const mod = LINUX_MODULES.find(m => m.id === modId);
       if (!mod) return;
-      if (mod.action === "projects") { if (typeof openTrackInLearn === "function") openTrackInLearn("linux", "projects"); }
+      if (mod.action === "projects") { if (typeof openTrackInLearn === "function") openTrackInLearn("linux", null, null, "projects"); }
       else if (mod.action === "interviews") { if (typeof openCampusInterviewCategory === "function") openCampusInterviewCategory("linux", "all"); }
       else if (mod.action === "missions") { activeSubTab = "terminal"; render(); }
-      else if (typeof openTrackInLearn === "function") { openTrackInLearn("linux", "lessons"); }
+      else if (typeof openTrackInLearn === "function") { openTrackInLearn("linux", null, null, "lessons"); }
     },
     tryDocCommand(cmd) { activeSubTab = "terminal"; executeCommand(session, cmd); render(); },
     openDocCompiler(idx) {

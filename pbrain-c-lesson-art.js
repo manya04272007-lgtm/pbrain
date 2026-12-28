@@ -1526,7 +1526,7 @@ const PBrainCLessonArt = (() => {
               <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
               <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <input class="c-lessons-search-input" id="${artEsc(o.searchId || "chLessonSearchInput")}" name="${artEsc(o.searchName || "pbrain_search")}" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${artEsc(o.searchValue || "")}" placeholder="${artEsc(o.searchPlaceholder || "Search...")}" oninput="${o.onSearch || ""}" />
+            <input class="c-lessons-search-input" id="${artEsc(o.searchId || "chLessonSearchInput")}" name="${artEsc(o.searchName || "pbrain_search")}" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-autocomplete="none" enterkeyhint="search" value="${artEsc(o.searchValue || "")}" placeholder="${artEsc(o.searchPlaceholder || "Search...")}" oninput="${o.onSearch || ""}" />
           </div>
           ${levelChips.length ? `
             <div class="c-lessons-level-pills" role="group" aria-label="${artEsc(o.levelAriaLabel || "Filter by difficulty")}">
