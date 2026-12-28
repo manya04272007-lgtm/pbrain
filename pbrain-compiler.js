@@ -24,7 +24,8 @@ const PBrainCompiler = (() => {
     "wandbox.org",
     "api.codapi.org"
   ]);
-  const MAX_SVG_BYTES = 1024 * 1024;
+  const MAX_SVG_BYTES = 2 * 1024 * 1024;
+  const MAX_EPS_BYTES = 2 * 1024 * 1024;
   const MAX_PLOT_BINARY_BYTES = 4 * 1024 * 1024;
 
   let pyodideInstancePromise = null;
@@ -33,6 +34,8 @@ const PBrainCompiler = (() => {
   const PLOT_MARKER_PREFIX = "__PBRAIN_PLOT_PNG__:";
   const PLOT_JPEG_MARKER_PREFIX = "__PBRAIN_PLOT_JPEG__:";
   const PLOT_SVG_MARKER_PREFIX = "__PBRAIN_PLOT_SVG__:";
+  const PLOT_EPS_MARKER_PREFIX = "__PBRAIN_PLOT_EPS__:";
+  const PLOT_EPSZ_MARKER_PREFIX = "__PBRAIN_PLOT_EPSZ__:";
   const PLOT_ERROR_MARKER_PREFIX = "__PBRAIN_PLOT_ERR__:";
   const PLOTLY_MARKER_PREFIX = "__PBRAIN_PLOTLY_JSON__:";
   const TABLE_MARKER_PREFIX = "__PBRAIN_TABLE_JSON__:";
@@ -374,6 +377,650 @@ const PBrainCompiler = (() => {
     } catch (_) {
       return false;
     }
+  }
+
+  // ============================================================================
+  // Native R PostScript (EPS) -> Safe Vector SVG Converter (Zero PDF, Zero Deps)
+  // Handles R's grDevices::postscript() vector output (base R, lattice, ggplot2)
+  // ============================================================================
+  const PS_SYMBOL_MAP = {
+    0x2d: "\u2212", 0x61: "\u03b1", 0x62: "\u03b2", 0x63: "\u03c7", 0x64: "\u03b4",
+    0x65: "\u03b5", 0x66: "\u03d5", 0x67: "\u03b3", 0x68: "\u03b7", 0x69: "\u03b9",
+    0x6a: "\u03c6", 0x6b: "\u03ba", 0x6c: "\u03bb", 0x6d: "\u03bc", 0x6e: "\u03bd",
+    0x6f: "\u03bf", 0x70: "\u03c0", 0x71: "\u03b8", 0x72: "\u03c1", 0x73: "\u03c3",
+    0x74: "\u03c4", 0x75: "\u03c5", 0x77: "\u03c9", 0x78: "\u03be", 0x79: "\u03c8",
+    0x7a: "\u03b6", 0x44: "\u0394", 0x47: "\u0393", 0x4c: "\u039b", 0x50: "\u03a0",
+    0x51: "\u0398", 0x53: "\u03a3", 0x57: "\u03a9", 0xa3: "\u2264", 0xb0: "\u00b0",
+    0xb1: "\u00b1", 0xb3: "\u2265", 0xb4: "\u00d7", 0xb5: "\u221d", 0xb8: "\u00f7",
+    0xb9: "\u2260", 0xba: "\u2261", 0xbb: "\u2248", 0xc5: "\u2295", 0xc4: "\u2297",
+    0xd0: "\u2220", 0xd6: "\u221a", 0xd7: "\u00b7"
+  };
+
+  function decodePsByteCode(code, isSymbol) {
+    if (isSymbol && PS_SYMBOL_MAP[code]) return PS_SYMBOL_MAP[code];
+    if (code === 0x96) return "\u2013"; // en-dash (Win-1252)
+    if (code === 0x97) return "\u2014"; // em-dash (Win-1252)
+    if (code === 0x91) return "\u2018";
+    if (code === 0x92) return "\u2019";
+    if (code === 0x93) return "\u201c";
+    if (code === 0x94) return "\u201d";
+    if (code === 0x85) return "\u2026";
+    if (code === 0x95) return "\u2022";
+    return String.fromCharCode(code);
+  }
+
+  function decodePsString(raw, isSymbol) {
+    let out = "";
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === "\\" && i + 1 < raw.length) {
+        const next = raw[i + 1];
+        if (next === "n") { out += " "; i++; }
+        else if (next === "r") { out += " "; i++; }
+        else if (next === "t") { out += " "; i++; }
+        else if (next === "b" || next === "f") { i++; }
+        else if (next === "(" || next === ")" || next === "\\") { out += next; i++; }
+        else if (next === "\n") { i++; }
+        else if (next === "\r") { if (raw[i + 2] === "\n") i += 2; else i++; }
+        else if (next >= "0" && next <= "7") {
+          let oct = next;
+          if (i + 2 < raw.length && raw[i + 2] >= "0" && raw[i + 2] <= "7") {
+            oct += raw[i + 2];
+            if (i + 3 < raw.length && raw[i + 3] >= "0" && raw[i + 3] <= "7") oct += raw[i + 3];
+          }
+          out += decodePsByteCode(parseInt(oct, 8) & 0xFF, isSymbol);
+          i += oct.length;
+        } else {
+          out += next;
+          i++;
+        }
+      } else {
+        out += decodePsByteCode(ch.charCodeAt(0) & 0xFF, isSymbol);
+      }
+    }
+    return out;
+  }
+
+  function escapeSvgAttr(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function escapeSvgText(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function psFmtNum(n) {
+    if (!Number.isFinite(n)) return "0";
+    const r = Math.round(n * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(/\.0$/, "");
+  }
+
+  function psRgbToHex(r, g, b) {
+    const clamp = v => Math.max(0, Math.min(255, Math.round((Number.isFinite(v) ? v : 0) * 255)));
+    const h = v => clamp(v).toString(16).padStart(2, "0");
+    return `#${h(r)}${h(g)}${h(b)}`;
+  }
+
+  function tokenizePsBody(body) {
+    const tokens = [];
+    const n = body.length;
+    let i = 0;
+    while (i < n) {
+      const ch = body[i];
+      if (ch <= " ") { i++; continue; }
+      if (ch === "%") {
+        while (i < n && body[i] !== "\n" && body[i] !== "\r") i++;
+        continue;
+      }
+      if (ch === "(") {
+        let depth = 1;
+        let start = i + 1;
+        i++;
+        while (i < n && depth > 0) {
+          const c = body[i];
+          if (c === "\\") { i += 2; continue; }
+          if (c === "(") depth++;
+          else if (c === ")") depth--;
+          i++;
+        }
+        tokens.push({ t: "str", v: body.slice(start, Math.max(start, i - 1)) });
+        continue;
+      }
+      if (ch === "[" || ch === "]" || ch === "{" || ch === "}") {
+        tokens.push({ t: "sym", v: ch });
+        i++;
+        continue;
+      }
+      if (ch === "/") {
+        let start = i + 1;
+        i++;
+        while (i < n && body[i] > " " && !"[]{}()/%".includes(body[i])) i++;
+        tokens.push({ t: "name", v: body.slice(start, i) });
+        continue;
+      }
+      let start = i;
+      while (i < n && body[i] > " " && !"[]{}()/%".includes(body[i])) i++;
+      const word = body.slice(start, i);
+      if (!word) { i++; continue; }
+      if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(word)) {
+        tokens.push({ t: "num", v: parseFloat(word) });
+      } else {
+        tokens.push({ t: "op", v: word });
+      }
+    }
+    return tokens;
+  }
+
+  function convertREpsToSvg(epsText, targetWidthPx, targetHeightPx) {
+    if (typeof epsText !== "string") return { svg: "", detectedTitle: "", warning: "Empty PostScript payload." };
+    const text = epsText.trim();
+    if (!text.startsWith("%!PS-Adobe-")) return { svg: "", detectedTitle: "", warning: "Invalid PostScript header." };
+    if (text.length > MAX_EPS_BYTES) return { svg: "", detectedTitle: "", warning: "EPS figure exceeded safe size limit." };
+
+    let llx = 0, lly = 0, urx = 504, ury = 360;
+    const bbMatch = text.match(/%%BoundingBox:\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/);
+    if (bbMatch) {
+      llx = parseFloat(bbMatch[1]); lly = parseFloat(bbMatch[2]);
+      urx = parseFloat(bbMatch[3]); ury = parseFloat(bbMatch[4]);
+    }
+    const vbW = Math.max(1, urx - llx);
+    const vbH = Math.max(1, ury - lly);
+    const outW = Math.max(240, Math.min(2000, parseInt(targetWidthPx, 10) || Math.round(vbW * 2)));
+    const outH = Math.max(180, Math.min(1600, parseInt(targetHeightPx, 10) || Math.round(vbH * 2)));
+
+    const endPrologIdx = text.indexOf("%%EndProlog");
+    const firstPageIdx = text.indexOf("%%Page:");
+    const bodyStart = endPrologIdx >= 0
+      ? endPrologIdx + "%%EndProlog".length
+      : (firstPageIdx >= 0 ? firstPageIdx : 0);
+    const body = text.slice(bodyStart);
+
+    let hasUnsupportedRaster = false;
+    // Strip ASCIIHexDecode image blocks cleanly if rasterImage() was used.
+    const cleanedBody = body.replace(
+      /gsave\s+[\d.\s-]+translate\s+[\d.\s-]+scale[\s\S]*?\/ASCIIHexDecode\s+filter\s+def[\s\S]*?>\s*grestore/g,
+      () => { hasUnsupportedRaster = true; return ""; }
+    );
+
+    const tokens = tokenizePsBody(cleanedBody);
+    const stack = [];
+    const stateStack = [];
+    const defs = [];
+    const elements = [];
+    const clipCache = new Map();
+    let clipSeq = 0;
+    let openClipId = null;
+
+    const makeState = () => ({
+      strokeColor: "#000000",
+      bgColor: "#ffffff",
+      lineWidth: 0.75,
+      dash: [],
+      dashOffset: 0,
+      lineCap: "round",
+      lineJoin: "round",
+      miterLimit: 10,
+      fontFamily: "Helvetica, Arial, sans-serif",
+      fontSize: 12,
+      fontWeight: "normal",
+      fontStyle: "normal",
+      isSymbol: false,
+      clipId: null
+    });
+    let st = makeState();
+    let pathCmds = [];
+    let pathMeta = null; // { kind: "rect"|"circle", x, y, w, h, r }
+    let curX = 0, curY = 0;
+    let textRun = null;
+    let detectedTitle = "";
+    let detectedTitleScore = -Infinity;
+    let currentFontTag = "Font1";
+
+    const capMap = { 0: "butt", 1: "round", 2: "square" };
+    const joinMap = { 0: "miter", 1: "round", 2: "bevel" };
+    const fontMap = {
+      Font1: { family: "Helvetica, Arial, sans-serif", weight: "normal", style: "normal", sym: false },
+      Font2: { family: "Helvetica, Arial, sans-serif", weight: "700", style: "normal", sym: false },
+      Font3: { family: "Helvetica, Arial, sans-serif", weight: "normal", style: "italic", sym: false },
+      Font4: { family: "Helvetica, Arial, sans-serif", weight: "700", style: "italic", sym: false },
+      Font5: { family: "Symbol, 'DejaVu Sans', sans-serif", weight: "normal", style: "normal", sym: true },
+      Helvetica: { family: "Helvetica, Arial, sans-serif", weight: "normal", style: "normal", sym: false },
+      "Helvetica-Bold": { family: "Helvetica, Arial, sans-serif", weight: "700", style: "normal", sym: false },
+      "Helvetica-Oblique": { family: "Helvetica, Arial, sans-serif", weight: "normal", style: "italic", sym: false },
+      "Helvetica-BoldOblique": { family: "Helvetica, Arial, sans-serif", weight: "700", style: "italic", sym: false },
+      Symbol: { family: "Symbol, 'DejaVu Sans', sans-serif", weight: "normal", style: "normal", sym: true }
+    };
+
+    const sx = x => x - llx;
+    const sy = y => ury - y;
+
+    const ensureClipGroup = (cid) => {
+      if (cid === openClipId) return;
+      if (openClipId !== null) {
+        elements.push("</g>");
+        openClipId = null;
+      }
+      if (cid !== null) {
+        elements.push(`<g clip-path="url(#${cid})">`);
+        openClipId = cid;
+      }
+    };
+
+    const pushEl = (markup) => {
+      if (!markup) return;
+      ensureClipGroup(st.clipId);
+      elements.push(markup);
+    };
+
+    const strokeAttrs = () => {
+      const a = [`stroke="${st.strokeColor}"`, `stroke-width="${psFmtNum(st.lineWidth)}"`];
+      if (st.lineCap !== "butt") a.push(`stroke-linecap="${st.lineCap}"`);
+      if (st.lineJoin !== "miter") a.push(`stroke-linejoin="${st.lineJoin}"`);
+      if (st.lineJoin === "miter" && st.miterLimit !== 4) a.push(`stroke-miterlimit="${psFmtNum(st.miterLimit)}"`);
+      if (st.dash.length) {
+        a.push(`stroke-dasharray="${st.dash.map(psFmtNum).join(" ")}"`);
+        if (st.dashOffset) a.push(`stroke-dashoffset="${psFmtNum(st.dashOffset)}"`);
+      }
+      return a.join(" ");
+    };
+
+    const paintCurrentPath = (mode) => {
+      // mode: "stroke" | "fillBg" | "fillStrokeBg" | "eofillBg" | "eofillStrokeBg" | "fillStrokeColor" | "eofillStrokeColor"
+      const doStroke = mode === "stroke" || mode === "fillStrokeBg" || mode === "eofillStrokeBg";
+      const doFill = mode !== "stroke";
+      const fillCol = (mode === "fillStrokeColor" || mode === "eofillStrokeColor") ? st.strokeColor : st.bgColor;
+      const evenOdd = mode === "eofillBg" || mode === "eofillStrokeBg" || mode === "eofillStrokeColor";
+
+      if (pathMeta && pathMeta.kind === "rect") {
+        const { x, y, w, h } = pathMeta;
+        if (w > 0 || h > 0) {
+          const fAttr = doFill ? `fill="${fillCol}"` : `fill="none"`;
+          const sAttr = doStroke ? strokeAttrs() : `stroke="none"`;
+          pushEl(`<rect x="${psFmtNum(x)}" y="${psFmtNum(y)}" width="${psFmtNum(w)}" height="${psFmtNum(h)}" ${fAttr} ${sAttr}/>`);
+        }
+      } else if (pathMeta && pathMeta.kind === "circle") {
+        const { x, y, r } = pathMeta;
+        if (r > 0) {
+          const fAttr = doFill ? `fill="${fillCol}"` : `fill="none"`;
+          const sAttr = doStroke ? strokeAttrs() : `stroke="none"`;
+          pushEl(`<circle cx="${psFmtNum(x)}" cy="${psFmtNum(y)}" r="${psFmtNum(r)}" ${fAttr} ${sAttr}/>`);
+        }
+      } else if (pathCmds.length) {
+        if (mode === "stroke" && pathCmds.length === 2 && pathCmds[0].op === "M" && pathCmds[1].op === "L") {
+          pushEl(`<line x1="${psFmtNum(pathCmds[0].x)}" y1="${psFmtNum(pathCmds[0].y)}" x2="${psFmtNum(pathCmds[1].x)}" y2="${psFmtNum(pathCmds[1].y)}" ${strokeAttrs()}/>`);
+        } else {
+          const d = pathCmds.map(c => c.op === "Z" ? "Z" : `${c.op}${psFmtNum(c.x)} ${psFmtNum(c.y)}`).join("");
+          const fAttr = doFill ? `fill="${fillCol}"${evenOdd ? ' fill-rule="evenodd"' : ""}` : `fill="none"`;
+          const sAttr = doStroke ? strokeAttrs() : `stroke="none"`;
+          pushEl(`<path d="${d}" ${fAttr} ${sAttr}/>`);
+        }
+      }
+      pathCmds = [];
+      pathMeta = null;
+    };
+
+    const emitTextEl = (xPs, yPs, strText, hadj, rot, fInfo) => {
+      const clean = String(strText || "");
+      if (!clean) return;
+      const x = sx(xPs), y = sy(yPs);
+      const attrs = [
+        `x="${psFmtNum(x)}"`,
+        `y="${psFmtNum(y)}"`,
+        `font-family="${escapeSvgAttr(fInfo.fontFamily)}"`,
+        `font-size="${psFmtNum(fInfo.fontSize)}"`,
+        `fill="${fInfo.fill}"`
+      ];
+      if (fInfo.fontWeight && fInfo.fontWeight !== "normal") attrs.push(`font-weight="${fInfo.fontWeight}"`);
+      if (fInfo.fontStyle && fInfo.fontStyle !== "normal") attrs.push(`font-style="${fInfo.fontStyle}"`);
+      if (Math.abs(hadj - 0.5) < 0.05) attrs.push('text-anchor="middle"');
+      else if (Math.abs(hadj - 1) < 0.05) attrs.push('text-anchor="end"');
+      if (Math.abs(rot) > 0.05) attrs.push(`transform="rotate(${psFmtNum(-rot)} ${psFmtNum(x)} ${psFmtNum(y)})"`);
+      ensureClipGroup(fInfo.clipId);
+      elements.push(`<text ${attrs.join(" ")}>${escapeSvgText(clean)}</text>`);
+      if (fInfo.fontWeight === "700" && y < vbH * 0.25 && clean.trim().length > 1) {
+        const score = (Number(fInfo.fontSize) || 12) * 100 - y;
+        if (score > detectedTitleScore) {
+          detectedTitleScore = score;
+          detectedTitle = clean.trim().slice(0, 140);
+        }
+      }
+    };
+
+    const flushTextRun = () => {
+      if (!textRun) return;
+      const joined = textRun.parts.join("");
+      emitTextEl(textRun.x, textRun.y, joined, 0, textRun.rot, textRun);
+      textRun = null;
+    };
+
+    const cloneState = s => ({ ...s, dash: s.dash.slice() });
+
+    let inProc = 0;
+    let procTokens = [];
+    let pendingName = null;
+    let inArray = false;
+    let arrayItems = [];
+
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+
+      if (tok.t === "sym" && tok.v === "{") {
+        inProc++;
+        if (inProc === 1) { procTokens = []; continue; }
+      }
+      if (inProc > 0) {
+        if (tok.t === "sym" && tok.v === "}") {
+          inProc--;
+          if (inProc === 0) {
+            stack.push({ t: "proc", v: procTokens });
+            continue;
+          }
+        }
+        procTokens.push(tok);
+        continue;
+      }
+
+      if (tok.t === "sym" && tok.v === "[") { inArray = true; arrayItems = []; continue; }
+      if (inArray) {
+        if (tok.t === "sym" && tok.v === "]") {
+          inArray = false;
+          stack.push({ t: "arr", v: arrayItems });
+        } else if (tok.t === "num") {
+          arrayItems.push(tok.v);
+        }
+        continue;
+      }
+
+      if (tok.t === "num" || tok.t === "str" || tok.t === "name") {
+        stack.push(tok);
+        continue;
+      }
+
+      if (tok.t !== "op") continue;
+      const op = tok.v;
+
+      if (op === "def") {
+        const val = stack.pop();
+        const nm = stack.pop();
+        if (nm && nm.t === "name" && nm.v === "bg" && val && val.t === "proc") {
+          const nums = val.v.filter(x => x.t === "num").map(x => x.v);
+          if (nums.length >= 3) st.bgColor = psRgbToHex(nums[0], nums[1], nums[2]);
+          else if (nums.length === 1) st.bgColor = psRgbToHex(nums[0], nums[0], nums[0]);
+        }
+        pendingName = null;
+        continue;
+      }
+
+      switch (op) {
+        case "bp":
+          stateStack.length = 0;
+          st = makeState();
+          pathCmds = [];
+          pathMeta = null;
+          textRun = null;
+          break;
+        case "ep":
+          flushTextRun();
+          ensureClipGroup(null);
+          break;
+        case "gs":
+          stateStack.push(cloneState(st));
+          break;
+        case "gr":
+          flushTextRun();
+          if (stateStack.length) st = stateStack.pop();
+          break;
+        case "np":
+          pathCmds = [];
+          pathMeta = null;
+          break;
+        case "cp":
+          if (!pathMeta && pathCmds.length) pathCmds.push({ op: "Z" });
+          break;
+        case "m": {
+          const y = stack.pop(), x = stack.pop();
+          if (x && y) {
+            curX = x.v; curY = y.v;
+            pathMeta = null;
+            pathCmds.push({ op: "M", x: sx(curX), y: sy(curY) });
+          }
+          break;
+        }
+        case "l": {
+          const dy = stack.pop(), dx = stack.pop();
+          if (dx && dy) {
+            curX += dx.v; curY += dy.v;
+            pathMeta = null;
+            pathCmds.push({ op: "L", x: sx(curX), y: sy(curY) });
+          }
+          break;
+        }
+        case "lineto": {
+          const y = stack.pop(), x = stack.pop();
+          if (x && y) {
+            curX = x.v; curY = y.v;
+            pathMeta = null;
+            pathCmds.push({ op: "L", x: sx(curX), y: sy(curY) });
+          }
+          break;
+        }
+        case "r": {
+          const h = stack.pop(), w = stack.pop(), y = stack.pop(), x = stack.pop();
+          if (x && y && w && h) {
+            const minX = Math.min(x.v, x.v + w.v);
+            const maxX = Math.max(x.v, x.v + w.v);
+            const minY = Math.min(y.v, y.v + h.v);
+            const maxY = Math.max(y.v, y.v + h.v);
+            pathCmds = [];
+            pathMeta = { kind: "rect", x: sx(minX), y: sy(maxY), w: maxX - minX, h: maxY - minY };
+          }
+          break;
+        }
+        case "c": {
+          const rad = stack.pop(), y = stack.pop(), x = stack.pop();
+          if (x && y && rad) {
+            pathCmds = [];
+            pathMeta = { kind: "circle", x: sx(x.v), y: sy(y.v), r: Math.abs(rad.v) };
+          }
+          break;
+        }
+        case "o":
+        case "p1": paintCurrentPath("stroke"); break;
+        case "p2": paintCurrentPath("fillBg"); break;
+        case "p3": paintCurrentPath("fillStrokeBg"); break;
+        case "p6": paintCurrentPath("eofillBg"); break;
+        case "p7": paintCurrentPath("eofillStrokeBg"); break;
+        case "f": paintCurrentPath("fillStrokeColor"); break;
+        case "ef":
+        case "eofill": paintCurrentPath("eofillStrokeColor"); break;
+        case "cl": {
+          flushTextRun();
+          const y1 = stack.pop(), x1 = stack.pop(), y0 = stack.pop(), x0 = stack.pop();
+          if (x0 && y0 && x1 && y1) {
+            const minX = Math.min(x0.v, x1.v), maxX = Math.max(x0.v, x1.v);
+            const minY = Math.min(y0.v, y1.v), maxY = Math.max(y0.v, y1.v);
+            const rx = sx(minX), ry = sy(maxY), rw = maxX - minX, rh = maxY - minY;
+            if (rx <= 0.5 && ry <= 0.5 && rw >= vbW - 1 && rh >= vbH - 1) {
+              st.clipId = null;
+            } else {
+              const key = `${psFmtNum(rx)},${psFmtNum(ry)},${psFmtNum(rw)},${psFmtNum(rh)}`;
+              let cid = clipCache.get(key);
+              if (!cid) {
+                cid = `pb-cp${++clipSeq}`;
+                clipCache.set(key, cid);
+                defs.push(`<clipPath id="${cid}"><rect x="${psFmtNum(rx)}" y="${psFmtNum(ry)}" width="${psFmtNum(rw)}" height="${psFmtNum(rh)}"/></clipPath>`);
+              }
+              st.clipId = cid;
+            }
+          }
+          pathCmds = [];
+          pathMeta = null;
+          break;
+        }
+        case "srgb":
+        case "rgb": {
+          const b = stack.pop(), g = stack.pop(), r = stack.pop();
+          if (r && g && b) st.strokeColor = psRgbToHex(r.v, g.v, b.v);
+          break;
+        }
+        case "setgray": {
+          const g = stack.pop();
+          if (g) st.strokeColor = psRgbToHex(g.v, g.v, g.v);
+          break;
+        }
+        case "setlinewidth": {
+          const lw = stack.pop();
+          if (lw) st.lineWidth = Math.max(0.2, lw.v);
+          break;
+        }
+        case "setdash": {
+          const off = stack.pop(), arr = stack.pop();
+          if (arr && arr.t === "arr") st.dash = arr.v.slice();
+          if (off) st.dashOffset = off.v || 0;
+          break;
+        }
+        case "setlinecap": {
+          const lc = stack.pop();
+          if (lc) st.lineCap = capMap[Math.round(lc.v)] || "round";
+          break;
+        }
+        case "setlinejoin": {
+          const lj = stack.pop();
+          if (lj) st.lineJoin = joinMap[Math.round(lj.v)] || "round";
+          break;
+        }
+        case "setmiterlimit": {
+          const ml = stack.pop();
+          if (ml) st.miterLimit = Math.max(1, ml.v);
+          break;
+        }
+        case "findfont": {
+          const fn = stack.pop();
+          currentFontTag = fn && fn.t === "name" ? fn.v : "Font1";
+          const spec = fontMap[currentFontTag] || fontMap.Font1;
+          st.fontFamily = spec.family;
+          st.fontWeight = spec.weight;
+          st.fontStyle = spec.style;
+          st.isSymbol = spec.sym;
+          break;
+        }
+        case "s": {
+          const sz = stack.pop();
+          if (sz) st.fontSize = Math.max(4, sz.v);
+          break;
+        }
+        case "t": {
+          flushTextRun();
+          const rot = stack.pop(), hadj = stack.pop(), str = stack.pop(), y = stack.pop(), x = stack.pop();
+          if (x && y && str && str.t === "str") {
+            emitTextEl(
+              x.v, y.v, decodePsString(str.v, st.isSymbol),
+              hadj ? hadj.v : 0, rot ? rot.v : 0,
+              { fontFamily: st.fontFamily, fontSize: st.fontSize, fontWeight: st.fontWeight, fontStyle: st.fontStyle, fill: st.strokeColor, clipId: st.clipId }
+            );
+          }
+          break;
+        }
+        case "ta": {
+          flushTextRun();
+          const rot = stack.pop(), str = stack.pop(), y = stack.pop(), x = stack.pop();
+          stateStack.push(cloneState(st));
+          if (x && y && str && str.t === "str") {
+            textRun = {
+              x: x.v, y: y.v, rot: rot ? rot.v : 0,
+              parts: [decodePsString(str.v, st.isSymbol)],
+              fontFamily: st.fontFamily, fontSize: st.fontSize,
+              fontWeight: st.fontWeight, fontStyle: st.fontStyle,
+              isSymbol: st.isSymbol, fill: st.strokeColor, clipId: st.clipId
+            };
+          }
+          break;
+        }
+        case "tb": {
+          const str = stack.pop();
+          stack.pop(); // kerning dx (intentionally joined smoothly in SVG)
+          if (textRun && str && str.t === "str") {
+            textRun.parts.push(decodePsString(str.v, textRun.isSymbol));
+          }
+          break;
+        }
+        default:
+          break;
+      }
+      pendingName = null;
+    }
+
+    flushTextRun();
+    ensureClipGroup(null);
+
+    if (!elements.length) {
+      return { svg: "", detectedTitle: "", warning: "PostScript output contained no drawable graphics elements." };
+    }
+    const defsBlock = defs.length ? `<defs>${defs.join("")}</defs>` : "";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${psFmtNum(vbW)} ${psFmtNum(vbH)}" width="${outW}" height="${outH}" role="img">${defsBlock}${elements.join("")}</svg>`;
+    return {
+      svg,
+      detectedTitle,
+      warning: hasUnsupportedRaster ? "A rasterImage() call used an embedded PostScript bitmap that could not be converted to inline SVG." : ""
+    };
+  }
+
+  async function inflateGzipEpsMarkers(stdout) {
+    const raw = String(stdout || "");
+    if (!raw.includes(PLOT_EPSZ_MARKER_PREFIX)) return raw;
+    const lines = raw.split(/\r?\n/);
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.startsWith(PLOT_EPSZ_MARKER_PREFIX)) {
+        out.push(line);
+        continue;
+      }
+      const rest = line.slice(PLOT_EPSZ_MARKER_PREFIX.length);
+      const p1 = rest.indexOf(":");
+      const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+      const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+      if (p1 < 0 || p2 <= p1 || p3 <= p2) continue;
+      const metaPrefix = rest.slice(0, p3 + 1);
+      const gzB64 = rest.slice(p3 + 1).replace(/[\r\n\s]/g, "");
+      if (!isCleanBase64(gzB64, MAX_EPS_BYTES)) continue;
+      if (typeof DecompressionStream !== "function" || typeof Blob !== "function") {
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Browser does not support DecompressionStream('gzip') for compressed R figures.")}`);
+        continue;
+      }
+      try {
+        const bin = atob(gzB64);
+        const bytes = new Uint8Array(bin.length);
+        for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+        // R's memCompress(raw, type = "gzip") emits RFC 1950 zlib ("deflate"), not RFC 1952 gzip (1f 8b).
+        const fmt = (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) ? "gzip" : "deflate";
+        const ds = new DecompressionStream(fmt);
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const decompressed = await new Response(ds.readable).arrayBuffer();
+        if (decompressed.byteLength > 0 && decompressed.byteLength <= MAX_EPS_BYTES) {
+          const decBytes = new Uint8Array(decompressed);
+          let binStr = "";
+          for (let j = 0; j < decBytes.length; j += 8192) {
+            binStr += String.fromCharCode.apply(null, decBytes.subarray(j, j + 8192));
+          }
+          out.push(`${PLOT_EPS_MARKER_PREFIX}${metaPrefix}${btoa(binStr)}`);
+        } else {
+          out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Decompressed R vector figure exceeded safe size limit.")}`);
+        }
+      } catch (err) {
+        out.push(`${PLOT_ERROR_MARKER_PREFIX}${utf8ToBase64("Failed to decompress R vector figure: " + ((err && err.message) || String(err)))}`);
+      }
+    }
+    return out.join("\n");
   }
 
   // ============================================================================
@@ -1412,6 +2059,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
 
   print.pb_gg <- function(x, ...) {
     .pb_gg_state$last_plot <- x
+    if (exists(".pb_push_title", mode = "function") && !is.null(x$labels$title)) .pb_push_title(x$labels$title)
     op <- par(no.readonly = TRUE)
     on.exit(par(op), add = TRUE)
     par(bg = x$theme$plot_bg, mar = c(4.2, 4.2, 3.2, 1.5))
@@ -1508,6 +2156,24 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "}",
       ".pb_svg_fallback_seq <- 0L",
       ".pb_jpg_fallback_seq <- 0L",
+      ".pb_ps_fallback_seq <- 0L",
+      ".pb_ps_active <- FALSE",
+      ".pb_flatten_hex_alpha <- function(cols, bg = '#FFFFFF') {",
+      "  if (is.null(cols) || length(cols) == 0L) return(cols)",
+      "  bg_rgb <- tryCatch(as.numeric(grDevices::col2rgb(bg)[, 1L]) / 255, error = function(e) c(1, 1, 1))",
+      "  vapply(cols, function(cl) {",
+      "    if (is.na(cl)) return(NA_character_)",
+      '    if (identical(as.character(cl), "transparent")) return("transparent")',
+      "    rgba <- tryCatch(as.numeric(grDevices::col2rgb(cl, alpha = TRUE)[, 1L]) / 255, error = function(e) NULL)",
+      "    if (is.null(rgba) || rgba[4L] >= 0.999) return(as.character(cl))",
+      "    a <- max(0, min(1, rgba[4L]))",
+      '    if (a <= 0.001) return("transparent")',
+      "    r <- as.integer(round((rgba[1L] * a + bg_rgb[1L] * (1 - a)) * 255))",
+      "    g <- as.integer(round((rgba[2L] * a + bg_rgb[2L] * (1 - a)) * 255))",
+      "    b <- as.integer(round((rgba[3L] * a + bg_rgb[3L] * (1 - a)) * 255))",
+      '    sprintf("#%02X%02X%02X", max(0L, min(255L, r)), max(0L, min(255L, g)), max(0L, min(255L, b)))',
+      "  }, character(1L), USE.NAMES = FALSE)",
+      "}",
       ".pb_emit_err <- function(msg) {",
       "  safe <- tryCatch(as.character(msg)[[1L]], error = function(e) 'Graphics error')",
       "  if (!nzchar(trimws(safe))) return(invisible(NULL))",
@@ -1517,23 +2183,23 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       ".pb_open_png_device <- function(pat, w_px, h_px, dpi = 144) {",
       '  if (isTRUE(capabilities("cairo"))) {',
       '    ok_cairo <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi, type = "cairo"); TRUE }, error = function(e) FALSE)',
-      "    if (isTRUE(ok_cairo)) return(invisible(TRUE))",
+      "    if (isTRUE(ok_cairo)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
       "  }",
       '  if (isTRUE(capabilities("png"))) {',
       "    ok_png <- tryCatch({ grDevices::png(filename = pat, width = w_px, height = h_px, res = dpi); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_png)) return(invisible(TRUE))",
+      "    if (isTRUE(ok_png)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
       "  }",
       '  if (isTRUE(capabilities("cairo"))) {',
       "    .pb_svg_fallback_seq <<- .pb_svg_fallback_seq + 1L",
       '    svg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.svg", .pb_svg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
       "    ok_svg <- tryCatch({ grDevices::svg(filename = svg_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_svg)) return(invisible(TRUE))",
+      "    if (isTRUE(ok_svg)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
       "  }",
       '  if (isTRUE(capabilities("jpeg"))) {',
       "    .pb_jpg_fallback_seq <<- .pb_jpg_fallback_seq + 1L",
       '    jpg_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.jpg", .pb_jpg_fallback_seq, as.integer(w_px), as.integer(h_px)))',
       "    ok_jpg <- tryCatch({ grDevices::jpeg(filename = jpg_pat, width = w_px, height = h_px, res = dpi, quality = 92); TRUE }, error = function(e) FALSE)",
-      "    if (isTRUE(ok_jpg)) return(invisible(TRUE))",
+      "    if (isTRUE(ok_jpg)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
       "  }",
       "  ok_bmp_gs <- tryCatch({",
       '    if (nzchar(Sys.which("gs"))) {',
@@ -1541,9 +2207,17 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "      TRUE",
       "    } else { FALSE }",
       "  }, error = function(e) FALSE)",
-      "  if (isTRUE(ok_bmp_gs)) return(invisible(TRUE))",
-      '  .pb_emit_err("Inline graph rendering is unavailable in this R runtime because PNG, SVG, and JPEG graphics libraries are not installed.")',
-      '  stop("Inline graph rendering is unavailable in this R runtime (missing PNG/SVG/JPEG graphics libraries).")',
+      "  if (isTRUE(ok_bmp_gs)) { .pb_ps_active <<- FALSE; return(invisible(TRUE)) }",
+      "  .pb_ps_fallback_seq <<- .pb_ps_fallback_seq + 1L",
+      '  ps_pat <- file.path(.pb_plot_dir, sprintf("pb_fallback_%03d_%%03d_%dx%d.eps", .pb_ps_fallback_seq, as.integer(w_px), as.integer(h_px)))',
+      "  ok_ps <- tryCatch({",
+      '    grDevices::postscript(file = ps_pat, width = max(3.5, w_px / dpi), height = max(2.5, h_px / dpi), onefile = FALSE, horizontal = FALSE, paper = "special", colormodel = "srgb", bg = "white", family = "Helvetica")',
+      "    TRUE",
+      "  }, error = function(e) {",
+      '    .pb_emit_err(paste0("Failed to initialize R graphics device: ", conditionMessage(e)))',
+      '    stop(paste0("Failed to initialize R graphics device: ", conditionMessage(e)))',
+      "  })",
+      "  if (isTRUE(ok_ps)) { .pb_ps_active <<- TRUE; return(invisible(TRUE)) }",
       "}",
       '.pb_plot_dir <- tempfile("pb_r_plots_")',
       "dir.create(.pb_plot_dir, recursive = TRUE, showWarnings = FALSE)",
@@ -1564,6 +2238,14 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       ".pb_dev_env$x11 <- function(...) grDevices::dev.new(...)",
       ".pb_dev_env$windows <- function(...) grDevices::dev.new(...)",
       ".pb_dev_env$quartz <- function(...) grDevices::dev.new(...)",
+      ".pb_dev_env$adjustcolor <- function(col, alpha.f = 1, red.f = 1, green.f = 1, blue.f = 1, offset = c(0, 0, 0, 0), transform = diag(c(red.f, green.f, blue.f, alpha.f))) {",
+      "  res <- grDevices::adjustcolor(col, alpha.f = alpha.f, red.f = red.f, green.f = green.f, blue.f = blue.f, offset = offset, transform = transform)",
+      '  if (isTRUE(.pb_ps_active)) .pb_flatten_hex_alpha(res, bg = tryCatch({ b <- graphics::par("bg"); if (is.null(b) || !length(b) || is.na(b[1L]) || identical(b[1L], "transparent")) "#FFFFFF" else b[1L] }, error = function(e) "#FFFFFF")) else res',
+      "}",
+      ".pb_dev_env$rgb <- function(...) {",
+      "  res <- grDevices::rgb(...)",
+      '  if (isTRUE(.pb_ps_active)) .pb_flatten_hex_alpha(res, bg = tryCatch({ b <- graphics::par("bg"); if (is.null(b) || !length(b) || is.na(b[1L]) || identical(b[1L], "transparent")) "#FFFFFF" else b[1L] }, error = function(e) "#FFFFFF")) else res',
+      "}",
       '.pb_dev_env$png <- function(filename = "Rplot%03d.png", width = 480, height = 480, units = "px", res = 144, ...) {',
       '  w_px <- if (identical(units, "in")) as.integer(round(width * res)) else as.integer(round(width))',
       '  h_px <- if (identical(units, "in")) as.integer(round(height * res)) else as.integer(round(height))',
@@ -1624,7 +2306,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "      .pb_val <- .pb_res$value",
       '      if (inherits(.pb_val, c("ggplot", "gg", "pb_gg", "trellis", "gtable", "grob"))) {',
       '        if (inherits(.pb_val, "trellis")) .pb_push_title(.pb_val$main)',
-      '        if (inherits(.pb_val, c("ggplot", "gg", "pb_gg")) && !is.null(.pb_val$labels$title)) .pb_push_title(.pb_val$labels$title)',
+      '        if (inherits(.pb_val, c("ggplot", "gg")) && !inherits(.pb_val, "pb_gg") && !is.null(.pb_val$labels$title)) .pb_push_title(.pb_val$labels$title)',
       "        print(.pb_val)",
       "      } else {",
       "        print(.pb_val)",
@@ -1636,7 +2318,7 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "})",
       "while (grDevices::dev.cur() > 1L) { try(grDevices::dev.off(), silent = TRUE) }",
       'if ("pbrain:headless_devices" %in% search()) try(detach("pbrain:headless_devices"), silent = TRUE)',
-      '.pb_all_pat <- "\\\\.(png|jpe?g|svg)$"',
+      '.pb_all_pat <- "\\\\.(png|jpe?g|svg|eps)$"',
       ".pb_internal_files <- list.files(.pb_plot_dir, pattern = .pb_all_pat, full.names = TRUE, ignore.case = TRUE)",
       ".pb_wd_imgs_after <- setdiff(list.files(getwd(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_wd_imgs_before)",
       ".pb_tmp_imgs_after <- setdiff(list.files(tempdir(), pattern = .pb_img_pat, full.names = TRUE, ignore.case = TRUE), .pb_tmp_imgs_before)",
@@ -1697,6 +2379,28 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
       "    flush(stdout())",
       `    cat(sprintf("${PLOT_SVG_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
       "    flush(stdout())",
+      '  } else if (.pb_ext == "eps" && grepl("^pb_fallback_", basename(.pb_f))) {',
+      "    if (is.na(.pb_sz) || .pb_sz < 64 || .pb_sz > 2000000) next",
+      '    .pb_raw <- tryCatch(readBin(.pb_f, what = "raw", n = .pb_sz), error = function(e) raw(0))',
+      "    if (length(.pb_raw) < 16L) next",
+      "    .pb_emitted <- .pb_emitted + 1L",
+      '    .pb_m <- regmatches(basename(.pb_f), regexec("([0-9]+)x([0-9]+)\\\\.eps$", basename(.pb_f), ignore.case = TRUE))[[1L]]',
+      "    .pb_w <- if (length(.pb_m) >= 3L) as.integer(.pb_m[2L]) else 1008L",
+      "    .pb_h <- if (length(.pb_m) >= 3L) as.integer(.pb_m[3L]) else 720L",
+      '    .pb_title <- if (.pb_emitted <= length(.pb_plot_titles) && nzchar(.pb_plot_titles[.pb_emitted])) .pb_plot_titles[.pb_emitted] else paste("R Figure", .pb_emitted)',
+      "    .pb_t_b64 <- .pb_b64_encode(charToRaw(enc2utf8(.pb_title)))",
+      '    .pb_gz <- if (length(.pb_raw) > 1024L) tryCatch(memCompress(.pb_raw, type = "gzip"), error = function(e) NULL) else NULL',
+      "    if (!is.null(.pb_gz) && length(.pb_gz) > 0L && length(.pb_gz) < length(.pb_raw)) {",
+      "      .pb_p_b64 <- .pb_b64_encode(.pb_gz)",
+      "      flush(stdout())",
+      `      cat(sprintf("${PLOT_EPSZ_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "      flush(stdout())",
+      "    } else {",
+      "      .pb_p_b64 <- .pb_b64_encode(.pb_raw)",
+      "      flush(stdout())",
+      `      cat(sprintf("${PLOT_EPS_MARKER_PREFIX}%d:%dx%d:%s:%s\\n", .pb_emitted, .pb_w, .pb_h, .pb_t_b64, .pb_p_b64))`,
+      "      flush(stdout())",
+      "    }",
       "  }",
       "}",
       "unlink(.pb_plot_dir, recursive = TRUE, force = TRUE)",
@@ -1933,6 +2637,50 @@ if (!requireNamespace("ggplot2", quietly = TRUE)) {
                   dataUrl: `data:image/svg+xml;base64,${safeSvgB64}`,
                   sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(safeSvgB64) / 1024))
                 });
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith(PLOT_EPS_MARKER_PREFIX)) {
+        if (plots.length < MAX_CAPTURED_PLOTS) {
+          const rest = line.slice(PLOT_EPS_MARKER_PREFIX.length);
+          const p1 = rest.indexOf(":");
+          const p2 = p1 >= 0 ? rest.indexOf(":", p1 + 1) : -1;
+          const p3 = p2 >= 0 ? rest.indexOf(":", p2 + 1) : -1;
+          if (p1 >= 0 && p2 > p1 && p3 > p2) {
+            const idx = parseInt(rest.slice(0, p1), 10) || (plots.length + 1);
+            const dims = rest.slice(p1 + 1, p2).toLowerCase().split("x");
+            let title = base64ToUtf8(rest.slice(p2 + 1, p3)).trim().slice(0, 140) || `R Figure ${idx}`;
+            const rawEpsB64 = rest.slice(p3 + 1).trim();
+            if (isCleanBase64(rawEpsB64, MAX_EPS_BYTES)) {
+              const epsText = base64ToUtf8(rawEpsB64);
+              const wPx = parseInt(dims[0], 10) || 1008;
+              const hPx = parseInt(dims[1], 10) || 720;
+              const conv = convertREpsToSvg(epsText, wPx, hPx);
+              if (conv.warning && !plotErrors.includes(conv.warning)) plotErrors.push(conv.warning);
+              if (conv.svg) {
+                const sanitizedSvg = sanitizeSvgText(conv.svg);
+                if (sanitizedSvg) {
+                  if (/^R Figure \d+$/.test(title) && conv.detectedTitle) title = conv.detectedTitle;
+                  const safeSvgB64 = utf8ToBase64(sanitizedSvg);
+                  plots.push({
+                    id: `plot_svg_eps_${idx}_${safeSvgB64.length}`,
+                    index: idx,
+                    kind: "svg",
+                    mimeType: "image/svg+xml",
+                    title,
+                    widthPx: wPx,
+                    heightPx: hPx,
+                    svgText: sanitizedSvg,
+                    dataUrl: `data:image/svg+xml;base64,${safeSvgB64}`,
+                    sizeKb: Math.max(1, Math.round(decodeBase64BytesLength(safeSvgB64) / 1024))
+                  });
+                } else if (!plotErrors.includes("Converted R vector graph was blocked by SVG sanitization.")) {
+                  plotErrors.push("Converted R vector graph was blocked by SVG sanitization.");
+                }
               }
             }
           }
@@ -3223,6 +3971,9 @@ finally:
 
     const runPromise = (async () => {
       const rawRes = await executeRaw(langSpec, preparedCode, rawCode, normalizedStdin, options);
+      if (rawRes && typeof rawRes.stdout === "string" && rawRes.stdout.includes(PLOT_EPSZ_MARKER_PREFIX)) {
+        rawRes.stdout = await inflateGzipEpsMarkers(rawRes.stdout);
+      }
       const enriched = enrichExecutionResult(langSpec, rawCode, rawRes);
       if (!enriched.cancelled) {
         notifyExecuted(langSpec.id, rawCode, enriched);
@@ -3300,6 +4051,8 @@ finally:
     trySqlJs,
     // Security helpers exposed for automated verification
     validateCompilerEndpoint,
-    sanitizeSvgText
+    sanitizeSvgText,
+    convertREpsToSvg,
+    inflateGzipEpsMarkers
   };
 })();
