@@ -27,6 +27,11 @@ const PBrainAuth = (() => {
   let syncTimer = null;
   let lastAuthError = "";
   let pendingRegistrationName = "";
+  let pendingRegistrationUid = null;
+  let registrationInProgress = false;
+  let sessionExpiredNotice = "";
+  let authHandlingExpired = false;
+  let voluntarySignOutInProgress = false;
   let lastSyncedUid = null;
   let lastSyncedProfileSig = "";
   let lastSyncedProgressSig = "";
@@ -34,6 +39,60 @@ const PBrainAuth = (() => {
   let lastSyncedTombstones = new Set();
   let pendingOfflineSync = false;
   let onlineListenerBound = false;
+  const INTERVIEW_STORAGE_KEY = "pbrain_interview_progress_v1";
+  const MIN_PASSWORD_LENGTH = 6;
+  const RECOMMENDED_PASSWORD_LENGTH = 8;
+
+  function validateEmail(emailRaw) {
+    const email = String(emailRaw || "").trim();
+    if (!email) return { ok: false, email: "", error: "Please enter your email address." };
+    if (email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return { ok: false, email, error: "Please enter a valid email address (for example, name@example.com)." };
+    }
+    return { ok: true, email, error: "" };
+  }
+
+  function evaluatePasswordStrength(passwordRaw) {
+    const pw = String(passwordRaw || "");
+    let score = 0;
+    const checks = {
+      length: pw.length >= RECOMMENDED_PASSWORD_LENGTH,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      number: /\d/.test(pw),
+      symbol: /[^A-Za-z0-9]/.test(pw)
+    };
+    if (pw.length >= MIN_PASSWORD_LENGTH) score += 1;
+    if (checks.length) score += 1;
+    if (checks.upper && checks.lower) score += 1;
+    if (checks.number) score += 1;
+    if (checks.symbol) score += 1;
+    const level = pw.length === 0 ? "none" : score <= 1 ? "weak" : score === 2 ? "fair" : score === 3 ? "good" : "strong";
+    const label = level === "none" ? "" : level === "weak" ? "Weak" : level === "fair" ? "Fair" : level === "good" ? "Good" : "Strong";
+    return { score, level, label, checks };
+  }
+
+  function validatePassword(passwordRaw, options = {}) {
+    const minLen = Number(options.minLength || MIN_PASSWORD_LENGTH);
+    const pw = String(passwordRaw || "");
+    if (!pw) return { ok: false, error: "Please enter a password." };
+    if (pw.length < minLen) {
+      return { ok: false, error: `Password must be at least ${minLen} characters long.` };
+    }
+    if (pw.length > 128) {
+      return { ok: false, error: "Password must be 128 characters or fewer." };
+    }
+    return { ok: true, error: "" };
+  }
+
+  function isTokenExpiredError(err) {
+    const code = err && err.code ? String(err.code) : "";
+    return code === "auth/user-token-expired" ||
+      code === "auth/id-token-expired" ||
+      code === "auth/id-token-revoked" ||
+      code === "auth/user-disabled" ||
+      code === "auth/user-not-found";
+  }
 
   function stableContentSig(obj) {
     if (!obj || typeof obj !== "object") return "";
@@ -127,8 +186,14 @@ const PBrainAuth = (() => {
     if (code === "auth/operation-not-supported-in-this-environment") {
       return "Google popup/redirect sign-in is unsupported in this embedded environment. Open in a full browser tab or use Email & Password.";
     }
+    if (code === "auth/operation-not-allowed") {
+      return "This sign-in method is not enabled in Firebase Authentication Console yet.";
+    }
     if (code === "auth/unauthorized-domain") {
       return "This domain is not yet added to Firebase Authentication Authorized Domains.";
+    }
+    if (code === "auth/invalid-email") {
+      return "Please enter a valid email address.";
     }
     if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
       return "Invalid email or password. Please verify your credentials or reset your password.";
@@ -136,10 +201,38 @@ const PBrainAuth = (() => {
     if (code === "auth/email-already-in-use") {
       return "An account with this email already exists. Try signing in instead.";
     }
-    if (code === "auth/weak-password") {
-      return "Password must be at least 6 characters long.";
+    if (code === "auth/account-exists-with-different-credential") {
+      return "An account already exists with this email using a different sign-in method. Sign in with your original method.";
     }
-    return (err && err.message) ? String(err.message) : "Authentication failed.";
+    if (code === "auth/weak-password") {
+      return "Password is too weak. Use at least 6 characters with a mix of letters and numbers.";
+    }
+    if (code === "auth/too-many-requests") {
+      return "Too many attempts. For your security, please wait a few minutes and try again.";
+    }
+    if (code === "auth/network-request-failed") {
+      return "Network error while contacting authentication servers. Check your internet connection and try again.";
+    }
+    if (code === "auth/user-disabled") {
+      return "This account has been disabled. Please contact support for assistance.";
+    }
+    if (code === "auth/user-token-expired" || code === "auth/id-token-expired" || code === "auth/id-token-revoked") {
+      return "Your session expired. Please sign in again to continue.";
+    }
+    if (code === "auth/requires-recent-login") {
+      return "For your security, please re-enter your credentials to confirm this action.";
+    }
+    if (code === "auth/missing-password") {
+      return "Please enter your password.";
+    }
+    if (code === "auth/invalid-login-credentials") {
+      return "Invalid email or password. Please verify your credentials or reset your password.";
+    }
+    const rawMsg = err && err.message ? String(err.message) : "";
+    if (!rawMsg || /api[_-]?key|token|password|firebase:\s*error/i.test(rawMsg)) {
+      return "Authentication failed. Please check your details and try again.";
+    }
+    return rawMsg;
   }
 
   function mergeUniqueStrings(a, b) {
@@ -517,14 +610,35 @@ const PBrainAuth = (() => {
     }
   }
 
+  function sanitizeSnapshotObject(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const forbidden = new Set(["__proto__", "constructor", "prototype"]);
+    const out = {};
+    for (const k of Object.keys(raw)) {
+      if (forbidden.has(k)) continue;
+      out[k] = raw[k];
+    }
+    return out;
+  }
+
   function loadUidLocalSnapshotIfPresent(uid) {
     if (!uid || typeof localStorage === "undefined" || typeof appState === "undefined") return false;
     try {
       const raw = localStorage.getItem(`${UID_SNAPSHOT_PREFIX}${uid}`);
       if (!raw) return false;
-      const parsed = JSON.parse(raw);
+      const parsed = sanitizeSnapshotObject(JSON.parse(raw));
+      if (!parsed) return false;
+      // Reject mismatched UID snapshots to prevent cross-account data leakage
+      if (parsed.firebaseUid && String(parsed.firebaseUid) !== String(uid)) {
+        return false;
+      }
       resetActiveStateToCleanDefaults();
-      Object.assign(appState, parsed, { firebaseUid: uid, historyStack: [] });
+      Object.assign(appState, parsed, {
+        firebaseUid: uid,
+        isLoggedIn: true,
+        sessionAuthVersion: 3,
+        historyStack: []
+      });
       if (typeof PBrainProfile !== "undefined" && PBrainProfile.ensureStateShape) {
         PBrainProfile.ensureStateShape();
       }
@@ -532,6 +646,43 @@ const PBrainAuth = (() => {
     } catch (_) {
       return false;
     }
+  }
+
+  function clearUidLocalData(uid) {
+    if (!uid || typeof localStorage === "undefined") return;
+    try {
+      localStorage.removeItem(`${UID_SNAPSHOT_PREFIX}${uid}`);
+    } catch (_) {}
+    try {
+      const raw = localStorage.getItem(SAFE_ACCOUNT_SNAPSHOTS_KEY);
+      if (raw) {
+        const map = JSON.parse(raw);
+        if (map && typeof map === "object") {
+          delete map[`uid:${uid}`];
+          localStorage.setItem(SAFE_ACCOUNT_SNAPSHOTS_KEY, JSON.stringify(map));
+        }
+      }
+    } catch (_) {}
+    try {
+      const rawIv = localStorage.getItem(INTERVIEW_STORAGE_KEY);
+      if (rawIv) {
+        const mapIv = JSON.parse(rawIv);
+        if (mapIv && typeof mapIv === "object") {
+          delete mapIv[`uid:${uid}`];
+          localStorage.setItem(INTERVIEW_STORAGE_KEY, JSON.stringify(mapIv));
+        }
+      }
+    } catch (_) {}
+    try {
+      const rawBak = localStorage.getItem(PRE_MIGRATION_BACKUPS_KEY);
+      if (rawBak) {
+        const list = JSON.parse(rawBak);
+        if (Array.isArray(list)) {
+          const filtered = list.filter(b => !b || String(b.targetUid || "") !== String(uid));
+          localStorage.setItem(PRE_MIGRATION_BACKUPS_KEY, JSON.stringify(filtered));
+        }
+      }
+    } catch (_) {}
   }
 
   function mergeProgressObjects(targetState, incoming, allowOverwriteReset = true) {
@@ -821,7 +972,7 @@ const PBrainAuth = (() => {
       }
     }
 
-    if (pendingRegistrationName) {
+    if (pendingRegistrationName && (!pendingRegistrationUid || pendingRegistrationUid === user.uid)) {
       appState.studentName = pendingRegistrationName;
     } else if (user.displayName && (!appState.studentName || appState.studentName === "Pbrain Developer")) {
       appState.studentName = user.displayName;
@@ -836,12 +987,13 @@ const PBrainAuth = (() => {
     appState.firebaseUid = user.uid;
     appState.isLoggedIn = true;
     appState.sessionAuthVersion = 3;
+    appState.authMode = "firebase";
     restoreSafeAccountSnapshot(user.uid, user.email);
 
     if (!db) {
       if (!appState.localMigratedAt) appState.localMigratedAt = Date.now();
       saveUidLocalSnapshot(user.uid);
-      if (typeof saveAppState === "function") saveAppState();
+      if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
       return;
     }
 
@@ -1020,6 +1172,57 @@ const PBrainAuth = (() => {
     return pushCloudProgress({ overwriteProgress: true });
   }
 
+  async function handleSessionExpired(reason) {
+    if (authHandlingExpired) return;
+    authHandlingExpired = true;
+    try {
+      if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+      const msg = reason || "Your session expired. Please sign in again to continue.";
+      sessionExpiredNotice = msg;
+      lastAuthError = msg;
+      if (typeof appState !== "undefined" && appState.firebaseUid) {
+        saveUidLocalSnapshot(appState.firebaseUid);
+      }
+      currentUser = null;
+      resetSyncSignatures();
+      if (auth && typeof auth.signOut === "function") {
+        await auth.signOut().catch(() => {});
+      }
+      resetActiveStateToCleanDefaults();
+      if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
+      if (typeof window !== "undefined" && typeof window.onPBrainSessionExpired === "function") {
+        window.onPBrainSessionExpired(msg);
+      } else if (typeof window !== "undefined" && typeof window.onPBrainAuthChanged === "function") {
+        window.onPBrainAuthChanged(null);
+      }
+    } finally {
+      authHandlingExpired = false;
+    }
+  }
+
+  function isGoogleProviderAvailable() {
+    return !!(auth && typeof firebase !== "undefined" && firebase.auth && typeof firebase.auth.GoogleAuthProvider === "function");
+  }
+
+  function getAuthProviders(userObj = currentUser) {
+    const u = userObj || currentUser;
+    if (!u || !Array.isArray(u.providerData)) return [];
+    return u.providerData.map(p => p && p.providerId ? String(p.providerId) : "").filter(Boolean);
+  }
+
+  function hasPasswordProvider(userObj = currentUser) {
+    return getAuthProviders(userObj).includes("password");
+  }
+
+  function hasGoogleProvider(userObj = currentUser) {
+    return getAuthProviders(userObj).includes("google.com");
+  }
+
+  function isEmailVerified(userObj = currentUser) {
+    const u = userObj || currentUser;
+    return !!(u && u.emailVerified === true);
+  }
+
   function init() {
     if (readyPromise) return readyPromise;
     readyPromise = new Promise(resolve => {
@@ -1035,22 +1238,36 @@ const PBrainAuth = (() => {
         db = firebase.firestore();
       }
 
-      auth.getRedirectResult().catch(err => {
-        lastAuthError = formatAuthError(err);
-        if (typeof window.onPBrainAuthError === "function") {
-          window.onPBrainAuthError(lastAuthError, err);
-        }
-      });
+      if (typeof auth.getRedirectResult === "function") {
+        auth.getRedirectResult().catch(err => {
+          lastAuthError = formatAuthError(err);
+          if (typeof window.onPBrainAuthError === "function") {
+            window.onPBrainAuthError(lastAuthError, err);
+          }
+        });
+      }
 
-      auth.onAuthStateChanged(async user => {
+      const handleAuthState = async user => {
+        if (registrationInProgress && user && !pendingRegistrationUid) {
+          pendingRegistrationUid = user.uid;
+        }
         currentUser = user || null;
         if (user) {
+          sessionExpiredNotice = "";
+          // Wait briefly if registerWithEmail is still finishing updateProfile so displayName never races
+          if (registrationInProgress) {
+            if (!readyResolved) {
+              readyResolved = true;
+              resolve(currentUser);
+            }
+            return;
+          }
           await syncOnSignIn(user);
         } else if (typeof appState !== "undefined" && appState.firebaseUid) {
           if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
           saveUidLocalSnapshot(appState.firebaseUid);
           resetActiveStateToCleanDefaults();
-          if (typeof saveAppState === "function") saveAppState();
+          if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
         }
         if (!readyResolved) {
           readyResolved = true;
@@ -1059,7 +1276,20 @@ const PBrainAuth = (() => {
         if (typeof window.onPBrainAuthChanged === "function") {
           window.onPBrainAuthChanged(currentUser);
         }
-      });
+      };
+
+      auth.onAuthStateChanged(handleAuthState);
+
+      if (typeof auth.onIdTokenChanged === "function") {
+        auth.onIdTokenChanged(async user => {
+          if (!user && currentUser) {
+            if (voluntarySignOutInProgress) return;
+            await handleSessionExpired("Your session expired. Please sign in again to continue.");
+          } else if (user) {
+            currentUser = user;
+          }
+        });
+      }
 
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", () => {
@@ -1084,8 +1314,12 @@ const PBrainAuth = (() => {
 
   async function signInWithEmail(email, password) {
     if (!auth) throw new Error("Firebase Authentication is not configured.");
+    const em = validateEmail(email);
+    if (!em.ok) throw new Error(em.error);
+    if (!password) throw new Error("Please enter your account password.");
     try {
-      const cred = await auth.signInWithEmailAndPassword(String(email).trim(), String(password));
+      sessionExpiredNotice = "";
+      const cred = await auth.signInWithEmailAndPassword(em.email, String(password));
       return cred.user;
     } catch (err) {
       throw new Error(formatAuthError(err));
@@ -1094,41 +1328,228 @@ const PBrainAuth = (() => {
 
   async function registerWithEmail(name, email, password) {
     if (!auth) throw new Error("Firebase Authentication is not configured.");
-    const trimmedName = String(name || "").trim();
-    pendingRegistrationName = trimmedName;
-    if (typeof appState !== "undefined" && trimmedName) {
-      appState.studentName = trimmedName;
+    if (registrationInProgress) {
+      throw new Error("Account creation is already in progress. Please wait.");
     }
+    const trimmedName = String(name || "").trim();
+    if (trimmedName.length < 2 || trimmedName.length > 80) {
+      throw new Error("Please enter your full name (2 to 80 characters).");
+    }
+    const em = validateEmail(email);
+    if (!em.ok) throw new Error(em.error);
+    const pwCheck = validatePassword(password, { minLength: MIN_PASSWORD_LENGTH });
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
+
+    registrationInProgress = true;
+    pendingRegistrationName = trimmedName;
+    pendingRegistrationUid = null;
     try {
-      const cred = await auth.createUserWithEmailAndPassword(String(email).trim(), String(password));
-      if (cred.user && trimmedName) {
-        await cred.user.updateProfile({ displayName: trimmedName });
-        if (db) {
-          await db.collection("users").doc(cred.user.uid).set({ studentName: trimmedName, uid: cred.user.uid, studentEmail: cred.user.email || String(email).trim() }, { merge: true }).catch(() => {});
+      sessionExpiredNotice = "";
+      const cred = await auth.createUserWithEmailAndPassword(em.email, String(password));
+      const user = cred && cred.user ? cred.user : null;
+      if (user) {
+        pendingRegistrationUid = user.uid;
+        currentUser = user;
+        if (typeof user.updateProfile === "function") {
+          await user.updateProfile({ displayName: trimmedName }).catch(() => {});
+        }
+        if (typeof user.sendEmailVerification === "function") {
+          await user.sendEmailVerification().catch(() => {});
         }
       }
+      registrationInProgress = false;
+      if (user) {
+        await syncOnSignIn(user);
+      }
       pendingRegistrationName = "";
-      return cred.user;
+      pendingRegistrationUid = null;
+      if (typeof window !== "undefined" && typeof window.onPBrainAuthChanged === "function") {
+        window.onPBrainAuthChanged(currentUser);
+      }
+      return user;
     } catch (err) {
+      registrationInProgress = false;
       pendingRegistrationName = "";
+      pendingRegistrationUid = null;
       throw new Error(formatAuthError(err));
     }
   }
 
   async function sendPasswordReset(email) {
     if (!auth) throw new Error("Firebase Authentication is not configured.");
+    const em = validateEmail(email);
+    if (!em.ok) throw new Error(em.error);
     try {
-      await auth.sendPasswordResetEmail(String(email).trim());
+      await auth.sendPasswordResetEmail(em.email);
+      return true;
     } catch (err) {
       throw new Error(formatAuthError(err));
     }
   }
 
+  async function resendVerificationEmail() {
+    if (!auth || !currentUser) throw new Error("Please sign in with your Firebase account first.");
+    if (currentUser.emailVerified) {
+      return { alreadyVerified: true, message: "Your email address is already verified." };
+    }
+    if (typeof currentUser.sendEmailVerification !== "function") {
+      throw new Error("Email verification is not supported in this authentication build.");
+    }
+    try {
+      await currentUser.sendEmailVerification();
+      return { alreadyVerified: false, message: `Verification email sent to ${currentUser.email || "your inbox"}.` };
+    } catch (err) {
+      throw new Error(formatAuthError(err));
+    }
+  }
+
+  async function reloadUser() {
+    if (!auth || !currentUser) return null;
+    try {
+      if (typeof currentUser.reload === "function") {
+        await currentUser.reload();
+      }
+      currentUser = auth.currentUser || currentUser;
+      if (typeof currentUser.getIdToken === "function") {
+        await currentUser.getIdToken(true);
+      }
+      return currentUser;
+    } catch (err) {
+      if (isTokenExpiredError(err)) {
+        await handleSessionExpired(formatAuthError(err));
+        return null;
+      }
+      throw new Error(formatAuthError(err));
+    }
+  }
+
+  async function reauthenticateUser({ password, useGoogleReauth } = {}) {
+    if (!auth || !currentUser) throw new Error("Please sign in again before performing this action.");
+    if (typeof currentUser.reauthenticateWithCredential !== "function" && typeof currentUser.reauthenticateWithPopup !== "function") {
+      throw new Error("Reauthentication is not supported in this environment.");
+    }
+    try {
+      if (useGoogleReauth || (!hasPasswordProvider(currentUser) && hasGoogleProvider(currentUser))) {
+        if (!isGoogleProviderAvailable()) throw new Error("Google reauthentication is unavailable.");
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const reauthRes = await currentUser.reauthenticateWithPopup(provider);
+        if (reauthRes && reauthRes.user) currentUser = reauthRes.user;
+        return true;
+      }
+      if (!password) throw new Error("Please enter your current password to confirm.");
+      if (!currentUser.email || typeof firebase === "undefined" || !firebase.auth || !firebase.auth.EmailAuthProvider) {
+        throw new Error("Password reauthentication is unavailable for this account.");
+      }
+      const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, String(password));
+      await currentUser.reauthenticateWithCredential(cred);
+      return true;
+    } catch (err) {
+      if (err && err.code) throw new Error(formatAuthError(err));
+      throw err instanceof Error ? err : new Error("Reauthentication failed.");
+    }
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    if (!auth || !currentUser) throw new Error("Please sign in with your Firebase account first.");
+    if (!hasPasswordProvider(currentUser)) {
+      throw new Error("Password changes are managed by your Google account provider.");
+    }
+    if (!currentPassword) throw new Error("Please enter your current password.");
+    const pwCheck = validatePassword(newPassword, { minLength: RECOMMENDED_PASSWORD_LENGTH });
+    if (!pwCheck.ok) throw new Error(pwCheck.error);
+    if (String(currentPassword) === String(newPassword)) {
+      throw new Error("New password must be different from your current password.");
+    }
+    await reauthenticateUser({ password: currentPassword });
+    try {
+      await currentUser.updatePassword(String(newPassword));
+      return true;
+    } catch (err) {
+      throw new Error(formatAuthError(err));
+    }
+  }
+
+  async function deleteUserFirestoreDocs(uid) {
+    if (!db || !uid) return { deletedSaved: 0, deletedProfile: false, deletedProgress: false, warnings: [] };
+    const warnings = [];
+    let deletedSaved = 0;
+    let deletedProfile = false;
+    let deletedProgress = false;
+    const userRef = db.collection("users").doc(uid);
+
+    try {
+      const savedSnap = await userRef.collection("savedItems").get();
+      const deleteOps = [];
+      savedSnap.forEach(doc => {
+        deleteOps.push({ type: "delete", ref: doc.ref });
+      });
+      if (deleteOps.length) {
+        await commitWriteOps(deleteOps);
+        deletedSaved = deleteOps.length;
+      }
+    } catch (err) {
+      warnings.push("Some saved items could not be removed from cloud storage.");
+    }
+
+    try {
+      await userRef.collection("progress").doc("state").delete();
+      deletedProgress = true;
+    } catch (err) {
+      warnings.push("Cloud progress document requires updated Firestore delete rules to be removed.");
+    }
+
+    try {
+      await userRef.delete();
+      deletedProfile = true;
+    } catch (err) {
+      warnings.push("Cloud profile document requires updated Firestore delete rules to be removed.");
+    }
+
+    return { deletedSaved, deletedProfile, deletedProgress, warnings };
+  }
+
+  async function deleteAccount({ password, useGoogleReauth } = {}) {
+    if (!auth || !currentUser) throw new Error("Please sign in with your Firebase account first.");
+    const uid = currentUser.uid;
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+
+    // Step 1: Reauthenticate BEFORE deleting any cloud or local data.
+    await reauthenticateUser({ password, useGoogleReauth });
+
+    // Step 2: Remove Firestore user data first while auth token is still valid.
+    const cleanup = await deleteUserFirestoreDocs(uid);
+
+    // Step 3: Delete Firebase Authentication user record.
+    voluntarySignOutInProgress = true;
+    try {
+      await currentUser.delete();
+    } catch (err) {
+      voluntarySignOutInProgress = false;
+      throw new Error(formatAuthError(err));
+    }
+
+    // Step 4: Only after account deletion succeeds, wipe UID-isolated local data & reset state.
+    currentUser = null;
+    sessionExpiredNotice = "";
+    voluntarySignOutInProgress = false;
+    resetSyncSignatures();
+    clearUidLocalData(uid);
+    resetActiveStateToCleanDefaults();
+    if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
+    if (typeof window !== "undefined" && typeof window.onPBrainAuthChanged === "function") {
+      window.onPBrainAuthChanged(null);
+    }
+    return { ok: true, cleanup };
+  }
+
   async function signInWithGoogle() {
     if (!auth) throw new Error("Firebase Authentication is not configured.");
+    if (!isGoogleProviderAvailable()) throw new Error("Google Sign-In is not available in this build.");
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     try {
+      sessionExpiredNotice = "";
       const cred = await auth.signInWithPopup(provider);
       return cred.user;
     } catch (err) {
@@ -1143,22 +1564,42 @@ const PBrainAuth = (() => {
 
   async function signOut(options = {}) {
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-    if (currentUser && db) {
+    const exitingUid = currentUser ? currentUser.uid : (typeof appState !== "undefined" ? appState.firebaseUid : null);
+    if (currentUser && db && !options.skipCloudPush) {
       await pushCloudProgress().catch(() => {});
-      saveUidLocalSnapshot(currentUser.uid);
     }
-    if (auth) await auth.signOut();
-    currentUser = null;
-    resetSyncSignatures();
-    if (options.clearActiveState !== false) {
-      resetActiveStateToCleanDefaults();
-      if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
+    if (exitingUid) {
+      saveUidLocalSnapshot(exitingUid);
+    }
+    voluntarySignOutInProgress = true;
+    try {
+      if (auth) await auth.signOut().catch(() => {});
+      currentUser = null;
+      sessionExpiredNotice = "";
+      registrationInProgress = false;
+      pendingRegistrationName = "";
+      pendingRegistrationUid = null;
+      resetSyncSignatures();
+      if (options.clearActiveState !== false) {
+        resetActiveStateToCleanDefaults();
+        if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
+      }
+    } finally {
+      voluntarySignOutInProgress = false;
     }
   }
 
   async function getIdToken(forceRefresh = false) {
     if (!currentUser) return "";
-    return currentUser.getIdToken(forceRefresh);
+    try {
+      return await currentUser.getIdToken(forceRefresh);
+    } catch (err) {
+      if (isTokenExpiredError(err)) {
+        await handleSessionExpired(formatAuthError(err));
+        return "";
+      }
+      throw err;
+    }
   }
 
   return {
@@ -1166,6 +1607,11 @@ const PBrainAuth = (() => {
     signInWithEmail,
     registerWithEmail,
     sendPasswordReset,
+    resendVerificationEmail,
+    reloadUser,
+    reauthenticateUser,
+    changePassword,
+    deleteAccount,
     signInWithGoogle,
     signOut,
     getIdToken,
@@ -1174,13 +1620,25 @@ const PBrainAuth = (() => {
     syncResetState,
     markSavedItemDeleted,
     resetAllProgressFields,
+    clearUidLocalData,
     listPreMigrationBackups,
     restorePreMigrationBackup,
     restoreSafeAccountSnapshot,
     saveSafeAccountSnapshot,
     generateUniqueUserId,
+    validateEmail,
+    validatePassword,
+    evaluatePasswordStrength,
+    formatAuthError,
+    getAuthProviders,
+    hasPasswordProvider,
+    hasGoogleProvider,
+    isEmailVerified,
+    isGoogleProviderAvailable,
     getCurrentUser: () => currentUser,
     getLastAuthError: () => lastAuthError,
+    getSessionExpiredNotice: () => sessionExpiredNotice,
+    clearSessionExpiredNotice: () => { sessionExpiredNotice = ""; },
     isEmbeddedIframe,
     isConfigured: () => !!auth
   };

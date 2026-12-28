@@ -1044,8 +1044,63 @@ const PBrainProfile = (() => {
     reader.readAsDataURL(file);
   }
 
+  function isProfileLockedOrSignedOut() {
+    if (typeof appState === "undefined") return true;
+    const isFb = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    const isAuth = isFb
+      ? !!(PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser())
+      : (appState.isLoggedIn === true && appState.authMode === "local" && !appState.firebaseUid);
+    if (!isAuth) return true;
+    if (appState.privacySettings && appState.privacySettings.securityPinEnabled && sessionPinLockedManually && !sessionPinUnlocked) {
+      return true;
+    }
+    return false;
+  }
+
+  function sanitizeControlChars(raw) {
+    return String(raw == null ? "" : raw).replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  }
+
+  function validateProfileFields(fields, options = {}) {
+    const isFirebase = !!options.isFirebase;
+    const name = sanitizeControlChars(fields.name);
+    const email = sanitizeControlChars(fields.email);
+    const userId = sanitizeControlChars(fields.userId).toUpperCase();
+    const college = sanitizeControlChars(fields.college);
+    const degree = sanitizeControlChars(fields.degree);
+    const targetRole = sanitizeControlChars(fields.targetRole);
+    const bio = String(fields.bio == null ? "" : fields.bio).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+    const learningGoal = sanitizeControlChars(fields.learningGoal);
+
+    if (name.length < 2 || name.length > 80) {
+      return { ok: false, error: "Full name must be between 2 and 80 characters." };
+    }
+    if (!isFirebase && email) {
+      if (email.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        return { ok: false, error: "Please enter a valid email address." };
+      }
+    }
+    if (userId && (userId.length < 4 || userId.length > 32 || !/^[A-Z0-9-]+$/.test(userId))) {
+      return { ok: false, error: "Developer ID must be 4–32 characters using only letters, numbers, and hyphens." };
+    }
+    if (college.length > 160) return { ok: false, error: "College / Organization must be 160 characters or fewer." };
+    if (degree.length > 120) return { ok: false, error: "Degree / Track must be 120 characters or fewer." };
+    if (targetRole.length > 120) return { ok: false, error: "Target Role must be 120 characters or fewer." };
+    if (bio.length > 500) return { ok: false, error: "Developer bio must be 500 characters or fewer." };
+    if (learningGoal.length > 300) return { ok: false, error: "Learning goal must be 300 characters or fewer." };
+
+    return {
+      ok: true,
+      sanitized: { name, email, userId, college, degree, targetRole, bio, learningGoal }
+    };
+  }
+
   function saveAvatarDataUrl(dataUrl) {
     ensureStateShape();
+    if (isProfileLockedOrSignedOut()) {
+      showToast("Sign in and unlock your profile before changing the photo.");
+      return false;
+    }
     if (dataUrl === null || dataUrl === undefined || dataUrl === "") {
       appState.avatarDataUrl = null;
     } else {
@@ -1093,15 +1148,67 @@ const PBrainProfile = (() => {
         <span style="font-size:1.1rem;">${o.icon}</span><span>${o.label}</span>
       </button>`
     ).join("");
-    ["profileThemeSelector", "signedOutThemeSelector", "loginThemeSelector"].forEach(id => {
+    ["profileThemeSelector", "signedOutThemeSelector", "loginThemeSelector", "signupThemeSelector", "forgotThemeSelector"].forEach(id => {
       const host = document.getElementById(id);
       if (host) host.innerHTML = html;
     });
   }
 
+  let verifyCooldownUntil = 0;
+
+  function renderAccountSecurity() {
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    const fbUser = fbConfigured && PBrainAuth.getCurrentUser ? PBrainAuth.getCurrentUser() : null;
+    const localNotice = document.getElementById("accountSecurityLocalNotice");
+    const fbPanel = document.getElementById("accountSecurityFirebasePanel");
+    const modeSub = document.getElementById("profileSessionModeSub");
+
+    if (fbUser) {
+      if (localNotice) localNotice.style.display = "none";
+      if (fbPanel) fbPanel.style.display = "flex";
+      if (modeSub) modeSub.textContent = "Signed in with Firebase Authentication. Signing out clears active session data from memory while keeping your UID snapshot isolated.";
+      const verified = typeof PBrainAuth.isEmailVerified === "function" ? PBrainAuth.isEmailVerified(fbUser) : !!fbUser.emailVerified;
+      const badge = document.getElementById("emailVerifyBadge");
+      const sub = document.getElementById("emailVerifySub");
+      const resendBtn = document.getElementById("resendVerifyEmailBtn");
+      if (badge) {
+        badge.textContent = verified ? "✓ Verified" : "Not Verified";
+        badge.className = `acct-status-badge ${verified ? "verified" : "unverified"}`;
+      }
+      if (sub) {
+        sub.textContent = verified
+          ? `Your email (${fbUser.email || ""}) is verified.`
+          : `Please verify ${fbUser.email || "your email address"} to protect account recovery.`;
+      }
+      if (resendBtn) {
+        resendBtn.style.display = verified ? "none" : "inline-flex";
+      }
+      const hasPw = typeof PBrainAuth.hasPasswordProvider === "function" ? PBrainAuth.hasPasswordProvider(fbUser) : true;
+      const pwSub = document.getElementById("passwordProviderSub");
+      const pwBtn = document.getElementById("openChangePasswordBtn");
+      if (pwSub) {
+        pwSub.textContent = hasPw
+          ? "Update your account password (requires current password)"
+          : "Managed by your Google account — password changes are handled in Google settings.";
+      }
+      if (pwBtn) {
+        pwBtn.disabled = !hasPw;
+        pwBtn.style.display = hasPw ? "inline-flex" : "none";
+      }
+    } else {
+      if (localNotice) localNotice.style.display = "block";
+      if (fbPanel) fbPanel.style.display = "none";
+      if (modeSub) modeSub.textContent = "Local Workspace mode — data stays on this device until you connect Firebase Authentication.";
+    }
+  }
+
   function render() {
     ensureStateShape();
-    const loggedIn = appState.isLoggedIn === true;
+    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+    const fbUser = fbConfigured && PBrainAuth.getCurrentUser ? PBrainAuth.getCurrentUser() : null;
+    const loggedIn = fbConfigured
+      ? !!fbUser
+      : (appState.isLoggedIn === true && appState.authMode === "local" && !appState.firebaseUid);
     const pinLocked = loggedIn && appState.privacySettings.securityPinEnabled && sessionPinLockedManually && !sessionPinUnlocked;
 
     const pinGate = document.getElementById("profilePinLockCard");
@@ -1114,32 +1221,28 @@ const PBrainProfile = (() => {
     // Top bar subtitle sync if currently viewing profile
     if (appState.currentPage === "profile") {
       const subEl = document.getElementById("topBarSubtitle");
-      if (subEl) subEl.textContent = loggedIn ? `${appState.userId} • Achievements, Appearance & Sync` : "Signed out";
+      if (subEl) subEl.textContent = loggedIn ? `${appState.userId} • Achievements, Security & Sync` : "Signed out";
     }
 
-    // Signed-out avatar preview (safe DOM creation + strict avatarDataUrl validation)
+    // Signed-out avatar preview (always neutral logo when signed out to prevent leaking prior user's photo)
     const soAvatar = document.getElementById("signedOutAvatarPreview");
     if (soAvatar) {
       soAvatar.textContent = "";
-      const safeSignedOutAvatar = sanitizeAvatarDataUrl(appState.avatarDataUrl);
-      if (appState.avatarDataUrl && !safeSignedOutAvatar) appState.avatarDataUrl = null;
       const soImg = document.createElement("img");
-      soImg.src = safeSignedOutAvatar || "./pbrain-logo.png";
-      soImg.alt = safeSignedOutAvatar ? "Saved profile photo" : "PBrain Logo";
+      soImg.src = "./pbrain-logo.png";
+      soImg.alt = "PBrain Logo";
       soAvatar.appendChild(soImg);
     }
-    const signName = document.getElementById("signInNameInput");
-    const signEmail = document.getElementById("signInEmailInput");
-    const signPassWrap = document.getElementById("signInPasswordWrap");
-    const signGoogleBtn = document.getElementById("signInGoogleBtn");
-    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
-    if (signPassWrap) signPassWrap.style.display = fbConfigured ? "flex" : "none";
-    if (signGoogleBtn) signGoogleBtn.style.display = fbConfigured ? "inline-flex" : "none";
-    if (signName && !signName.value && appState.studentName && appState.studentName !== "Pbrain Developer") signName.value = appState.studentName || "";
-    if (signEmail && !signEmail.value && appState.studentEmail && appState.studentEmail !== "student@pbrain.dev") signEmail.value = appState.studentEmail || "";
+    const soSub = document.getElementById("profileSignedOutSubtitle");
+    if (soSub) {
+      soSub.textContent = fbConfigured
+        ? "Sign in or create a PBrain account to access your synced courses, coding stats, and progress."
+        : "Open the Sign In screen to continue in Local Workspace mode, or configure Firebase Authentication for cloud accounts.";
+    }
 
     renderThemeSelectors();
     if (!loggedIn || pinLocked) return;
+    renderAccountSecurity();
 
     const skills = computeLanguageSkills();
     const badges = computeAchievements(skills);
@@ -1444,8 +1547,22 @@ const PBrainProfile = (() => {
   // Modal Open/Save Controllers
   function openEditModal() {
     ensureStateShape();
+    if (isProfileLockedOrSignedOut()) {
+      showToast("Sign in and unlock your profile to edit details.");
+      return;
+    }
+    const fbUser = (typeof PBrainAuth !== "undefined" && PBrainAuth.getCurrentUser) ? PBrainAuth.getCurrentUser() : null;
+    const emailInp = document.getElementById("editEmailInput");
+    const emailNote = document.getElementById("editEmailLockNote");
+    const errEl = document.getElementById("editProfileModalError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
     document.getElementById("editNameInput").value = appState.studentName || "";
-    document.getElementById("editEmailInput").value = appState.studentEmail || "";
+    if (emailInp) {
+      emailInp.value = fbUser && fbUser.email ? fbUser.email : (appState.studentEmail || "");
+      emailInp.readOnly = !!fbUser;
+      emailInp.disabled = !!fbUser;
+    }
+    if (emailNote) emailNote.style.display = fbUser ? "block" : "none";
     document.getElementById("editUserIdInput").value = appState.userId || DEFAULT_USER_ID;
     document.getElementById("editCollegeInput").value = appState.college || "";
     document.getElementById("editDegreeInput").value = appState.degree || "";
@@ -1458,29 +1575,45 @@ const PBrainProfile = (() => {
 
   function saveEditModal() {
     ensureStateShape();
-    const n = document.getElementById("editNameInput").value.trim();
-    const em = document.getElementById("editEmailInput").value.trim();
-    const uid = document.getElementById("editUserIdInput").value.trim().toUpperCase();
-    const col = document.getElementById("editCollegeInput").value.trim();
-    const deg = document.getElementById("editDegreeInput").value.trim();
-    const role = document.getElementById("editTargetRoleInput").value.trim();
-    const bio = document.getElementById("editBioInput").value.trim();
-    const goal = document.getElementById("editGoalInput").value.trim();
+    const errEl = document.getElementById("editProfileModalError");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    if (isProfileLockedOrSignedOut()) {
+      if (errEl) { errEl.textContent = "Sign in and unlock your profile before saving changes."; errEl.style.display = "block"; }
+      return false;
+    }
+    const fbUser = (typeof PBrainAuth !== "undefined" && PBrainAuth.getCurrentUser) ? PBrainAuth.getCurrentUser() : null;
+    const res = validateProfileFields({
+      name: document.getElementById("editNameInput").value,
+      email: fbUser && fbUser.email ? fbUser.email : document.getElementById("editEmailInput").value,
+      userId: document.getElementById("editUserIdInput").value,
+      college: document.getElementById("editCollegeInput").value,
+      degree: document.getElementById("editDegreeInput").value,
+      targetRole: document.getElementById("editTargetRoleInput").value,
+      bio: document.getElementById("editBioInput").value,
+      learningGoal: document.getElementById("editGoalInput").value
+    }, { isFirebase: !!fbUser });
 
-    appState.studentName = n || "Pbrain Developer";
-    appState.studentEmail = em;
-    if (uid) appState.userId = uid;
-    appState.college = col;
-    appState.degree = deg || "Computer Science & Engineering";
-    appState.targetRole = role || "Software & AI Engineer";
-    appState.bio = bio;
-    appState.learningGoal = goal;
+    if (!res.ok) {
+      if (errEl) { errEl.textContent = res.error; errEl.style.display = "block"; }
+      return false;
+    }
+
+    const s = res.sanitized;
+    appState.studentName = s.name;
+    appState.studentEmail = fbUser && fbUser.email ? fbUser.email : s.email;
+    if (s.userId) appState.userId = s.userId;
+    appState.college = s.college;
+    appState.degree = s.degree || "Computer Science & Engineering";
+    appState.targetRole = s.targetRole || "Software & AI Engineer";
+    appState.bio = s.bio;
+    appState.learningGoal = s.learningGoal;
 
     if (typeof saveAppState === "function") saveAppState();
     saveAccountSnapshot();
     document.getElementById("editProfileModal").classList.remove("open");
     render();
     showToast("Profile updated");
+    return true;
   }
 
   function openPinModal() {
@@ -2129,7 +2262,213 @@ const PBrainProfile = (() => {
     bind("disablePinBtn", "click", handleDisablePin);
     bind("securityPinModal", "click", e => { if (e.target.id === "securityPinModal") e.target.classList.remove("open"); });
 
-    // Logout Confirmation Modal (never deletes local courses, history or photo unless checkbox checked)
+    // Signed-out Profile card routes to dedicated Login / Sign Up screens
+    bind("profileGoLoginBtn", "click", () => {
+      if (typeof navigateTo === "function") navigateTo("login", true);
+    });
+    bind("profileGoSignupBtn", "click", () => {
+      if (typeof navigateTo === "function") navigateTo("signup", true);
+    });
+
+    // Email Verification Controls (Firebase accounts)
+    bind("refreshVerifyStatusBtn", "click", async () => {
+      const msgEl = document.getElementById("accountVerifyMsg");
+      if (msgEl) { msgEl.style.display = "none"; msgEl.textContent = ""; }
+      if (typeof PBrainAuth === "undefined" || !PBrainAuth.reloadUser) return;
+      const btn = document.getElementById("refreshVerifyStatusBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const u = await PBrainAuth.reloadUser();
+        renderAccountSecurity();
+        if (msgEl) {
+          const verified = !!(u && u.emailVerified);
+          msgEl.style.color = verified ? "var(--emerald)" : "var(--text-secondary)";
+          msgEl.textContent = verified ? "✓ Email verified! Your account status is up to date." : "Still not verified. Check your inbox or click Resend Email.";
+          msgEl.style.display = "block";
+        }
+      } catch (err) {
+        if (msgEl) {
+          msgEl.style.color = "var(--rose)";
+          msgEl.textContent = err && err.message ? err.message : "Could not refresh verification status.";
+          msgEl.style.display = "block";
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    bind("resendVerifyEmailBtn", "click", async () => {
+      const msgEl = document.getElementById("accountVerifyMsg");
+      const btn = document.getElementById("resendVerifyEmailBtn");
+      if (typeof PBrainAuth === "undefined" || !PBrainAuth.resendVerificationEmail) return;
+      const now = Date.now();
+      if (now < verifyCooldownUntil) {
+        const waitSec = Math.ceil((verifyCooldownUntil - now) / 1000);
+        if (msgEl) {
+          msgEl.style.color = "var(--text-secondary)";
+          msgEl.textContent = `Please wait ${waitSec}s before requesting another verification email.`;
+          msgEl.style.display = "block";
+        }
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await PBrainAuth.resendVerificationEmail();
+        verifyCooldownUntil = Date.now() + 30000;
+        if (msgEl) {
+          msgEl.style.color = "var(--emerald)";
+          msgEl.textContent = res.message || "Verification email sent.";
+          msgEl.style.display = "block";
+        }
+        renderAccountSecurity();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.style.color = "var(--rose)";
+          msgEl.textContent = err && err.message ? err.message : "Could not send verification email.";
+          msgEl.style.display = "block";
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    // Change Password Modal
+    const cpModal = document.getElementById("changePasswordModal");
+    const closeCpModal = () => {
+      if (!cpModal) return;
+      cpModal.classList.remove("open");
+      ["cpCurrentInput", "cpNewInput", "cpConfirmInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = ""; el.type = "password"; }
+      });
+      const err = document.getElementById("changePasswordError");
+      const ok = document.getElementById("changePasswordSuccess");
+      if (err) { err.style.display = "none"; err.textContent = ""; }
+      if (ok) { ok.style.display = "none"; ok.textContent = ""; }
+    };
+    bind("openChangePasswordBtn", "click", () => {
+      if (isProfileLockedOrSignedOut()) return;
+      closeCpModal();
+      if (cpModal) cpModal.classList.add("open");
+    });
+    bind("closeChangePasswordModalBtn", "click", closeCpModal);
+    bind("cancelChangePasswordBtn", "click", closeCpModal);
+    bind("changePasswordModal", "click", e => { if (e.target.id === "changePasswordModal") closeCpModal(); });
+    bind("changePasswordForm", "submit", async e => {
+      e.preventDefault();
+      const errEl = document.getElementById("changePasswordError");
+      const okEl = document.getElementById("changePasswordSuccess");
+      const submitBtn = document.getElementById("submitChangePasswordBtn");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      if (okEl) { okEl.style.display = "none"; okEl.textContent = ""; }
+
+      const curPw = document.getElementById("cpCurrentInput")?.value || "";
+      const newPw = document.getElementById("cpNewInput")?.value || "";
+      const confPw = document.getElementById("cpConfirmInput")?.value || "";
+      if (!curPw) {
+        if (errEl) { errEl.textContent = "Please enter your current password."; errEl.style.display = "block"; }
+        return;
+      }
+      if (newPw.length < 8) {
+        if (errEl) { errEl.textContent = "New password must be at least 8 characters long."; errEl.style.display = "block"; }
+        return;
+      }
+      if (newPw !== confPw) {
+        if (errEl) { errEl.textContent = "New passwords do not match."; errEl.style.display = "block"; }
+        return;
+      }
+      if (typeof PBrainAuth === "undefined" || !PBrainAuth.changePassword) return;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Updating..."; }
+      try {
+        await PBrainAuth.changePassword(curPw, newPw);
+        ["cpCurrentInput", "cpNewInput", "cpConfirmInput"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        if (okEl) { okEl.textContent = "✓ Password updated successfully."; okEl.style.display = "block"; }
+        showToast("Account password updated");
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err && err.message ? err.message : "Could not update password.";
+          errEl.style.display = "block";
+        }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Update Password"; }
+      }
+    });
+
+    // Delete Account Modal (Reauthentication + explicit confirmation)
+    const delModal = document.getElementById("deleteAccountModal");
+    const closeDelModal = () => {
+      if (!delModal) return;
+      delModal.classList.remove("open");
+      const pw = document.getElementById("deleteAccountPasswordInput");
+      if (pw) { pw.value = ""; pw.type = "password"; }
+      const word = document.getElementById("deleteAccountConfirmWord");
+      if (word) word.value = "";
+      const cb = document.getElementById("deleteAccountConfirmCheck");
+      if (cb) cb.checked = false;
+      const err = document.getElementById("deleteAccountError");
+      if (err) { err.style.display = "none"; err.textContent = ""; }
+    };
+    bind("openDeleteAccountBtn", "click", () => {
+      if (isProfileLockedOrSignedOut()) return;
+      closeDelModal();
+      const fbUser = typeof PBrainAuth !== "undefined" && PBrainAuth.getCurrentUser ? PBrainAuth.getCurrentUser() : null;
+      const hasPw = fbUser && typeof PBrainAuth.hasPasswordProvider === "function" ? PBrainAuth.hasPasswordProvider(fbUser) : false;
+      const pwWrap = document.getElementById("deleteAccountPasswordWrap");
+      const gNote = document.getElementById("deleteAccountGoogleNote");
+      if (pwWrap) pwWrap.style.display = hasPw ? "flex" : "none";
+      if (gNote) gNote.style.display = (!hasPw && fbUser) ? "block" : "none";
+      if (delModal) delModal.classList.add("open");
+    });
+    bind("closeDeleteAccountModalBtn", "click", closeDelModal);
+    bind("cancelDeleteAccountBtn", "click", closeDelModal);
+    bind("deleteAccountModal", "click", e => { if (e.target.id === "deleteAccountModal") closeDelModal(); });
+    bind("deleteAccountForm", "submit", async e => {
+      e.preventDefault();
+      const errEl = document.getElementById("deleteAccountError");
+      const submitBtn = document.getElementById("submitDeleteAccountBtn");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+
+      const word = (document.getElementById("deleteAccountConfirmWord")?.value || "").trim();
+      const checked = !!document.getElementById("deleteAccountConfirmCheck")?.checked;
+      const pw = document.getElementById("deleteAccountPasswordInput")?.value || "";
+      const fbUser = typeof PBrainAuth !== "undefined" && PBrainAuth.getCurrentUser ? PBrainAuth.getCurrentUser() : null;
+      const hasPw = fbUser && typeof PBrainAuth.hasPasswordProvider === "function" ? PBrainAuth.hasPasswordProvider(fbUser) : false;
+
+      if (word !== "DELETE") {
+        if (errEl) { errEl.textContent = 'Please type DELETE in uppercase to confirm account deletion.'; errEl.style.display = "block"; }
+        return;
+      }
+      if (!checked) {
+        if (errEl) { errEl.textContent = "Please check the confirmation box before deleting your account."; errEl.style.display = "block"; }
+        return;
+      }
+      if (hasPw && !pw) {
+        if (errEl) { errEl.textContent = "Please enter your current password to reauthenticate."; errEl.style.display = "block"; }
+        return;
+      }
+      if (typeof PBrainAuth === "undefined" || !PBrainAuth.deleteAccount) return;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Deleting Account..."; }
+      try {
+        await PBrainAuth.deleteAccount({ password: pw, useGoogleReauth: !hasPw });
+        sessionPinUnlocked = false;
+        sessionPinLockedManually = false;
+        closeDelModal();
+        render();
+        if (typeof navigateTo === "function") navigateTo("login", false);
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err && err.message ? err.message : "Account deletion failed. Your account data was not wiped.";
+          errEl.style.display = "block";
+        }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Delete Account Permanently"; }
+      }
+    });
+
+    // Logout Confirmation Modal
     bind("logoutProfileBtn", "click", () => {
       const cb = document.getElementById("logoutClearActivityCheckbox");
       if (cb) cb.checked = false;
@@ -2141,32 +2480,32 @@ const PBrainProfile = (() => {
     bind("logoutConfirmModal", "click", e => { if (e.target.id === "logoutConfirmModal") closeLogout(); });
     bind("confirmLogoutBtn", "click", async () => {
       const clearAct = !!document.getElementById("logoutClearActivityCheckbox")?.checked;
-      saveAccountSnapshot();
-      if (clearAct) {
+      if (clearAct && appState && appState.telemetry) {
         appState.telemetry.recentActivity = [];
         appState.activities = [];
       }
-      const lpi = document.getElementById("loginPasswordInput");
-      const spi = document.getElementById("signInPasswordInput");
-      if (lpi) lpi.value = "";
-      if (spi) spi.value = "";
+      ["loginPasswordInput", "signupPasswordInput", "signupConfirmPasswordInput", "cpCurrentInput", "cpNewInput", "cpConfirmInput", "deleteAccountPasswordInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = ""; el.type = "password"; }
+      });
 
       const usingFirebase = typeof PBrainAuth !== "undefined" && ((PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser()) || appState.firebaseUid);
       if (usingFirebase && PBrainAuth.signOut) {
         await PBrainAuth.signOut({ clearActiveState: true });
       } else {
         appState.isLoggedIn = false;
+        appState.authMode = null;
         appState.historyStack = [];
-        if (typeof saveAppState === "function") saveAppState();
+        if (typeof saveAppState === "function") saveAppState({ syncCloud: false });
       }
-      const ni = document.getElementById("signInNameInput");
-      const ei = document.getElementById("signInEmailInput");
-      const lni = document.getElementById("loginNameInput");
-      const lei = document.getElementById("loginEmailInput");
-      if (ni) ni.value = appState.studentName && appState.studentName !== "Pbrain Developer" ? appState.studentName : "";
-      if (ei) ei.value = appState.studentEmail && appState.studentEmail !== "student@pbrain.dev" ? appState.studentEmail : "";
-      if (lni) lni.value = appState.studentName && appState.studentName !== "Pbrain Developer" ? appState.studentName : "";
-      if (lei) lei.value = appState.studentEmail && appState.studentEmail !== "student@pbrain.dev" ? appState.studentEmail : "";
+      sessionPinUnlocked = false;
+      sessionPinLockedManually = false;
+
+      // Clear stale input values so previous user email/name never leaks on the Login/Signup forms
+      ["loginEmailInput", "signupNameInput", "signupEmailInput", "forgotEmailInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
       closeLogout();
       render();
       if (typeof navigateTo === "function") {
@@ -2174,111 +2513,17 @@ const PBrainProfile = (() => {
       }
     });
 
-    // Sign In / Continue Guest from Signed-Out Profile Card
-    bind("signInSubmitBtn", "click", async () => {
-      const n = (document.getElementById("signInNameInput")?.value || "").trim();
-      const em = (document.getElementById("signInEmailInput")?.value || "").trim();
-      const pwEl = document.getElementById("signInPasswordInput");
-      const pw = pwEl ? pwEl.value : "";
-      const errEl = document.getElementById("profileSignInError");
-      const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
-
-      if (fbConfigured) {
-        const v = typeof validateAuthInputs === "function"
-          ? validateAuthInputs(n, em, { requireName: false })
-          : (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)
-            ? { ok: false, error: "Please enter a valid email address." }
-            : { ok: true, name: n, email: em });
-        if (!v.ok || !pw) {
-          if (errEl) {
-            errEl.textContent = !v.ok ? v.error : "Please enter your account password.";
-            errEl.style.display = "block";
-          }
-          return;
-        }
-        try {
-          if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
-          await PBrainAuth.signInWithEmail(v.email, pw);
-          if (pwEl) pwEl.value = "";
-          sessionPinLockedManually = false;
-          render();
-          if (typeof navigateTo === "function" && appState.currentPage === "login") navigateTo("home", false);
-          showToast(`Welcome back, ${appState.studentName}`);
-        } catch (err) {
-          if (errEl) {
-            errEl.textContent = err && err.message ? err.message : "Authentication failed.";
-            errEl.style.display = "block";
-          }
-        }
-        return;
-      }
-
-      const v = typeof validateAuthInputs === "function"
-        ? validateAuthInputs(n, em)
-        : ((!n || n.length < 2)
-          ? { ok: false, error: "Please enter your developer name (at least 2 characters)." }
-          : (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))
-            ? { ok: false, error: "Please enter a valid email address." }
-            : { ok: true, name: n, email: em });
-      if (!v.ok) {
-        if (errEl) {
-          errEl.textContent = v.error;
-          errEl.style.display = "block";
-        }
-        return;
-      }
-      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
-      appState.studentName = v.name;
-      appState.studentEmail = v.email;
-      restoreAccountSnapshotIfMatches(v.email, null);
-      appState.isLoggedIn = true;
-      appState.sessionAuthVersion = 2;
-      sessionPinLockedManually = false;
-      if (typeof saveAppState === "function") saveAppState();
-      saveAccountSnapshot();
-      if (typeof recordActivity === "function") recordActivity(`Signed in as ${appState.studentName}`);
-      render();
-      if (typeof navigateTo === "function" && appState.currentPage === "login") {
-        navigateTo("home", false);
-      }
-      showToast(`Welcome back, ${appState.studentName}`);
-    });
-    bind("signInGoogleBtn", "click", async () => {
-      const errEl = document.getElementById("profileSignInError");
-      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
-      if (typeof PBrainAuth === "undefined" || !PBrainAuth.isConfigured || !PBrainAuth.isConfigured()) return;
-      try {
-        await PBrainAuth.signInWithGoogle();
-        sessionPinLockedManually = false;
-        render();
-        if (typeof navigateTo === "function" && appState.currentPage === "login") navigateTo("home", false);
-      } catch (err) {
-        if (errEl) {
-          errEl.textContent = err && err.message ? err.message : "Google Sign-In failed.";
-          errEl.style.display = "block";
-        }
-      }
-    });
-    bind("continueGuestBtn", "click", () => {
-      const errEl = document.getElementById("profileSignInError");
-      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
-      appState.isLoggedIn = true;
-      appState.sessionAuthVersion = Math.max(2, Number(appState.sessionAuthVersion || 2));
-      sessionPinLockedManually = false;
-      if (typeof saveAppState === "function") saveAppState();
-      render();
-      if (typeof navigateTo === "function" && appState.currentPage === "login") {
-        navigateTo("home", false);
-      }
-    });
-
     // Reset Stats Confirmation Modal (23-field reset + Firestore sync when signed in)
-    bind("resetProgressBtn", "click", () => document.getElementById("resetStatsConfirmModal").classList.add("open"));
+    bind("resetProgressBtn", "click", () => {
+      if (isProfileLockedOrSignedOut()) { showToast("Sign in and unlock your profile first."); return; }
+      document.getElementById("resetStatsConfirmModal").classList.add("open");
+    });
     const closeReset = () => document.getElementById("resetStatsConfirmModal").classList.remove("open");
     bind("closeResetModalBtn", "click", closeReset);
     bind("cancelResetStatsBtn", "click", closeReset);
     bind("resetStatsConfirmModal", "click", e => { if (e.target.id === "resetStatsConfirmModal") closeReset(); });
     bind("confirmResetStatsBtn", "click", async () => {
+      if (isProfileLockedOrSignedOut()) { showToast("Sign in and unlock your profile first."); closeReset(); return; }
       if (typeof PBrainAuth !== "undefined" && PBrainAuth.syncResetState) {
         await PBrainAuth.syncResetState({ clearSavedItems: false });
       } else {
@@ -2475,7 +2720,10 @@ const PBrainProfile = (() => {
     maskEmailForPrivacy,
     // Security helpers exposed for reuse & automated verification
     sanitizeAvatarDataUrl,
-    validateBackupEnvelope
+    validateBackupEnvelope,
+    validateProfileFields,
+    isProfileLockedOrSignedOut,
+    renderAccountSecurity
   };
 })();
 

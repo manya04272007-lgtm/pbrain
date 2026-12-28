@@ -9,6 +9,7 @@ const defaultAppState = {
   themeMode: "system",
   defaultLang: "python",
   isLoggedIn: false,
+  authMode: null,
   sessionAuthVersion: 2,
   firebaseUid: null,
   localMigratedAt: null,
@@ -67,13 +68,21 @@ function loadAppState() {
       const parsed = JSON.parse(raw);
       const merged = { ...defaultAppState, ...parsed, historyStack: [] };
       const ver = Number(parsed.sessionAuthVersion || 0);
-      // Upgrade pre-login-gate saved states (< 2) while preserving version >= 2 (local v2 & Firebase v3)
-      if (ver < 2) {
+      // Never trust persisted localStorage login flags as proof of Firebase auth on boot.
+      // Firebase sessions (ver >= 3) stay signed out until PBrainAuth.init() verifies a live user.
+      // Offline Local Workspace (ver === 2) is restored only when explicitly marked authMode === "local" without a Firebase UID.
+      if (ver >= 3) {
         merged.isLoggedIn = false;
+        merged.authMode = null;
+        merged.sessionAuthVersion = ver;
+      } else if (ver === 2 && parsed.isLoggedIn === true && parsed.authMode === "local" && !parsed.firebaseUid) {
+        merged.isLoggedIn = true;
+        merged.authMode = "local";
         merged.sessionAuthVersion = 2;
       } else {
-        merged.isLoggedIn = parsed.isLoggedIn === true;
-        merged.sessionAuthVersion = ver;
+        merged.isLoggedIn = false;
+        merged.authMode = null;
+        merged.sessionAuthVersion = 2;
       }
       return merged;
     }
@@ -133,8 +142,12 @@ function escapeHtml(str) {
 // ============================================================================
 // Adaptive Navigation Across All 16 PBrain Screens
 // ============================================================================
+const AUTH_PAGES = new Set(["login", "signup", "forgot-password"]);
+
 const PAGE_META = {
-  "login": { title: "Sign In", sub: "Welcome to PBrain Workspace", tab: "login" },
+  "login": { title: "Sign In", sub: "Welcome back to PBrain", tab: "login" },
+  "signup": { title: "Create Account", sub: "Join PBrain Workspace", tab: "login" },
+  "forgot-password": { title: "Reset Password", sub: "Recover your PBrain account", tab: "login" },
   "home": { title: "PBrain", sub: "Learn • Code • Practice • Grow", tab: "home" },
   "learn": { title: "Learn & Curriculum", sub: "Basic • Intermediate • Advanced", tab: "learn" },
   "practice": { title: "Practice Zone", sub: "14-Course Dedicated Practice • Find the Bug • Guess the Output", tab: "practice" },
@@ -155,263 +168,442 @@ const PAGE_META = {
   "profile": { title: "Developer Profile", sub: "Achievements, Appearance & SHA-256 Backup", tab: "profile" }
 };
 
-let currentLoginMode = "signin"; // "signin" | "register" | "reset"
-
-function isSessionAuthenticated() {
-  return !!(appState && appState.isLoggedIn === true);
+function isFirebaseConfigured() {
+  return typeof PBrainAuth !== "undefined" && !!(PBrainAuth.isConfigured && PBrainAuth.isConfigured());
 }
 
-function validateAuthInputs(nameRaw, emailRaw, options = {}) {
-  const requireName = options.requireName !== false;
-  const name = String(nameRaw || "").trim();
-  const email = String(emailRaw || "").trim();
-  if (requireName && (!name || name.length < 2)) {
-    return { ok: false, error: "Please enter your developer name (at least 2 characters)." };
+function isFirebaseAuthenticated() {
+  return isFirebaseConfigured() && !!(PBrainAuth.getCurrentUser && PBrainAuth.getCurrentUser());
+}
+
+function isLocalWorkspaceMode() {
+  return !isFirebaseConfigured() && !!(appState && appState.isLoggedIn === true && appState.authMode === "local" && !appState.firebaseUid);
+}
+
+function isSessionAuthenticated() {
+  if (isFirebaseConfigured()) {
+    return isFirebaseAuthenticated();
   }
+  return isLocalWorkspaceMode();
+}
+
+function isAuthPage(pageId) {
+  return AUTH_PAGES.has(pageId);
+}
+
+function validateAuthEmail(emailRaw) {
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.validateEmail) {
+    return PBrainAuth.validateEmail(emailRaw);
+  }
+  const email = String(emailRaw || "").trim();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { ok: false, error: "Please enter a valid email address (for example, name@example.com)." };
   }
-  return { ok: true, name, email };
+  return { ok: true, email };
+}
+
+function setAuthAlertBox(id, msg) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  if (!msg) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  box.textContent = String(msg);
+  box.style.display = "block";
 }
 
 function showLoginError(msg) {
-  const box = document.getElementById("loginErrorBox");
-  const okBox = document.getElementById("loginSuccessBox");
-  if (okBox && msg) {
-    okBox.style.display = "none";
-    okBox.textContent = "";
-  }
-  if (!box) return;
-  if (!msg) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
-  box.textContent = msg;
-  box.style.display = "block";
+  if (msg) setAuthAlertBox("loginSuccessBox", "");
+  setAuthAlertBox("loginErrorBox", msg);
 }
 
 function showLoginSuccess(msg) {
-  const box = document.getElementById("loginSuccessBox");
-  const errBox = document.getElementById("loginErrorBox");
-  if (errBox && msg) {
-    errBox.style.display = "none";
-    errBox.textContent = "";
+  if (msg) setAuthAlertBox("loginErrorBox", "");
+  setAuthAlertBox("loginSuccessBox", msg);
+}
+
+function showSignupError(msg) {
+  if (msg) setAuthAlertBox("signupSuccessBox", "");
+  setAuthAlertBox("signupErrorBox", msg);
+}
+
+function showSignupSuccess(msg) {
+  if (msg) setAuthAlertBox("signupErrorBox", "");
+  setAuthAlertBox("signupSuccessBox", msg);
+}
+
+function showForgotError(msg) {
+  if (msg) setAuthAlertBox("forgotSuccessBox", "");
+  setAuthAlertBox("forgotErrorBox", msg);
+}
+
+function showForgotSuccess(msg) {
+  if (msg) setAuthAlertBox("forgotErrorBox", "");
+  setAuthAlertBox("forgotSuccessBox", msg);
+}
+
+function showSessionExpiredBanner(msg) {
+  setAuthAlertBox("loginSessionExpiredBox", msg || "");
+}
+
+function setAuthButtonLoading(btn, isLoading, loadingLabel, defaultLabel) {
+  if (!btn) return;
+  btn.disabled = !!isLoading;
+  btn.classList.toggle("is-loading", !!isLoading);
+  btn.setAttribute("aria-busy", String(!!isLoading));
+  const labelEl = btn.querySelector ? btn.querySelector(".btn-label") : null;
+  if (labelEl) {
+    if (isLoading && loadingLabel) labelEl.textContent = loadingLabel;
+    else if (!isLoading && defaultLabel) labelEl.textContent = defaultLabel;
+  } else if (isLoading && loadingLabel) {
+    btn.textContent = loadingLabel;
+  } else if (!isLoading && defaultLabel) {
+    btn.textContent = defaultLabel;
   }
-  if (!box) return;
-  if (!msg) {
-    box.style.display = "none";
-    box.textContent = "";
+}
+
+function updatePasswordStrengthUI(inputEl, barId, textId) {
+  const bar = document.getElementById(barId);
+  const label = document.getElementById(textId);
+  const val = inputEl ? String(inputEl.value || "") : "";
+  if (!bar && !label) return;
+  if (!val) {
+    if (bar) {
+      bar.style.width = "0%";
+      bar.className = "pw-strength-bar";
+    }
+    if (label) label.textContent = "";
     return;
   }
-  box.textContent = msg;
-  box.style.display = "block";
+  const info = (typeof PBrainAuth !== "undefined" && PBrainAuth.evaluatePasswordStrength)
+    ? PBrainAuth.evaluatePasswordStrength(val)
+    : { score: val.length >= 10 ? 4 : val.length >= 8 ? 3 : val.length >= 6 ? 2 : 1, label: val.length >= 10 ? "Strong" : val.length >= 8 ? "Good" : val.length >= 6 ? "Fair" : "Weak" };
+  const pct = Math.max(15, Math.min(100, (Number(info.score) || 1) * 25));
+  const cls = String(info.label || "weak").toLowerCase().replace(/[^a-z]/g, "") || "weak";
+  if (bar) {
+    bar.style.width = `${pct}%`;
+    bar.className = `pw-strength-bar ${cls}`;
+  }
+  if (label) {
+    label.textContent = `Password strength: ${info.label}`;
+  }
 }
 
-function setLoginMode(mode) {
-  currentLoginMode = ["signin", "register", "reset"].includes(mode) ? mode : "signin";
-  showLoginError("");
-  showLoginSuccess("");
-  renderLoginScreen();
+function resetPasswordVisibilityForIds(ids) {
+  ids.forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.type = "password";
+    const btn = document.querySelector(`[data-toggle-pw="${id}"]`);
+    if (btn) {
+      btn.textContent = "Show";
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Show password");
+    }
+  });
 }
 
-function renderLoginScreen() {
-  const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
+function renderAuthScreens() {
+  const fbConfigured = isFirebaseConfigured();
+  const googleAvailable = fbConfigured && typeof PBrainAuth !== "undefined" && PBrainAuth.isGoogleProviderAvailable
+    ? !!PBrainAuth.isGoogleProviderAvailable()
+    : fbConfigured;
   const embedded = typeof PBrainAuth !== "undefined" && PBrainAuth.isEmbeddedIframe && PBrainAuth.isEmbeddedIframe();
 
-  const nameWrap = document.getElementById("loginNameWrap");
-  const nameInp = document.getElementById("loginNameInput");
-  const emailInp = document.getElementById("loginEmailInput");
-  const passWrap = document.getElementById("loginPasswordWrap");
-  const passInp = document.getElementById("loginPasswordInput");
-  const modeTabs = document.getElementById("loginModeTabs");
-  const forgotRow = document.getElementById("loginForgotRow");
-  const googleBtn = document.getElementById("loginGoogleBtn");
-  const iframeHint = document.getElementById("loginIframeHint");
-  const submitBtn = document.getElementById("loginSubmitBtn");
+  // Session expired banner (if triggered)
+  const expiredNotice = (typeof PBrainAuth !== "undefined" && PBrainAuth.getSessionExpiredNotice)
+    ? PBrainAuth.getSessionExpiredNotice()
+    : "";
+  if (expiredNotice) showSessionExpiredBanner(expiredNotice);
 
-  if (modeTabs) {
-    modeTabs.style.display = fbConfigured ? "grid" : "none";
-    modeTabs.querySelectorAll("[data-auth-mode]").forEach(btn => {
-      const active = btn.dataset.authMode === currentLoginMode;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
-    });
-  }
-  if (iframeHint) {
-    iframeHint.style.display = (fbConfigured && embedded) ? "block" : "none";
-  }
-  if (googleBtn) {
-    googleBtn.style.display = fbConfigured ? "inline-flex" : "none";
-  }
+  // Embedded iframe hints
+  const loginHint = document.getElementById("loginIframeHint");
+  const signupHint = document.getElementById("signupIframeHint");
+  if (loginHint) loginHint.style.display = (googleAvailable && embedded) ? "block" : "none";
+  if (signupHint) signupHint.style.display = (googleAvailable && embedded) ? "block" : "none";
+
+  // Google Sign-In buttons + dividers
+  const loginGoogleBtn = document.getElementById("loginGoogleBtn");
+  const loginOrDivider = document.getElementById("loginOrDivider");
+  const signupGoogleBtn = document.getElementById("signupGoogleBtn");
+  const signupOrDivider = document.getElementById("signupOrDivider");
+  if (loginGoogleBtn) loginGoogleBtn.style.display = googleAvailable ? "inline-flex" : "none";
+  if (loginOrDivider) loginOrDivider.style.display = googleAvailable ? "flex" : "none";
+  if (signupGoogleBtn) signupGoogleBtn.style.display = googleAvailable ? "inline-flex" : "none";
+  if (signupOrDivider) signupOrDivider.style.display = googleAvailable ? "flex" : "none";
+
+  // Local offline workspace button (strictly hidden when Firebase is configured)
+  const guestBtn = document.getElementById("loginGuestBtn");
+  if (guestBtn) guestBtn.style.display = fbConfigured ? "none" : "inline-flex";
+
+  // Notices & disabled state when Firebase Auth is not configured
+  const loginNotice = document.getElementById("loginBackendNotice");
+  const signupNotice = document.getElementById("signupBackendNotice");
+  const forgotNotice = document.getElementById("forgotBackendNotice");
+
+  const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+  const signupSubmitBtn = document.getElementById("signupSubmitBtn");
+  const forgotSubmitBtn = document.getElementById("forgotSubmitBtn");
+  const loginEmailInp = document.getElementById("loginEmailInput");
+  const loginPassInp = document.getElementById("loginPasswordInput");
+  const signupNameInp = document.getElementById("signupNameInput");
+  const signupEmailInp = document.getElementById("signupEmailInput");
+  const signupPassInp = document.getElementById("signupPasswordInput");
+  const signupConfirmInp = document.getElementById("signupConfirmPasswordInput");
+  const forgotEmailInp = document.getElementById("forgotEmailInput");
 
   if (fbConfigured) {
-    if (nameWrap) nameWrap.style.display = currentLoginMode === "register" ? "flex" : "none";
-    if (passWrap) passWrap.style.display = currentLoginMode === "reset" ? "none" : "flex";
-    if (forgotRow) forgotRow.style.display = currentLoginMode === "signin" ? "flex" : "none";
-    if (passInp) passInp.setAttribute("autocomplete", currentLoginMode === "register" ? "new-password" : "current-password");
-    if (submitBtn) {
-      submitBtn.textContent = currentLoginMode === "register"
-        ? "Create PBrain Account"
-        : currentLoginMode === "reset"
-          ? "Send Password Reset Link"
-          : "Sign In with Email";
+    if (loginNotice) {
+      loginNotice.innerHTML = `<strong>Firebase Authentication Active:</strong> Sign in with your verified email &amp; password${googleAvailable ? " or Google" : ""}. Your courses, code, and profile stay isolated to your private account.`;
     }
+    if (signupNotice) {
+      signupNotice.innerHTML = `<strong>Create a Verified Account:</strong> Register with your email and a strong password. PBrain sends an automatic verification link after sign-up.`;
+    }
+    if (forgotNotice) {
+      forgotNotice.innerHTML = `<strong>Firebase Password Recovery:</strong> Enter your registered email address to receive a password reset link.`;
+    }
+    if (loginSubmitBtn) loginSubmitBtn.disabled = false;
+    if (signupSubmitBtn) signupSubmitBtn.disabled = false;
+    if (forgotSubmitBtn) forgotSubmitBtn.disabled = false;
+    [loginEmailInp, loginPassInp, signupNameInp, signupEmailInp, signupPassInp, signupConfirmInp, forgotEmailInp].forEach(el => {
+      if (el) el.disabled = false;
+    });
   } else {
-    if (nameWrap) nameWrap.style.display = "flex";
-    if (passWrap) passWrap.style.display = "none";
-    if (forgotRow) forgotRow.style.display = "none";
-    if (submitBtn) submitBtn.textContent = "Sign In to PBrain";
+    if (loginNotice) {
+      loginNotice.innerHTML = `<strong>Firebase Auth Not Configured:</strong> Live account sign-in requires valid Firebase credentials in <code>pbrain-config.js</code>. Simulated logins are disabled. Use <strong>Continue in Local Workspace (Offline)</strong> below to learn on this device.`;
+    }
+    if (signupNotice) {
+      signupNotice.innerHTML = `<strong>Firebase Auth Required:</strong> Account registration is disabled until Firebase Authentication is configured in <code>pbrain-config.js</code>. You can still use the offline Local Workspace from the Sign In screen.`;
+    }
+    if (forgotNotice) {
+      forgotNotice.innerHTML = `<strong>Firebase Auth Required:</strong> Password reset emails cannot be sent until Firebase Authentication is configured in <code>pbrain-config.js</code>.`;
+    }
+    if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+    if (signupSubmitBtn) signupSubmitBtn.disabled = true;
+    if (forgotSubmitBtn) forgotSubmitBtn.disabled = true;
+    [loginEmailInp, loginPassInp, signupNameInp, signupEmailInp, signupPassInp, signupConfirmInp, forgotEmailInp].forEach(el => {
+      if (el) el.disabled = true;
+    });
   }
 
-  if (nameInp && !nameInp.value.trim() && appState.studentName && appState.studentName !== "Pbrain Developer") {
-    nameInp.value = appState.studentName;
-  }
-  if (emailInp && !emailInp.value.trim() && appState.studentEmail && appState.studentEmail !== "student@pbrain.dev") {
-    emailInp.value = appState.studentEmail;
-  }
-
-  const notice = document.getElementById("loginBackendNotice");
-  if (notice) {
-    notice.innerHTML = fbConfigured
-      ? `<strong>Firebase Account Sync Ready:</strong> Sign in with Email &amp; Password or Google to keep your courses, coding analytics, and saved work backed up privately to your account.`
-      : `<strong>Local Workspace Session:</strong> Firebase Auth credentials are not configured in <code>pbrain-config.js</code> yet. Sign in with your developer name &amp; email to resume your saved courses, code history, and profile on this device.`;
+  if (typeof PBrainProfile !== "undefined" && PBrainProfile.renderThemeSelectors) {
+    PBrainProfile.renderThemeSelectors();
   }
   if (typeof PBrainProfile !== "undefined" && PBrainProfile.render) {
     PBrainProfile.render();
   }
 }
 
-async function submitStartingLogin(options = {}) {
-  const isGuest = !!options.guest;
-  showLoginError("");
-  showLoginSuccess("");
-  const submitBtn = document.getElementById("loginSubmitBtn");
-  const guestBtn = document.getElementById("loginGuestBtn");
-  const googleBtn = document.getElementById("loginGoogleBtn");
-  if (submitBtn) submitBtn.disabled = true;
-  if (guestBtn) guestBtn.disabled = true;
-  if (googleBtn) googleBtn.disabled = true;
-
-  try {
-    const fbConfigured = typeof PBrainAuth !== "undefined" && PBrainAuth.isConfigured && PBrainAuth.isConfigured();
-
-    if (isGuest) {
-      appState.isLoggedIn = true;
-      appState.sessionAuthVersion = Math.max(2, Number(appState.sessionAuthVersion || 2));
-      appState.historyStack = [];
-      saveAppState();
-      if (typeof recordActivity === "function") {
-        recordActivity(`Entered Local Workspace (${appState.studentName})`);
-      }
-      navigateTo("home", false);
-      return true;
-    }
-
-    const nameVal = document.getElementById("loginNameInput")?.value;
-    const emailVal = document.getElementById("loginEmailInput")?.value;
-    const passInp = document.getElementById("loginPasswordInput");
-    const passwordVal = passInp ? passInp.value : "";
-
-    if (fbConfigured) {
-      if (currentLoginMode === "reset") {
-        const v = validateAuthInputs(nameVal, emailVal, { requireName: false });
-        if (!v.ok) {
-          showLoginError(v.error);
-          return false;
-        }
-        await PBrainAuth.sendPasswordReset(v.email);
-        showLoginSuccess(`Password reset email sent to ${v.email}. Check your inbox and return here to sign in.`);
-        return true;
-      }
-
-      if (currentLoginMode === "register") {
-        const v = validateAuthInputs(nameVal, emailVal, { requireName: true });
-        if (!v.ok) {
-          showLoginError(v.error);
-          return false;
-        }
-        if (!passwordVal || passwordVal.length < 6) {
-          showLoginError("Please choose a password with at least 6 characters.");
-          return false;
-        }
-        await PBrainAuth.registerWithEmail(v.name, v.email, passwordVal);
-        if (passInp) passInp.value = "";
-        if (appState.currentPage === "login") completeAuthNavigationToHome();
-        return true;
-      }
-
-      const v = validateAuthInputs(nameVal, emailVal, { requireName: false });
-      if (!v.ok) {
-        showLoginError(v.error);
-        return false;
-      }
-      if (!passwordVal) {
-        showLoginError("Please enter your account password.");
-        return false;
-      }
-      await PBrainAuth.signInWithEmail(v.email, passwordVal);
-      if (passInp) passInp.value = "";
-      if (appState.currentPage === "login") completeAuthNavigationToHome();
-      return true;
-    }
-
-    // Local Workspace fallback when Firebase is not configured
-    const v = validateAuthInputs(nameVal, emailVal, { requireName: true });
-    if (!v.ok) {
-      showLoginError(v.error);
-      return false;
-    }
-    appState.studentName = v.name;
-    appState.studentEmail = v.email;
-    if (typeof PBrainProfile !== "undefined" && PBrainProfile.restoreAccountSnapshotIfMatches) {
-      PBrainProfile.restoreAccountSnapshotIfMatches(v.email, null);
-    }
-    appState.isLoggedIn = true;
-    appState.sessionAuthVersion = 2;
-    appState.historyStack = [];
-    saveAppState();
-    if (typeof recordActivity === "function") {
-      recordActivity(`Signed in as ${appState.studentName}`);
-    }
-    completeAuthNavigationToHome();
-    return true;
-  } catch (err) {
-    showLoginError(err && err.message ? err.message : "Unable to complete sign-in. Please check your connection.");
-    return false;
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-    if (guestBtn) guestBtn.disabled = false;
-    if (googleBtn) googleBtn.disabled = false;
-  }
+function renderLoginScreen() {
+  renderAuthScreens();
 }
 
-async function handleGoogleLogin() {
+function enterLocalWorkspace() {
   showLoginError("");
   showLoginSuccess("");
-  if (typeof PBrainAuth === "undefined" || !PBrainAuth.isConfigured || !PBrainAuth.isConfigured()) {
-    showLoginError("Firebase Authentication is not configured yet in pbrain-config.js.");
+  if (isFirebaseConfigured()) {
+    showLoginError("Offline Local Workspace is disabled when Firebase Authentication is active. Please sign in with your account.");
     return false;
   }
-  const googleBtn = document.getElementById("loginGoogleBtn");
+  appState.isLoggedIn = true;
+  appState.authMode = "local";
+  appState.firebaseUid = null;
+  appState.sessionAuthVersion = 2;
+  appState.historyStack = [];
+  saveAppState({ syncCloud: false });
+  if (typeof recordActivity === "function") {
+    recordActivity(`Entered Local Workspace (${appState.studentName || "Developer"})`);
+  }
+  completeAuthNavigationToHome();
+  return true;
+}
+
+async function submitLoginForm() {
+  showLoginError("");
+  showLoginSuccess("");
+  showSessionExpiredBanner("");
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.clearSessionExpiredNotice) {
+    PBrainAuth.clearSessionExpiredNotice();
+  }
+
+  if (!isFirebaseConfigured()) {
+    showLoginError("Firebase Authentication is not configured in pbrain-config.js. Use Continue in Local Workspace (Offline) for device-only study.");
+    return false;
+  }
+
+  const emailInp = document.getElementById("loginEmailInput");
+  const passInp = document.getElementById("loginPasswordInput");
   const submitBtn = document.getElementById("loginSubmitBtn");
+  const googleBtn = document.getElementById("loginGoogleBtn");
+
+  const emailCheck = validateAuthEmail(emailInp ? emailInp.value : "");
+  if (!emailCheck.ok) {
+    showLoginError(emailCheck.error);
+    if (emailInp && emailInp.focus) emailInp.focus();
+    return false;
+  }
+  const password = passInp ? passInp.value : "";
+  if (!password) {
+    showLoginError("Please enter your account password.");
+    if (passInp && passInp.focus) passInp.focus();
+    return false;
+  }
+
+  setAuthButtonLoading(submitBtn, true, "Signing In...", "Sign In");
   if (googleBtn) googleBtn.disabled = true;
-  if (submitBtn) submitBtn.disabled = true;
+
   try {
-    const user = await PBrainAuth.signInWithGoogle();
-    const passInp = document.getElementById("loginPasswordInput");
+    const user = await PBrainAuth.signInWithEmail(emailCheck.email, password);
     if (passInp) passInp.value = "";
-    if (user && appState.currentPage === "login") {
+    resetPasswordVisibilityForIds(["loginPasswordInput"]);
+    if (user && isAuthPage(appState.currentPage)) {
       completeAuthNavigationToHome();
     }
     return true;
   } catch (err) {
-    showLoginError(err && err.message ? err.message : "Google Sign-In could not be completed.");
+    showLoginError(err && err.message ? err.message : "Unable to sign in. Please check your credentials and connection.");
+    return false;
+  } finally {
+    setAuthButtonLoading(submitBtn, false, "Signing In...", "Sign In");
+    if (googleBtn) googleBtn.disabled = false;
+  }
+}
+
+async function submitSignupForm() {
+  showSignupError("");
+  showSignupSuccess("");
+
+  if (!isFirebaseConfigured()) {
+    showSignupError("Firebase Authentication is not configured in pbrain-config.js. Account creation requires live Firebase Auth.");
+    return false;
+  }
+
+  const nameInp = document.getElementById("signupNameInput");
+  const emailInp = document.getElementById("signupEmailInput");
+  const passInp = document.getElementById("signupPasswordInput");
+  const confirmInp = document.getElementById("signupConfirmPasswordInput");
+  const submitBtn = document.getElementById("signupSubmitBtn");
+  const googleBtn = document.getElementById("signupGoogleBtn");
+
+  const name = String(nameInp ? nameInp.value : "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  if (name.length < 2 || name.length > 80) {
+    showSignupError("Please enter your full name (2 to 80 characters).");
+    if (nameInp && nameInp.focus) nameInp.focus();
+    return false;
+  }
+  const emailCheck = validateAuthEmail(emailInp ? emailInp.value : "");
+  if (!emailCheck.ok) {
+    showSignupError(emailCheck.error);
+    if (emailInp && emailInp.focus) emailInp.focus();
+    return false;
+  }
+  const password = passInp ? passInp.value : "";
+  const confirmPassword = confirmInp ? confirmInp.value : "";
+  if (typeof PBrainAuth !== "undefined" && PBrainAuth.validatePassword) {
+    const pwCheck = PBrainAuth.validatePassword(password, { minLength: 6 });
+    if (!pwCheck.ok) {
+      showSignupError(pwCheck.error);
+      if (passInp && passInp.focus) passInp.focus();
+      return false;
+    }
+  } else if (!password || password.length < 6) {
+    showSignupError("Password must be at least 6 characters long.");
+    if (passInp && passInp.focus) passInp.focus();
+    return false;
+  }
+  if (password !== confirmPassword) {
+    showSignupError("Passwords do not match. Please re-enter the same password.");
+    if (confirmInp && confirmInp.focus) confirmInp.focus();
+    return false;
+  }
+
+  setAuthButtonLoading(submitBtn, true, "Creating Account...", "Create Account");
+  if (googleBtn) googleBtn.disabled = true;
+
+  try {
+    const user = await PBrainAuth.registerWithEmail(name, emailCheck.email, password);
+    if (passInp) passInp.value = "";
+    if (confirmInp) confirmInp.value = "";
+    resetPasswordVisibilityForIds(["signupPasswordInput", "signupConfirmPasswordInput"]);
+    updatePasswordStrengthUI(null, "signupStrengthBar", "signupStrengthText");
+    showSignupSuccess("Account created! A verification email has been sent if supported by your Firebase project.");
+    if (user && isAuthPage(appState.currentPage)) {
+      completeAuthNavigationToHome();
+    }
+    return true;
+  } catch (err) {
+    showSignupError(err && err.message ? err.message : "Could not create account. Please try again.");
+    return false;
+  } finally {
+    setAuthButtonLoading(submitBtn, false, "Creating Account...", "Create Account");
+    if (googleBtn) googleBtn.disabled = false;
+  }
+}
+
+async function submitForgotPasswordForm() {
+  showForgotError("");
+  showForgotSuccess("");
+
+  if (!isFirebaseConfigured()) {
+    showForgotError("Firebase Authentication is not configured in pbrain-config.js. Password reset emails cannot be sent yet.");
+    return false;
+  }
+
+  const emailInp = document.getElementById("forgotEmailInput");
+  const submitBtn = document.getElementById("forgotSubmitBtn");
+  const emailCheck = validateAuthEmail(emailInp ? emailInp.value : "");
+  if (!emailCheck.ok) {
+    showForgotError(emailCheck.error);
+    if (emailInp && emailInp.focus) emailInp.focus();
+    return false;
+  }
+
+  setAuthButtonLoading(submitBtn, true, "Sending Link...", "Send Reset Link");
+  try {
+    await PBrainAuth.sendPasswordReset(emailCheck.email);
+    showForgotSuccess(`If an account exists for ${emailCheck.email}, a password reset link has been sent. Check your inbox and spam folder, then return to Sign In.`);
+    return true;
+  } catch (err) {
+    showForgotError(err && err.message ? err.message : "Unable to send password reset email right now.");
+    return false;
+  } finally {
+    setAuthButtonLoading(submitBtn, false, "Sending Link...", "Send Reset Link");
+  }
+}
+
+async function handleGoogleAuth(errorFn, googleBtnId, submitBtnId) {
+  if (typeof errorFn === "function") errorFn("");
+  showLoginSuccess("");
+  showSignupSuccess("");
+  if (!isFirebaseConfigured()) {
+    if (typeof errorFn === "function") errorFn("Firebase Authentication is not configured yet in pbrain-config.js.");
+    return false;
+  }
+  const googleBtn = document.getElementById(googleBtnId);
+  const submitBtn = document.getElementById(submitBtnId);
+  if (googleBtn) googleBtn.disabled = true;
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const user = await PBrainAuth.signInWithGoogle();
+    resetPasswordVisibilityForIds(["loginPasswordInput", "signupPasswordInput", "signupConfirmPasswordInput"]);
+    const passInp = document.getElementById("loginPasswordInput");
+    if (passInp) passInp.value = "";
+    if (user && isAuthPage(appState.currentPage)) {
+      completeAuthNavigationToHome();
+    }
+    return true;
+  } catch (err) {
+    if (typeof errorFn === "function") errorFn(err && err.message ? err.message : "Google Sign-In could not be completed.");
     return false;
   } finally {
     if (googleBtn) googleBtn.disabled = false;
     if (submitBtn) submitBtn.disabled = false;
   }
+}
+
+function handleGoogleLogin() {
+  return handleGoogleAuth(showLoginError, "loginGoogleBtn", "loginSubmitBtn");
 }
 
 let isRestoringRoute = false;
@@ -652,7 +844,7 @@ function installHomeSentinelIfNeeded(targetPageId = "home", targetHashOverride =
   try {
     if (typeof history === "undefined" || typeof location === "undefined") return;
     exitingAtRoot = false;
-    const pageId = PAGE_META[targetPageId] && targetPageId !== "login" ? targetPageId : "home";
+    const pageId = PAGE_META[targetPageId] && !isAuthPage(targetPageId) ? targetPageId : "home";
     const targetHash = targetHashOverride || (pageId === "home" ? "#home" : `#${pageId}`);
     const sentinelState = { pbrainNav: true, pbrainSentinel: true, hash: "#home", pageId: "home", depth: 0, prevHash: null };
     const activeState = { pbrainNav: true, pbrainSentinel: false, hash: targetHash, pageId, depth: 1, prevHash: "#home" };
@@ -792,7 +984,7 @@ function handleInAppBack() {
   let prev = null;
   while (Array.isArray(appState.historyStack) && appState.historyStack.length) {
     const candidate = appState.historyStack.pop();
-    if (candidate && candidate !== "login" && candidate !== appState.currentPage && PAGE_META[candidate]) {
+    if (candidate && !isAuthPage(candidate) && candidate !== appState.currentPage && PAGE_META[candidate]) {
       prev = candidate;
       break;
     }
@@ -833,9 +1025,11 @@ function handlePopState(event) {
     return;
   }
 
-  // 2. Keep unauthenticated users locked cleanly on #login.
+  // 2. Keep unauthenticated users on dedicated auth pages (#login, #signup, #forgot-password).
   if (!isSessionAuthenticated()) {
-    navigateTo("login", false);
+    const rawHash = typeof location !== "undefined" ? String(location.hash || "").replace(/^#\/?/, "").trim() : "";
+    const targetAuth = isAuthPage(rawHash) ? rawHash : "login";
+    navigateTo(targetAuth, false);
     return;
   }
 
@@ -927,7 +1121,7 @@ const pageScrollPositions = {};
 function deduplicateHistoryStack(stack, activePage) {
   const out = [];
   for (const item of Array.isArray(stack) ? stack : []) {
-    if (!item || item === "login" || !PAGE_META[item] || item === activePage) continue;
+    if (!item || isAuthPage(item) || !PAGE_META[item] || item === activePage) continue;
     const existing = out.indexOf(item);
     if (existing >= 0) {
       out.length = existing;
@@ -986,23 +1180,26 @@ if (typeof window !== "undefined") {
 }
 
 function navigateTo(pageId, pushHistory = true, options = {}) {
-  if (!isSessionAuthenticated() && pageId !== "login") {
+  if (!isSessionAuthenticated() && !isAuthPage(pageId)) {
     pageId = "login";
     pushHistory = false;
-  } else if (isSessionAuthenticated() && pageId === "login") {
+  } else if (isSessionAuthenticated() && isAuthPage(pageId)) {
     pageId = "home";
   }
   if (!PAGE_META[pageId]) pageId = isSessionAuthenticated() ? "home" : "login";
 
   const viewport = document.getElementById("mainViewport");
   const prevPage = appState.currentPage;
-  if (viewport && prevPage && prevPage !== "login" && prevPage !== pageId) {
+  if (viewport && prevPage && !isAuthPage(prevPage) && prevPage !== pageId) {
     pageScrollPositions[prevPage] = Math.max(0, Number(viewport.scrollTop) || 0);
   }
 
-  if (pageId === "login") {
+  if (isAuthPage(pageId)) {
     appState.historyStack = [];
-  } else if (pushHistory && prevPage !== pageId && prevPage && prevPage !== "login") {
+    if (pushHistory && prevPage !== pageId && isAuthPage(prevPage)) {
+      // Allow browser Back from #signup / #forgot-password back to #login cleanly.
+    }
+  } else if (pushHistory && prevPage !== pageId && prevPage && !isAuthPage(prevPage)) {
     const cleaned = deduplicateHistoryStack(appState.historyStack, null);
     const existingIdx = cleaned.indexOf(pageId);
     if (existingIdx >= 0) {
@@ -1025,7 +1222,7 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   syncUrlHash(pushHistory);
 
   if (typeof document !== "undefined" && document.body) {
-    document.body.classList.toggle("auth-locked", pageId === "login");
+    document.body.classList.toggle("auth-locked", isAuthPage(pageId));
   }
   syncCourseFullscreenState(pageId);
 
@@ -1039,7 +1236,7 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   const topBarEl = document.getElementById("appTopBar");
   if (titleEl) titleEl.textContent = meta.title;
   if (subEl) subEl.textContent = meta.sub;
-  if (topBarEl) topBarEl.classList.toggle("visible-bar", pageId !== "home" && pageId !== "login");
+  if (topBarEl) topBarEl.classList.toggle("visible-bar", pageId !== "home" && !isAuthPage(pageId));
   const learnCompBtn = document.getElementById("learnHeaderCompilerBtn");
   if (learnCompBtn) learnCompBtn.style.display = pageId === "learn" ? "inline-flex" : "none";
   document.querySelectorAll(".non-learn-action").forEach(el => {
@@ -1057,7 +1254,7 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
     viewport.scrollTop = shouldRestore ? (Number(pageScrollPositions[pageId]) || 0) : 0;
   }
 
-  if (pageId === "login") renderLoginScreen();
+  if (isAuthPage(pageId)) renderAuthScreens();
   if (pageId === "home") renderHomePage();
   if (pageId === "learn") renderLearnPage();
   if (pageId === "practice") renderPracticePage();
@@ -1103,7 +1300,7 @@ function switchBottomTab(tabId) {
     if (viewport) viewport.scrollTop = 0;
     return;
   }
-  if (viewport && appState.currentPage && appState.currentPage !== "login") {
+  if (viewport && appState.currentPage && !isAuthPage(appState.currentPage)) {
     pageScrollPositions[appState.currentPage] = Math.max(0, Number(viewport.scrollTop) || 0);
   }
   if (tab !== "learn" && activeTrackId) {
@@ -1120,13 +1317,14 @@ if (typeof window !== "undefined") {
 }
 
 function restoreFromUrlHash(rawHash, pushHistory = false) {
+  const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
   if (!isSessionAuthenticated()) {
-    navigateTo("login", false);
+    const targetAuth = isAuthPage(clean) ? clean : "login";
+    navigateTo(targetAuth, false);
     return;
   }
-  const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
-  if (!clean || clean === "login") {
-    const fallback = (PAGE_META[appState.currentPage] && appState.currentPage !== "login") ? appState.currentPage : "home";
+  if (!clean || isAuthPage(clean)) {
+    const fallback = (PAGE_META[appState.currentPage] && !isAuthPage(appState.currentPage)) ? appState.currentPage : "home";
     navigateTo(fallback, pushHistory);
     return;
   }
@@ -1336,8 +1534,15 @@ if (typeof window !== "undefined") {
     buildUrlHash,
     restoreFromUrlHash,
     isSessionAuthenticated,
-    validateAuthInputs,
-    submitStartingLogin,
+    isFirebaseAuthenticated,
+    isLocalWorkspaceMode,
+    isAuthPage,
+    validateAuthEmail,
+    submitLoginForm,
+    submitSignupForm,
+    submitForgotPasswordForm,
+    enterLocalWorkspace,
+    renderAuthScreens,
     renderLoginScreen
   };
 }
@@ -2594,23 +2799,71 @@ if (typeof window !== "undefined") {
     if (loginForm) {
       loginForm.addEventListener("submit", e => {
         e.preventDefault();
-        submitStartingLogin({ guest: false });
+        submitLoginForm();
       });
     }
-    document.querySelectorAll("[data-auth-mode]").forEach(btn => {
-      btn.addEventListener("click", () => setLoginMode(btn.dataset.authMode));
+    const signupForm = document.getElementById("signupForm");
+    if (signupForm) {
+      signupForm.addEventListener("submit", e => {
+        e.preventDefault();
+        submitSignupForm();
+      });
+    }
+    const forgotForm = document.getElementById("forgotPasswordForm");
+    if (forgotForm) {
+      forgotForm.addEventListener("submit", e => {
+        e.preventDefault();
+        submitForgotPasswordForm();
+      });
+    }
+
+    const goAuth = (target, clearFn) => {
+      if (typeof clearFn === "function") clearFn();
+      if (target === "forgot-password") {
+        const loginEmail = document.getElementById("loginEmailInput");
+        const forgotEmail = document.getElementById("forgotEmailInput");
+        if (loginEmail && forgotEmail && loginEmail.value.trim() && !forgotEmail.value.trim()) {
+          forgotEmail.value = loginEmail.value.trim();
+        }
+      }
+      navigateTo(target, true, { resetScroll: true });
+    };
+    const bindNav = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", fn);
+    };
+    bindNav("loginGoSignupBtn", () => goAuth("signup", () => { showSignupError(""); showSignupSuccess(""); }));
+    bindNav("loginGoForgotBtn", () => goAuth("forgot-password", () => { showForgotError(""); showForgotSuccess(""); }));
+    bindNav("signupGoLoginBtn", () => goAuth("login", () => { showLoginError(""); showLoginSuccess(""); }));
+    bindNav("forgotGoLoginBtn", () => goAuth("login", () => { showLoginError(""); showLoginSuccess(""); }));
+    bindNav("forgotGoSignupBtn", () => goAuth("signup", () => { showSignupError(""); showSignupSuccess(""); }));
+
+    bindNav("loginGoogleBtn", () => handleGoogleAuth(showLoginError, "loginGoogleBtn", "loginSubmitBtn"));
+    bindNav("signupGoogleBtn", () => handleGoogleAuth(showSignupError, "signupGoogleBtn", "signupSubmitBtn"));
+    bindNav("loginGuestBtn", enterLocalWorkspace);
+
+    // Delegated password visibility toggles across Auth screens & account modals
+    document.addEventListener("click", e => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-toggle-pw]") : null;
+      if (!btn) return;
+      const targetId = btn.getAttribute("data-toggle-pw");
+      const inp = targetId ? document.getElementById(targetId) : null;
+      if (!inp) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", String(show));
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
     });
-    const loginForgotBtn = document.getElementById("loginForgotBtn");
-    if (loginForgotBtn) {
-      loginForgotBtn.addEventListener("click", () => setLoginMode("reset"));
+
+    // Live password strength meters (Sign Up & Change Password modal)
+    const signupPwInp = document.getElementById("signupPasswordInput");
+    if (signupPwInp) {
+      signupPwInp.addEventListener("input", () => updatePasswordStrengthUI(signupPwInp, "signupStrengthBar", "signupStrengthText"));
     }
-    const loginGoogleBtn = document.getElementById("loginGoogleBtn");
-    if (loginGoogleBtn) {
-      loginGoogleBtn.addEventListener("click", handleGoogleLogin);
-    }
-    const loginGuestBtn = document.getElementById("loginGuestBtn");
-    if (loginGuestBtn) {
-      loginGuestBtn.addEventListener("click", () => submitStartingLogin({ guest: true }));
+    const cpNewInp = document.getElementById("cpNewInput");
+    if (cpNewInp) {
+      cpNewInp.addEventListener("input", () => updatePasswordStrengthUI(cpNewInp, "cpStrengthBar", "cpStrengthText"));
     }
 
     document.getElementById("homeSearchInput").addEventListener("input", e => handleGlobalSearch(e.target.value));
@@ -2799,18 +3052,32 @@ if (typeof window !== "undefined") {
     renderLearnPage();
     renderProgressAndProfile();
     renderHomeStats();
-    if (user && appState.currentPage === "login") {
+    if (user && isAuthPage(appState.currentPage)) {
+      showSessionExpiredBanner("");
       completeAuthNavigationToHome();
-    } else if (!user && !isSessionAuthenticated() && appState.currentPage !== "login") {
+    } else if (!user && !isSessionAuthenticated() && !isAuthPage(appState.currentPage)) {
       sentinelInstalled = false;
       lastRootBackAt = 0;
       navigateTo("login", false);
-    } else if (appState.currentPage === "login") {
-      renderLoginScreen();
+    } else if (isAuthPage(appState.currentPage)) {
+      renderAuthScreens();
     }
   };
+  window.onPBrainSessionExpired = msg => {
+    sentinelInstalled = false;
+    lastRootBackAt = 0;
+    exitingAtRoot = false;
+    hideBackExitToast();
+    resetPasswordVisibilityForIds(["loginPasswordInput", "signupPasswordInput", "signupConfirmPasswordInput", "cpCurrentInput", "cpNewInput", "cpConfirmInput", "deleteAccountPasswordInput"]);
+    showLoginSuccess("");
+    showLoginError("");
+    showSessionExpiredBanner(msg || "Your session has expired. Please sign in again to continue.");
+    navigateTo("login", false);
+  };
   window.onPBrainAuthError = msg => {
-    showLoginError(msg);
+    if (appState.currentPage === "signup") showSignupError(msg);
+    else if (appState.currentPage === "forgot-password") showForgotError(msg);
+    else showLoginError(msg);
   };
 
   if (typeof PBrainAuth !== "undefined" && PBrainAuth.init) {
@@ -2821,13 +3088,19 @@ if (typeof window !== "undefined") {
   renderHomePage(); renderLearnPage(); loadCompilerPreset(0); renderAlgoVisualLab(); renderProgressAndProfile();
   if (!isSessionAuthenticated()) {
     sentinelInstalled = false;
-    navigateTo("login", false);
+    const rawHash = location.hash ? location.hash.replace(/^#\/?/, "").trim() : "";
+    const bootAuthPage = isAuthPage(rawHash) ? rawHash : "login";
+    navigateTo(bootAuthPage, false);
+    if (typeof PBrainAuth !== "undefined" && PBrainAuth.getSessionExpiredNotice) {
+      const notice = PBrainAuth.getSessionExpiredNotice();
+      if (notice) showSessionExpiredBanner(notice);
+    }
   } else if (location.hash && location.hash.length > 1) {
     const initialHash = location.hash;
     restoreFromUrlHash(initialHash, false);
     installHomeSentinelIfNeeded(appState.currentPage || "home", buildUrlHash());
   } else {
-    const startPage = (PAGE_META[appState.currentPage] && appState.currentPage !== "login") ? appState.currentPage : "home";
+    const startPage = (PAGE_META[appState.currentPage] && !isAuthPage(appState.currentPage)) ? appState.currentPage : "home";
     navigateTo(startPage, false);
     installHomeSentinelIfNeeded(startPage, buildUrlHash());
   }

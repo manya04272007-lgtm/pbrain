@@ -188,12 +188,12 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && request.resource.data.uid == resource.data.uid
         && isValidProfile(request.resource.data, uid);
-      allow delete: if false;
+      allow delete: if isOwner(uid);
 
       match /progress/{docId} {
         allow read: if isOwner(uid) && docId == 'state';
         allow create, update: if isOwner(uid) && docId == 'state' && isValidProgress(request.resource.data);
-        allow delete: if false;
+        allow delete: if isOwner(uid) && docId == 'state';
       }
 
       match /savedItems/{itemId} {
