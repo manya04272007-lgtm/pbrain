@@ -2280,14 +2280,32 @@ body.dark .learn-workflow-btn.secondary { color: #c4b5fd; }
    Universal Graph Visualization, Resize Toolbar, R Visual Lab & Fullscreen Modal
    ============================================================================ */
 .visual-host {
-  display: flex; flex-direction: column; gap: 12px; width: 100%;
+  display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 100%; box-sizing: border-box;
 }
 .visual-output-card {
   background: var(--bg-surface); border: 1px solid var(--border-strong);
   border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  width: 100%; max-width: 100%; box-sizing: border-box;
 }
 .visual-output-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.visual-head-meta {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;
+}
+.visual-head-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.viz-action-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 32px; padding: 6px 10px; border-radius: 8px;
+  font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+}
+.viz-expand-btn {
+  background: var(--tint-blue); color: var(--blue); border: 1px solid var(--tint-blue-border);
+}
+body.dark .viz-expand-btn {
+  background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.35);
 }
 .visual-badge-pill {
   padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
@@ -2298,40 +2316,42 @@ body.dark .learn-workflow-btn.secondary { color: #c4b5fd; }
 }
 body.dark .visual-badge-pill { color: #93c5fd; }
 body.dark .visual-badge-pill.plotly { color: #c4b5fd; }
-.visual-fig-title { font-size: 0.86rem; color: var(--text-primary); }
+.visual-fig-title { font-size: 0.86rem; color: var(--text-primary); word-break: break-word; }
 
 .visual-resize-toolbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   padding: 8px 10px; border-radius: 10px;
   background: var(--bg-muted); border: 1px solid var(--border);
+  box-sizing: border-box; max-width: 100%;
 }
 .visual-toolbar-label {
-  font-size: 0.73rem; font-weight: 800; color: var(--text-secondary); margin-right: 2px;
+  font-size: 0.73rem; font-weight: 800; color: var(--text-secondary); margin-right: 2px; white-space: nowrap;
 }
 .visual-zoom-slider {
-  width: 110px; accent-color: var(--blue); cursor: pointer;
+  width: 110px; accent-color: var(--blue); cursor: pointer; flex-shrink: 0;
 }
 .visual-zoom-val {
-  font-size: 0.72rem; font-weight: 800; color: var(--blue); min-width: 52px;
+  font-size: 0.72rem; font-weight: 800; color: var(--blue); min-width: 52px; white-space: nowrap;
 }
 body.dark .visual-zoom-val { color: #93c5fd; }
 
 .visual-plots-stack {
-  display: flex; flex-direction: column; gap: 14px; width: 100%;
+  display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 100%;
 }
 .visual-inline-item {
   margin: 0; display: flex; flex-direction: column; gap: 8px;
   background: var(--bg-muted); border: 1px solid var(--border);
   border-radius: 12px; padding: 10px;
+  width: 100%; max-width: 100%; box-sizing: border-box;
 }
 .visual-inline-head {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 8px; flex-wrap: wrap;
+  gap: 8px; flex-wrap: wrap; min-width: 0;
 }
 .visual-fig-num {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 28px; padding: 2px 8px; border-radius: 999px;
-  font-size: 0.72rem; font-weight: 800;
+  font-size: 0.72rem; font-weight: 800; flex-shrink: 0;
   background: #0369A1; color: #ffffff;
 }
 body.dark .visual-fig-num { background: #38bdf8; color: #0f172a; }
@@ -2339,7 +2359,8 @@ body.dark .visual-fig-num { background: #38bdf8; color: #0f172a; }
   border-radius: 10px; border: 1px solid var(--border);
   padding: 10px; overflow-x: auto; overflow-y: visible;
   display: flex; justify-content: center; align-items: center;
-  width: 100%; box-sizing: border-box;
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
 }
 .visual-stage.is-zoomed {
   justify-content: flex-start; align-items: flex-start;
@@ -2349,12 +2370,17 @@ body.dark .visual-fig-num { background: #38bdf8; color: #0f172a; }
 .visual-stage.bg-slate { background: #0f172a; }
 .visual-plot-img {
   display: block; height: auto; max-width: 100%; border-radius: 8px; cursor: zoom-in;
+  object-fit: contain;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
   transition: width 0.14s ease;
 }
 .plotly-stage {
-  width: 100%; min-height: 310px; background: #ffffff;
+  width: 100%; max-width: 100%; min-height: 320px; background: #ffffff;
   border-radius: 10px; border: 1px solid var(--border); overflow: hidden;
+  box-sizing: border-box;
+}
+.plotly-stage svg {
+  display: block; width: 100%; height: auto; max-width: 100%;
 }
 
 .visual-diagnostic-banner {
@@ -2369,10 +2395,115 @@ body.dark .visual-fig-num { background: #38bdf8; color: #0f172a; }
 }
 
 @media (max-width: 640px) {
-  .visual-output-card { padding: 10px; border-radius: 12px; }
-  .visual-inline-item { padding: 8px; }
-  .visual-stage { padding: 6px; }
-  .visual-zoom-slider { width: 88px; }
+  /* Collapse nested container horizontal padding when a graph is actively rendered so mobile graphs use ~100% width with zero overflow */
+  .page-inner:has(.visual-output-card) {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .card:has(.visual-output-card) {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .practice-console-card:has(.visual-output-card) {
+    padding: 10px 4px;
+    border-radius: 12px;
+  }
+  .practice-console-card:has(.visual-output-card) .practice-console-head,
+  .practice-console-card:has(.visual-output-card) .practice-console-text {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .visual-output-card {
+    padding: 10px 0 8px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+  .visual-output-head,
+  .visual-output-card > .chip-row,
+  .visual-diagnostic-banner {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .visual-resize-toolbar {
+    margin: 0 6px;
+    padding: 7px 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .visual-resize-toolbar .chip {
+    flex-shrink: 0;
+    min-height: 36px;
+  }
+  .visual-zoom-slider { width: 92px; }
+  .visual-plots-stack { gap: 16px; }
+  .visual-inline-item {
+    padding: 10px 0 0;
+    border-radius: 10px;
+    gap: 8px;
+    border-left: none;
+    border-right: none;
+  }
+  .visual-inline-head {
+    padding: 0 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .visual-head-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .viz-action-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    flex: 1 1 auto;
+  }
+  .visual-stage {
+    padding: 6px 0;
+    min-height: 320px;
+    border-left: none;
+    border-right: none;
+    border-radius: 0 0 10px 10px;
+    overflow-x: hidden;
+  }
+  .visual-stage[data-plot-kind="pie"],
+  .visual-stage[data-plot-kind="heatmap"],
+  .visual-stage[data-plot-kind="contour"],
+  .visual-stage[data-plot-kind="surface3d"],
+  .visual-stage[data-plot-kind="ggplot"] {
+    min-height: 340px;
+  }
+  .visual-stage.is-zoomed {
+    overflow: auto;
+    max-height: 520px;
+  }
+  .visual-plot-img {
+    border-radius: 0;
+    box-shadow: none;
+    width: 100%;
+    min-height: 308px;
+    object-fit: contain;
+  }
+  .plotly-stage {
+    border-left: none;
+    border-right: none;
+    border-radius: 0 0 10px 10px;
+    min-height: 340px;
+  }
+  .plotly-stage[data-plot-kind="pie"],
+  .plotly-stage[data-plot-kind="heatmap"],
+  .plotly-stage[data-plot-kind="contour"],
+  .plotly-stage[data-plot-kind="surface3d"] {
+    min-height: 380px;
+  }
+  .visual-fig-title {
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
 }
 
 /* Preset Guide & R Visualization Lab Cards */
@@ -2405,21 +2536,49 @@ body.dark .r-viz-meta-label { color: #93c5fd; }
 }
 
 /* Fullscreen Plot Viewer Modal */
+body.pv-modal-open {
+  overflow: hidden;
+}
 .pv-modal-card {
-  max-width: 980px !important; width: 95vw !important;
-  max-height: 92vh; display: flex; flex-direction: column; gap: 10px;
+  max-width: 1040px !important; width: 95vw !important;
+  max-height: 92vh; max-height: 92dvh;
+  display: flex; flex-direction: column; gap: 10px;
+  box-sizing: border-box;
+}
+.pv-header {
+  flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.pv-title-wrap {
+  min-width: 0; flex: 1 1 180px;
+}
+.pv-modal-title {
+  word-break: break-word;
+}
+.pv-header-actions {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0;
+}
+.pv-close-btn,
+.pv-action-btn {
+  min-height: 40px;
 }
 .pv-toolbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   padding: 6px 8px; background: var(--bg-muted); border-radius: 10px; border: 1px solid var(--border);
 }
+.pv-coord-readout {
+  margin-left: auto;
+}
 .pv-zoom-badge {
   font-size: 0.76rem; font-weight: 800; color: var(--text-primary); min-width: 44px; text-align: center;
 }
 .pv-stage {
-  position: relative; flex: 1; min-height: 360px; max-height: 64vh;
+  position: relative; flex: 1; min-height: 360px; max-height: 68vh; max-height: 68dvh;
   overflow: auto; border-radius: 12px; border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center; padding: 16px;
+  display: flex; align-items: center; justify-content: center; padding: 12px;
+  box-sizing: border-box; -webkit-overflow-scrolling: touch;
+}
+.pv-stage.is-zoomed {
+  align-items: flex-start; justify-content: flex-start;
 }
 .pv-stage.bg-white { background: #ffffff; }
 .pv-stage.bg-slate { background: #0f172a; }
@@ -2434,8 +2593,20 @@ body.dark .r-viz-meta-label { color: #93c5fd; }
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
 .pv-modal-img {
-  max-width: 100%; height: auto; border-radius: 6px;
+  max-width: 100%; max-height: 100%; width: auto; height: auto;
+  object-fit: contain; border-radius: 6px;
   transform-origin: center center; transition: transform 0.15s ease; cursor: crosshair;
+  display: block;
+}
+.pv-stage.is-zoomed .pv-modal-img {
+  max-width: none; max-height: none;
+  transform-origin: top left;
+}
+.pv-plotly-modal-host {
+  width: 100%; height: 100%; min-height: 360px; display: flex; align-items: center; justify-content: center;
+}
+.pv-plotly-modal-host svg {
+  width: 100%; height: auto; max-height: 100%; display: block;
 }
 .pv-grid-overlay {
   position: absolute; inset: 0; pointer-events: none;
@@ -2443,6 +2614,131 @@ body.dark .r-viz-meta-label { color: #93c5fd; }
     linear-gradient(to right, rgba(37, 99, 235, 0.16) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(37, 99, 235, 0.16) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+@media (max-width: 720px) {
+  .pv-backdrop.open {
+    padding: 0 !important;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .pv-modal-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border-radius: 0 !important;
+    border: none !important;
+    padding: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .pv-header {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .pv-modal-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pv-modal-meta {
+    font-size: 0.7rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pv-close-btn,
+  .pv-action-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+  .pv-fig-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pv-fig-tabs .chip {
+    flex-shrink: 0;
+  }
+  .pv-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    gap: 5px;
+  }
+  .pv-toolbar .chip {
+    flex-shrink: 0;
+    min-height: 38px;
+  }
+  .pv-coord-readout {
+    display: none;
+  }
+  .pv-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .pv-modal-img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .pv-plotly-modal-host {
+    min-height: 320px;
+    height: 100%;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .pv-backdrop.open {
+    padding: 0 !important;
+  }
+  .pv-modal-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border-radius: 0 !important;
+    border: none !important;
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)) !important;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .pv-header {
+    flex-wrap: nowrap;
+  }
+  .pv-modal-meta,
+  .pv-coord-readout {
+    display: none;
+  }
+  .pv-close-btn,
+  .pv-action-btn {
+    min-height: 38px;
+    padding: 4px 10px;
+  }
+  .pv-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 6px;
+  }
+  .pv-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    padding: 2px;
+  }
 }
 
 /* ============================================================================

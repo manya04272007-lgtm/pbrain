@@ -529,56 +529,253 @@ cat("Lattice 3D plot rendered\\n")`,
     return plotlyPromise;
   }
 
-  function renderPlotlyFallbackSvg(container, fig) {
+  function detectPlotKind(titleOrText, fallback = "default") {
+    const s = String(titleOrText || "").toLowerCase();
+    if (!s) return fallback;
+    if (/\b(persp|3d|surface|wireframe|volcano)\b/.test(s)) return "surface3d";
+    if (/\bcontour|filled\.contour|levelplot\b/.test(s)) return "contour";
+    if (/\bheat\s*map|geom_tile|correlation\s*matrix|image\s*\(/.test(s)) return "heatmap";
+    if (/\bpie\b|donut|coord_polar/.test(s)) return "pie";
+    if (/\bbox\s*plot|whisker|geom_boxplot/.test(s)) return "box";
+    if (/\bggplot|geom_/.test(s)) return "ggplot";
+    if (/\bdensity|violin|geom_density|kde\b/.test(s)) return "density";
+    if (/\bhist(?:ogram)?|geom_histogram/.test(s)) return "hist";
+    if (/\bbar\s*(?:chart|plot|graph)?|geom_bar|geom_col/.test(s)) return "bar";
+    if (/\bscatter|geom_point/.test(s)) return "scatter";
+    if (/\bline\s*(?:chart|plot|graph)?|time\s*series|geom_line|sine|cosine|curve/.test(s)) return "line";
+    return fallback;
+  }
+
+  function detectPlotlyKind(figOrTitle) {
+    if (figOrTitle && typeof figOrTitle === "object") {
+      const traces = Array.isArray(figOrTitle.data) ? figOrTitle.data : [];
+      const firstType = traces.length ? String(traces[0].type || "").toLowerCase() : "";
+      if (firstType === "pie") return "pie";
+      if (firstType === "heatmap") return "heatmap";
+      if (firstType === "contour") return "contour";
+      if (firstType === "surface" || firstType === "scatter3d" || firstType === "mesh3d") return "surface3d";
+      if (firstType === "box" || firstType === "violin") return "box";
+      if (firstType === "histogram") return "hist";
+      if (firstType === "bar") return "bar";
+      const titleTxt = figOrTitle.layout && figOrTitle.layout.title
+        ? String(figOrTitle.layout.title.text || figOrTitle.layout.title)
+        : "";
+      return detectPlotKind(titleTxt, firstType === "scatter" ? "scatter" : "default");
+    }
+    return detectPlotKind(figOrTitle, "default");
+  }
+
+  function getPlotlyTargetHeight(kind, width) {
+    const narrow = width <= 480;
+    if (narrow) {
+      if (kind === "pie") return 400;
+      if (kind === "heatmap" || kind === "contour" || kind === "surface3d") return 380;
+      if (kind === "box" || kind === "ggplot") return 350;
+      return 340;
+    }
+    if (kind === "pie") return 350;
+    if (kind === "heatmap" || kind === "contour" || kind === "surface3d") return 360;
+    return 330;
+  }
+
+  function wrapSvgTitle(text, maxChars) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [""];
+    if (clean.length <= maxChars) return [clean];
+    const words = clean.split(" ");
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+      const next = current ? `${current} ${word}` : word;
+      if (next.length <= maxChars) {
+        current = next;
+      } else {
+        if (current) lines.push(current);
+        current = word.length > maxChars ? word.slice(0, maxChars - 1) + "…" : word;
+        if (lines.length === 1) break;
+      }
+    }
+    if (current && lines.length < 2) lines.push(current);
+    return lines.length ? lines : [clean.slice(0, maxChars)];
+  }
+
+  function formatCompactNum(val) {
+    if (!isFinite(val)) return "";
+    const abs = Math.abs(val);
+    if (abs >= 1e5 || (abs > 0 && abs < 0.001)) return val.toExponential(1);
+    return Number(val.toFixed(abs < 10 ? 1 : 0)).toString();
+  }
+
+  function renderPlotlyFallbackSvg(container, fig, opts = {}) {
     container.innerHTML = "";
-    const W = Math.max(320, container.clientWidth || 560);
-    const H = 320;
-    const padL = 56, padR = 24, padT = 38, padB = 46;
-    const pw = Math.max(60, W - padL - padR), ph = Math.max(60, H - padT - padB);
+    const layout = fig && fig.layout ? fig.layout : {};
+    const traces = Array.isArray(fig && fig.data) ? fig.data : [];
+    const kind = detectPlotlyKind(fig);
+    const measuredW = (opts && typeof opts.width === "number" && opts.width > 0)
+      ? opts.width
+      : (container && container.clientWidth > 0 ? container.clientWidth : 560);
+    const W = Math.max(300, Math.min(1200, Math.round(measuredW)));
+    const isNarrow = W <= 480;
+    const isCompact = W <= 360;
+
+    const titleTxt = (layout.title && (layout.title.text || layout.title))
+      ? String(layout.title.text || layout.title).replace(/<[^>]+>/g, "")
+      : "Interactive Chart";
+    const titleFontSize = isCompact ? 12.5 : (isNarrow ? 13 : 14);
+    const maxTitleChars = Math.max(22, Math.floor((W - 24) / (titleFontSize * 0.56)));
+    const titleLines = wrapSvgTitle(titleTxt, maxTitleChars);
+
+    const tickFontSize = isCompact ? 10.5 : (isNarrow ? 11 : 11);
+    const labelFontSize = isCompact ? 10.5 : (isNarrow ? 11 : 11.5);
+    const xAxisTitle = (layout.xaxis && layout.xaxis.title)
+      ? String(layout.xaxis.title.text || layout.xaxis.title).replace(/<[^>]+>/g, "").trim()
+      : "";
+    const yAxisTitle = (layout.yaxis && layout.yaxis.title)
+      ? String(layout.yaxis.title.text || layout.yaxis.title).replace(/<[^>]+>/g, "").trim()
+      : "";
+
+    const palette = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"];
+    const firstType = traces.length ? String(traces[0].type || "scatter").toLowerCase() : "";
+
     const ns = "http://www.w3.org/2000/svg";
     const mk = (tag, attrs = {}) => {
       const el = document.createElementNS(ns, tag);
       Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
       return el;
     };
-    const layout = fig && fig.layout ? fig.layout : {};
-    const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: H });
-    svg.style.background = layout.paper_bgcolor || "#ffffff";
-    svg.style.borderRadius = "10px";
 
-    const titleTxt = (layout.title && (layout.title.text || layout.title))
-      ? String(layout.title.text || layout.title).replace(/<[^>]+>/g, "")
-      : "Interactive Chart";
-    const tEl = mk("text", { x: W / 2, y: 22, "text-anchor": "middle", "font-size": 13, "font-weight": "bold", fill: (layout.font && layout.font.color) || "#0f172a" });
-    tEl.textContent = titleTxt;
-    svg.appendChild(tEl);
+    const titleLineH = titleFontSize + 4;
+    const padT = 14 + titleLines.length * titleLineH + 10;
+    const hasMultiLegend = firstType !== "pie" && firstType !== "heatmap" && firstType !== "contour" && firstType !== "surface"
+      && traces.length > 1 && traces.some(tr => tr && tr.name);
+    const legendCols = isCompact ? 1 : (isNarrow ? 2 : Math.min(4, traces.length));
+    const legendRows = hasMultiLegend ? Math.ceil(traces.length / Math.max(1, legendCols)) : 0;
+    const legendH = hasMultiLegend ? (legendRows * 18 + 8) : 0;
 
-    const traces = Array.isArray(fig && fig.data) ? fig.data : [];
-    const palette = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"];
-    const firstType = traces.length ? String(traces[0].type || "scatter").toLowerCase() : "";
+    let H = (opts && typeof opts.height === "number" && opts.height > 0)
+      ? Math.max(320, Math.round(opts.height))
+      : getPlotlyTargetHeight(kind, W);
 
-    // PIE fallback
+    const appendTitle = (svgEl) => {
+      titleLines.forEach((line, li) => {
+        const tEl = mk("text", {
+          x: W / 2,
+          y: 16 + (li + 0.8) * titleLineH,
+          "text-anchor": "middle",
+          "font-size": titleFontSize,
+          "font-weight": "bold",
+          fill: (layout.font && layout.font.color) || "#0f172a"
+        });
+        tEl.textContent = line;
+        svgEl.appendChild(tEl);
+      });
+    };
+
+    const makeSvg = (heightVal) => {
+      const s = mk("svg", {
+        viewBox: `0 0 ${W} ${heightVal}`,
+        width: "100%",
+        preserveAspectRatio: "xMidYMid meet",
+        role: "img",
+        "aria-label": titleTxt
+      });
+      s.style.background = layout.paper_bgcolor || "#ffffff";
+      s.style.borderRadius = "8px";
+      s.style.display = "block";
+      s.style.width = "100%";
+      s.style.height = "auto";
+      appendTitle(s);
+      return s;
+    };
+
+    // PIE fallback: stack legend cleanly below circle on narrow mobile screens so nothing clips
     if (firstType === "pie") {
       const vals = (traces[0].values || []).map(Number);
       const lbls = traces[0].labels || vals.map((_, i) => `Item ${i + 1}`);
       const cols = (traces[0].marker && Array.isArray(traces[0].marker.colors)) ? traces[0].marker.colors : palette;
-      const sum = vals.reduce((a, b) => a + (isNaN(b) ? 0 : b), 0) || 1;
-      const cx = W / 2 - 40, cy = padT + ph / 2, r = Math.min(pw, ph) * 0.39;
+      const sum = vals.reduce((a, b) => a + (isNaN(b) ? 0 : Math.max(0, b)), 0) || 1;
+      const validItems = vals.map((v, i) => ({ v, i, lbl: String(lbls[i] ?? `Item ${i + 1}`).replace(/\s+/g, " ").trim() }))
+        .filter(item => isFinite(item.v) && item.v > 0);
+
+      const stackLegendBelow = W < 480;
+      if (stackLegendBelow) {
+        const lCols = validItems.length > 3 && W >= 310 ? 2 : 1;
+        const lRows = Math.ceil(validItems.length / lCols);
+        const legBlockH = lRows * 22 + 16;
+        const pieAreaH = Math.max(200, Math.min(260, W * 0.68));
+        H = Math.max(320, Math.round(padT + pieAreaH + legBlockH));
+        const svg = makeSvg(H);
+        const cx = W / 2;
+        const cy = padT + pieAreaH / 2;
+        const r = Math.max(58, Math.min(W * 0.34, pieAreaH * 0.43));
+        let ang = -Math.PI / 2;
+        validItems.forEach(({ v, i, lbl }) => {
+          const da = (v / sum) * Math.PI * 2;
+          const fill = cols[i % cols.length];
+          const pathD = da >= Math.PI * 2 - 1e-4
+            ? `M${cx},${cy - r} A${r},${r} 0 1,1 ${cx - 0.01},${cy - r} Z`
+            : `M${cx},${cy} L${cx + r * Math.cos(ang)},${cy + r * Math.sin(ang)} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${cx + r * Math.cos(ang + da)},${cy + r * Math.sin(ang + da)} Z`;
+          const p = mk("path", { d: pathD, fill, stroke: "#ffffff", "stroke-width": 1.6 });
+          const tit = mk("title"); tit.textContent = `${lbl}: ${v} (${((v / sum) * 100).toFixed(1)}%)`;
+          p.appendChild(tit);
+          svg.appendChild(p);
+          if (da > 0.38) {
+            const mid = ang + da / 2;
+            const lx = cx + r * 0.62 * Math.cos(mid);
+            const ly = cy + r * 0.62 * Math.sin(mid) + 4;
+            const pctTxt = mk("text", { x: lx, y: ly, "text-anchor": "middle", "font-size": 10.5, "font-weight": "bold", fill: "#ffffff" });
+            pctTxt.textContent = `${((v / sum) * 100).toFixed(0)}%`;
+            svg.appendChild(pctTxt);
+          }
+          ang += da;
+        });
+
+        const colW = (W - 24) / lCols;
+        const maxLegChars = Math.max(10, Math.floor((colW - 22) / (labelFontSize * 0.57)));
+        const legTop = padT + pieAreaH + 8;
+        validItems.forEach(({ v, i, lbl }, idx) => {
+          const col = idx % lCols;
+          const row = Math.floor(idx / lCols);
+          const lx = 14 + col * colW;
+          const ly = legTop + row * 22 + 12;
+          svg.appendChild(mk("rect", { x: lx, y: ly - 9, width: 11, height: 11, rx: 3, fill: cols[i % cols.length] }));
+          const lt = mk("text", { x: lx + 16, y: ly, "font-size": labelFontSize, fill: "#1e293b" });
+          const pct = `${((v / sum) * 100).toFixed(0)}%`;
+          const trimLbl = lbl.length > maxLegChars - pct.length - 3 ? lbl.slice(0, Math.max(4, maxLegChars - pct.length - 4)) + "…" : lbl;
+          lt.textContent = `${trimLbl} (${pct})`;
+          svg.appendChild(lt);
+        });
+        container.appendChild(svg);
+        return;
+      }
+
+      H = Math.max(320, H);
+      const svg = makeSvg(H);
+      const legW = Math.min(220, Math.max(150, W * 0.34));
+      const availPieW = Math.max(160, W - legW - 24);
+      const availPieH = Math.max(160, H - padT - 20);
+      const r = Math.min(availPieW, availPieH) * 0.41;
+      const cx = 16 + availPieW / 2;
+      const cy = padT + availPieH / 2;
       let ang = -Math.PI / 2;
-      vals.forEach((v, i) => {
-        if (!isFinite(v) || v <= 0) return;
+      validItems.forEach(({ v, i, lbl }, idx) => {
         const da = (v / sum) * Math.PI * 2;
-        const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
-        const x2 = cx + r * Math.cos(ang + da), y2 = cy + r * Math.sin(ang + da);
-        const p = mk("path", { d: `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${x2},${y2} Z`, fill: cols[i % cols.length], stroke: "#ffffff", "stroke-width": 1.5 });
-        const tit = mk("title"); tit.textContent = `${lbls[i]}: ${v} (${((v / sum) * 100).toFixed(1)}%)`;
+        const fill = cols[i % cols.length];
+        const pathD = da >= Math.PI * 2 - 1e-4
+          ? `M${cx},${cy - r} A${r},${r} 0 1,1 ${cx - 0.01},${cy - r} Z`
+          : `M${cx},${cy} L${cx + r * Math.cos(ang)},${cy + r * Math.sin(ang)} A${r},${r} 0 ${da > Math.PI ? 1 : 0},1 ${cx + r * Math.cos(ang + da)},${cy + r * Math.sin(ang + da)} Z`;
+        const p = mk("path", { d: pathD, fill, stroke: "#ffffff", "stroke-width": 1.6 });
+        const tit = mk("title"); tit.textContent = `${lbl}: ${v} (${((v / sum) * 100).toFixed(1)}%)`;
         p.appendChild(tit);
         svg.appendChild(p);
-        const ly = padT + 18 + i * 18;
+        const legX = W - legW + 6;
+        const ly = padT + 20 + idx * 21;
         if (ly < H - 10) {
-          svg.appendChild(mk("rect", { x: cx + r + 20, y: ly - 9, width: 10, height: 10, rx: 2, fill: cols[i % cols.length] }));
-          const lt = mk("text", { x: cx + r + 35, y: ly, "font-size": 10.5, fill: "#334155" });
-          lt.textContent = `${String(lbls[i]).replace(/\n/g, " ").slice(0, 18)} (${((v / sum) * 100).toFixed(0)}%)`;
+          svg.appendChild(mk("rect", { x: legX, y: ly - 9, width: 11, height: 11, rx: 3, fill }));
+          const lt = mk("text", { x: legX + 16, y: ly, "font-size": labelFontSize, fill: "#1e293b" });
+          const maxLbl = Math.max(10, Math.floor((legW - 36) / 6.2));
+          const shortLbl = lbl.length > maxLbl ? lbl.slice(0, maxLbl - 1) + "…" : lbl;
+          lt.textContent = `${shortLbl} (${((v / sum) * 100).toFixed(0)}%)`;
           svg.appendChild(lt);
         }
         ang += da;
@@ -587,14 +784,24 @@ cat("Lattice 3D plot rendered\\n")`,
       return;
     }
 
-    // HEATMAP fallback
-    if (firstType === "heatmap" && Array.isArray(traces[0].z) && traces[0].z.length) {
+    // HEATMAP / CONTOUR / 2D SURFACE fallback
+    if ((firstType === "heatmap" || firstType === "contour" || firstType === "surface") && Array.isArray(traces[0].z) && traces[0].z.length) {
       const z = traces[0].z;
       const nr = z.length, nc = Math.max(...z.map(r => (Array.isArray(r) ? r.length : 0)));
       const flat = z.flat().map(Number).filter(isFinite);
-      const zMin = typeof traces[0].zmin === "number" ? traces[0].zmin : Math.min(...flat);
-      const zMax = typeof traces[0].zmax === "number" ? traces[0].zmax : Math.max(...flat);
+      const zMin = typeof traces[0].zmin === "number" ? traces[0].zmin : (flat.length ? Math.min(...flat) : 0);
+      const zMax = typeof traces[0].zmax === "number" ? traces[0].zmax : (flat.length ? Math.max(...flat) : 1);
       const span = zMax === zMin ? 1 : (zMax - zMin);
+      const xLbls = (layout.xaxis && layout.xaxis.ticktext) || traces[0].x || [];
+      const yLbls = (layout.yaxis && layout.yaxis.ticktext) || traces[0].y || [];
+      const maxYLen = Math.min(10, yLbls.reduce((m, v) => Math.max(m, String(v).length), 2));
+      const padL = Math.max(isCompact ? 40 : 48, Math.min(82, maxYLen * 6.8 + 14 + (yAxisTitle ? 14 : 0)));
+      const padR = isCompact ? 12 : 20;
+      const colorBarH = 34;
+      const padB = 34 + (xAxisTitle ? 16 : 0) + colorBarH;
+      const svg = makeSvg(H);
+      const pw = Math.max(80, W - padL - padR);
+      const ph = Math.max(120, H - padT - padB);
       const cw = pw / Math.max(1, nc), ch = ph / Math.max(1, nr);
       const colorFor = (val) => {
         const t = Math.max(0, Math.min(1, (val - zMin) / span));
@@ -607,24 +814,54 @@ cat("Lattice 3D plot rendered\\n")`,
         for (let ci = 0; ci < nc; ci++) {
           const val = Number(z[ri] && z[ri][ci]);
           const rx = padL + ci * cw, ry = padT + (nr - 1 - ri) * ch;
-          const cell = mk("rect", { x: rx, y: ry, width: cw, height: ch, fill: isFinite(val) ? colorFor(val) : "#f1f5f9", stroke: "#ffffff", "stroke-width": 1 });
+          const cell = mk("rect", { x: rx, y: ry, width: cw, height: ch, fill: isFinite(val) ? colorFor(val) : "#f1f5f9", stroke: firstType === "heatmap" ? "#ffffff" : "none", "stroke-width": firstType === "heatmap" ? 0.8 : 0 });
           const tit = mk("title"); tit.textContent = `(${ri + 1}, ${ci + 1}): ${isFinite(val) ? val.toFixed(2) : "NA"}`;
           cell.appendChild(tit);
           svg.appendChild(cell);
         }
       }
-      const xLbls = (layout.xaxis && layout.xaxis.ticktext) || traces[0].x || [];
-      const yLbls = (layout.yaxis && layout.yaxis.ticktext) || traces[0].y || [];
-      for (let ci = 0; ci < Math.min(nc, xLbls.length); ci++) {
-        const xl = mk("text", { x: padL + ci * cw + cw / 2, y: padT + ph + 16, "text-anchor": "middle", "font-size": 10, fill: "#475569" });
-        xl.textContent = String(xLbls[ci]).slice(0, 8);
+      const xStep = Math.max(1, Math.ceil(nc / Math.max(2, Math.floor(pw / 44))));
+      for (let ci = 0; ci < Math.min(nc, xLbls.length); ci += xStep) {
+        const xl = mk("text", { x: padL + ci * cw + cw / 2, y: padT + ph + 16, "text-anchor": "middle", "font-size": tickFontSize, fill: "#334155" });
+        xl.textContent = String(xLbls[ci]).slice(0, isCompact ? 6 : 8);
         svg.appendChild(xl);
       }
-      for (let ri = 0; ri < Math.min(nr, yLbls.length); ri++) {
-        const yl = mk("text", { x: padL - 6, y: padT + (nr - 1 - ri) * ch + ch / 2 + 4, "text-anchor": "end", "font-size": 10, fill: "#475569" });
-        yl.textContent = String(yLbls[ri]).slice(0, 8);
+      const yStep = Math.max(1, Math.ceil(nr / Math.max(2, Math.floor(ph / 22))));
+      for (let ri = 0; ri < Math.min(nr, yLbls.length); ri += yStep) {
+        const yl = mk("text", { x: padL - 6, y: padT + (nr - 1 - ri) * ch + ch / 2 + 4, "text-anchor": "end", "font-size": tickFontSize, fill: "#334155" });
+        yl.textContent = String(yLbls[ri]).slice(0, isCompact ? 6 : 9);
         svg.appendChild(yl);
       }
+      if (xAxisTitle) {
+        const xt = mk("text", { x: padL + pw / 2, y: padT + ph + 33, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155" });
+        xt.textContent = xAxisTitle.slice(0, 32);
+        svg.appendChild(xt);
+      }
+      if (yAxisTitle) {
+        const yt = mk("text", { x: 13, y: padT + ph / 2, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155", transform: `rotate(-90 13 ${padT + ph / 2})` });
+        yt.textContent = yAxisTitle.slice(0, 28);
+        svg.appendChild(yt);
+      }
+      // Color scale bar
+      const barY = H - 22;
+      const barW = Math.min(200, pw);
+      const barX = padL + (pw - barW) / 2;
+      const gradId = `pb-hm-grad-${Math.random().toString(36).slice(2, 8)}`;
+      const defs = mk("defs");
+      const grad = mk("linearGradient", { id: gradId, x1: "0%", y1: "0%", x2: "100%", y2: "0%" });
+      grad.appendChild(mk("stop", { offset: "0%", "stop-color": "rgb(37,99,235)" }));
+      grad.appendChild(mk("stop", { offset: "50%", "stop-color": "rgb(248,250,252)" }));
+      grad.appendChild(mk("stop", { offset: "100%", "stop-color": "rgb(220,38,38)" }));
+      defs.appendChild(grad);
+      svg.appendChild(defs);
+      svg.appendChild(mk("rect", { x: barX, y: barY, width: barW, height: 10, rx: 4, fill: `url(#${gradId})`, stroke: "#cbd5e1", "stroke-width": 0.6 }));
+      const minLbl = mk("text", { x: barX - 6, y: barY + 9, "text-anchor": "end", "font-size": 10, fill: "#475569" });
+      minLbl.textContent = formatCompactNum(zMin);
+      svg.appendChild(minLbl);
+      const maxLbl = mk("text", { x: barX + barW + 6, y: barY + 9, "text-anchor": "start", "font-size": 10, fill: "#475569" });
+      maxLbl.textContent = formatCompactNum(zMax);
+      svg.appendChild(maxLbl);
+
       container.appendChild(svg);
       return;
     }
@@ -641,34 +878,54 @@ cat("Lattice 3D plot rendered\\n")`,
       if (maxY === minY) maxY = minY + 1;
       const padV = (maxY - minY) * 0.08;
       const lo = minY - padV, hi = maxY + padV;
+      const yTickSample = [0, 0.5, 1].map(f => formatCompactNum(lo + f * (hi - lo)));
+      const maxYChars = yTickSample.reduce((m, s) => Math.max(m, s.length), 2);
+      const padL = Math.max(isCompact ? 42 : 48, Math.min(72, maxYChars * 7 + 16 + (yAxisTitle ? 14 : 0)));
+      const padR = isCompact ? 12 : 20;
+      const padB = 40 + (xAxisTitle ? 16 : 0) + legendH;
+      const pw = Math.max(80, W - padL - padR), ph = Math.max(120, H - padT - padB);
+      const svg = makeSvg(H);
       const yPos = v => padT + ph - ((v - lo) / (hi - lo)) * ph;
       for (let g = 0; g <= 4; g++) {
         const val = lo + (g / 4) * (hi - lo), gy = yPos(val);
         svg.appendChild(mk("line", { x1: padL, y1: gy, x2: padL + pw, y2: gy, stroke: "#e2e8f0" }));
-        const yl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
-        yl.textContent = val.toFixed(1).replace(/\.0$/, "");
+        const yl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": tickFontSize, fill: "#475569" });
+        yl.textContent = formatCompactNum(val);
         svg.appendChild(yl);
       }
       const step = pw / Math.max(1, boxTraces.length);
+      const xEvery = Math.max(1, Math.ceil(boxTraces.length / Math.max(2, Math.floor(pw / 54))));
       boxTraces.forEach((tr, bi) => {
         const cx = padL + bi * step + step / 2;
-        const bw = Math.min(48, step * 0.56);
+        const bw = Math.min(48, Math.max(10, step * 0.56));
         const lf = Number((tr.lowerfence || [])[0]), q1 = Number((tr.q1 || [])[0]), med = Number((tr.median || [])[0]), q3 = Number((tr.q3 || [])[0]), uf = Number((tr.upperfence || [])[0]);
         if (![lf, q1, med, q3, uf].every(isFinite)) return;
         const stroke = (tr.line && tr.line.color) || palette[bi % palette.length];
         const fill = tr.fillcolor || stroke;
-        svg.appendChild(mk("line", { x1: cx, y1: yPos(lf), x2: cx, y2: yPos(uf), stroke, "stroke-width": 1.6 }));
-        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(lf), x2: cx + bw * 0.35, y2: yPos(lf), stroke, "stroke-width": 1.6 }));
-        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(uf), x2: cx + bw * 0.35, y2: yPos(uf), stroke, "stroke-width": 1.6 }));
-        const rect = mk("rect", { x: cx - bw / 2, y: yPos(q3), width: bw, height: Math.max(2, yPos(q1) - yPos(q3)), fill, "fill-opacity": 0.75, stroke, "stroke-width": 1.6, rx: 3 });
+        svg.appendChild(mk("line", { x1: cx, y1: yPos(lf), x2: cx, y2: yPos(uf), stroke, "stroke-width": 1.8 }));
+        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(lf), x2: cx + bw * 0.35, y2: yPos(lf), stroke, "stroke-width": 1.8 }));
+        svg.appendChild(mk("line", { x1: cx - bw * 0.35, y1: yPos(uf), x2: cx + bw * 0.35, y2: yPos(uf), stroke, "stroke-width": 1.8 }));
+        const rect = mk("rect", { x: cx - bw / 2, y: yPos(q3), width: bw, height: Math.max(2, yPos(q1) - yPos(q3)), fill, "fill-opacity": 0.78, stroke, "stroke-width": 1.6, rx: 3 });
         const tit = mk("title"); tit.textContent = `${tr.name || bi + 1}: min=${lf.toFixed(1)}, Q1=${q1.toFixed(1)}, med=${med.toFixed(1)}, Q3=${q3.toFixed(1)}, max=${uf.toFixed(1)}`;
         rect.appendChild(tit);
         svg.appendChild(rect);
         svg.appendChild(mk("line", { x1: cx - bw / 2, y1: yPos(med), x2: cx + bw / 2, y2: yPos(med), stroke: "#0f172a", "stroke-width": 2.4 }));
-        const xl = mk("text", { x: cx, y: H - 16, "text-anchor": "middle", "font-size": 10.5, fill: "#334155" });
-        xl.textContent = String(tr.name || `G${bi + 1}`).slice(0, 12);
-        svg.appendChild(xl);
+        if (bi % xEvery === 0) {
+          const xl = mk("text", { x: cx, y: padT + ph + 18, "text-anchor": "middle", "font-size": labelFontSize, fill: "#334155" });
+          xl.textContent = String(tr.name || `G${bi + 1}`).slice(0, isCompact ? 8 : 12);
+          svg.appendChild(xl);
+        }
       });
+      if (yAxisTitle) {
+        const yt = mk("text", { x: 13, y: padT + ph / 2, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155", transform: `rotate(-90 13 ${padT + ph / 2})` });
+        yt.textContent = yAxisTitle.slice(0, 28);
+        svg.appendChild(yt);
+      }
+      if (xAxisTitle) {
+        const xt = mk("text", { x: padL + pw / 2, y: padT + ph + 34, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155" });
+        xt.textContent = xAxisTitle.slice(0, 32);
+        svg.appendChild(xt);
+      }
       container.appendChild(svg);
       return;
     }
@@ -684,14 +941,23 @@ cat("Lattice 3D plot rendered\\n")`,
     let maxY = (layout.yaxis && Array.isArray(layout.yaxis.range)) ? Number(layout.yaxis.range[1]) : (allY.length ? Math.max(...allY) : 1);
     if (maxY === minY) maxY = minY + 1;
 
+    const yTickSample = [0, 0.25, 0.5, 0.75, 1].map(f => formatCompactNum(minY + f * (maxY - minY)));
+    const maxYChars = yTickSample.reduce((m, s) => Math.max(m, s.length), 2);
+    const padL = Math.max(isCompact ? 40 : 46, Math.min(74, maxYChars * 6.8 + 14 + (yAxisTitle ? 14 : 0)));
+    const padR = isCompact ? 12 : 20;
+    const padB = 34 + (xAxisTitle ? 16 : 0) + legendH;
+    const pw = Math.max(80, W - padL - padR), ph = Math.max(120, H - padT - padB);
+    const svg = makeSvg(H);
+
     for (let g = 0; g <= 4; g++) {
       const gy = padT + ph - (g / 4) * ph;
       svg.appendChild(mk("line", { x1: padL, y1: gy, x2: padL + pw, y2: gy, stroke: "#e2e8f0" }));
-      const yLbl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": 10, fill: "#64748b" });
-      yLbl.textContent = (minY + (g / 4) * (maxY - minY)).toFixed(1).replace(/\.0$/, "");
+      const yLbl = mk("text", { x: padL - 7, y: gy + 4, "text-anchor": "end", "font-size": tickFontSize, fill: "#475569" });
+      yLbl.textContent = formatCompactNum(minY + (g / 4) * (maxY - minY));
       svg.appendChild(yLbl);
     }
 
+    const barCount = Math.max(1, traces.filter(x => x.type === "bar").length);
     traces.forEach((tr, tIdx) => {
       const ys = tr.y || [];
       const xs = tr.x || ys.map((_, i) => i);
@@ -699,7 +965,7 @@ cat("Lattice 3D plot rendered\\n")`,
       if (tr.type === "bar") {
         const barColors = (tr.marker && Array.isArray(tr.marker.color)) ? tr.marker.color : null;
         const step = pw / Math.max(1, ys.length);
-        const bw = Math.max(4, (step * (layout.bargap === 0 ? 0.96 : 0.68)) / Math.max(1, traces.filter(x => x.type === "bar").length));
+        const bw = Math.max(3, (step * (layout.bargap === 0 ? 0.96 : 0.7)) / barCount);
         ys.forEach((v, i) => {
           const num = Number(v);
           if (!isFinite(num)) return;
@@ -722,7 +988,7 @@ cat("Lattice 3D plot rendered\\n")`,
           const py = padT + ph - ((num - minY) / (maxY - minY)) * ph;
           pts.push(`${px},${py}`);
           if (mode.includes("markers")) {
-            const c = mk("circle", { cx: px, cy: py, r: 4, fill: ptColors ? ptColors[i % ptColors.length] : col });
+            const c = mk("circle", { cx: px, cy: py, r: isNarrow ? 3.8 : 4.2, fill: ptColors ? ptColors[i % ptColors.length] : col });
             const tit = mk("title"); tit.textContent = `${xs[i]}: ${num}`;
             c.appendChild(tit);
             svg.appendChild(c);
@@ -733,21 +999,112 @@ cat("Lattice 3D plot rendered\\n")`,
           svg.appendChild(mk("polygon", { points: `${pts.join(" ")} ${base}`, fill: tr.fillcolor || col, "fill-opacity": tr.fillcolor ? 1 : 0.25 }));
         }
         if (pts.length > 1 && mode.includes("lines")) {
-          svg.appendChild(mk("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.2 }));
+          svg.appendChild(mk("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": isNarrow ? 2.4 : 2.2 }));
         }
       }
     });
 
-    const maxXTick = Math.min(xLabels.length, 8);
+    // Dynamic X tick thinning based on available pixel width & average label width
+    const avgLabelLen = xLabels.length
+      ? Math.max(2, Math.min(12, xLabels.reduce((s, v) => s + String(v).length, 0) / xLabels.length))
+      : 4;
+    const minTickPx = Math.max(38, avgLabelLen * (tickFontSize * 0.65) + 10);
+    const maxXTick = Math.min(xLabels.length, Math.max(2, Math.floor(pw / minTickPx)));
+    const maxXChars = Math.max(5, Math.min(12, Math.floor((pw / Math.max(1, maxXTick)) / 6.2)));
     for (let k = 0; k < maxXTick; k++) {
       const idx = maxXTick === 1 ? 0 : Math.round((k * (xLabels.length - 1)) / (maxXTick - 1));
       const tx = padL + (xLabels.length <= 1 ? pw / 2 : (idx / (xLabels.length - 1)) * pw);
-      const xl = mk("text", { x: tx, y: H - 16, "text-anchor": "middle", "font-size": 10, fill: "#475569" });
-      xl.textContent = String(xLabels[idx]).slice(0, 12);
+      const anchor = maxXTick > 2 && k === 0 ? "start" : (maxXTick > 2 && k === maxXTick - 1 ? "end" : "middle");
+      const xl = mk("text", { x: tx, y: padT + ph + 17, "text-anchor": anchor, "font-size": tickFontSize, fill: "#334155" });
+      xl.textContent = String(xLabels[idx]).slice(0, maxXChars);
       svg.appendChild(xl);
     }
 
+    if (xAxisTitle) {
+      const xt = mk("text", { x: padL + pw / 2, y: padT + ph + 33, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155" });
+      xt.textContent = xAxisTitle.slice(0, 34);
+      svg.appendChild(xt);
+    }
+    if (yAxisTitle) {
+      const yt = mk("text", { x: 13, y: padT + ph / 2, "text-anchor": "middle", "font-size": labelFontSize, "font-weight": "600", fill: "#334155", transform: `rotate(-90 13 ${padT + ph / 2})` });
+      yt.textContent = yAxisTitle.slice(0, 28);
+      svg.appendChild(yt);
+    }
+    if (hasMultiLegend) {
+      const colW = (W - 24) / Math.max(1, legendCols);
+      const legTop = H - legendH + 14;
+      traces.forEach((tr, ti) => {
+        const col = (tr.line && tr.line.color) || (tr.marker && typeof tr.marker.color === "string" ? tr.marker.color : "") || palette[ti % palette.length];
+        const lc = ti % legendCols;
+        const lr = Math.floor(ti / legendCols);
+        const lx = 14 + lc * colW;
+        const ly = legTop + lr * 18;
+        svg.appendChild(mk("rect", { x: lx, y: ly - 8, width: 10, height: 10, rx: 2, fill: col }));
+        const lt = mk("text", { x: lx + 14, y: ly, "font-size": 10.5, fill: "#334155" });
+        lt.textContent = String(tr.name || `Series ${ti + 1}`).slice(0, Math.max(10, Math.floor((colW - 22) / 6)));
+        svg.appendChild(lt);
+      });
+    }
+
     container.appendChild(svg);
+  }
+
+  function buildPlotlyResponsiveLayout(parsedLayout, width, kind, explicitHeight) {
+    const narrow = width <= 480;
+    const h = explicitHeight || getPlotlyTargetHeight(kind, width);
+    const base = {
+      autosize: true,
+      height: h,
+      margin: narrow
+        ? { l: kind === "heatmap" || kind === "contour" ? 48 : 42, r: 10, t: 46, b: kind === "pie" ? 80 : 54 }
+        : { l: 52, r: 20, t: 46, b: 46 },
+      paper_bgcolor: "#ffffff",
+      plot_bgcolor: "#ffffff"
+    };
+    const merged = Object.assign({}, base, parsedLayout || {});
+    merged.height = h;
+    if (narrow) {
+      merged.margin = Object.assign({}, base.margin, parsedLayout && parsedLayout.margin ? {
+        l: Math.min(Number(parsedLayout.margin.l) || base.margin.l, 54),
+        r: Math.min(Number(parsedLayout.margin.r) || base.margin.r, 14),
+        t: Math.max(42, Number(parsedLayout.margin.t) || base.margin.t),
+        b: Math.max(52, Number(parsedLayout.margin.b) || base.margin.b)
+      } : base.margin);
+      merged.legend = Object.assign({}, parsedLayout && parsedLayout.legend ? parsedLayout.legend : {}, {
+        orientation: "h",
+        x: 0.5,
+        xanchor: "center",
+        y: -0.22
+      });
+    }
+    return merged;
+  }
+
+  function observePlotlyResize(target, PlotlyLib, parsed, kind) {
+    if (typeof ResizeObserver === "undefined" || !target || target.dataset.pvResizeObserved === "1") return;
+    target.dataset.pvResizeObserved = "1";
+    let lastW = Math.round(target.clientWidth || 0);
+    let timer = null;
+    const ro = new ResizeObserver((entries) => {
+      if (!document.body.contains(target)) {
+        try { ro.disconnect(); } catch (_) {}
+        return;
+      }
+      const rect = entries && entries[0] && entries[0].contentRect;
+      const nextW = Math.round((rect && rect.width) || target.clientWidth || 0);
+      if (nextW < 100 || Math.abs(nextW - lastW) < 12) return;
+      lastW = nextW;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!document.body.contains(target)) return;
+        try {
+          const lay = buildPlotlyResponsiveLayout(parsed.layout || {}, nextW, kind);
+          PlotlyLib.relayout(target, { height: lay.height, margin: lay.margin, legend: lay.legend || {} });
+          PlotlyLib.Plots.resize(target);
+        } catch (_) {}
+      }, 120);
+    });
+    try { ro.observe(target); } catch (_) {}
   }
 
   function hydratePlotlyHosts(rootEl, charts) {
@@ -757,19 +1114,17 @@ cat("Lattice 3D plot rendered\\n")`,
       if (!target) return;
       let parsed = null;
       try { parsed = JSON.parse(ch.figureJson); } catch (_) { parsed = { data: [], layout: {} }; }
+      const kind = detectPlotlyKind(parsed);
+      target.setAttribute("data-plot-kind", kind);
       renderPlotlyFallbackSvg(target, parsed);
       ensurePlotlyLoaded().then((PlotlyLib) => {
         if (!PlotlyLib || !document.body.contains(target)) return;
         try {
           target.innerHTML = "";
-          const layout = Object.assign({
-            autosize: true,
-            height: 320,
-            margin: { l: 48, r: 20, t: 44, b: 42 },
-            paper_bgcolor: "#ffffff",
-            plot_bgcolor: "#ffffff"
-          }, parsed.layout || {});
+          const w = target.clientWidth || 360;
+          const layout = buildPlotlyResponsiveLayout(parsed.layout || {}, w, kind);
           PlotlyLib.newPlot(target, parsed.data || [], layout, { responsive: true, displaylogo: false });
+          observePlotlyResize(target, PlotlyLib, parsed, kind);
         } catch (_) {
           renderPlotlyFallbackSvg(target, parsed);
         }
@@ -844,17 +1199,64 @@ cat("Lattice 3D plot rendered\\n")`,
   function renderPlotModal() {
     const modal = document.getElementById("plotViewerModal");
     if (!modal) return;
-    const list = modalState.plots;
-    const plot = list[modalState.activeIndex] || list[0];
-    if (!plot) return;
-
     const titleEl = document.getElementById("pvModalTitle");
     const metaEl = document.getElementById("pvModalMeta");
     const figRow = document.getElementById("pvModalFigs");
     const zoomLbl = document.getElementById("pvZoomPct");
+    const toolbar = document.getElementById("pvModalToolbar");
     const stage = document.getElementById("pvModalStage");
     const coordEl = document.getElementById("pvCoordReadout");
+    const dlBtn = document.getElementById("pvDownloadBtn");
 
+    if (modalState.mode === "plotly") {
+      const charts = modalState.plotlyCharts || [];
+      const ch = charts[modalState.activeIndex] || charts[0];
+      if (!ch) return;
+      let parsed = null;
+      try { parsed = JSON.parse(ch.figureJson); } catch (_) { parsed = { data: [], layout: {} }; }
+      const kind = detectPlotlyKind(parsed);
+
+      if (titleEl) titleEl.textContent = ch.title || `Interactive Chart #${modalState.activeIndex + 1}`;
+      if (metaEl) metaEl.textContent = `Interactive Chart • ~${ch.sizeKb || 1} KB`;
+      if (zoomLbl) zoomLbl.textContent = "100%";
+      if (toolbar) toolbar.style.display = "none";
+      if (dlBtn) dlBtn.style.display = "none";
+      if (figRow) {
+        figRow.style.display = charts.length > 1 ? "flex" : "none";
+        figRow.innerHTML = charts.map((c, idx) =>
+          `<button class="chip ${idx === modalState.activeIndex ? "active" : ""}" onclick="PBrainVisuals.setModalFig(${idx})" type="button">#${idx + 1} ${escHtml(c.title || `Chart ${idx + 1}`)}</button>`
+        ).join("");
+      }
+      if (stage) {
+        stage.className = `pv-stage bg-${modalState.bgMode}`;
+        stage.textContent = "";
+        const host = document.createElement("div");
+        host.className = "pv-plotly-modal-host";
+        host.setAttribute("data-plot-kind", kind);
+        stage.appendChild(host);
+        const stageW = Math.max(300, Math.min(1100, (stage.clientWidth || (typeof window !== "undefined" ? window.innerWidth - 24 : 760))));
+        const stageH = Math.max(340, Math.min(720, (stage.clientHeight || (typeof window !== "undefined" ? window.innerHeight - 140 : 480))));
+        renderPlotlyFallbackSvg(host, parsed, { width: stageW, height: stageH });
+        ensurePlotlyLoaded().then((PlotlyLib) => {
+          if (!PlotlyLib || !document.body.contains(host)) return;
+          try {
+            host.innerHTML = "";
+            const lay = buildPlotlyResponsiveLayout(parsed.layout || {}, stageW, kind, stageH);
+            PlotlyLib.newPlot(host, parsed.data || [], lay, { responsive: true, displaylogo: false });
+          } catch (_) {
+            renderPlotlyFallbackSvg(host, parsed, { width: stageW, height: stageH });
+          }
+        });
+      }
+      return;
+    }
+
+    const list = modalState.plots;
+    const plot = list[modalState.activeIndex] || list[0];
+    if (!plot) return;
+
+    if (toolbar) toolbar.style.display = "flex";
+    if (dlBtn) dlBtn.style.display = "";
     if (titleEl) titleEl.textContent = plot.title || `Figure ${modalState.activeIndex + 1}`;
     if (metaEl) metaEl.textContent = `${plot.widthPx || 720} × ${plot.heightPx || 540} px • ~${plot.sizeKb || 1} KB • ${(plot.kind || "png").toUpperCase()}`;
     if (zoomLbl) zoomLbl.textContent = `${Math.round(modalState.zoom * 100)}%`;
@@ -867,7 +1269,8 @@ cat("Lattice 3D plot rendered\\n")`,
     }
 
     if (stage) {
-      stage.className = `pv-stage bg-${modalState.bgMode}`;
+      const isZoomed = modalState.zoom > 1.01;
+      stage.className = `pv-stage bg-${modalState.bgMode}${isZoomed ? " is-zoomed" : ""}`;
       stage.textContent = "";
       if (!isSafePlotDataUrl(plot.dataUrl, plot.kind)) {
         const msg = document.createElement("div");
@@ -880,9 +1283,16 @@ cat("Lattice 3D plot rendered\\n")`,
         img.src = plot.dataUrl.trim();
         img.alt = String(plot.title || `Figure ${modalState.activeIndex + 1}`);
         img.className = "pv-modal-img";
-        img.style.transform = `scale(${modalState.zoom}) rotate(${modalState.rotation}deg)`;
+        if (isZoomed) {
+          img.style.width = `${Math.round(modalState.zoom * 100)}%`;
+          img.style.height = "auto";
+          img.style.transform = modalState.rotation ? `rotate(${modalState.rotation}deg)` : "none";
+        } else {
+          img.style.transform = `scale(${modalState.zoom}) rotate(${modalState.rotation}deg)`;
+        }
         stage.appendChild(img);
         if (coordEl) {
+          coordEl.textContent = "Tap or click graph to inspect coordinates";
           img.addEventListener("click", (ev) => {
             const rect = img.getBoundingClientRect();
             const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
@@ -899,7 +1309,6 @@ cat("Lattice 3D plot rendered\\n")`,
         stage.appendChild(grid);
       }
     }
-    const dlBtn = document.getElementById("pvDownloadBtn");
     if (dlBtn) dlBtn.onclick = () => downloadPlot(plot);
   }
 
@@ -907,21 +1316,50 @@ cat("Lattice 3D plot rendered\\n")`,
     if (!Array.isArray(plots) || !plots.length) return;
     ensureModalWired();
     modalState = {
+      mode: "image",
       plots,
+      plotlyCharts: [],
       activeIndex: Math.max(0, Math.min(plots.length - 1, index)),
       zoom: 1,
       rotation: 0,
       showGrid: false,
       bgMode: "white"
     };
-    renderPlotModal();
     const modal = document.getElementById("plotViewerModal");
     if (modal) modal.classList.add("open");
+    if (typeof document !== "undefined" && document.body && document.body.classList) {
+      document.body.classList.add("pv-modal-open");
+    }
+    renderPlotModal();
+  }
+
+  function openPlotlyModal(charts, index = 0) {
+    if (!Array.isArray(charts) || !charts.length) return;
+    ensureModalWired();
+    modalState = {
+      mode: "plotly",
+      plots: [],
+      plotlyCharts: charts,
+      activeIndex: Math.max(0, Math.min(charts.length - 1, index)),
+      zoom: 1,
+      rotation: 0,
+      showGrid: false,
+      bgMode: "white"
+    };
+    const modal = document.getElementById("plotViewerModal");
+    if (modal) modal.classList.add("open");
+    if (typeof document !== "undefined" && document.body && document.body.classList) {
+      document.body.classList.add("pv-modal-open");
+    }
+    renderPlotModal();
   }
 
   function closePlotModal() {
     const modal = document.getElementById("plotViewerModal");
     if (modal) modal.classList.remove("open");
+    if (typeof document !== "undefined" && document.body && document.body.classList) {
+      document.body.classList.remove("pv-modal-open");
+    }
   }
 
   // ============================================================================
@@ -957,16 +1395,10 @@ cat("Lattice 3D plot rendered\\n")`,
     return `
       <div class="visual-output-card" data-testid="generated_plots_preview_card">
         <div class="visual-output-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="visual-head-meta">
             <span class="visual-badge-pill">📊 ${isMulti ? `${plots.length} Generated Graphs` : "Generated Graph"}</span>
             <span class="section-sub">${isMulti ? "All graphs displayed inline in execution order" : "Displayed automatically"}</span>
           </div>
-          ${!isMulti ? `
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="practice-tool-pill" data-viz-download="0" type="button">⬇ Download</button>
-              <button class="practice-tool-pill" data-viz-fullscreen="0" type="button">⤢ Fullscreen</button>
-            </div>
-          ` : ""}
         </div>
 
         ${isMulti ? `
@@ -993,26 +1425,27 @@ cat("Lattice 3D plot rendered\\n")`,
             const dimsLabel = `${plot.widthPx || 720} × ${plot.heightPx || 540} px • ~${plot.sizeKb || 1} KB • ${fmtLabel}`;
             const cardId = escHtml(`${hostPrefix}-fig-${idx}`);
             const validPayload = isSafePlotDataUrl(plot.dataUrl, plot.kind);
+            const plotKind = detectPlotKind(plot.title || plot.alt || "", "default");
 
             return `
-              <figure class="visual-inline-item" id="${cardId}" data-testid="generated_plot_item_${idx}">
+              <figure class="visual-inline-item" id="${cardId}" data-plot-kind="${plotKind}" data-testid="generated_plot_item_${idx}">
                 <figcaption class="visual-inline-head">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+                  <div class="visual-head-meta">
                     ${isMulti ? `<span class="visual-fig-num">#${idx + 1}</span>` : ""}
                     <strong class="visual-fig-title">${safeTitle}</strong>
                     <span class="section-sub">${dimsLabel}</span>
                   </div>
                   ${validPayload ? `
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                      <button class="practice-tool-pill" data-viz-download="${idx}" type="button">⬇ Download${isMulti ? ` #${idx + 1}` : ""}</button>
-                      <button class="practice-tool-pill" data-viz-fullscreen="${idx}" type="button">⤢ Fullscreen</button>
+                    <div class="visual-head-actions">
+                      <button class="practice-tool-pill viz-action-btn" data-viz-download="${idx}" type="button" aria-label="Download figure ${idx + 1}">⬇ Download${isMulti ? ` #${idx + 1}` : ""}</button>
+                      <button class="practice-tool-pill viz-action-btn viz-expand-btn" data-viz-fullscreen="${idx}" type="button" data-testid="graph_expand_btn_${idx}" aria-label="Expand figure ${idx + 1} to full screen">⤢ Full Screen</button>
                     </div>
                   ` : ""}
                 </figcaption>
-                <div class="visual-stage bg-${viewPrefs.canvasTheme} ${viewPrefs.fitWidth ? "is-fit-width" : "is-zoomed"}" data-viz-stage="${idx}">
+                <div class="visual-stage bg-${viewPrefs.canvasTheme} ${viewPrefs.fitWidth ? "is-fit-width" : "is-zoomed"}" data-viz-stage="${idx}" data-plot-kind="${plotKind}">
                   ${!validPayload
                     ? `<div class="visual-diagnostic-banner err" role="alert"><strong>Graph Render Error:</strong> Could not display figure #${idx + 1} (${safeTitle}) because the image payload was invalid or exceeded safe limits.</div>`
-                    : `<img src="${escHtml(plot.dataUrl.trim())}" alt="${safeTitle}" class="visual-plot-img" style="${widthStyle}" loading="eager" decoding="async" data-viz-fullscreen="${idx}" data-viz-img-idx="${idx}" title="Graph displayed inline — click for fullscreen &amp; pixel inspector" />`
+                    : `<img src="${escHtml(plot.dataUrl.trim())}" alt="${safeTitle}" class="visual-plot-img" style="${widthStyle}" loading="eager" decoding="async" data-viz-fullscreen="${idx}" data-viz-img-idx="${idx}" title="Graph displayed inline — tap for full screen view" />`
                   }
                 </div>
               </figure>
@@ -1025,18 +1458,24 @@ cat("Lattice 3D plot rendered\\n")`,
 
   function renderPlotlySection(charts) {
     if (!charts || !charts.length) return "";
-    return charts.map((ch, idx) => `
+    return charts.map((ch, idx) => {
+      const kind = detectPlotlyKind(ch.title || "");
+      return `
       <div class="visual-output-card" data-testid="plotly_chart_card_${idx}">
         <div class="visual-output-head">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="visual-head-meta">
             <span class="visual-badge-pill plotly">✨ Interactive Chart #${idx + 1}</span>
             <strong class="visual-fig-title">${escHtml(ch.title)}</strong>
           </div>
-          <span class="section-sub">Plotly JSON (~${ch.sizeKb || 1} KB)</span>
+          <div class="visual-head-actions">
+            <span class="section-sub">~${ch.sizeKb || 1} KB</span>
+            <button class="practice-tool-pill viz-action-btn viz-expand-btn" data-plotly-fullscreen="${idx}" type="button" data-testid="plotly_expand_btn_${idx}" aria-label="Expand interactive chart ${idx + 1} to full screen">⤢ Full Screen</button>
+          </div>
         </div>
-        <div class="plotly-stage" data-plotly-idx="${idx}">Loading interactive chart...</div>
+        <div class="plotly-stage" data-plotly-idx="${idx}" data-plot-kind="${kind}">Loading interactive chart...</div>
       </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   function renderTablesSection(tables) {
@@ -1191,6 +1630,12 @@ cat("Lattice 3D plot rendered\\n")`,
         openPlotModal(plots, idx);
       });
     });
+    hostEl.querySelectorAll("[data-plotly-fullscreen]").forEach(el => {
+      el.addEventListener("click", () => {
+        const idx = Number(el.dataset.plotlyFullscreen) || 0;
+        openPlotlyModal(plotlyCharts, idx);
+      });
+    });
 
     if (plotlyCharts.length) {
       hydratePlotlyHosts(hostEl, plotlyCharts);
@@ -1265,12 +1710,17 @@ cat("Lattice 3D plot rendered\\n")`,
     renderPresetGuideCard,
     getPresetGuide,
     openPlotModal,
+    openPlotlyModal,
     closePlotModal,
     downloadPlot,
     isSafePlotDataUrl,
+    detectPlotKind,
+    detectPlotlyKind,
+    getPlotlyTargetHeight,
     renderPlotlyFallbackSvg,
     setModalFig(idx) {
-      modalState.activeIndex = Math.max(0, Math.min(modalState.plots.length - 1, idx));
+      const len = modalState.mode === "plotly" ? (modalState.plotlyCharts || []).length : (modalState.plots || []).length;
+      modalState.activeIndex = Math.max(0, Math.min(Math.max(0, len - 1), idx));
       modalState.zoom = 1;
       modalState.rotation = 0;
       renderPlotModal();

@@ -964,7 +964,7 @@ const PBrainCompiler = (() => {
       return { svg: "", detectedTitle: "", warning: "PostScript output contained no drawable graphics elements." };
     }
     const defsBlock = defs.length ? `<defs>${defs.join("")}</defs>` : "";
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${psFmtNum(vbW)} ${psFmtNum(vbH)}" width="${outW}" height="${outH}" role="img">${defsBlock}${elements.join("")}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${psFmtNum(vbW)} ${psFmtNum(vbH)}" width="${outW}" height="${outH}" preserveAspectRatio="xMidYMid meet" role="img">${defsBlock}${elements.join("")}</svg>`;
     return {
       svg,
       detectedTitle,

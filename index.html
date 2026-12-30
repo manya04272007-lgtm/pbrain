@@ -1862,28 +1862,28 @@
   </div>
 
   <!-- Fullscreen Interactive Plot Viewer & Pixel Inspector Modal -->
-  <div class="modal-backdrop" id="plotViewerModal" role="dialog" aria-modal="true" aria-labelledby="pvModalTitle">
+  <div class="modal-backdrop pv-backdrop" id="plotViewerModal" role="dialog" aria-modal="true" aria-labelledby="pvModalTitle">
     <div class="modal-card pv-modal-card">
-      <div class="section-head" style="flex-wrap:wrap;gap:8px;">
-        <div>
-          <div class="section-title" id="pvModalTitle">Generated Graph Viewer</div>
-          <div class="section-sub" id="pvModalMeta"></div>
+      <div class="section-head pv-header">
+        <div class="pv-title-wrap">
+          <div class="section-title pv-modal-title" id="pvModalTitle">Generated Graph Viewer</div>
+          <div class="section-sub pv-modal-meta" id="pvModalMeta"></div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn-emerald" id="pvDownloadBtn" type="button">⬇ Save Image</button>
-          <button class="top-pill-btn" onclick="PBrainVisuals.closePlotModal()" type="button">Close</button>
+        <div class="pv-header-actions">
+          <button class="btn btn-emerald pv-action-btn" id="pvDownloadBtn" type="button" aria-label="Save graph image">⬇ Save</button>
+          <button class="top-pill-btn pv-close-btn" onclick="PBrainVisuals.closePlotModal()" type="button" aria-label="Close full screen graph viewer">✕ Close</button>
         </div>
       </div>
-      <div class="chip-row" id="pvModalFigs" style="display:none;"></div>
-      <div class="pv-toolbar">
-        <button class="chip" onclick="PBrainVisuals.zoomModal(-0.25)" type="button">− Zoom Out</button>
+      <div class="chip-row pv-fig-tabs" id="pvModalFigs" style="display:none;" aria-label="Switch between generated graphs"></div>
+      <div class="pv-toolbar" id="pvModalToolbar">
+        <button class="chip" onclick="PBrainVisuals.zoomModal(-0.25)" type="button" aria-label="Zoom out">− Zoom Out</button>
         <span class="pv-zoom-badge" id="pvZoomPct">100%</span>
-        <button class="chip" onclick="PBrainVisuals.zoomModal(0.25)" type="button">+ Zoom In</button>
-        <button class="chip" onclick="PBrainVisuals.rotateModal()" type="button">⟳ Rotate 90°</button>
-        <button class="chip" onclick="PBrainVisuals.toggleModalGrid()" type="button"># Grid</button>
-        <button class="chip" onclick="PBrainVisuals.cycleModalBg()" type="button">◐ Backdrop</button>
-        <button class="chip" onclick="PBrainVisuals.resetModal()" type="button">↺ Reset</button>
-        <span class="section-sub" id="pvCoordReadout" style="margin-left:auto;">Click graph to inspect pixel coordinates</span>
+        <button class="chip" onclick="PBrainVisuals.zoomModal(0.25)" type="button" aria-label="Zoom in">+ Zoom In</button>
+        <button class="chip" onclick="PBrainVisuals.rotateModal()" type="button" aria-label="Rotate 90 degrees">⟳ Rotate 90°</button>
+        <button class="chip" onclick="PBrainVisuals.toggleModalGrid()" type="button" aria-label="Toggle grid overlay"># Grid</button>
+        <button class="chip" onclick="PBrainVisuals.cycleModalBg()" type="button" aria-label="Cycle canvas backdrop">◐ Backdrop</button>
+        <button class="chip" onclick="PBrainVisuals.resetModal()" type="button" aria-label="Reset zoom and rotation">↺ Reset</button>
+        <span class="section-sub pv-coord-readout" id="pvCoordReadout">Click graph to inspect pixel coordinates</span>
       </div>
       <div class="pv-stage bg-white" id="pvModalStage"></div>
     </div>
