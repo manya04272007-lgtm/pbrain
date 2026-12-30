@@ -1411,8 +1411,8 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       const openTopicDirectly = rawTab === "lesson" || (tab === "lessons" && !!subId);
       const openProgramDirectly = rawTab === "program" && !!subId;
       const openRPracticeDirectly = tab === "practice" && !!subId;
-      const modParam = queryParams.get("module") || "";
-      const lvlParam = queryParams.get("level") || "";
+      const modParam = String(queryParams.get("module") || "").replace(/\/+$/, "").trim();
+      const lvlParam = String(queryParams.get("level") || "").replace(/\/+$/, "").trim();
       const qParam = queryParams.get("q") || null;
       activeTrackId = trackId;
       navigateTo("learn", pushHistory);
