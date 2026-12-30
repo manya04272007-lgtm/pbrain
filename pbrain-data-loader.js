@@ -235,6 +235,66 @@ const PBrainDataLoader = (() => {
     campus_prep: "./data/career_interview.json"
   };
 
+  const COURSE_ID_ALIASES = {
+    c: "lang_c",
+    c_prog: "lang_c",
+    cpp: "lang_cpp",
+    "c++": "lang_cpp",
+    cpp_prog: "lang_cpp",
+    python: "lang_python",
+    py: "lang_python",
+    python_prog: "lang_python",
+    java: "lang_java",
+    java_prog: "lang_java",
+    html: "lang_html_css",
+    css: "lang_html_css",
+    html_css: "lang_html_css",
+    "html-css": "lang_html_css",
+    web: "lang_html_css",
+    r: "r_programming",
+    r_prog: "r_programming",
+    ds: "data_science",
+    ml: "machine_learning",
+    linux_cli: "linux",
+    bash: "linux",
+    cyber: "cyber_security",
+    cybersecurity: "cyber_security",
+    security: "cyber_security",
+    interview: "campus_prep",
+    placement: "campus_prep"
+  };
+
+  function resolveCourseId(rawId) {
+    const cleaned = String(rawId || "").trim();
+    if (!cleaned) return "";
+    if (COURSE_FILE_MAP[cleaned]) return cleaned;
+    const low = cleaned.toLowerCase();
+    if (COURSE_FILE_MAP[low]) return low;
+    if (COURSE_ID_ALIASES[low]) return COURSE_ID_ALIASES[low];
+    const suffix = `/${low}.json`;
+    const matched = Object.entries(COURSE_FILE_MAP).find(([, p]) => p.toLowerCase().endsWith(suffix));
+    return matched ? matched[0] : "";
+  }
+
+  function resolveDataUrl(path, forceRefresh = false) {
+    const raw = String(path || "").trim();
+    let target = raw;
+    try {
+      if (typeof window !== "undefined" && window.location && /^https?:$/i.test(window.location.protocol)) {
+        const baseHref = window.location.href.split("#")[0].split("?")[0];
+        const dirBase = baseHref.endsWith("/") ? baseHref : baseHref.replace(/[^/]*$/, "");
+        target = new URL(raw.replace(/^\.\//, ""), dirBase).toString();
+      }
+    } catch (_) {
+      target = raw;
+    }
+    if (forceRefresh) {
+      const sep = target.includes("?") ? "&" : "?";
+      target = `${target}${sep}_cb=${Date.now()}`;
+    }
+    return target;
+  }
+
   const INTERVIEW_BANK_FILES = [
     "./data/interview_languages_core.json",
     "./data/interview_languages_web_db.json",
@@ -267,7 +327,8 @@ const PBrainDataLoader = (() => {
     const promise = (async () => {
       try {
         const fetchOpts = forceRefresh ? { cache: "no-store" } : { cache: "default" };
-        const res = await fetch(path, fetchOpts);
+        const fetchUrl = resolveDataUrl(path, forceRefresh);
+        const res = await fetch(fetchUrl, fetchOpts);
         if (!res.ok) {
           if (typeof PBrainApiMonitor !== "undefined" && PBrainApiMonitor.recordJsonFetch) {
             PBrainApiMonitor.recordJsonFetch(path, true, res.status);
@@ -275,6 +336,9 @@ const PBrainDataLoader = (() => {
           throw new Error(`HTTP ${res.status} fetching ${path}`);
         }
         const data = await res.json();
+        if (!data || typeof data !== "object") {
+          throw new Error(`Invalid JSON payload returned for ${path}`);
+        }
         fetchedAt.set(path, Date.now());
         if (!stats.cachedKeys.includes(path)) stats.cachedKeys.push(path);
         stats.lastError = null;
@@ -330,14 +394,14 @@ const PBrainDataLoader = (() => {
 
   return {
     COURSE_FILE_MAP,
+    COURSE_ID_ALIASES,
     INTERVIEW_BANK_FILES,
+    resolveCourseId,
+    resolveDataUrl,
     loadJson,
     loadCourse(courseId, options) {
-      let path = COURSE_FILE_MAP[courseId];
-      if (!path && courseId) {
-        const suffix = `/${courseId}.json`;
-        path = Object.values(COURSE_FILE_MAP).find(p => p.endsWith(suffix));
-      }
+      const resolved = resolveCourseId(courseId);
+      const path = resolved ? COURSE_FILE_MAP[resolved] : null;
       if (!path) return Promise.reject(new Error(`Unknown course ID: ${courseId}`));
       return loadJson(path, options);
     },

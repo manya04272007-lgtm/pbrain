@@ -608,6 +608,55 @@ function handleGoogleLogin() {
 
 let isRestoringRoute = false;
 let dsaRestoreSeq = 0;
+let pendingSharedHash = "";
+const PENDING_SHARED_HASH_KEY = "pbrain_pending_shared_hash";
+
+function isRestorableSharedHash(rawHash) {
+  const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
+  if (!clean) return false;
+  const base = clean.split("?")[0].split("/")[0].toLowerCase();
+  if (!base || isAuthPage(base) || base === "home") return false;
+  return true;
+}
+
+function savePendingSharedHash(rawHash) {
+  if (!isRestorableSharedHash(rawHash)) return;
+  const normalized = String(rawHash).startsWith("#") ? String(rawHash) : `#${rawHash}`;
+  pendingSharedHash = normalized;
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(PENDING_SHARED_HASH_KEY, normalized);
+  } catch (_) {}
+}
+
+function consumePendingSharedHash() {
+  let hash = pendingSharedHash || "";
+  pendingSharedHash = "";
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      if (!hash) hash = sessionStorage.getItem(PENDING_SHARED_HASH_KEY) || "";
+      sessionStorage.removeItem(PENDING_SHARED_HASH_KEY);
+    }
+  } catch (_) {}
+  return isRestorableSharedHash(hash) ? hash : "";
+}
+
+function resolveCourseRouteTrackId(rawId) {
+  const raw = String(rawId || "").trim();
+  if (!raw) return "";
+  if (typeof PBrainDataLoader !== "undefined" && typeof PBrainDataLoader.resolveCourseId === "function") {
+    const resolved = PBrainDataLoader.resolveCourseId(raw);
+    if (resolved) return resolved;
+  }
+  if (typeof TRACKS !== "undefined" && Array.isArray(TRACKS)) {
+    const low = raw.toLowerCase();
+    const match = TRACKS.find(t =>
+      String(t.id || "").toLowerCase() === low ||
+      String(t.dataFile || "").toLowerCase() === low
+    );
+    if (match) return match.id;
+  }
+  return raw;
+}
 
 function buildUrlHash() {
   const p = appState.currentPage || "home";
@@ -623,7 +672,11 @@ function buildUrlHash() {
       if (ch.activeSubTab === "practice" && ch.rPracticeViewOpen && ch.rPracticeSelectedId) {
         return `#course/${encodeURIComponent(ch.trackId)}/practice/${encodeURIComponent(ch.rPracticeSelectedId)}`;
       }
-      return `#course/${encodeURIComponent(ch.trackId)}/${encodeURIComponent(ch.activeSubTab || "home")}`;
+      const base = `#course/${encodeURIComponent(ch.trackId)}/${encodeURIComponent(ch.activeSubTab || "home")}`;
+      if (ch.activeSubTab === "lessons" && ch.moduleId) {
+        return `${base}?module=${encodeURIComponent(ch.moduleId)}`;
+      }
+      return base;
     }
     return "#learn";
   }
@@ -869,6 +922,12 @@ function completeAuthNavigationToHome() {
   hideBackExitToast();
   sentinelInstalled = false;
   appState.historyStack = [];
+  const pendingHash = consumePendingSharedHash();
+  if (pendingHash) {
+    restoreFromUrlHash(pendingHash, false);
+    installHomeSentinelIfNeeded(appState.currentPage || "home", buildUrlHash());
+    return;
+  }
   navigateTo("home", false, { resetScroll: true });
   installHomeSentinelIfNeeded("home", "#home");
 }
@@ -1317,33 +1376,44 @@ if (typeof window !== "undefined") {
 }
 
 function restoreFromUrlHash(rawHash, pushHistory = false) {
-  const clean = String(rawHash || "").replace(/^#\/?/, "").trim();
+  const fullClean = String(rawHash || "").replace(/^#\/?/, "").trim();
+  const qIdx = fullClean.indexOf("?");
+  const pathClean = (qIdx >= 0 ? fullClean.slice(0, qIdx) : fullClean).replace(/\/+$/, "");
+  const queryStr = qIdx >= 0 ? fullClean.slice(qIdx + 1) : "";
+  const queryParams = new URLSearchParams(queryStr);
   if (!isSessionAuthenticated()) {
-    const targetAuth = isAuthPage(clean) ? clean : "login";
+    if (isRestorableSharedHash(fullClean)) {
+      savePendingSharedHash(`#${fullClean}`);
+    }
+    const targetAuth = isAuthPage(pathClean) ? pathClean : "login";
     navigateTo(targetAuth, false);
     return;
   }
-  if (!clean || isAuthPage(clean)) {
+  if (!pathClean || isAuthPage(pathClean)) {
     const fallback = (PAGE_META[appState.currentPage] && !isAuthPage(appState.currentPage)) ? appState.currentPage : "home";
     navigateTo(fallback, pushHistory);
     return;
   }
-  const parts = clean.split("/").map(s => {
+  const parts = pathClean.split("/").filter(Boolean).map(s => {
     try { return decodeURIComponent(s); } catch (_) { return s; }
   });
-  const head = parts[0];
+  const head = String(parts[0] || "").toLowerCase();
 
   isRestoringRoute = true;
   let deferFinalSync = false;
   try {
     if (head === "course" && parts[1]) {
-      const trackId = parts[1];
-      const rawTab = parts[2] || "home";
+      const rawTrackId = parts[1];
+      const trackId = resolveCourseRouteTrackId(rawTrackId);
+      const rawTab = String(parts[2] || "home").toLowerCase();
       const subId = parts[3] || null;
       const tab = rawTab === "lesson" ? "lessons" : (rawTab === "program" ? "programs" : rawTab);
       const openTopicDirectly = rawTab === "lesson" || (tab === "lessons" && !!subId);
       const openProgramDirectly = rawTab === "program" && !!subId;
       const openRPracticeDirectly = tab === "practice" && !!subId;
+      const modParam = queryParams.get("module") || "";
+      const lvlParam = queryParams.get("level") || "";
+      const qParam = queryParams.get("q") || null;
       activeTrackId = trackId;
       navigateTo("learn", pushHistory);
       if (typeof PBrainCourseHub !== "undefined") {
@@ -1351,6 +1421,9 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         if (curCh && curCh.trackId === trackId) {
           if (openTopicDirectly && PBrainCourseHub.selectLessonById) {
             PBrainCourseHub.selectLessonById(subId);
+          } else if (tab === "lessons" && modParam && (PBrainCourseHub.openModuleLessonsById || PBrainCourseHub.openModuleLessons)) {
+            if (PBrainCourseHub.openModuleLessonsById) PBrainCourseHub.openModuleLessonsById(modParam);
+            else PBrainCourseHub.openModuleLessons(modParam);
           } else if (tab === "lessons" && !subId && curCh.activeSubTab === "lessons" && curCh.topicViewOpen && PBrainCourseHub.backToTopics) {
             PBrainCourseHub.backToTopics();
           } else if (openProgramDirectly && PBrainCourseHub.openCProgramById) {
@@ -1367,7 +1440,8 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
         } else if (PBrainCourseHub.open) {
           deferFinalSync = true;
           const explicitTab = openProgramDirectly ? "program" : (openRPracticeDirectly ? "practice_detail" : tab);
-          PBrainCourseHub.open(trackId, subId, null, explicitTab, openTopicDirectly || openProgramDirectly || openRPracticeDirectly);
+          const openOpts = (modParam || lvlParam) ? { moduleFilter: modParam, levelFilter: lvlParam } : undefined;
+          PBrainCourseHub.open(trackId, subId, qParam, explicitTab, openTopicDirectly || openProgramDirectly || openRPracticeDirectly, openOpts);
         }
       }
       return;
@@ -3089,6 +3163,9 @@ if (typeof window !== "undefined") {
   if (!isSessionAuthenticated()) {
     sentinelInstalled = false;
     const rawHash = location.hash ? location.hash.replace(/^#\/?/, "").trim() : "";
+    if (isRestorableSharedHash(rawHash)) {
+      savePendingSharedHash(location.hash);
+    }
     const bootAuthPage = isAuthPage(rawHash) ? rawHash : "login";
     navigateTo(bootAuthPage, false);
     if (typeof PBrainAuth !== "undefined" && PBrainAuth.getSessionExpiredNotice) {

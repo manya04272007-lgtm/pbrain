@@ -4,6 +4,8 @@
 const PBrainCourseHub = (() => {
   let trackMeta = null;
   let courseData = null;
+  let courseLoadState = "idle"; // "idle" | "loading" | "loaded" | "error" | "invalid_track"
+  let courseLoadError = "";
   let openLoadToken = 0;
   let activeSubTab = "home";
   let topicViewOpen = false;
@@ -12,8 +14,10 @@ const PBrainCourseHub = (() => {
   let lessonSearch = "";
   let lessonLevelFilter = "ALL";
   let lessonModuleFilter = "";
+  let lessonModuleIdFilter = "";
   let lessonModuleFilters = [];
-  let lessonModuleKeywordFilter = "";
+  let lessonModuleKeywordFilters = [];
+  let pendingModuleFilter = "";
   let lastOpenArgs = null;
   let projectFilter = "ALL";
   let programSearch = "";
@@ -195,9 +199,10 @@ const PBrainCourseHub = (() => {
         ? currentFilteredLessons[selectedLessonIdx]
         : null;
       const isCssLesson = activeLesson && String(activeLesson.tech || "").toUpperCase() === "CSS";
+      const kwArr = getActiveKeywordFilters();
       const isCssFilter = activeSubTab === "lessons" && (
         modStr.startsWith("css") ||
-        (lessonModuleKeywordFilter && String(lessonModuleKeywordFilter).toLowerCase() === "css") ||
+        (kwArr.length === 1 && kwArr[0] === "css") ||
         (searchStr === "css" && !modStr.startsWith("html"))
       );
       if (isCssLesson || isCssFilter) return COURSE_THEMES.lang_css;
@@ -541,7 +546,35 @@ const PBrainCourseHub = (() => {
   }
 
   function getLessonModuleKey(l) {
-    return String((l && (l.module || l.sectionTag || l.category)) || "Core Curriculum").trim();
+    return String((l && (l.module || l.sectionTag || l.category)) || "Core Curriculum").replace(/\s+/g, " ").trim();
+  }
+
+  function normalizeModuleKey(raw) {
+    return String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function slugifyModuleId(rawKey) {
+    const base = normalizeModuleKey(rawKey)
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    return `mod_${base || "core"}`;
+  }
+
+  function resolveTrack(rawTrackId) {
+    const raw = String(rawTrackId || "").trim();
+    if (!raw || typeof TRACKS === "undefined" || !Array.isArray(TRACKS)) return null;
+    const direct = TRACKS.find(x => x.id === raw || x.dataFile === raw);
+    if (direct) return direct;
+    const low = raw.toLowerCase();
+    const ci = TRACKS.find(x => String(x.id || "").toLowerCase() === low || String(x.dataFile || "").toLowerCase() === low);
+    if (ci) return ci;
+    if (typeof PBrainDataLoader !== "undefined" && typeof PBrainDataLoader.resolveCourseId === "function") {
+      const aliased = PBrainDataLoader.resolveCourseId(raw);
+      if (aliased) {
+        return TRACKS.find(x => x.id === aliased) || null;
+      }
+    }
+    return null;
   }
 
   function normalizeLevelFilter(raw) {
@@ -551,7 +584,7 @@ const PBrainCourseHub = (() => {
   }
 
   function normalizeModuleFilter(raw) {
-    const s = String(raw || "").trim();
+    const s = String(raw || "").replace(/\s+/g, " ").trim();
     const low = s.toLowerCase();
     if (!s || low === "all" || low === "all modules") return "";
     return s;
@@ -561,55 +594,238 @@ const PBrainCourseHub = (() => {
     return escapeHtml(String(raw ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
   }
 
+  function getActiveKeywordFilters() {
+    if (!Array.isArray(lessonModuleKeywordFilters)) return [];
+    return lessonModuleKeywordFilters
+      .map(s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase())
+      .filter(Boolean);
+  }
+
   function getActiveModuleFilters() {
     if (Array.isArray(lessonModuleFilters) && lessonModuleFilters.length) {
-      return lessonModuleFilters.map(s => String(s || "").trim().toLowerCase()).filter(Boolean);
+      return lessonModuleFilters.map(s => normalizeModuleKey(s)).filter(Boolean);
     }
     const activeMod = normalizeModuleFilter(lessonModuleFilter);
-    return activeMod ? [activeMod.toLowerCase()] : [];
+    return activeMod ? [normalizeModuleKey(activeMod)] : [];
+  }
+
+  function hasAnyActiveModuleOrKeywordFilter() {
+    return !!(getActiveModuleFilters().length || normalizeModuleFilter(lessonModuleIdFilter) || getActiveKeywordFilters().length);
+  }
+
+  function getLessonSearchText(l) {
+    return `${(l && (l.topicName || l.title)) || ""} ${(l && (l.sectionTag || l.module || l.category)) || ""} ${(l && l.tech) || ""} ${(l && l.definition) || ""}`.toLowerCase();
+  }
+
+  function isModuleGroupActive(g) {
+    if (!g) return false;
+    const modList = getActiveModuleFilters();
+    const targetKey = normalizeModuleKey(g.key);
+    const activeId = String(lessonModuleIdFilter || "").trim().toLowerCase();
+    if (activeId && String(g.id || "").toLowerCase() === activeId) return true;
+    return modList.includes(targetKey);
+  }
+
+  // Group lessons cleanly into Modules with stable URL-safe IDs (never split on commas)
+  function groupLessonsByModule(lessons) {
+    const groups = new Map();
+    const usedIds = new Set();
+    (lessons || []).forEach((l, idx) => {
+      const key = getLessonModuleKey(l);
+      const normKey = normalizeModuleKey(key);
+      if (!groups.has(normKey)) {
+        let modId = slugifyModuleId(key);
+        let suffix = 2;
+        while (usedIds.has(modId)) {
+          modId = `${slugifyModuleId(key)}_${suffix++}`;
+        }
+        usedIds.add(modId);
+        groups.set(normKey, { id: modId, key, normKey, count: 0, done: 0, firstIdx: idx });
+      }
+      const g = groups.get(normKey);
+      g.count++;
+      if (trackMeta && isLessonDone(trackMeta.id, l, idx)) g.done++;
+    });
+    return Array.from(groups.values());
+  }
+
+  function resolveModuleGroup(rawModOrId, allLessons) {
+    const cleaned = normalizeModuleFilter(rawModOrId);
+    if (!cleaned) return null;
+    const low = cleaned.toLowerCase();
+    const groups = groupLessonsByModule(allLessons);
+    const byId = groups.find(g => g.id.toLowerCase() === low);
+    if (byId) return byId;
+    const byNorm = groups.find(g => g.normKey === low);
+    if (byNorm) return byNorm;
+    // Allow matching raw slug without mod_ prefix
+    const slug = slugifyModuleId(cleaned).toLowerCase();
+    return groups.find(g => g.id.toLowerCase() === slug) || null;
+  }
+
+  function applyResolvedModuleFilter(rawModOrId, allLessons) {
+    const cleaned = normalizeModuleFilter(rawModOrId);
+    lessonModuleKeywordFilters = [];
+    if (!cleaned) {
+      lessonModuleFilter = "";
+      lessonModuleIdFilter = "";
+      lessonModuleFilters = [];
+      return true;
+    }
+    const group = resolveModuleGroup(cleaned, allLessons);
+    if (group) {
+      lessonModuleFilter = group.key;
+      lessonModuleIdFilter = group.id;
+      lessonModuleFilters = [group.normKey];
+      return true;
+    }
+    // Preserve unmatched request so diagnostics clearly report module_id_mismatch
+    lessonModuleFilter = cleaned;
+    lessonModuleIdFilter = /^mod_/i.test(cleaned) ? cleaned : "";
+    lessonModuleFilters = [normalizeModuleKey(cleaned)];
+    return false;
+  }
+
+  function getLinuxModuleMatchedLessons(m, lessons) {
+    if (!m || !Array.isArray(lessons)) return [];
+    const targetMods = Array.isArray(m.modules) ? m.modules.map(x => normalizeModuleKey(x)).filter(Boolean) : [];
+    const kwArr = Array.isArray(m.filterKeywords) ? m.filterKeywords.map(x => String(x || "").trim().toLowerCase()).filter(Boolean) : [];
+    return lessons
+      .map((l, idx) => ({ l, idx }))
+      .filter(x => {
+        const lMod = normalizeModuleKey(getLessonModuleKey(x.l));
+        const modMatch = !targetMods.length || targetMods.includes(lMod);
+        if (!modMatch) return false;
+        if (!kwArr.length) return true;
+        const hay = getLessonSearchText(x.l);
+        return kwArr.some(kw => hay.includes(kw));
+      });
   }
 
   function filterLessonsList(allLessons) {
     const list = Array.isArray(allLessons) ? allLessons : [];
+    if (!list.length) return [];
     const q = String(lessonSearch || "").trim().toLowerCase();
     const activeLvl = normalizeLevelFilter(lessonLevelFilter);
     const modList = getActiveModuleFilters();
-    const kwList = String(lessonModuleKeywordFilter || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-    if (!q && activeLvl === "ALL" && !modList.length && !kwList.length) {
+    const modIdFilter = String(lessonModuleIdFilter || "").trim().toLowerCase();
+    const kwList = getActiveKeywordFilters();
+    if (!q && activeLvl === "ALL" && !modList.length && !modIdFilter && !kwList.length) {
       return list.slice();
+    }
+    // Build stable ID lookup map when filtering by module ID (immune to commas or escaping)
+    let matchedIdKeys = null;
+    if (modIdFilter) {
+      const grp = groupLessonsByModule(list).find(g => g.id.toLowerCase() === modIdFilter);
+      if (grp) matchedIdKeys = new Set([grp.normKey]);
     }
     return list.filter(l => {
       const lvlOk = activeLvl === "ALL" || normalizeLevel(l.level) === activeLvl;
-      const lMod = getLessonModuleKey(l).toLowerCase();
-      const modOk = !modList.length || modList.includes(lMod);
-      const txt = `${l.topicName || l.title || ""} ${l.sectionTag || l.module || ""} ${l.tech || ""} ${l.definition || ""}`.toLowerCase();
+      const lMod = normalizeModuleKey(getLessonModuleKey(l));
+      let modOk = true;
+      if (matchedIdKeys) {
+        modOk = matchedIdKeys.has(lMod);
+      } else if (modList.length) {
+        modOk = modList.includes(lMod);
+      } else if (modIdFilter) {
+        modOk = false;
+      }
+      const txt = getLessonSearchText(l);
       const kwOk = !kwList.length || kwList.some(kw => txt.includes(kw));
       const qOk = !q || txt.includes(q);
       return lvlOk && modOk && kwOk && qOk;
     });
   }
 
-  function renderNoMatchingTopicsCard(allLessons) {
-    const total = Array.isArray(allLessons) ? allLessons.length : 0;
-    const courseTitle = (trackMeta && trackMeta.title) || "this course";
+  function getLessonFilterDiagnostics(allLessons, filteredLessons) {
+    const list = Array.isArray(allLessons) ? allLessons : [];
+    const filtered = Array.isArray(filteredLessons) ? filteredLessons : filterLessonsList(list);
+    if (!trackMeta || courseLoadState === "invalid_track") {
+      return {
+        code: "invalid_track",
+        title: "Invalid Course Link",
+        message: "The requested course link does not match any available PBrain course.",
+        canRetry: false,
+        canResetFilters: false
+      };
+    }
+    if (courseLoadState === "loading") {
+      return {
+        code: "loading_incomplete",
+        title: "Course Data Still Loading",
+        message: `Loading lessons for ${trackMeta.title || "this course"}...`,
+        canRetry: true,
+        canResetFilters: false
+      };
+    }
+    if (courseLoadState === "error" || !courseData || !Array.isArray(courseData.lessons) || list.length === 0) {
+      return {
+        code: "course_data_unavailable",
+        title: "Course Content Unavailable",
+        message: courseLoadError
+          ? `Could not load ${trackMeta.title || "this course"} right now: ${courseLoadError}`
+          : `No lesson records are available for ${trackMeta.title || "this course"}. Please retry loading.`,
+        canRetry: true,
+        canResetFilters: false
+      };
+    }
+    if (filtered.length > 0) {
+      return { code: "ok", title: "", message: "", canRetry: false, canResetFilters: false };
+    }
+    const groups = groupLessonsByModule(list);
+    const modList = getActiveModuleFilters();
+    const modIdFilter = String(lessonModuleIdFilter || "").trim().toLowerCase();
+    const hasModRequest = !!(modIdFilter || modList.length);
+    if (hasModRequest) {
+      const idValid = !modIdFilter || groups.some(g => g.id.toLowerCase() === modIdFilter);
+      const keyValid = !modList.length || modList.some(m => groups.some(g => g.normKey === m));
+      if (!idValid || !keyValid) {
+        return {
+          code: "module_id_mismatch",
+          title: "Module Filter Mismatch",
+          message: `The selected module could not be matched inside ${trackMeta.title || "this course"} (${list.length} lessons available). Reset filters to browse all topics.`,
+          canRetry: true,
+          canResetFilters: true
+        };
+      }
+    }
+    return {
+      code: "filter_mismatch",
+      title: "No Matching Topics",
+      message: `No topics match the active search or filters across ${list.length} lessons in ${trackMeta.title || "this course"}.`,
+      canRetry: true,
+      canResetFilters: true
+    };
+  }
+
+  function renderNoMatchingTopicsCard(allLessons, filteredLessons) {
+    const diag = getLessonFilterDiagnostics(allLessons, filteredLessons);
     const parts = [];
     const q = String(lessonSearch || "").trim();
     const activeLvl = normalizeLevelFilter(lessonLevelFilter);
     const activeMod = normalizeModuleFilter(lessonModuleFilter);
-    const kwStr = String(lessonModuleKeywordFilter || "").trim();
+    const kwList = getActiveKeywordFilters();
     if (q) parts.push(`Search: "${escapeHtml(q)}"`);
     if (activeLvl !== "ALL") parts.push(`Level: ${escapeHtml(activeLvl)}`);
     if (activeMod) parts.push(`Module: ${escapeHtml(activeMod)}`);
-    if (kwStr) parts.push(`Keywords: ${escapeHtml(kwStr)}`);
+    else if (lessonModuleIdFilter) parts.push(`Module ID: ${escapeHtml(lessonModuleIdFilter)}`);
+    if (kwList.length) parts.push(`Keywords: ${escapeHtml(kwList.join(" / "))}`);
     const activeSummary = parts.length
       ? `<p class="section-sub" style="margin-top:4px;"><strong>Active filters:</strong> ${parts.join(" • ")}</p>`
       : "";
     return `
-          <div class="card" data-testid="no_matching_topics_card">
-            <div class="section-title">No Matching Topics</div>
-            <p class="section-sub">Try clearing your search query or level/module filters to view all ${total} topics in ${escapeHtml(courseTitle)}.</p>
+          <div class="card" data-testid="no_matching_topics_card" data-diagnostic-code="${escapeHtml(diag.code)}">
+            <div class="section-head" style="flex-wrap:wrap;gap:8px;align-items:center;">
+              <div class="section-title">${escapeHtml(diag.title)}</div>
+              <span class="diff-badge" data-testid="topic_diagnostic_badge">${escapeHtml(diag.code)}</span>
+            </div>
+            <p class="section-sub">${escapeHtml(diag.message)}</p>
             ${activeSummary}
-            <button class="btn btn-outline" style="align-self:flex-start;" onclick="PBrainCourseHub.resetTopicFilters()" type="button">Reset Topic Filters</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              ${diag.canResetFilters ? `<button class="btn btn-outline" onclick="PBrainCourseHub.resetTopicFilters()" type="button" data-testid="reset_topic_filters_btn">Reset Topic Filters</button>` : ""}
+              ${diag.canRetry ? `<button class="btn btn-primary" onclick="PBrainCourseHub.retryLoad()" type="button" data-testid="retry_course_load_btn">↻ Retry Loading Course Data</button>` : ""}
+              ${diag.code === "invalid_track" ? `<button class="btn btn-primary" onclick="filterLearnAndOpen('All')" type="button">Browse All Courses</button>` : ""}
+            </div>
           </div>`;
   }
 
@@ -622,22 +838,11 @@ const PBrainCourseHub = (() => {
     lessonSearch = "";
     lessonLevelFilter = "ALL";
     lessonModuleFilter = "";
+    lessonModuleIdFilter = "";
     lessonModuleFilters = [];
-    lessonModuleKeywordFilter = "";
+    lessonModuleKeywordFilters = [];
+    pendingModuleFilter = "";
     selectedLessonIdx = 0;
-  }
-
-  // Group lessons cleanly into Modules for DS, ML, AI, Linux
-  function groupLessonsByModule(lessons) {
-    const groups = new Map();
-    (lessons || []).forEach((l, idx) => {
-      const key = getLessonModuleKey(l);
-      if (!groups.has(key)) groups.set(key, { key, count: 0, done: 0, firstIdx: idx });
-      const g = groups.get(key);
-      g.count++;
-      if (trackMeta && isLessonDone(trackMeta.id, l, idx)) g.done++;
-    });
-    return Array.from(groups.values());
   }
 
   function highlightCCode(rawCode) {
@@ -1216,7 +1421,7 @@ const PBrainCourseHub = (() => {
         <div class="course-level-cards-grid">
           ${modGroups.map((g, gi) => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
-            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeJsAttr(g.key)}')" type="button">
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessonsById('${escapeJsAttr(g.id)}')" type="button">
               <div class="section-head"><strong style="font-size:0.82rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
               <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #059669);"></div></div>
             </button>`;
@@ -1243,7 +1448,7 @@ const PBrainCourseHub = (() => {
         <div class="course-level-cards-grid">
           ${modGroups.map((g, gi) => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
-            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeJsAttr(g.key)}')" type="button">
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessonsById('${escapeJsAttr(g.id)}')" type="button">
               <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
               <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #e11d48);"></div></div>
             </button>`;
@@ -1269,7 +1474,7 @@ const PBrainCourseHub = (() => {
         <div class="course-level-cards-grid">
           ${visMods.map((g, gi) => {
             const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
-            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeJsAttr(g.key)}')" type="button">
+            return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessonsById('${escapeJsAttr(g.id)}')" type="button">
               <div class="section-head"><strong style="font-size:0.8rem;">${gi + 1}. ${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
               <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #d97706);"></div></div>
             </button>`;
@@ -1341,13 +1546,7 @@ const PBrainCourseHub = (() => {
         ${lxMods.length ? `
           <div class="linux-module-grid">
             ${lxMods.map(m => {
-              const matched = lessons.map((l, idx) => ({ l, idx })).filter(x => {
-                const modMatch = !m.modules.length || m.modules.includes(x.l.module);
-                if (!modMatch) return false;
-                if (!m.filterKeywords || !m.filterKeywords.length) return true;
-                const hay = `${x.l.topicName || ""} ${x.l.definition || ""}`.toLowerCase();
-                return m.filterKeywords.some(kw => hay.includes(kw));
-              });
+              const matched = getLinuxModuleMatchedLessons(m, lessons);
               const doneCnt = matched.filter(x => isLessonDone("linux", x.l, x.idx)).length;
               const pct = matched.length ? Math.round((doneCnt / matched.length) * 100) : (m.action === "projects" && projects.length ? Math.round((doneProjects / projects.length) * 100) : m.action === "missions" ? Math.round((doneMissions / totalMissions) * 100) : 0);
               return `<div class="linux-module-card">
@@ -1371,7 +1570,7 @@ const PBrainCourseHub = (() => {
           <div class="course-level-cards-grid">
             ${allMods.map(g => {
               const pct = Math.round((g.done / Math.max(1, g.count)) * 100);
-              return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessons('${escapeJsAttr(g.key)}')" type="button">
+              return `<button class="course-level-jump-card" onclick="PBrainCourseHub.openModuleLessonsById('${escapeJsAttr(g.id)}')" type="button">
                 <div class="section-head"><strong style="font-size:0.8rem;">${escapeHtml(g.key)}</strong><span class="diff-badge">${g.done}/${g.count}</span></div>
                 <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--course-bar-grad, #0284c7);"></div></div>
               </button>`;
@@ -2350,11 +2549,12 @@ const PBrainCourseHub = (() => {
 
     const activeLvl = normalizeLevelFilter(lessonLevelFilter);
     const activeMod = normalizeModuleFilter(lessonModuleFilter);
+    const hasModOrKw = hasAnyActiveModuleOrKeywordFilter();
     const isFiltered = filteredLessons.length !== allLessons.length;
     const isC = trackMeta && trackMeta.id === "lang_c";
 
     if (isC) {
-      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || hasModOrKw);
       const levelChips = [
         { id: "ALL", label: "All" },
         { id: "BEGINNER", label: "Beginner" },
@@ -2389,11 +2589,10 @@ const PBrainCourseHub = (() => {
           <div class="c-lessons-meta-row">
             ${modGroups.length > 1 ? `
               <div class="h-scroll-chips c-lessons-mod-chips">
-                <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+                <button class="chip ${!hasModOrKw ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
                 ${modGroups.map(g => {
-                  const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
-                  const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-                  return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+                  const isModActive = isModuleGroupActive(g);
+                  return `<button class="chip ${isModActive ? "active" : ""}" data-module-id="${escapeHtml(g.id)}" onclick="PBrainCourseHub.setLessonModuleById('${escapeJsAttr(g.id)}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
                 }).join("")}
               </div>` : ""}
             <div class="c-lessons-meta-actions">
@@ -2439,7 +2638,7 @@ const PBrainCourseHub = (() => {
     }
 
     if (trackMeta && trackMeta.id === "lang_cpp") {
-      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || hasModOrKw);
       const levelChips = [
         { id: "ALL", label: "All" },
         { id: "BEGINNER", label: "Beginner" },
@@ -2475,11 +2674,10 @@ const PBrainCourseHub = (() => {
             <div class="c-lessons-meta-row">
               ${modGroups.length > 1 ? `
                 <div class="h-scroll-chips c-lessons-mod-chips">
-                  <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+                  <button class="chip ${!hasModOrKw ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
                   ${modGroups.map(g => {
-                    const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
-                    const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-                    return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+                    const isModActive = isModuleGroupActive(g);
+                    return `<button class="chip ${isModActive ? "active" : ""}" data-module-id="${escapeHtml(g.id)}" onclick="PBrainCourseHub.setLessonModuleById('${escapeJsAttr(g.id)}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
                   }).join("")}
                 </div>` : ""}
               <div class="c-lessons-meta-actions">
@@ -2525,7 +2723,7 @@ const PBrainCourseHub = (() => {
     }
 
     if (trackMeta && trackMeta.id === "lang_java") {
-      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || hasModOrKw);
       const levelChips = [
         { id: "ALL", label: "All" },
         { id: "BEGINNER", label: "Beginner" },
@@ -2561,11 +2759,10 @@ const PBrainCourseHub = (() => {
             <div class="c-lessons-meta-row">
               ${modGroups.length > 1 ? `
                 <div class="h-scroll-chips c-lessons-mod-chips">
-                  <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+                  <button class="chip ${!hasModOrKw ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
                   ${modGroups.map(g => {
-                    const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
-                    const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-                    return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+                    const isModActive = isModuleGroupActive(g);
+                    return `<button class="chip ${isModActive ? "active" : ""}" data-module-id="${escapeHtml(g.id)}" onclick="PBrainCourseHub.setLessonModuleById('${escapeJsAttr(g.id)}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
                   }).join("")}
                 </div>` : ""}
               <div class="c-lessons-meta-actions">
@@ -2613,7 +2810,7 @@ const PBrainCourseHub = (() => {
     if (typeof PBrainCLessonArt !== "undefined" && PBrainCLessonArt.renderLessonCardHtml && PBrainCLessonArt.renderSectionHeroHtml) {
       const tid = trackMeta ? trackMeta.id : "course";
       const courseShort = (trackMeta && trackMeta.short) || "Course";
-      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || activeMod || lessonModuleKeywordFilter);
+      const hasAnyFilter = !!(String(lessonSearch || "").trim() || activeLvl !== "ALL" || hasModOrKw);
       const hasExpert = allLessons.some(l => normalizeLevel(l.level) === "EXPERT");
       const levelChips = [
         { id: "ALL", label: "All" },
@@ -2628,11 +2825,10 @@ const PBrainCourseHub = (() => {
       }));
       const moduleChipsHtml = modGroups.length > 1 ? `
         <div class="h-scroll-chips c-lessons-mod-chips">
-          <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+          <button class="chip ${!hasModOrKw ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
           ${modGroups.map(g => {
-            const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
-            const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-            return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+            const isModActive = isModuleGroupActive(g);
+            return `<button class="chip ${isModActive ? "active" : ""}" data-module-id="${escapeHtml(g.id)}" onclick="PBrainCourseHub.setLessonModuleById('${escapeJsAttr(g.id)}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
           }).join("")}
         </div>` : "";
       const resumeHtml = (lastOpened && Number.isFinite(lastOpened.idx) && allLessons[lastOpened.idx])
@@ -2720,11 +2916,10 @@ const PBrainCourseHub = (() => {
 
         ${modGroups.length > 1 ? `
           <div class="h-scroll-chips" style="margin-top:6px;">
-            <button class="chip ${!activeMod && !lessonModuleKeywordFilter ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
+            <button class="chip ${!hasModOrKw ? "active" : ""}" onclick="PBrainCourseHub.clearModuleFilter()" type="button">All Modules (${allLessons.length})</button>
             ${modGroups.map(g => {
-              const isModActive = activeMod.toLowerCase() === g.key.toLowerCase();
-              const safeArg = escapeHtml(g.key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-              return `<button class="chip ${isModActive ? "active" : ""}" onclick="PBrainCourseHub.setLessonModule('${safeArg}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
+              const isModActive = isModuleGroupActive(g);
+              return `<button class="chip ${isModActive ? "active" : ""}" data-module-id="${escapeHtml(g.id)}" onclick="PBrainCourseHub.setLessonModuleById('${escapeJsAttr(g.id)}')" type="button">${escapeHtml(g.key)} (${g.count})</button>`;
             }).join("")}
           </div>` : ""}
       </div>
@@ -3092,7 +3287,11 @@ const PBrainCourseHub = (() => {
     const modHost = document.getElementById("readerModules");
     if (!modHost) return;
     if (!courseData) {
-      modHost.innerHTML = `<div class="sample-box">Loading complete ${escapeHtml(trackMeta.title)} curriculum &amp; interactive exercises...</div>`;
+      if (courseLoadState === "error" || courseLoadState === "invalid_track") {
+        modHost.innerHTML = renderNoMatchingTopicsCard([], []);
+      } else {
+        modHost.innerHTML = `<div class="sample-box" data-testid="course_loading_indicator">Loading complete ${escapeHtml(trackMeta.title)} curriculum &amp; interactive exercises...</div>`;
+      }
       return;
     }
 
@@ -3146,7 +3345,12 @@ const PBrainCourseHub = (() => {
       if (hasEmbeddedCompiler) tabs.push({ id: "compiler", label: "Compiler" });
     }
 
-    if (!tabs.some(t => t.id === activeSubTab) && tabs.length) activeSubTab = tabs[0].id;
+    if (!tabs.some(t => t.id === activeSubTab) && tabs.length) {
+      // Preserve lessons tab when data payload is unexpectedly empty so diagnostics render clearly
+      if (!(activeSubTab === "lessons" && (!Array.isArray(courseData.lessons) || !courseData.lessons.length))) {
+        activeSubTab = tabs[0].id;
+      }
+    }
 
     const totalLessonsCount = lessons.length;
     const doneLessonsCount = getCourseDoneLessonCount(trackMeta.id, lessons);
@@ -3205,15 +3409,21 @@ const PBrainCourseHub = (() => {
     } else if (activeSubTab === "compiler") {
       bodyHtml += renderCourseCompilerTab();
     } else if (activeSubTab === "lessons") {
-      const filtered = filterLessonsList(lessons);
-      currentFilteredLessons = filtered;
-      if (selectedLessonIdx >= filtered.length) selectedLessonIdx = 0;
-      const cur = filtered[selectedLessonIdx];
-      if (topicViewOpen && cur) {
-        bodyHtml += renderLessonDetail(cur, filtered.length, trackMeta.langKey);
-      } else {
+      if (!Array.isArray(lessons) || !lessons.length) {
+        currentFilteredLessons = [];
         topicViewOpen = false;
-        bodyHtml += renderTopicDirectory(lessons, filtered);
+        bodyHtml += renderNoMatchingTopicsCard([], []);
+      } else {
+        const filtered = filterLessonsList(lessons);
+        currentFilteredLessons = filtered;
+        if (selectedLessonIdx >= filtered.length) selectedLessonIdx = 0;
+        const cur = filtered[selectedLessonIdx];
+        if (topicViewOpen && cur) {
+          bodyHtml += renderLessonDetail(cur, filtered.length, trackMeta.langKey);
+        } else {
+          topicViewOpen = false;
+          bodyHtml += renderTopicDirectory(lessons, filtered);
+        }
       }
     } else if (activeSubTab === "visuals") {
       const cats = ["ALL", ...new Set(rVizExamples.map(ex => ex.category).filter(Boolean))];
@@ -3862,14 +4072,34 @@ const PBrainCourseHub = (() => {
 
   return {
     async open(trackId, targetLessonId, initialFilter, explicitTab, openTopicDirectly, options) {
-      const t = TRACKS.find(x => x.id === trackId || x.dataFile === trackId);
-      if (!t) return;
-      lastOpenArgs = { trackId: t.id, targetLessonId, initialFilter, explicitTab, openTopicDirectly };
+      const t = resolveTrack(trackId);
+      if (!t) {
+        openLoadToken += 1;
+        trackMeta = null;
+        courseData = null;
+        coursePracticeList = [];
+        courseLoadState = "invalid_track";
+        courseLoadError = `Unknown course ID: ${String(trackId || "")}`;
+        lastOpenArgs = { trackId, targetLessonId, initialFilter, explicitTab, openTopicDirectly, options };
+        syncLearnCatalogVisibility(true);
+        const host = document.getElementById("lessonReaderCard");
+        const modHost = document.getElementById("readerModules");
+        if (host) host.style.display = "flex";
+        const rTitle = document.getElementById("readerTitle");
+        if (rTitle) rTitle.textContent = "Course Not Found";
+        if (modHost) modHost.innerHTML = renderNoMatchingTopicsCard([], []);
+        return;
+      }
+      const reqModuleFilter = options && options.moduleFilter ? normalizeModuleFilter(options.moduleFilter) : "";
+      const reqLevelFilter = options && options.levelFilter ? normalizeLevelFilter(options.levelFilter) : "ALL";
+      lastOpenArgs = { trackId: t.id, targetLessonId, initialFilter, explicitTab, openTopicDirectly, options: options || null };
       if (t.routeOverride) {
         openLoadToken += 1;
         trackMeta = null;
         courseData = null;
         coursePracticeList = [];
+        courseLoadState = "idle";
+        courseLoadError = "";
         if (typeof activeTrackId !== "undefined") activeTrackId = null;
         syncLearnCatalogVisibility(false);
         navigateTo(t.routeOverride);
@@ -3880,6 +4110,8 @@ const PBrainCourseHub = (() => {
       trackMeta = t;
       courseData = null;
       coursePracticeList = [];
+      courseLoadState = t.dataFile ? "loading" : "loaded";
+      courseLoadError = "";
       prac.diffFilter = "ALL";
       prac.rViewOpen = false;
       prac.searchQuery = "";
@@ -3928,10 +4160,12 @@ const PBrainCourseHub = (() => {
       rVizCatFilter = "ALL";
       selectedLessonIdx = 0;
       lessonSearch = initialFilter && initialFilter !== "__practice__" ? String(initialFilter).trim() : "";
-      lessonLevelFilter = "ALL";
+      lessonLevelFilter = reqLevelFilter;
       lessonModuleFilter = "";
+      lessonModuleIdFilter = "";
       lessonModuleFilters = [];
-      lessonModuleKeywordFilter = "";
+      lessonModuleKeywordFilters = [];
+      pendingModuleFilter = reqModuleFilter;
       projectFilter = "ALL";
       programSearch = "";
       cProgramDiffFilter = "ALL";
@@ -3959,10 +4193,19 @@ const PBrainCourseHub = (() => {
             PBrainDataLoader.loadCoursePractice ? PBrainDataLoader.loadCoursePractice(loadOpts).catch(() => null) : Promise.resolve(null)
           ]);
           if (myToken !== openLoadToken) return;
+          if (!loadedCourse || typeof loadedCourse !== "object") {
+            throw new Error(`Empty or invalid course data returned for ${t.title}.`);
+          }
           courseData = loadedCourse;
+          courseLoadState = "loaded";
+          courseLoadError = "";
           if (loadedCp && loadedCp.courses && loadedCp.courses[t.id] && Array.isArray(loadedCp.courses[t.id].problems)) {
             coursePracticeList = loadedCp.courses[t.id].problems;
             if (coursePracticeList.length) hydrateHubPracticeProblem(coursePracticeList[0]);
+          }
+          if (pendingModuleFilter && Array.isArray(courseData.lessons)) {
+            applyResolvedModuleFilter(pendingModuleFilter, courseData.lessons);
+            pendingModuleFilter = "";
           }
           if (isProgramDeepLink && Array.isArray(courseData.programs)) {
             const foundProg = courseData.programs.find(p => String(p.id || "") === String(targetLessonId));
@@ -3988,22 +4231,29 @@ const PBrainCourseHub = (() => {
               String(l.number || "") === rawTarget
             );
             if (foundIdx >= 0) {
-              selectedLessonIdx = foundIdx;
+              // Ensure deep-linked lesson is visible even if a module/search filter was present
+              if (hasAnyActiveModuleOrKeywordFilter() || lessonSearch || lessonLevelFilter !== "ALL") {
+                const candidate = courseData.lessons[foundIdx];
+                if (!filterLessonsList(courseData.lessons).includes(candidate)) {
+                  resetAllLessonFilters();
+                }
+              }
+              const activeList = filterLessonsList(courseData.lessons);
+              const targetObj = courseData.lessons[foundIdx];
+              const mappedIdx = activeList.indexOf(targetObj);
+              selectedLessonIdx = mappedIdx >= 0 ? mappedIdx : foundIdx;
               topicViewOpen = true;
-              rememberLastOpenedLesson(courseData.lessons[foundIdx], foundIdx);
+              rememberLastOpenedLesson(targetObj, foundIdx);
             }
           }
         } catch (err) {
           if (myToken !== openLoadToken) return;
+          courseData = null;
+          courseLoadState = "error";
+          courseLoadError = (err && err.message) || String(err);
           const host = document.getElementById("readerModules");
           if (host) {
-            host.innerHTML = `<div class="card" data-testid="course_load_error_card">
-              <div class="section-title">Could Not Load Course Content</div>
-              <p class="section-sub">${escapeHtml((err && err.message) || String(err))}</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                <button class="btn btn-primary" onclick="PBrainCourseHub.retryLoad()" type="button">↻ Retry</button>
-              </div>
-            </div>`;
+            host.innerHTML = renderNoMatchingTopicsCard([], []);
           }
           return;
         }
@@ -4016,10 +4266,11 @@ const PBrainCourseHub = (() => {
       const args = lastOpenArgs || (trackMeta ? { trackId: trackMeta.id } : null);
       if (!args || !args.trackId) return;
       if (typeof PBrainDataLoader !== "undefined" && PBrainDataLoader.invalidate && PBrainDataLoader.COURSE_FILE_MAP) {
-        const coursePath = PBrainDataLoader.COURSE_FILE_MAP[args.trackId];
+        const resolvedId = PBrainDataLoader.resolveCourseId ? PBrainDataLoader.resolveCourseId(args.trackId) : args.trackId;
+        const coursePath = PBrainDataLoader.COURSE_FILE_MAP[resolvedId];
         if (coursePath) PBrainDataLoader.invalidate(coursePath);
       }
-      return this.open(args.trackId, args.targetLessonId, args.initialFilter, args.explicitTab, args.openTopicDirectly, { forceRefresh: true });
+      return this.open(args.trackId, args.targetLessonId, args.initialFilter, args.explicitTab, args.openTopicDirectly, { ...(args.options || {}), forceRefresh: true });
     },
     getState() {
       const activeLesson = currentFilteredLessons[selectedLessonIdx];
@@ -4030,11 +4281,18 @@ const PBrainCourseHub = (() => {
         tab: activeSubTab,
         topicViewOpen,
         lessonKey,
+        moduleId: lessonModuleIdFilter || "",
+        moduleFilter: lessonModuleFilter || "",
+        courseLoadState,
         cProgramViewOpen,
         cProgramSelectedId,
         rPracticeViewOpen: !!prac.rViewOpen,
         rPracticeSelectedId: prac.selectedId || ""
       };
+    },
+    getDiagnostics() {
+      const lessons = (courseData && Array.isArray(courseData.lessons)) ? courseData.lessons : [];
+      return getLessonFilterDiagnostics(lessons, filterLessonsList(lessons));
     },
     setTab(t) {
       let nextTab = t === "lesson" ? "lessons" : t;
@@ -4092,11 +4350,14 @@ const PBrainCourseHub = (() => {
       activeSubTab = "lessons";
       topicViewOpen = false;
       resetAllLessonFilters();
-      lessonModuleFilter = normalizeModuleFilter(modName);
-      lessonModuleFilters = lessonModuleFilter ? [lessonModuleFilter.toLowerCase()] : [];
+      const lessons = (courseData && Array.isArray(courseData.lessons)) ? courseData.lessons : [];
+      applyResolvedModuleFilter(modName, lessons);
       render();
       clearLessonSearchDomInput();
       notifyRouteSync(true);
+    },
+    openModuleLessonsById(modId) {
+      return this.openModuleLessons(modId);
     },
     clearModuleFilter() {
       resetAllLessonFilters();
@@ -4137,9 +4398,13 @@ const PBrainCourseHub = (() => {
       if (m.action === "missions") { navigateTo("linux-terminal"); return; }
       activeSubTab = "lessons";
       topicViewOpen = false;
-      lessonModuleFilter = (m.modules || []).join(", ");
-      lessonModuleFilters = (m.modules || []).map(s => String(s).trim().toLowerCase()).filter(Boolean);
-      lessonModuleKeywordFilter = (m.filterKeywords || []).join(",");
+      const targetMods = Array.isArray(m.modules) ? m.modules.map(s => String(s || "").trim()).filter(Boolean) : [];
+      lessonModuleFilter = targetMods.join(" / ");
+      lessonModuleIdFilter = "";
+      lessonModuleFilters = targetMods.map(s => normalizeModuleKey(s));
+      lessonModuleKeywordFilters = Array.isArray(m.filterKeywords)
+        ? m.filterKeywords.map(s => String(s || "").trim().toLowerCase()).filter(Boolean)
+        : [];
       lessonLevelFilter = "ALL";
       lessonSearch = "";
       selectedLessonIdx = 0;
@@ -4608,12 +4873,18 @@ const PBrainCourseHub = (() => {
     setLessonSearch(v) { lessonSearch = String(v || ""); selectedLessonIdx = 0; render(); },
     setLessonLevel(lv) { lessonLevelFilter = normalizeLevelFilter(lv); selectedLessonIdx = 0; render(); },
     setLessonModule(modName) {
-      lessonModuleFilter = normalizeModuleFilter(modName);
-      lessonModuleFilters = lessonModuleFilter ? [lessonModuleFilter.toLowerCase()] : [];
-      lessonModuleKeywordFilter = "";
+      const lessons = (courseData && Array.isArray(courseData.lessons)) ? courseData.lessons : [];
+      applyResolvedModuleFilter(modName, lessons);
       selectedLessonIdx = 0;
       render();
       notifyRouteSync();
+    },
+    setLessonModuleById(modId) {
+      return this.setLessonModule(modId);
+    },
+    getModuleGroups() {
+      const lessons = (courseData && Array.isArray(courseData.lessons)) ? courseData.lessons : [];
+      return groupLessonsByModule(lessons);
     },
     setProgramSearch(v) { programSearch = String(v || ""); cProgramPage = 1; cProgramViewOpen = false; cProgramSelectedId = ""; render(); },
     setCProgramDiff(df) { cProgramDiffFilter = df || "ALL"; cProgramPage = 1; cProgramViewOpen = false; cProgramSelectedId = ""; render(); },
