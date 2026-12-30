@@ -361,13 +361,16 @@ const AiStudioModule = (() => {
       ? " Sign in with your Firebase account to authorize AI requests."
       : "";
     const hasAllowlist = getApprovedAiOrigins().size > 0;
+    const unconfiguredDetail = hasAllowlist
+      ? "Enter an allowlisted HTTPS Cloudflare Worker URL below, or set window.PBRAIN_AI_ENDPOINT in pbrain-config.js. The Worker URL is a public endpoint (not an API key). GEMINI_API_KEY stays strictly server-side, and Firebase Authentication is required for live requests."
+      : "Set window.PBRAIN_AI_ENDPOINT in pbrain-config.js to your deployed Cloudflare Worker HTTPS URL. This URL is a public endpoint, not an API key — GEMINI_API_KEY must stay strictly server-side in Cloudflare Worker secrets, and PBrain never requests API keys in the browser. (The URL input box stays hidden until an approved origin is configured in pbrain-config.js.)";
     box.innerHTML = `
       <div class="section-head">
         <div>
           <div style="font-weight:800;font-size:0.84rem;">${endpoint ? "✓ Approved AI Backend Connected" : "AI Backend Proxy Not Configured"}</div>
           <div class="section-sub">${endpoint
             ? `Routing requests through allowlisted HTTPS endpoint (${escapeHtml(endpoint)}) — credentials and tokens are never sent to untrusted hosts.${authHint}`
-            : "For security, PBrain never stores GEMINI_API_KEY in browser code and never sends Firebase tokens to arbitrary URLs. Configure window.PBRAIN_AI_ENDPOINT in pbrain-config.js to enable live AI Studio."}</div>
+            : unconfiguredDetail}</div>
         </div>
         ${endpoint && !isGlobal ? `<button class="btn btn-outline" onclick="AiStudioModule.clearBackendEndpoint()" type="button">Disconnect</button>` : ""}
       </div>
@@ -413,12 +416,15 @@ const AiStudioModule = (() => {
     }
 
     const hasEndpoint = !!getBackendEndpoint();
+    const hasAllowlist = getApprovedAiOrigins().size > 0;
     const msgs = appState.aiChats && appState.aiChats.length ? appState.aiChats : [
       {
         who: "bot",
         text: hasEndpoint
           ? "PBrain AI Studio is connected to your backend proxy! Ask any DSA, Debugging, or System Design question below."
-          : "No AI backend proxy is configured yet. Connect an HTTPS backend proxy holding GEMINI_API_KEY above to start chatting — PBrain never fabricates AI responses."
+          : (hasAllowlist
+              ? "No AI backend proxy is connected yet. Enter an allowlisted Cloudflare Worker HTTPS URL in the status card above or set window.PBRAIN_AI_ENDPOINT in pbrain-config.js (public endpoint, not an API key). PBrain never fabricates AI responses."
+              : "No AI backend proxy is configured yet. Set window.PBRAIN_AI_ENDPOINT in pbrain-config.js to your deployed Cloudflare Worker HTTPS URL (a public endpoint, not an API key). GEMINI_API_KEY stays strictly server-side, and PBrain never fabricates AI responses.")
       }
     ];
 
@@ -467,13 +473,18 @@ const AiStudioModule = (() => {
       if (overrideText === undefined && input) input.value = "";
 
       if (!getBackendEndpoint()) {
-        statusNotice = "Configure a secure HTTPS backend proxy URL above to enable AI Studio.";
+        const hasAllowlist = getApprovedAiOrigins().size > 0;
+        statusNotice = hasAllowlist
+          ? "Connect an allowlisted Cloudflare Worker HTTPS URL above or set window.PBRAIN_AI_ENDPOINT in pbrain-config.js."
+          : "Set window.PBRAIN_AI_ENDPOINT in pbrain-config.js to your Cloudflare Worker HTTPS URL (public endpoint, not an API key).";
         appState.aiChats.push({ who: "user", text });
         appState.aiChats.push({
           who: "bot",
           isError: true,
           retryPrompt: text,
-          text: "AI backend proxy is missing. Configure a server endpoint (holding GEMINI_API_KEY server-side) in the panel above — PBrain never stores API keys in browser JS or generates fake AI answers."
+          text: hasAllowlist
+            ? "AI backend proxy is not connected yet. Enter an allowlisted Cloudflare Worker HTTPS URL in the status card above or set window.PBRAIN_AI_ENDPOINT in pbrain-config.js. That URL is a public endpoint, not an API key — GEMINI_API_KEY stays strictly server-side, and Firebase Authentication is required for live requests."
+            : "AI backend proxy is not configured. Set window.PBRAIN_AI_ENDPOINT in pbrain-config.js to your deployed Cloudflare Worker HTTPS URL. That URL is a public endpoint, not an API key — GEMINI_API_KEY stays strictly server-side, and PBrain never stores API keys in browser code, bypasses auth, or generates fake AI answers."
         });
         if (appState.aiChats.length > 30) appState.aiChats = appState.aiChats.slice(-30);
         saveAppState();
