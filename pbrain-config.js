@@ -18,6 +18,7 @@ window.PBRAIN_FIREBASE_CONFIG = window.PBRAIN_FIREBASE_CONFIG || {
 };
 
 // Deployed Cloudflare Worker URL (e.g. "https://pbrain-ai-proxy.<your-subdomain>.workers.dev")
+// Shared by both AI Studio (#page-ai-studio) and standalone AI Chat (#page-ai-chat).
 window.PBRAIN_AI_ENDPOINT = window.PBRAIN_AI_ENDPOINT || "";
 
 // Optional exact HTTPS origins allowlisted for AI proxy requests (empty by default).

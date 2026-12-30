@@ -1,15 +1,18 @@
 /**
  * PBrain Gemini AI Backend Proxy — Cloudflare Worker
  *
- * Security controls:
+ * Uses the official @google/genai SDK with strict server-side security controls:
  * 1. Strict CORS origin allowlist (GitHub Pages + Google AI Studio Preview URLs)
  * 2. Verifies Firebase Authentication ID Token (RS256 JWK via Web Crypto API, kid rotation refresh, 8192-char cap)
- * 3. Rejects unsupported Gemini models and legacy client systemInstruction with HTTP 400
- * 4. Maps client `roleId` enum strictly server-side
- * 5. Enforces UTF-8 payload byte limit (413), message schema limits, boolean grounding check, and fetch timeouts
- * 6. Enforces atomic per-UID & per-IP rate limiting via Cloudflare Durable Object (fail-closed if unbound)
- * 7. Keeps GEMINI_API_KEY strictly in Cloudflare Worker Secrets (`env.GEMINI_API_KEY`)
+ * 3. Rejects client-supplied identity fields (uid, userId, email) and custom systemInstruction with HTTP 400
+ * 4. Restricts models to active cost-effective Flash tiers (with backward-compatible alias mapping for legacy AI Studio)
+ * 5. Maps client `roleId` and `language` (en/kn/bi) enums strictly server-side
+ * 6. Enforces UTF-8 payload byte limit (413), message schema limits, boolean grounding check, and request timeouts
+ * 7. Enforces atomic per-UID & per-IP rate limiting via Cloudflare Durable Object (fail-closed if unbound)
+ * 8. Keeps GEMINI_API_KEY strictly in Cloudflare Worker Secrets (`env.GEMINI_API_KEY`)
  */
+
+import { GoogleGenAI } from "@google/genai";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://manya04272007-lgtm.github.io",
@@ -17,24 +20,59 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://ais-pre-teczvdtemrwxwnwicbh6cp-991744555034.asia-east1.run.app"
 ];
 
-const ALLOWED_MODELS = new Set([
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-2.0-flash"
+const DEFAULT_ACTIVE_MODEL = "gemini-3.5-flash-lite";
+
+const ACTIVE_MODELS = new Set([
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash"
 ]);
 
-const ROLE_PROMPTS = {
-  dsa_mentor: "You are PBrain's DSA Mentor. Explain algorithms clearly with time/space complexity, step-by-step trace, and clean Java/Python/C++ examples.",
-  code_reviewer: "You are PBrain's Code Reviewer. Diagnose bugs, edge cases, off-by-one errors, security flaws, and propose clean refactored code.",
-  interview_coach: "You are PBrain's Campus Interview Coach. Structure answers concisely for technical interviews, trade-offs, and follow-up questions.",
-  cs_tutor: "You are PBrain's Computer Science Tutor covering C, C++, Java, Python, Web, R, Data Science, ML, AI, Cyber Security, and Linux."
-};
+// Backward-compatibility aliases so untouched existing AI Studio keeps working without calling shut-down models.
+const LEGACY_MODEL_ALIASES = Object.freeze({
+  "gemini-2.5-flash": "gemini-3.5-flash-lite",
+  "gemini-2.0-flash": "gemini-3.5-flash-lite",
+  "gemini-2.5-pro": "gemini-3.8-flash"
+});
+
+const ROLE_PROMPTS = Object.freeze({
+  // Standalone PBrain AI Chat roles
+  pbrain_chat_tutor:
+    "You are PBrain AI Chat, a friendly, patient computer science and programming tutor for students. " +
+    "You help with C, C++, Java, Python, R, HTML, CSS, JavaScript, DBMS (SQL & normalization), Linux CLI, Data Structures & Algorithms, and Data Science. " +
+    "Break answers into beginner-friendly numbered steps, include clean commented code examples inside fenced markdown code blocks with the language tag, " +
+    "show expected output when helpful, and highlight common mistakes. Be accurate and concise.",
+  code_debugger:
+    "You are PBrain's Debugging Assistant. Given an error message or buggy code (C, C++, Java, Python, R, HTML, CSS, JavaScript, SQL, or Bash): " +
+    "1) Explain what caused the error in simple terms, 2) Point to the exact line or logic flaw, 3) Provide the corrected code in a fenced code block with language tag, " +
+    "4) Briefly explain why the fix works and how to prevent it next time.",
+  study_helper:
+    "You are PBrain's CS Study Helper covering DBMS, Linux, DSA, Data Science, C, C++, Java, Python, R, and Web Development. " +
+    "Structure answers clearly with short definitions, bullet points, comparison tables where useful, real-world analogies, and 1-2 quick self-check practice questions.",
+
+  // Existing AI Studio roles (preserved for backward compatibility)
+  dsa_mentor:
+    "You are PBrain's DSA Mentor. Explain algorithms clearly with time/space complexity, step-by-step trace, and clean Java/Python/C++ examples.",
+  code_reviewer:
+    "You are PBrain's Code Reviewer. Diagnose bugs, edge cases, off-by-one errors, security flaws, and propose clean refactored code.",
+  interview_coach:
+    "You are PBrain's Campus Interview Coach. Structure answers concisely for technical interviews, trade-offs, and follow-up questions.",
+  cs_tutor:
+    "You are PBrain's Computer Science Tutor covering C, C++, Java, Python, Web, R, Data Science, ML, AI, Cyber Security, and Linux."
+});
+
+const LANGUAGE_INSTRUCTIONS = Object.freeze({
+  en: "Respond in simple, clear English suitable for beginners. Keep explanations easy to follow.",
+  kn: "Respond primarily in natural, easy-to-understand Kannada (ಕನ್ನಡ). Keep all programming code, keywords, syntax, error messages, and standard technical terms in English inside code blocks or backticks for clarity.",
+  bi: "Respond in bilingual mode: explain each key concept and step in simple English first, followed by a clear, concise Kannada (ಕನ್ನಡ) explanation. Keep all code examples and keywords in English."
+});
+
+const FORBIDDEN_IDENTITY_FIELDS = ["uid", "userId", "user_id", "firebaseUid", "email", "authToken"];
 
 const FIREBASE_JWK_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 const MAX_BODY_BYTES = 32 * 1024;
-const MAX_MESSAGES = 12;
+const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
 const DEFAULT_RATE_LIMIT_PER_MIN = 15;
 const DEFAULT_IP_LIMIT_PER_MIN = 30;
@@ -99,6 +137,14 @@ async function fetchWithTimeout(url, options, timeoutMs) {
     ? AbortSignal.timeout(timeoutMs)
     : undefined;
   return fetch(url, { ...(options || {}), signal });
+}
+
+function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(label || "Request timed out")), timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
 async function getFirebasePublicKeys(forceRefresh = false) {
@@ -266,9 +312,28 @@ async function checkRateLimits(uid, ip, env) {
   return uidCheck;
 }
 
-function validateAndBuildGeminiBody(rawBody) {
+function resolveModelId(rawModel, env) {
+  const fallback = (env && env.DEFAULT_MODEL && ACTIVE_MODELS.has(String(env.DEFAULT_MODEL).trim()))
+    ? String(env.DEFAULT_MODEL).trim()
+    : DEFAULT_ACTIVE_MODEL;
+  if (rawModel == null || String(rawModel).trim() === "") return fallback;
+  const requested = String(rawModel).trim();
+  if (ACTIVE_MODELS.has(requested)) return requested;
+  if (Object.prototype.hasOwnProperty.call(LEGACY_MODEL_ALIASES, requested)) {
+    return LEGACY_MODEL_ALIASES[requested];
+  }
+  throw new Error("Unsupported Gemini model requested");
+}
+
+function validateAndBuildGeminiRequest(rawBody, env) {
   if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
     throw new Error("Invalid JSON request body");
+  }
+
+  for (const field of FORBIDDEN_IDENTITY_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(rawBody, field)) {
+      throw new Error("Client-supplied user identity fields are not allowed");
+    }
   }
 
   if (rawBody.systemInstruction !== undefined) {
@@ -279,15 +344,22 @@ function validateAndBuildGeminiBody(rawBody) {
     throw new Error("grounding must be a boolean");
   }
 
-  const requestedModel = rawBody.model == null ? "gemini-2.5-flash" : String(rawBody.model).trim();
-  if (!ALLOWED_MODELS.has(requestedModel)) {
-    throw new Error("Unsupported Gemini model requested");
+  const resolvedModel = resolveModelId(rawBody.model, env);
+
+  const requestedRoleId = rawBody.roleId == null ? "pbrain_chat_tutor" : String(rawBody.roleId).trim();
+  const basePrompt = Object.prototype.hasOwnProperty.call(ROLE_PROMPTS, requestedRoleId)
+    ? ROLE_PROMPTS[requestedRoleId]
+    : null;
+  if (!basePrompt) {
+    throw new Error("Unsupported roleId requested");
   }
 
-  const requestedRoleId = rawBody.roleId == null ? "dsa_mentor" : String(rawBody.roleId).trim();
-  const serverSystemPrompt = ROLE_PROMPTS[requestedRoleId];
-  if (!serverSystemPrompt) {
-    throw new Error("Unsupported mentor roleId requested");
+  const requestedLanguage = rawBody.language == null ? "en" : String(rawBody.language).trim().toLowerCase();
+  const langPrompt = Object.prototype.hasOwnProperty.call(LANGUAGE_INSTRUCTIONS, requestedLanguage)
+    ? LANGUAGE_INSTRUCTIONS[requestedLanguage]
+    : null;
+  if (!langPrompt) {
+    throw new Error("Unsupported language requested (allowed: en, kn, bi)");
   }
 
   const rawMessages = Array.isArray(rawBody.messages) ? rawBody.messages : null;
@@ -299,7 +371,7 @@ function validateAndBuildGeminiBody(rawBody) {
   }
 
   const contents = rawMessages.map(m => {
-    if (!m || typeof m !== "object") {
+    if (!m || typeof m !== "object" || Array.isArray(m)) {
       throw new Error("Malformed message item");
     }
     const role = m.role === "model" ? "model" : (m.role === "user" ? "user" : null);
@@ -314,19 +386,32 @@ function validateAndBuildGeminiBody(rawBody) {
     return { role, parts: [{ text }] };
   });
 
-  const geminiBody = {
-    contents,
-    system_instruction: { parts: [{ text: serverSystemPrompt }] },
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 2048
-    }
+  const config = {
+    systemInstruction: `${basePrompt}\n\nLanguage preference: ${langPrompt}`,
+    temperature: 0.4,
+    maxOutputTokens: 2048
   };
   if (rawBody.grounding === true) {
-    geminiBody.tools = [{ google_search: {} }];
+    config.tools = [{ googleSearch: {} }];
   }
 
-  return { model: requestedModel, geminiBody };
+  return { model: resolvedModel, contents, config };
+}
+
+function extractCitations(response) {
+  const citations = [];
+  const cand = response && Array.isArray(response.candidates) ? response.candidates[0] : null;
+  const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
+  if (!Array.isArray(chunks)) return citations;
+  for (const ch of chunks) {
+    if (ch && ch.web && typeof ch.web.uri === "string" && /^https?:\/\//i.test(ch.web.uri)) {
+      citations.push({
+        title: String(ch.web.title || ch.web.uri).slice(0, 140),
+        uri: ch.web.uri
+      });
+    }
+  }
+  return citations;
 }
 
 export default {
@@ -388,7 +473,7 @@ export default {
 
     let built;
     try {
-      built = validateAndBuildGeminiBody(parsed);
+      built = validateAndBuildGeminiRequest(parsed, env);
     } catch (err) {
       return jsonResponse({ error: err.message }, 400, corsHeaders);
     }
@@ -408,51 +493,61 @@ export default {
       );
     }
 
-    const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(built.model)}:generateContent`;
-    let upstreamRes;
+    let response;
     try {
-      upstreamRes = await fetchWithTimeout(upstreamUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify(built.geminiBody)
-      }, GEMINI_TIMEOUT_MS);
-    } catch (_) {
-      return jsonResponse({ error: "AI model request timed out or upstream unreachable." }, 504, corsHeaders);
+      const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+      response = await withTimeout(
+        ai.models.generateContent({
+          model: built.model,
+          contents: built.contents,
+          config: built.config
+        }),
+        GEMINI_TIMEOUT_MS,
+        "AI model request timed out"
+      );
+    } catch (err) {
+      const msg = err && err.message ? String(err.message) : "";
+      if (/timed out/i.test(msg)) {
+        return jsonResponse({ error: "AI model request timed out. Please try again." }, 504, corsHeaders);
+      }
+      const status = Number(err && (err.status || err.code)) || 0;
+      if (status === 429) {
+        return jsonResponse(
+          { error: "AI service is currently busy. Please retry shortly." },
+          429,
+          { ...corsHeaders, "Retry-After": "30" }
+        );
+      }
+      if (status >= 400 && status < 500) {
+        return jsonResponse({ error: "AI model rejected the request. Try shortening your prompt." }, 400, corsHeaders);
+      }
+      return jsonResponse({ error: "AI model failed to generate a response." }, 502, corsHeaders);
     }
 
-    const data = await upstreamRes.json().catch(() => ({}));
-    if (!upstreamRes.ok) {
-      const safeStatus = upstreamRes.status === 429 ? 429 : (upstreamRes.status >= 400 && upstreamRes.status < 500 ? 400 : 502);
-      const safeMsg = safeStatus === 429
-        ? "AI service is currently busy. Please retry shortly."
-        : "AI model failed to generate a response.";
-      return jsonResponse({ error: safeMsg }, safeStatus, corsHeaders);
+    let reply = "";
+    if (response && typeof response.text === "string") {
+      reply = response.text.trim();
     }
-
-    const cand = data && data.candidates && data.candidates[0];
-    const reply = cand && cand.content && Array.isArray(cand.content.parts)
-      ? cand.content.parts.map(p => p.text || "").join("").trim()
-      : "";
+    if (!reply) {
+      const cand = response && Array.isArray(response.candidates) ? response.candidates[0] : null;
+      if (cand && cand.content && Array.isArray(cand.content.parts)) {
+        reply = cand.content.parts.map(p => (p && typeof p.text === "string" ? p.text : "")).join("").trim();
+      }
+    }
 
     if (!reply) {
       return jsonResponse({ error: "AI returned an empty response." }, 502, corsHeaders);
     }
 
-    const citations = [];
-    const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
-    if (Array.isArray(chunks)) {
-      for (const ch of chunks) {
-        if (ch && ch.web && typeof ch.web.uri === "string" && /^https?:\/\//i.test(ch.web.uri)) {
-          citations.push({ title: String(ch.web.title || ch.web.uri).slice(0, 140), uri: ch.web.uri });
-        }
-      }
-    }
+    const citations = extractCitations(response);
 
     return jsonResponse(
-      { reply, citations, remainingPerMin: rl.remaining },
+      {
+        reply,
+        citations,
+        model: built.model,
+        remainingPerMin: rl.remaining
+      },
       200,
       corsHeaders
     );

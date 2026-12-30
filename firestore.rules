@@ -182,6 +182,30 @@ service cloud.firestore {
         && isNonNegInt(data.updatedAt);
     }
 
+    function isValidAiChat(data, chatId) {
+      return data.keys().hasOnly([
+          'id', 'uid', 'title', 'language', 'model', 'roleId',
+          'messages', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll(['id', 'uid', 'title', 'messages', 'updatedAt'])
+        && data.id is string
+        && data.id == chatId
+        && data.id.size() >= 1
+        && data.id.size() <= 80
+        && data.id.matches('^[A-Za-z0-9_-]+$')
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && (!('language' in data) || data.language in ['en', 'kn', 'bi'])
+        && (!('model' in data) || data.model in ['gemini-3.5-flash-lite', 'gemini-3.8-flash'])
+        && (!('roleId' in data) || data.roleId in ['pbrain_chat_tutor', 'code_debugger', 'study_helper'])
+        && isBoundedList(data.messages, 60)
+        && (!('createdAt' in data) || isNonNegInt(data.createdAt))
+        && isNonNegInt(data.updatedAt);
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isValidProfile(request.resource.data, uid);
@@ -199,6 +223,15 @@ service cloud.firestore {
       match /savedItems/{itemId} {
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid) && isValidSavedItem(request.resource.data, itemId);
+        allow delete: if isOwner(uid);
+      }
+
+      match /aiChats/{chatId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAiChat(request.resource.data, chatId);
+        allow update: if isOwner(uid)
+          && request.resource.data.uid == resource.data.uid
+          && isValidAiChat(request.resource.data, chatId);
         allow delete: if isOwner(uid);
       }
     }

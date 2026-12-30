@@ -157,6 +157,7 @@ const PAGE_META = {
   "compiler": { title: "Code Runner", sub: "14 Languages (Live Sandbox + Judge0 CE / SQLite / Wandbox)", tab: "practice" },
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
+  "ai-chat": { title: "PBrain AI Chat", sub: "Gemini Tutor • English & Kannada • Multi-Thread History", tab: "practice" },
   "quiz-zone": { title: "PBrain Quiz Zone", sub: "12 Categories • 2,156 Verified MCQs", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
@@ -1328,6 +1329,7 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   }
   if (pageId === "progress" || pageId === "profile") renderProgressAndProfile();
   if (pageId === "ai-studio") AiStudioModule.render();
+  if (pageId === "ai-chat" && typeof PBrainAiChat !== "undefined" && PBrainAiChat.onShow) PBrainAiChat.onShow();
   if (pageId === "quiz-zone") QuizZoneModule.render();
   if (pageId === "three-d-lab") PBrain3D.init();
   if (pageId === "cyber-security") {
@@ -3122,6 +3124,9 @@ if (typeof window !== "undefined") {
   }
 
   window.onPBrainAuthChanged = user => {
+    if (typeof PBrainAiChat !== "undefined" && PBrainAiChat.onAuthChanged) {
+      PBrainAiChat.onAuthChanged(user);
+    }
     renderHomePage();
     renderLearnPage();
     renderProgressAndProfile();
@@ -3138,6 +3143,9 @@ if (typeof window !== "undefined") {
     }
   };
   window.onPBrainSessionExpired = msg => {
+    if (typeof PBrainAiChat !== "undefined" && PBrainAiChat.onAuthChanged) {
+      PBrainAiChat.onAuthChanged(null);
+    }
     sentinelInstalled = false;
     lastRootBackAt = 0;
     exitingAtRoot = false;
