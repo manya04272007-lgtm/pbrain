@@ -908,8 +908,8 @@ const PBrainProfile = (() => {
       { id: "html", name: "HTML", trackId: "lang_html_css", color: "#e11d48", action: () => openTrackInLearn("lang_html_css") },
       { id: "css", name: "CSS", trackId: "lang_html_css", color: "#0284c7", action: () => openTrackInLearn("lang_html_css", null, "CSS") },
       { id: "r", name: "R Programming", trackId: "r_programming", color: "#059669", action: () => openTrackInLearn("r_programming") },
-      { id: "sql", name: "SQL", trackId: "data_science", color: "#0f766e", action: () => openQuizSubject("sql", "All") },
-      { id: "dbms", name: "DBMS", trackId: null, color: "#6366f1", action: () => openQuizSubject("dbms", "All") },
+      { id: "sql", name: "SQL", trackId: "data_science", color: "#0f766e", action: () => openCampusInterviewCategory("sql", "all") },
+      { id: "dbms", name: "DBMS", trackId: null, color: "#6366f1", action: () => openCampusInterviewCategory("dbms", "all") },
       { id: "dsa", name: "DSA", trackId: "dsa", color: "#0d9488", action: () => navigateTo("dsa") },
       { id: "javascript", name: "JavaScript", trackId: null, color: "#eab308", action: () => openCompilerWithCode("javascript", COMPILER_TEMPLATES.javascript.presets[0].code) },
       { id: "bash", name: "Linux / Bash", trackId: "linux", color: "#334155", action: () => navigateTo("linux-terminal") }
@@ -2152,7 +2152,7 @@ const PBrainProfile = (() => {
         practiceTickerId = setInterval(() => {
           if (typeof document !== "undefined" && document.hidden) return;
           if (!appState || !appState.privacySettings || !appState.privacySettings.telemetryEnabled) return;
-          const activeScreens = ["learn", "practice", "bug-hunter", "output-master", "dsa", "compiler", "java-algorithms", "quiz-zone", "cyber-security", "linux-terminal", "interview-prep"];
+          const activeScreens = ["learn", "practice", "bug-hunter", "output-master", "dsa", "compiler", "java-algorithms", "cyber-security", "linux-terminal", "interview-prep"];
           if (!activeScreens.includes(appState.currentPage)) return;
           if ((Date.now() - lastActiveInteractAt) > 90000) return;
           const today = todayIso();

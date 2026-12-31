@@ -441,8 +441,8 @@ const PBrainProgress = (() => {
         ` : `
           <div class="card progress-card">
             <div class="progress-empty-cta-row">
-              <span class="section-sub" style="flex:1;">No saved quiz scores yet. Complete a Quiz Zone session or course quiz to save your scores.</span>
-              <button class="btn btn-primary" style="min-height:40px;" onclick="navigateTo('quiz-zone')" type="button">Take Quiz</button>
+              <span class="section-sub" style="flex:1;">No saved quiz scores yet. Complete a course quiz to save your scores.</span>
+              <button class="btn btn-primary" style="min-height:40px;" onclick="navigateTo('learn')" type="button">Explore Courses</button>
             </div>
           </div>
         `}

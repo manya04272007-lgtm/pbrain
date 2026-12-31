@@ -158,7 +158,6 @@ const PAGE_META = {
   "java-algorithms": { title: "Java Algorithms Visual Lab", sub: "Bellman-Ford, Topological, Kruskal, Prim & Dijkstra", tab: "practice" },
   "ai-studio": { title: "Pbrain AI Studio", sub: "Server-Backed Gemini Mentor • Code Reviewer & Grounding", tab: "practice" },
   "ai-chat": { title: "PBrain AI Chat", sub: "Gemini Tutor • English & Kannada • Multi-Thread History", tab: "practice" },
-  "quiz-zone": { title: "PBrain Quiz Zone", sub: "12 Categories • 2,156 Verified MCQs", tab: "practice" },
   "three-d-lab": { title: "3D Learning Lab", sub: "6 Interactive WebGL Three.js Scenes (EN / ಕನ್ನಡ)", tab: "learn" },
   "cyber-security": { title: "Complete Cyber Security", sub: "16 Topics • 20 Python Labs • SHA-256 & Zero Trust", tab: "learn" },
   "linux-terminal": { title: "Linux CLI Simulator", sub: "15 Modules • Interactive Bash Sandbox • 24 Missions & 70 Command Guides", tab: "practice" },
@@ -729,11 +728,6 @@ function buildUrlHash() {
     if (rm && rm.activePathId) return `#roadmap/${encodeURIComponent(rm.activePathId)}`;
     return "#roadmap";
   }
-  if (p === "quiz-zone") {
-    const qz = typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState ? QuizZoneModule.getState() : null;
-    if (qz && qz.stage && qz.stage !== "dashboard") return `#quiz-zone/${encodeURIComponent(qz.selectedSubject || "all")}`;
-    return "#quiz-zone";
-  }
   if (p === "compiler") {
     return `#compiler/${encodeURIComponent(compilerLang || "java")}`;
   }
@@ -1008,17 +1002,6 @@ function tryUnwindNestedSubScreen() {
       return true;
     }
   }
-  if (appState.currentPage === "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.getState) {
-    const qz = QuizZoneModule.getState();
-    if (qz && (qz.stage === "active" || qz.stage === "result") && QuizZoneModule.backToHub) {
-      QuizZoneModule.backToHub();
-      return true;
-    }
-    if (qz && qz.stage === "category" && QuizZoneModule.backToDashboard) {
-      QuizZoneModule.backToDashboard();
-      return true;
-    }
-  }
   return false;
 }
 
@@ -1273,9 +1256,6 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
     appState.historyStack = deduplicateHistoryStack(appState.historyStack, pageId);
   }
 
-  if (prevPage === "quiz-zone" && pageId !== "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.stopTimer) {
-    QuizZoneModule.stopTimer();
-  }
   if (prevPage === "mind-fresh" && pageId !== "mind-fresh" && typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.stopChallengeTimer) {
     PBrainMindFresh.stopChallengeTimer();
   }
@@ -1333,7 +1313,6 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   if (pageId === "progress" || pageId === "profile") renderProgressAndProfile();
   if (pageId === "ai-studio") AiStudioModule.render();
   if (pageId === "ai-chat" && typeof PBrainAiChat !== "undefined" && PBrainAiChat.onShow) PBrainAiChat.onShow();
-  if (pageId === "quiz-zone") QuizZoneModule.render();
   if (pageId === "three-d-lab") PBrain3D.init();
   if (pageId === "cyber-security") {
     if (options.preserveCyberTab !== true && typeof CyberModule !== "undefined" && CyberModule.setTab) {
@@ -1561,15 +1540,6 @@ function restoreFromUrlHash(rawHash, pushHistory = false) {
       if (parts[1] && typeof CareerRoadmapModule !== "undefined" && CareerRoadmapModule.selectPath) CareerRoadmapModule.selectPath(parts[1]);
       return;
     }
-    if (head === "quiz-zone") {
-      navigateTo("quiz-zone", pushHistory);
-      if (typeof QuizZoneModule !== "undefined") {
-        if (parts[1] && QuizZoneModule.openSubject) QuizZoneModule.openSubject(parts[1], parts[2]);
-        else if (QuizZoneModule.backToDashboard) QuizZoneModule.backToDashboard();
-        else if (QuizZoneModule.openSubject) QuizZoneModule.openSubject("all");
-      }
-      return;
-    }
     if (head === "mind-fresh") {
       const seg1 = parts[1] || "";
       const seg2 = parts[2] || "";
@@ -1696,10 +1666,6 @@ function openPracticeMode(modeId) {
   }
   navigateTo("practice");
 }
-function openQuizSubject(subjId, diff) {
-  navigateTo("quiz-zone");
-  QuizZoneModule.openSubject(subjId || "all", diff);
-}
 function openMindFreshTab(tabId) {
   navigateTo("mind-fresh", true, { resetScroll: true });
   if (typeof PBrainMindFresh !== "undefined") {
@@ -1785,7 +1751,6 @@ function routeSearchHit(kind, course, id, title) {
     return;
   }
   if (course === "roadmap" || kind === "Roadmap") { openRoadmapPath(id); return; }
-  if (course === "quiz" || kind === "Quiz Zone") { navigateTo("quiz-zone"); return; }
   if (kind === "DSA Problem") {
     const m = String(id).match(/\d+/);
     openDsaProblem(m ? Number(m[0]) : 1);
@@ -2871,7 +2836,7 @@ if (typeof window !== "undefined") {
     document.getElementById("notificationsBtn").addEventListener("click", () => notifModal.classList.add("open"));
     document.getElementById("closeNotifBtn").addEventListener("click", () => notifModal.classList.remove("open"));
     document.getElementById("closeNotifFooterBtn").addEventListener("click", () => notifModal.classList.remove("open"));
-    document.getElementById("notifDailyBtn").addEventListener("click", () => { notifModal.classList.remove("open"); openQuizSubject("dsa", "MEDIUM"); });
+    document.getElementById("notifDailyBtn").addEventListener("click", () => { notifModal.classList.remove("open"); navigateTo("java-algorithms"); });
     notifModal.addEventListener("click", e => { if (e.target.id === "notificationsModal") notifModal.classList.remove("open"); });
 
     const loginForm = document.getElementById("loginForm");

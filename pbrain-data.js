@@ -340,28 +340,6 @@ const COMPILER_TEMPLATES = {
   }
 };
 
-const QUIZ_ZONE_SUBJECTS = [
-  { id: "c", enumName: "C_PROGRAMMING", name: "C Programming", color: "#2563EB" },
-  { id: "cpp", enumName: "CPP", name: "C++", color: "#7C3AED" },
-  { id: "java", enumName: "JAVA", name: "Java", color: "#D97706" },
-  { id: "python", enumName: "PYTHON", name: "Python", color: "#059669" },
-  { id: "js", enumName: "JAVASCRIPT", name: "JavaScript", color: "#EAB308" },
-  { id: "html", enumName: "HTML", name: "HTML", color: "#E11D48" },
-  { id: "css", enumName: "CSS", name: "CSS", color: "#0284C7" },
-  { id: "sql", enumName: "SQL", name: "SQL", color: "#0F766E" },
-  { id: "dbms", enumName: "DBMS", name: "DBMS", color: "#4F46E5" },
-  { id: "r", enumName: "R_PROGRAMMING", name: "R Programming", color: "#0369A1" },
-  { id: "linux", enumName: "LINUX", name: "Linux", color: "#334155" },
-  { id: "dsa", enumName: "DATA_STRUCTURES", name: "Data Structures", color: "#0D9488" },
-  { id: "ai", enumName: "ARTIFICIAL_INTELLIGENCE", name: "Artificial Intelligence", color: "#6366F1" },
-  { id: "ml", enumName: "MACHINE_LEARNING", name: "Machine Learning", color: "#9333EA" },
-  { id: "ds", enumName: "DATA_SCIENCE", name: "Data Science", color: "#7C3AED" },
-  { id: "cf", enumName: "COMPUTER_FUNDAMENTALS", name: "Computer Fundamentals", color: "#EA580C" },
-  { id: "cyber", enumName: "CYBER_SECURITY", name: "Cyber Security", color: "#DC2626" },
-  { id: "os", enumName: "OPERATING_SYSTEMS", name: "Operating Systems", color: "#0891B2" },
-  { id: "cn", enumName: "COMPUTER_NETWORKS", name: "Computer Networks", color: "#2563EB" }
-];
-
 const THREE_D_SCENES = [
   {
     id: "computer_lab", number: 1, badge: "Hardware & System", accent: "#2563EB",
@@ -475,5 +453,5 @@ const CAREER_ROADMAPS = [
 ];
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { TRACKS, ALGORITHMS, COMPILER_TEMPLATES, QUIZ_ZONE_SUBJECTS, THREE_D_SCENES, CAREER_ROADMAPS };
+  module.exports = { TRACKS, ALGORITHMS, COMPILER_TEMPLATES, THREE_D_SCENES, CAREER_ROADMAPS };
 }

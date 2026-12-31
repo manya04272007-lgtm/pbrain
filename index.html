@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://ce.judge0.com https://extra-ce.judge0.com https://wandbox.org https://api.codapi.org https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.workers.dev https://*.run.app; worker-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>PBrain — Learn • Code • Practice • Grow</title>
   <link rel="icon" type="image/png" href="./pbrain-logo.png" />
-  <link rel="stylesheet" href="./pbrain.css?v=20261231a" />
+  <link rel="stylesheet" href="./pbrain.css?v=20261231b" />
   <link rel="stylesheet" href="./pbrain-ai-chat.css?v=20261230b" />
 </head>
 <body>
@@ -185,7 +185,7 @@
             </div>
             <div class="lang-strip" id="homeLangStrip"></div>
 
-            <!-- 6. Start Learning & Take a Quiz Side-by-Side Gradient Cards -->
+            <!-- 6. Start Learning Gradient Card -->
             <div class="start-quiz-row">
               <button class="promo-grad-card learn-grad" data-nav="learn" type="button">
                 <svg width="72" height="44" viewBox="0 0 72 44" aria-hidden="true">
@@ -201,22 +201,6 @@
                     <div class="promo-sub">Explore topics &amp; build concepts!</div>
                   </div>
                   <div class="promo-arrow-circle" style="background:#1E3A8A;">→</div>
-                </div>
-              </button>
-              <button class="promo-grad-card quiz-grad" data-nav="quiz-zone" type="button">
-                <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
-                  <path d="M18,34 Q28,22 44,10" stroke="#7C3AED" stroke-width="3" fill="none" stroke-dasharray="4 3"/>
-                  <polygon points="48,4 38,10 43,16" fill="#EC4899"/>
-                  <circle cx="38" cy="14" r="9" fill="#6D28D9"/>
-                  <circle cx="39" cy="13" r="3.5" fill="#E0F2FE"/>
-                  <circle cx="14" cy="36" r="5" fill="#F59E0B" opacity="0.7"/>
-                </svg>
-                <div class="promo-bottom">
-                  <div>
-                    <div class="promo-title">Take a Quiz</div>
-                    <div class="promo-sub">Test your knowledge &amp; earn XP!</div>
-                  </div>
-                  <div class="promo-arrow-circle" style="background:#5B21B6;">→</div>
                 </div>
               </button>
             </div>
@@ -348,37 +332,6 @@
                   </div>
                 </div>
                 <span style="color:var(--blue);font-weight:900;">→</span>
-              </div>
-            </div>
-
-            <!-- 13. Quiz Zone Section (16-Subject Card) -->
-            <div class="section-head">
-              <div class="icon-header-left">
-                <div class="circle-icon-badge" style="background:#7C3AED;">🧠</div>
-                <div><div class="section-title">Quiz Zone</div><div class="section-sub">Test your knowledge</div></div>
-              </div>
-              <button class="see-all-link" data-nav="quiz-zone" type="button">See All ›</button>
-            </div>
-            <div class="card card-click" data-nav="quiz-zone">
-              <div class="section-head">
-                <div class="icon-header-left">
-                  <div class="sq-icon-badge" style="background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;">🏆</div>
-                  <div>
-                    <div class="section-title">PBrain Quiz Zone</div>
-                    <div class="section-sub">19 Subjects • 2,156 Qs • Timed MCQs • Easy/Medium/Hard &amp; Solutions</div>
-                  </div>
-                </div>
-                <button class="btn btn-primary" style="min-height:38px;" data-nav="quiz-zone" type="button">Start →</button>
-              </div>
-              <div class="h-scroll-chips">
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('c')" type="button">C</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('python')" type="button">Python</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('java')" type="button">Java</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('js')" type="button">JS</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('sql')" type="button">SQL</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('dsa')" type="button">DSA</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('ml')" type="button">ML</button>
-                <button class="chip" onclick="event.stopPropagation();openQuizSubject('ai')" type="button">AI</button>
               </div>
             </div>
 
@@ -684,174 +637,6 @@
         <section class="page" id="page-ai-chat" aria-label="PBrain AI Chat Page">
           <div class="page-inner pbc-page-inner">
             <div id="pbrainAiChatRoot"></div>
-          </div>
-        </section>
-
-        <!-- 8. CATEGORY-BASED QUIZ ZONE (12 Categories • 2,156 MCQs + All Questions) -->
-        <section class="page" id="page-quiz-zone" aria-label="Quiz Zone Page">
-          <div class="page-inner qz-shell">
-            <!-- DASHBOARD VIEW (Direct Entry — No Course Selection) -->
-            <div id="qzHubView" class="qz-hub-view">
-              <div class="qz-hero">
-                <div class="qz-hero-bg" aria-hidden="true"></div>
-                <div class="qz-hero-content">
-                  <div class="qz-hero-top">
-                    <span class="qz-brand-pill">PBRAIN • QUIZ ZONE</span>
-                    <button class="qz-hero-bank-btn" id="qzTechBankToggle" onclick="QuizZoneModule.toggleTechMcqBank()" type="button">Tech MCQs (53)</button>
-                  </div>
-                  <h2 class="qz-hero-title">Master Concepts by Category</h2>
-                  <p class="qz-hero-sub" id="qzHeroSub">Pick any topic below to browse verified MCQs, filter by difficulty, or launch a timed quiz instantly.</p>
-                  <div class="qz-hero-metrics">
-                    <div class="qz-metric-chip"><strong id="qzStatTotal">2,156</strong><span>Questions</span></div>
-                    <div class="qz-metric-chip"><strong>12</strong><span>Categories</span></div>
-                    <div class="qz-metric-chip"><strong id="qzStatAttempts">0</strong><span>Quizzes Taken</span></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Quick Search across all questions -->
-              <div class="qz-dash-toolbar">
-                <div class="qz-search-box">
-                  <span class="qz-search-ico" aria-hidden="true">⌕</span>
-                  <input id="qzDashSearch" class="qz-search-input" type="search" placeholder="Search categories or jump to matching questions..." oninput="QuizZoneModule.onDashSearch(this.value)" onkeydown="if(event.key==='Enter'){QuizZoneModule.openAllWithSearch();}" aria-label="Search quiz categories or questions">
-                  <button id="qzDashSearchClear" class="qz-search-clear" type="button" style="display:none;" onclick="QuizZoneModule.onDashSearch('')" aria-label="Clear search">✕</button>
-                </div>
-                <button class="qz-all-cta" onclick="QuizZoneModule.openCategory('all')" type="button">
-                  <span>All Questions</span>
-                  <span class="qz-all-cta-count" id="qzAllCtaCount">2,156</span>
-                </button>
-              </div>
-
-              <!-- Category Grid (12 Categories + All Questions card) -->
-              <div class="qz-section-bar">
-                <div>
-                  <div class="qz-section-title" id="qzGridHeading">Quiz Categories</div>
-                  <div class="qz-section-sub" id="qzGridSub">Select a category to view its MCQ bank and start a quiz</div>
-                </div>
-                <button class="qz-reset-bank-btn" id="qzBackToMainBank" style="display:none;" onclick="QuizZoneModule.setBankMode('quizzone')" type="button">← Back to 12 Categories</button>
-              </div>
-              <div class="qz-cat-grid" id="qzCategoryGrid" aria-label="Quiz categories"></div>
-
-              <!-- Recent Quiz Score History -->
-              <div class="qz-history-card">
-                <div class="qz-history-head">
-                  <div class="qz-section-title">Recent Quiz Score History</div>
-                  <span class="qz-history-hint" id="qzHistoryCount">0 Attempts</span>
-                </div>
-                <div id="qzHistoryList" class="qz-history-list"></div>
-              </div>
-            </div>
-
-            <!-- CATEGORY QUESTION BROWSER & QUIZ CONFIG VIEW -->
-            <div id="qzCategoryView" class="qz-cat-view" style="display:none;">
-              <div class="qz-cat-banner" id="qzCatBanner">
-                <div class="qz-cat-banner-top">
-                  <button class="qz-back-btn" onclick="QuizZoneModule.backToDashboard()" type="button" aria-label="Back to quiz categories">← Categories</button>
-                  <span class="qz-cat-banner-badge" id="qzCatBannerCount">0 Qs</span>
-                </div>
-                <div class="qz-cat-banner-body">
-                  <div class="qz-cat-banner-icon" id="qzCatBannerIcon" aria-hidden="true"></div>
-                  <div class="qz-cat-banner-text">
-                    <h2 class="qz-cat-banner-title" id="qzCatBannerTitle">Category</h2>
-                    <p class="qz-cat-banner-desc" id="qzCatBannerDesc"></p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Start Quiz & Filter Panel -->
-              <div class="qz-panel">
-                <div class="qz-panel-top">
-                  <div class="qz-search-box">
-                    <span class="qz-search-ico" aria-hidden="true">⌕</span>
-                    <input id="qzSearchInput" class="qz-search-input" type="search" placeholder="Search questions, topics, or keywords..." oninput="QuizZoneModule.setSearch(this.value)" aria-label="Search questions in this category">
-                    <button id="qzSearchClear" class="qz-search-clear" type="button" style="display:none;" onclick="QuizZoneModule.setSearch('')" aria-label="Clear question search">✕</button>
-                  </div>
-                  <button class="qz-start-btn" id="qzStartBtn" onclick="QuizZoneModule.start()" type="button">▶ Start Quiz</button>
-                </div>
-
-                <div class="qz-filter-grid">
-                  <div class="qz-config-group">
-                    <div class="qz-config-label">Difficulty Filter</div>
-                    <div class="qz-chip-row" id="qzDiffChips"></div>
-                  </div>
-                  <div class="qz-config-group">
-                    <div class="qz-config-label">Quiz Length</div>
-                    <div class="qz-chip-row" id="qzCountChips"></div>
-                  </div>
-                </div>
-
-                <div class="qz-selected-meta" id="qzSelectedLabel">Loading questions...</div>
-                <div id="qzSetupNotice" style="display:none;"></div>
-              </div>
-
-              <!-- Filtered Question Bank Browser -->
-              <div class="qz-browser-head">
-                <div>
-                  <div class="qz-section-title">MCQ Question Bank</div>
-                  <div class="qz-section-sub" id="qzQuestionCountMeta">Showing 0 questions</div>
-                </div>
-                <div class="qz-browser-actions">
-                  <button class="qz-ghost-btn" id="qzToggleAnswersBtn" onclick="QuizZoneModule.toggleRevealAll()" type="button">Show Answers</button>
-                </div>
-              </div>
-              <div class="qz-question-list" id="qzQuestionList" aria-label="Category MCQ questions"></div>
-              <div class="qz-load-more-wrap" id="qzLoadMoreWrap" style="display:none;">
-                <button class="qz-load-more-btn" id="qzShowMoreBtn" onclick="QuizZoneModule.showMoreQuestions()" type="button">Load More Questions</button>
-              </div>
-            </div>
-
-            <!-- ACTIVE TIMED QUIZ VIEW -->
-            <div class="qz-panel qz-active-view" id="qzActiveView" style="display:none;">
-              <div class="qz-active-head">
-                <div style="flex:1;min-width:160px;">
-                  <div class="qz-section-title" id="qzCounter">Question 1 of 10</div>
-                  <div class="qz-section-sub" id="qzAnsweredMeta">0 answered</div>
-                </div>
-                <div class="qz-active-badges">
-                  <span class="qz-diff-pill" id="qzDiffBadge">Mixed</span>
-                  <span class="qz-timer-badge" id="qzTimerBadge">⏱ 00:00</span>
-                </div>
-              </div>
-              <div class="qz-progress-track"><div class="qz-progress-fill" id="qzProgress" style="width:0%;"></div></div>
-              <div class="qz-palette" id="qzPalette" aria-label="Question navigation palette"></div>
-              <div class="qz-question-card">
-                <div class="qz-question-head">
-                  <span class="qz-topic-pill" id="qzTopicPill" style="display:none;"></span>
-                  <span class="qz-qtag" id="qzQuestionTag">Q1</span>
-                </div>
-                <div id="qzQuestionText" class="qz-question-text"></div>
-                <pre class="code-pre qz-code-pre" id="qzCodeSnippet" style="display:none;"></pre>
-              </div>
-              <div id="qzOptionsBox" class="qz-options-list"></div>
-              <div id="qzFeedbackBox" class="qz-feedback-card" style="display:none;" role="status" aria-live="polite"></div>
-              <div id="qzSubmitConfirmBox" class="qz-confirm-bar" style="display:none;" role="dialog" aria-label="Confirm quiz submission"></div>
-              <div class="qz-action-bar">
-                <button class="qz-ghost-btn" onclick="QuizZoneModule.backToHub()" type="button">← Back</button>
-                <div class="qz-action-nav">
-                  <button class="qz-ghost-btn" id="qzPrevBtn" onclick="QuizZoneModule.prev()" type="button">← Prev</button>
-                  <button class="qz-ghost-btn" id="qzNextBtn" onclick="QuizZoneModule.next()" type="button">Next →</button>
-                  <button class="qz-start-btn" id="qzSubmitBtn" onclick="QuizZoneModule.requestSubmit()" type="button">Submit Quiz</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- RESULT & REVIEW VIEW -->
-            <div class="qz-panel qz-result-view" id="qzResultView" style="display:none;">
-              <div class="qz-active-head">
-                <div style="flex:1;min-width:190px;">
-                  <div class="qz-section-title" id="qzResultTitle">Quiz Results &amp; Review</div>
-                  <div class="qz-section-sub" id="qzResultScore">0 / 0 (0%)</div>
-                </div>
-                <div class="qz-active-badges">
-                  <button class="qz-start-btn" id="qzRetakeBtn" onclick="QuizZoneModule.retake()" type="button">↻ Retake Quiz</button>
-                  <button class="qz-ghost-btn" onclick="QuizZoneModule.backToHub()" type="button">← Back to Category</button>
-                </div>
-              </div>
-              <div id="qzResultBanner" style="display:none;"></div>
-              <div id="qzResultStats" class="qz-stat-grid"></div>
-              <div class="qz-chip-row" id="qzReviewFilters"></div>
-              <div id="qzReviewList" class="qz-review-list"></div>
-            </div>
           </div>
         </section>
 
@@ -1666,11 +1451,10 @@
   <div class="modal-backdrop" id="notificationsModal" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
     <div class="modal-card" style="max-width:440px;">
       <div class="section-head"><div class="section-title" id="notifModalTitle">PBrain Updates</div><button class="top-pill-btn" id="closeNotifBtn" type="button">Close</button></div>
-      <div class="sample-box">• <strong>Daily Challenge Ready:</strong> Earn XP on Today's Algorithms Quiz in Quiz Zone.</div>
       <div class="sample-box">• <strong>Visual Graph Lab:</strong> Explore Bellman-Ford, Topological Sort, Kruskal, Prim &amp; Dijkstra + PNG snapshot export.</div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button class="btn btn-outline" id="closeNotifFooterBtn" type="button">Close</button>
-        <button class="btn btn-primary" id="notifDailyBtn" type="button">Try Daily Challenge</button>
+        <button class="btn btn-primary" id="notifDailyBtn" type="button">Open Visual Graph Lab</button>
       </div>
     </div>
   </div>
@@ -1931,7 +1715,7 @@
   <script src="./pbrain-data-loader.js?v=20261230b"></script>
   <script src="./pbrain-compiler.js?v=20261230b"></script>
   <script src="./pbrain-visuals.js?v=20261230b"></script>
-  <script src="./pbrain-data.js?v=20261230b"></script>
+  <script src="./pbrain-data.js?v=20261231b"></script>
   <script src="./pbrain-3d.js?v=20261230b"></script>
   <script src="./pbrain-dsa-viz.js?v=20261230b"></script>
   <script src="./pbrain-memes.js?v=20261231a"></script>
@@ -1946,11 +1730,11 @@
   <script src="./pbrain-c-lesson-art.js?v=20261230b"></script>
   <script src="./pbrain-course-hub.js?v=20261230b"></script>
   <script src="./pbrain-interview.js?v=20261230b"></script>
-  <script src="./pbrain-modules.js?v=20261230c"></script>
+  <script src="./pbrain-modules.js?v=20261231b"></script>
   <script src="./pbrain-ai-chat.js?v=20261230b"></script>
-  <script src="./pbrain-profile.js?v=20261230b"></script>
-  <script src="./pbrain-progress.js?v=20261230b"></script>
+  <script src="./pbrain-profile.js?v=20261231b"></script>
+  <script src="./pbrain-progress.js?v=20261231b"></script>
   <script src="./pbrain-learn.js?v=20261230b"></script>
-  <script src="./pbrain-app.js?v=20261231a"></script>
+  <script src="./pbrain-app.js?v=20261231b"></script>
 </body>
 </html>
