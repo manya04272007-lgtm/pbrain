@@ -1276,6 +1276,9 @@ function navigateTo(pageId, pushHistory = true, options = {}) {
   if (prevPage === "quiz-zone" && pageId !== "quiz-zone" && typeof QuizZoneModule !== "undefined" && QuizZoneModule.stopTimer) {
     QuizZoneModule.stopTimer();
   }
+  if (prevPage === "mind-fresh" && pageId !== "mind-fresh" && typeof PBrainMindFresh !== "undefined" && PBrainMindFresh.stopChallengeTimer) {
+    PBrainMindFresh.stopChallengeTimer();
+  }
   appState.currentPage = pageId;
   // Local save preserves currentPage without triggering a Firestore write on every navigation.
   saveAppState({ syncCloud: false });
@@ -1698,6 +1701,7 @@ function openQuizSubject(subjId, diff) {
   QuizZoneModule.openSubject(subjId || "all", diff);
 }
 function openMindFreshTab(tabId) {
+  navigateTo("mind-fresh", true, { resetScroll: true });
   if (typeof PBrainMindFresh !== "undefined") {
     if (tabId === "puzzles") PBrainMindFresh.startCategory("LOGIC_PUZZLES", false);
     else if (tabId === "riddles") PBrainMindFresh.setTab("riddles", false);
@@ -1708,7 +1712,6 @@ function openMindFreshTab(tabId) {
       PBrainMindFresh.openHub(false);
     }
   }
-  navigateTo("mind-fresh", true);
 }
 
 // ============================================================================

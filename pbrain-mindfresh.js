@@ -446,8 +446,73 @@ const PBrainMindFresh = (() => {
   let challengeQs = [];
   let qIdx = 0;
   let picked = {};
+  let answeredMap = {};
   let submitted = false;
+  let sessionPoints = 0;
+  let totalTimeSec = 150;
+  let remainingSec = 150;
+  let challengeTimer = null;
+  let batchNum = 1;
   let cards = [], openIdx = [], moves = 0, binaryTarget = 13, focusLeft = 60, focusTimer = null;
+
+  function diffMeta(d) {
+    if (d === "Easy") return { label: "Easy", pts: 10, sec: 180 };
+    if (d === "Hard") return { label: "Hard", pts: 25, sec: 120 };
+    return { label: d || "Medium", pts: 15, sec: 150 };
+  }
+
+  function formatTimer(secs) {
+    const s = Math.max(0, Number(secs) || 0);
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  function stopChallengeTimer() {
+    if (challengeTimer) {
+      clearInterval(challengeTimer);
+      challengeTimer = null;
+    }
+  }
+
+  function updateChallengeTimerDom() {
+    const el = document.getElementById("mfChallengeTimer");
+    if (!el) return;
+    const low = remainingSec <= 20;
+    el.textContent = `⏱ ${formatTimer(remainingSec)}`;
+    el.style.background = low ? "#fef2f2" : "#eff6ff";
+    el.style.color = low ? "#dc2626" : "#2563eb";
+  }
+
+  function startChallengeTimer() {
+    stopChallengeTimer();
+    challengeTimer = setInterval(() => {
+      if (activeTab !== "challenge" || submitted) {
+        stopChallengeTimer();
+        return;
+      }
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateChallengeTimerDom();
+      if (remainingSec <= 0) {
+        finishChallenge();
+      }
+    }, 1000);
+  }
+
+  function finishChallenge() {
+    if (submitted) return;
+    stopChallengeTimer();
+    submitted = true;
+    let score = 0;
+    challengeQs.forEach(q => { if (picked[q.id] === q.correctIndex) score++; });
+    const pct = challengeQs.length ? Math.round((score / challengeQs.length) * 100) : 0;
+    const speedBonus = pct >= 60 && remainingSec > 20 ? 15 : 0;
+    const dailyBonus = selectedCatId === "DAILY_BRAIN_CHALLENGE" ? 25 : 0;
+    const totalPts = sessionPoints + speedBonus + dailyBonus;
+    if (typeof appState !== "undefined") {
+      appState.quizScore += totalPts;
+      if (typeof recordActivity === "function") recordActivity(`Mind Fresh (${selectedCatId}): ${score}/${challengeQs.length} (+${totalPts} pts)`);
+    }
+    render();
+  }
 
   function resetMemory() {
     cards = [...icons, ...icons].sort(() => Math.random() - 0.5).map((sym, i) => ({ id: i, sym, open: false, matched: false }));
@@ -597,6 +662,7 @@ const PBrainMindFresh = (() => {
       if (chHost) {
         if (!challengeQs.length) challengeQs = (bank[selectedCatId] || []).slice(0, 10);
         const cat = CATEGORIES.find(c => c.id === selectedCatId) || CATEGORIES[0];
+        const dm = diffMeta(selectedDiff);
         const memoryGameLink = selectedCatId === "MEMORY_CHALLENGES"
           ? `<div class="sample-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
               <span style="font-size:0.82rem;font-weight:700;">Want to play the 3D Picture Memory Card Game?</span>
@@ -605,31 +671,75 @@ const PBrainMindFresh = (() => {
           : "";
         if (!submitted) {
           const q = challengeQs[qIdx];
+          const isAnswered = !!answeredMap[q.id];
+          const pickedOi = picked[q.id];
+          const isRight = isAnswered && pickedOi === q.correctIndex;
+          const lowTime = remainingSec <= 20;
           chHost.innerHTML = `${memoryGameLink}<div class="card">
-            <div class="section-head">
-              <div><div class="section-title">${escapeHtml(cat.title)} — Q${qIdx + 1}/${challengeQs.length}</div><div class="section-sub">Difficulty: ${q.difficulty}</div></div>
-              <div class="chip-row">${["All", "Easy", "Medium", "Hard"].map(d => `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="PBrainMindFresh.setDiff('${d}');PBrainMindFresh.startCategory('${cat.id}', false)" type="button">${d}</button>`).join("")}</div>
+            <div class="section-head" style="gap:8px;flex-wrap:wrap;">
+              <div>
+                <div class="section-title">${escapeHtml(cat.title)} — Q${qIdx + 1}/${challengeQs.length}</div>
+                <div class="section-sub">${escapeHtml(q.difficulty)} • Batch #${batchNum}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span id="mfChallengeTimer" style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:10px;font-weight:800;font-size:0.82rem;background:${lowTime ? "#fef2f2" : "#eff6ff"};color:${lowTime ? "#dc2626" : "#2563eb"};">⏱ ${formatTimer(remainingSec)}</span>
+                <span style="display:inline-flex;align-items:center;padding:5px 10px;border-radius:10px;font-weight:800;font-size:0.82rem;background:#ecfdf5;color:#059669;">+${sessionPoints} pts</span>
+              </div>
             </div>
+            <div class="chip-row" style="margin-bottom:8px;">${["All", "Easy", "Medium", "Hard"].map(d => {
+              const info = diffMeta(d);
+              return `<button class="chip ${selectedDiff === d ? "active" : ""}" onclick="PBrainMindFresh.setDiff('${d}');PBrainMindFresh.startCategory('${cat.id}', false)" type="button">${d}${d === "All" ? "" : ` (${info.sec}s • +${info.pts})`}</button>`;
+            }).join("")}</div>
             <div class="progress-track"><div class="progress-fill" style="width:${Math.round(((qIdx + 1) / challengeQs.length) * 100)}%;background:${cat.accent};"></div></div>
-            <div style="font-weight:700;font-size:0.95rem;line-height:1.45;">${escapeHtml(q.prompt)}</div>
-            <div style="display:flex;flex-direction:column;gap:8px;">${q.options.map((o, oi) => `<button class="btn ${picked[q.id] === oi ? "btn-indigo" : "btn-outline"}" style="justify-content:flex-start;text-align:left;" onclick="PBrainMindFresh.pick(${oi})" type="button">${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</button>`).join("")}</div>
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline" onclick="PBrainMindFresh.openHub(true)" type="button">← All Categories</button>
+            <div style="font-weight:700;font-size:0.95rem;line-height:1.45;margin:10px 0;">${escapeHtml(q.prompt)}</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">${q.options.map((o, oi) => {
+              const isSelected = pickedOi === oi;
+              const isCorrectOpt = oi === q.correctIndex;
+              let optStyle = "justify-content:flex-start;text-align:left;";
+              let cls = "btn btn-outline";
+              if (isAnswered) {
+                if (isCorrectOpt) {
+                  optStyle += "background:#ecfdf5;border-color:#059669;color:#065f46;font-weight:700;";
+                } else if (isSelected && !isCorrectOpt) {
+                  optStyle += "background:#fef2f2;border-color:#dc2626;color:#991b1b;font-weight:700;";
+                }
+              } else if (isSelected) {
+                cls = "btn btn-indigo";
+              }
+              const mark = isAnswered ? (isCorrectOpt ? " ✓" : (isSelected ? " ✕" : "")) : "";
+              return `<button class="${cls}" style="${optStyle}" onclick="PBrainMindFresh.pick(${oi})" type="button" ${isAnswered ? "disabled" : ""}>${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}${mark}</button>`;
+            }).join("")}</div>
+            ${isAnswered ? `<div class="sample-box" style="margin-top:10px;border-left:4px solid ${isRight ? "#059669" : "#dc2626"};background:${isRight ? "#ecfdf5" : "#fef2f2"};">
+              <div style="font-weight:800;font-size:0.84rem;color:${isRight ? "#065f46" : "#991b1b"};">${isRight ? `Correct! +${dm.pts} Points` : `Incorrect — Correct answer: ${escapeHtml(q.options[q.correctIndex])}`}</div>
+              <div style="font-size:0.8rem;margin-top:4px;">${escapeHtml(q.explanation)}</div>
+            </div>` : ""}
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;">
+              <button class="btn btn-outline" onclick="PBrainMindFresh.finishChallenge()" type="button">End</button>
               <div style="display:flex;gap:8px;">
                 ${qIdx > 0 ? `<button class="btn btn-outline" onclick="PBrainMindFresh.prevQ()" type="button">← Prev</button>` : ""}
-                <button class="btn btn-primary" onclick="PBrainMindFresh.nextQ()" type="button">${qIdx === challengeQs.length - 1 ? "Submit Sprint" : "Next →"}</button>
+                ${!isAnswered
+                  ? `<button class="btn btn-primary" onclick="PBrainMindFresh.submitAnswer()" type="button" ${pickedOi == null ? "disabled" : ""}>Submit Answer</button>`
+                  : `<button class="btn btn-primary" onclick="PBrainMindFresh.nextQ()" type="button">${qIdx === challengeQs.length - 1 ? "View Score & Rewards" : "Next Puzzle →"}</button>`}
               </div>
             </div>
           </div>`;
         } else {
           let score = 0;
           challengeQs.forEach(q => { if (picked[q.id] === q.correctIndex) score++; });
+          const pct = challengeQs.length ? Math.round((score / challengeQs.length) * 100) : 0;
+          const timeUsed = Math.max(0, totalTimeSec - remainingSec);
+          const speedBonus = pct >= 60 && remainingSec > 20 ? 15 : 0;
+          const dailyBonus = selectedCatId === "DAILY_BRAIN_CHALLENGE" ? 25 : 0;
+          const totalPts = sessionPoints + speedBonus + dailyBonus;
           chHost.innerHTML = `${memoryGameLink}<div class="card">
             <div class="section-head">
-              <div><div class="section-title">${escapeHtml(cat.title)} Results: ${score}/${challengeQs.length}</div><div class="section-sub">Earned +${score * 15} Mind Fresh XP</div></div>
+              <div>
+                <div class="section-title">${escapeHtml(cat.title)} Complete! ${pct}% (${score}/${challengeQs.length})</div>
+                <div class="section-sub">Reward: +${totalPts} Brain Points • Time: ${timeUsed}s${speedBonus ? " (includes +15 speed bonus)" : ""}${dailyBonus ? " (includes +25 daily bonus)" : ""}</div>
+              </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-outline" onclick="PBrainMindFresh.openHub(true)" type="button">← Mind Fresh Hub</button>
-                <button class="btn btn-primary" onclick="PBrainMindFresh.startCategory('${cat.id}', false)" type="button">New Set</button>
+                <button class="btn btn-primary" onclick="PBrainMindFresh.startCategory('${cat.id}', false)" type="button">Next Batch</button>
               </div>
             </div>
             ${challengeQs.map((q, idx) => {
@@ -692,6 +802,7 @@ const PBrainMindFresh = (() => {
     },
     render,
     openHub(pushHistory = true) {
+      stopChallengeTimer();
       activeTab = "categories";
       render();
       scrollViewportTop();
@@ -699,6 +810,7 @@ const PBrainMindFresh = (() => {
     },
     setTab(t, pushHistory = true) {
       const allowed = ["categories", "riddles", "missingwords", "challenge", "memory", "memes"];
+      if (t !== "challenge") stopChallengeTimer();
       activeTab = allowed.includes(t) ? t : "categories";
       render();
       scrollViewportTop();
@@ -708,38 +820,56 @@ const PBrainMindFresh = (() => {
     startCategory(catId, pushHistory = true) {
       const validCat = CATEGORIES.find(c => c.id === catId);
       if (!validCat) {
+        stopChallengeTimer();
         activeTab = "categories";
         render();
         syncParentHeaderAndHash(pushHistory);
         return;
       }
       if (catId === "RIDDLES" && typeof PBrainRiddlesArena !== "undefined" && PBrainRiddlesArena.render && document.getElementById("mf-panel-riddles")) {
+        stopChallengeTimer();
         activeTab = "riddles";
         render();
         scrollViewportTop();
         syncParentHeaderAndHash(pushHistory);
         return;
       }
+      if (selectedCatId === catId && activeTab === "challenge" && submitted) batchNum += 1;
+      else batchNum = 1;
       selectedCatId = catId;
       const pool = getCategoryQuestions(catId).filter(q => selectedDiff === "All" || q.difficulty === selectedDiff);
       challengeQs = shuffleDeterministic(pool.length ? pool : getCategoryQuestions(catId), `${catId}_${Date.now()}`).slice(0, 10);
-      qIdx = 0; picked = {}; submitted = false; activeTab = "challenge";
+      const dm = diffMeta(selectedDiff);
+      qIdx = 0; picked = {}; answeredMap = {}; submitted = false;
+      sessionPoints = 0; totalTimeSec = dm.sec; remainingSec = dm.sec;
+      activeTab = "challenge";
       render();
+      startChallengeTimer();
       scrollViewportTop();
       syncParentHeaderAndHash(pushHistory);
     },
-    pick(oi) { if (challengeQs[qIdx]) { picked[challengeQs[qIdx].id] = oi; render(); } },
-    prevQ() { qIdx = Math.max(0, qIdx - 1); render(); },
-    nextQ() {
-      if (qIdx < challengeQs.length - 1) { qIdx++; render(); return; }
-      submitted = true;
-      let score = 0; challengeQs.forEach(q => { if (picked[q.id] === q.correctIndex) score++; });
-      if (typeof appState !== "undefined") {
-        appState.quizScore += score * 15;
-        if (typeof recordActivity === "function") recordActivity(`Mind Fresh (${selectedCatId}): ${score}/${challengeQs.length}`);
+    pick(oi) {
+      const q = challengeQs[qIdx];
+      if (!q || answeredMap[q.id]) return;
+      picked[q.id] = oi;
+      render();
+    },
+    submitAnswer() {
+      const q = challengeQs[qIdx];
+      if (!q || answeredMap[q.id] || picked[q.id] == null) return;
+      answeredMap[q.id] = true;
+      if (picked[q.id] === q.correctIndex) {
+        sessionPoints += diffMeta(selectedDiff).pts;
       }
       render();
     },
+    prevQ() { qIdx = Math.max(0, qIdx - 1); render(); },
+    nextQ() {
+      if (qIdx < challengeQs.length - 1) { qIdx++; render(); return; }
+      finishChallenge();
+    },
+    finishChallenge,
+    stopChallengeTimer,
     resetMemory() {
       if (typeof PBrainMemory !== "undefined" && PBrainMemory.newGame) {
         PBrainMemory.newGame();

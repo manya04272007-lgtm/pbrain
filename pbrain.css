@@ -7493,8 +7493,12 @@ body.dark .prac-tc-stderr-note,
 }
 
 .meme-masonry-card {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
   break-inside: avoid;
   page-break-inside: avoid;
+  -webkit-column-break-inside: avoid;
   margin-bottom: 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -7515,12 +7519,30 @@ body.dark .prac-tc-stderr-note,
   overflow: hidden;
 }
 .meme-img-wrap img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   transition: transform 0.25s ease;
 }
+.meme-img-wrap.is-broken img { display: none; }
+.meme-img-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.meme-img-wrap.is-broken .meme-img-fallback { display: flex; }
 .meme-masonry-card:hover .meme-img-wrap img { transform: scale(1.03); }
 .meme-pill-tag {
   position: absolute;

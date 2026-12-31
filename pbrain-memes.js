@@ -199,7 +199,8 @@ const PBrainDevMemes = (() => {
       const count = m.likes + (isLiked ? 1 : 0);
       return `<article class="meme-masonry-card" onclick="PBrainDevMemes.openViewer(${idx})">
         <div class="meme-img-wrap" style="aspect-ratio:${m.ratio};">
-          <img src="${m.src}" alt="${esc(cat.label + ": " + m.caption)}" loading="${idx < 8 ? "eager" : "lazy"}" decoding="async" />
+          <img src="${m.src}" alt="${esc(cat.label + ": " + m.caption)}" loading="eager" decoding="async" onerror="PBrainDevMemes.handleImgError(this, '${m.src}')" />
+          <div class="meme-img-fallback"><span>Image unavailable</span><span>Tap to open</span></div>
           <span class="meme-pill-tag" style="background:${cat.color}e6;">${esc(cat.label)}</span>
         </div>
         <div class="meme-card-footer">
@@ -244,6 +245,15 @@ const PBrainDevMemes = (() => {
     toggleActiveLike() {
       if (lightboxIndex === null || !currentList[lightboxIndex]) return;
       this.toggleLike(currentList[lightboxIndex].id);
+    },
+    handleImgError(img, src) {
+      if (!img) return;
+      if (!img.dataset.pbRetried) {
+        img.dataset.pbRetried = "1";
+        img.src = `${src}?retry=1`;
+        return;
+      }
+      if (img.parentElement) img.parentElement.classList.add("is-broken");
     }
   };
 })();
